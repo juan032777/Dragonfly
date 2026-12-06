@@ -706,6 +706,15 @@ canvas { display:block; width:100%; height:100%; }
   <!-- PASSWORD GATE -->
 
   <!-- Daily Login Reward Popup -->
+  <div id="dealsPopup" style="display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(2,0,12,0.88);z-index:620;flex-direction:column;align-items:center;justify-content:center;padding:18px;">
+    <div style="width:100%;max-width:340px;background:linear-gradient(180deg,#24083a,#12021e);border:2px solid #ff8040;border-radius:18px;box-shadow:0 0 30px rgba(255,110,40,0.35);padding:16px 14px 12px;position:relative;">
+      <div style="text-align:center;font-size:30px;line-height:1;margin-bottom:4px;">🔥</div>
+      <div style="text-align:center;font-family:'Cinzel',serif;font-size:18px;font-weight:700;letter-spacing:3px;color:#ffd0a0;">TODAY'S DEALS</div>
+      <div id="dpTimer" style="text-align:center;font-family:'Crimson Text',serif;font-style:italic;font-size:12px;color:#ffb080;margin:2px 0 12px;"></div>
+      <div id="dpList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <button id="dpClose" style="display:block;margin:12px auto 0;background:transparent;border:none;color:#9a7ab8;font-family:'Cinzel',serif;font-size:11px;letter-spacing:2px;padding:8px 18px;cursor:pointer;">MAYBE LATER</button>
+    </div>
+  </div>
   <div id="dailyRewardPopup" style="display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(2,0,12,0.92);z-index:600;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px;">
     <div style="font-size:36px;" id="dailyRewardIcon">🎁</div>
     <div style="font-family:'Cinzel',serif;font-size:20px;font-weight:900;color:#ffd700;letter-spacing:3px;">DAILY REWARD</div>
@@ -811,8 +820,28 @@ canvas { display:block; width:100%; height:100%; }
     </div>
 
     <!-- Utility icon row at bottom edge -->
+    <!-- HOME: SHOP + DAILY DEALS TILES -->
+    <style>
+      #homeTiles{position:absolute;left:24px;right:24px;bottom:232px;display:flex;gap:12px;z-index:10;}
+      .home-tile{flex:1;position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:'Cinzel',serif;text-align:left;}
+      .home-tile:active{transform:scale(0.96);}
+      .home-tile .ht-ic{font-size:30px;line-height:1;filter:drop-shadow(0 0 8px currentColor);animation:htBob 2.4s ease-in-out infinite;}
+      .home-tile .ht-t{font-size:13px;font-weight:700;letter-spacing:2px;}
+      .home-tile .ht-s{font-size:9px;letter-spacing:0.5px;opacity:0.85;margin-top:2px;font-family:'Crimson Text',serif;font-style:italic;}
+      #tileShop{background:linear-gradient(135deg,rgba(90,58,0,0.85),rgba(150,100,0,0.55));border:1.5px solid #ffd700;color:#ffe9a0;box-shadow:0 0 18px rgba(255,200,0,0.35),inset 0 0 12px rgba(255,220,120,0.15);}
+      #tileDeals{background:linear-gradient(135deg,rgba(110,20,0,0.85),rgba(200,70,0,0.55));border:1.5px solid #ff8040;color:#ffd0b0;box-shadow:0 0 18px rgba(255,100,40,0.35),inset 0 0 12px rgba(255,160,100,0.15);}
+      #tileDeals .ht-ic{animation-delay:-1.2s;}
+      .ht-badge{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:#ff2a4a;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 0 8px #ff2a4a;font-family:sans-serif;animation:htPulse 1.4s ease-in-out infinite;}
+      @keyframes htBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+      @keyframes htPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+    </style>
+    <div id="homeTiles">
+      <div class="home-tile" id="tileShop"><div class="ht-ic">💎</div><div><div class="ht-t">SHOP</div><div class="ht-s">Skins · Gems · Power-ups</div></div></div>
+      <div class="home-tile" id="tileDeals"><div class="ht-ic">🎁</div><div><div class="ht-t">DEALS</div><div class="ht-s" id="tileDealsSub">New deals daily</div></div><div class="ht-badge" id="tileDealsBadge">3</div></div>
+    </div>
+
     <div style="position:absolute;bottom:28px;left:0;right:0;z-index:10;display:flex;justify-content:center;gap:24px;">
-      <button class="mbtn" id="btnShop" style="background:transparent;border:none;box-shadow:none;animation:none;width:40px;height:40px;padding:0;font-size:20px;opacity:0.5;border-radius:50;">🛒</button>
+      <button class="mbtn" id="btnShop" style="display:none;background:transparent;border:none;box-shadow:none;animation:none;width:40px;height:40px;padding:0;font-size:20px;opacity:0.5;border-radius:50;">🛒</button>
       <button class="mbtn" id="btnAchievements" style="background:transparent;border:none;box-shadow:none;animation:none;width:40px;height:40px;padding:0;font-size:20px;opacity:0.5;border-radius:50;">🏅</button>
       <button class="mbtn" id="btnLeaderboard" style="background:transparent;border:none;box-shadow:none;animation:none;width:40px;height:40px;padding:0;font-size:20px;opacity:0.5;border-radius:50;">🏆</button>
       <button class="mbtn" id="btnStats" style="background:transparent;border:none;box-shadow:none;animation:none;width:40px;height:40px;padding:0;font-size:20px;opacity:0.5;border-radius:50;">📊</button>
@@ -4169,6 +4198,7 @@ function tutHandleTap(cx,cy){return false;}
 function updatePowerupBar(){
   var bar=document.getElementById('powerupBar');
   if(!bar) return;
+  bar.style.display=(state==='playing')?'':'none'; // hidden on Game Over, Level Clear and menus
   bar.innerHTML='';
   // Infinite Dragonfly — charged (tap to activate) or active (timer)
   if(infiniteCharges>0&&!infiniteActive){
@@ -11675,6 +11705,7 @@ function loseLife(){
 }
 
 function triggerLevelClear(){
+  var _pbar2=document.getElementById('powerupBar'); if(_pbar2) _pbar2.style.display='none';
   var _pbC=document.getElementById('pauseBtn'); if(_pbC) _pbC.style.display='none';
   if(currentWorldLevel){
     var lid=currentWorldLevel.level.id;
@@ -11835,6 +11866,7 @@ function die(){
   }
 }
 function finishDeath(){
+  var _pbar=document.getElementById('powerupBar'); if(_pbar) _pbar.style.display='none';
   state='dead';
   var _pbD=document.getElementById('pauseBtn'); if(_pbD) _pbD.style.display='none';
   totalDeaths++;
@@ -13902,6 +13934,48 @@ function grantUltimate(){
   activeTrail='golden';
   try{ buildGemTrails(); }catch(e){}
 }
+// ── DEALS POPUP: shown every time the game opens (after the daily reward), except before the first tutorial ──
+var _dealsPopupShownThisLaunch=false;
+function maybeShowDealsPopup(){
+  if(_dealsPopupShownThisLaunch) return;
+  if(!tutorialShown) return;                       // brand-new player: let them fly first
+  var any=false; for(var t=0;t<3;t++) if(!dealBoughtToday(t)) any=true;
+  if(!any) return;                                 // all 3 bought today: nothing to show
+  _dealsPopupShownThisLaunch=true;
+  buildDealsPopup();
+  var p=document.getElementById('dealsPopup'); if(p) p.style.display='flex';
+}
+function closeDealsPopup(){ var p=document.getElementById('dealsPopup'); if(p) p.style.display='none'; }
+function buildDealsPopup(){
+  var list=document.getElementById('dpList'); if(!list) return;
+  var cols=['#40c0ff','#ff8040','#ffd700'], html='';
+  // one-time pack the player hasn't bought yet
+  var s1=false,s2=false; try{ s1=localStorage.getItem('df_starter')==='1'; s2=localStorage.getItem('df_adventurer')==='1'; }catch(e){}
+  if(!s1||!s2){
+    var pk=!s1?{id:'starter_pack',ic:'\uD83C\uDF81',n:'Starter Pack',d:'1,000 moths + Shield + 3 lives',pr:'$1.99'}:{id:'adventurer_pack',ic:'\uD83C\uDF92',n:'Adventurer Pack',d:'5,000 moths + 3 Infinite + Shield + 10 lives',pr:'$4.99'};
+    html+='<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;border:1.5px solid #40e090;background:rgba(0,60,30,0.5);">'+
+      '<div style="font-size:24px;">'+pk.ic+'</div><div style="flex:1;min-width:0;"><div style="font-family:Cinzel,serif;font-size:12px;color:#60ffb0;">'+pk.n+' <span style="font-size:8px;color:#ffd700;letter-spacing:1px;">ONE-TIME</span></div>'+
+      '<div style="font-size:10px;color:#a8d8c0;font-style:italic;">'+pk.d+'</div></div>'+
+      '<button data-dp="'+pk.id+'" style="flex:none;min-width:66px;padding:8px 6px;border-radius:10px;border:1.5px solid #40e090;background:linear-gradient(135deg,#00401c,#00a050);color:#d8ffe8;font-family:Cinzel,serif;font-weight:700;font-size:12px;cursor:pointer;">'+pk.pr+'</button></div>';
+  }
+  for(var t=0;t<3;t++){
+    var d=todaysDeal(t), sold=dealBoughtToday(t);
+    html+='<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;border:1.5px solid '+cols[t]+';background:rgba(40,20,10,0.45);'+(sold?'opacity:0.45;':'')+'">'+
+      '<div style="font-size:24px;">'+d.ic+'</div><div style="flex:1;min-width:0;"><div style="font-family:Cinzel,serif;font-size:12px;color:'+cols[t]+';">'+d.n+'</div>'+
+      '<div style="font-size:10px;color:#c8b8d8;font-style:italic;">'+dealItems(d)+'</div></div>'+
+      '<button data-dp="'+DEAL_PRODUCTS[t]+'"'+(sold?' disabled':'')+' style="flex:none;min-width:66px;padding:8px 6px;border-radius:10px;border:1.5px solid '+cols[t]+';background:linear-gradient(135deg,#2a005a,#7000c0);color:'+cols[t]+';font-family:Cinzel,serif;font-weight:700;font-size:12px;cursor:pointer;">'+(sold?'SOLD':DEAL_PRICES[t])+'</button></div>';
+  }
+  list.innerHTML=html;
+  var tm=document.getElementById('dealTimer'), dpt=document.getElementById('dpTimer');
+  if(dpt&&tm) dpt.textContent=tm.textContent;
+  if(!list._wired){
+    list._wired=true;
+    var go=function(e){ var b=e.target.closest('[data-dp]'); if(!b||b.disabled) return; if(e.type==='touchstart') e.preventDefault(); purchaseProduct(b.dataset.dp); };
+    list.addEventListener('click',go); list.addEventListener('touchstart',go,{passive:false});
+    var c=document.getElementById('dpClose');
+    if(c){ c.addEventListener('click',closeDealsPopup); c.addEventListener('touchstart',function(e){e.preventDefault();closeDealsPopup();},{passive:false}); }
+  }
+}
 function updatePremiumUI(){
   var r=false,u=false; try{ r=localStorage.getItem('df_royal')==='1'; u=localStorage.getItem('df_ultimate')==='1'; }catch(e){}
   [['btnRoyal',r],['btnUltimate',u]].forEach(function(x){
@@ -13912,6 +13986,7 @@ function updatePremiumUI(){
   var rb=document.getElementById('btnRoyal'); if(rb&&u) rb.closest('.shop-card').style.display='none';
 }
 function updateStarterPackUI(){
+  var _dp=document.getElementById('dealsPopup'); if(_dp&&_dp.style.display==='flex') try{buildDealsPopup();}catch(e){}
   var c=document.getElementById('starterPackCard'); if(!c) return;
   var s1=false,s2=false; try{s1=localStorage.getItem('df_starter')==='1'; s2=localStorage.getItem('df_adventurer')==='1';}catch(e){}
   if(!s1){ c.style.display=''; return; }
@@ -14019,6 +14094,7 @@ function grantDailyDeal(tier){
   if(d.sk) got.push(grantDealSkin(d.sk));
   if(d.sk2) got.push(grantDealSkin(d.sk2));
   updateCurrencyUI(); updateMothUI(); saveGame(); buildDailyDeals();
+  var _dp=document.getElementById('dealsPopup'); if(_dp&&_dp.style.display==='flex') buildDealsPopup();
   if(got.length) setTimeout(function(){ showToast('🎨 You got: '+got.join(', ')); },1800);
 }
 function buildDailyDeals(){
@@ -14047,10 +14123,29 @@ function tickDealTimer(){
   var n=new Date(), m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1), ms=m-n;
   var h=Math.floor(ms/3600000), mi=Math.floor(ms%3600000/60000), se=Math.floor(ms%60000/1000);
   el.textContent='New deals in '+h+'h '+(mi<10?'0':'')+mi+'m '+(se<10?'0':'')+se+'s';
+  var left=0; for(var t=0;t<3;t++) if(!dealBoughtToday(t)) left++;
+  var dpt=document.getElementById('dpTimer'); if(dpt) dpt.textContent='Ends in '+h+'h '+(mi<10?'0':'')+mi+'m '+(se<10?'0':'')+se+'s';
+  var tb=document.getElementById('tileDealsBadge'); if(tb){ tb.textContent=left; tb.style.display=left>0?'flex':'none'; }
+  var ts=document.getElementById('tileDealsSub'); if(ts) ts.textContent=left>0?('Ends in '+h+'h '+mi+'m'):('New deals in '+h+'h '+mi+'m');
   if(dealDayKey()!==_dealDay){ _dealDay=dealDayKey(); buildDailyDeals(); try{updateFeatherButton();updateReviveButton();}catch(e){} }
 }
 updateStarterPackUI();
 try{buildGemTrails();}catch(e){}
+(function(){
+  function openShop(scrollToDeals){
+    var b=document.getElementById('btnShop'); if(b) b.click();
+    if(scrollToDeals) setTimeout(function(){
+      var d=document.getElementById('dealTimer'); if(!d||!d.parentElement) return;
+      // scroll the shop so Daily Deals sit just under the shop header (header stays visible)
+      var c=d.parentElement.parentElement;
+      while(c&&c!==document.body){ var oy=getComputedStyle(c).overflowY; if((oy==='auto'||oy==='scroll')&&c.scrollHeight>c.clientHeight) break; c=c.parentElement; }
+      if(c&&c!==document.body){ var top=d.parentElement.getBoundingClientRect().top-c.getBoundingClientRect().top; var hd=document.querySelector('#screenShop .shop-currency'); var off=hd?Math.max(0,hd.getBoundingClientRect().bottom-c.getBoundingClientRect().top):0; c.scrollTo({top:Math.max(0,c.scrollTop+top-off-60),behavior:'smooth'}); }
+    },80);
+  }
+  var tS=document.getElementById('tileShop'), tD=document.getElementById('tileDeals');
+  if(tS){ tS.addEventListener('click',function(){openShop(false);}); }
+  if(tD){ tD.addEventListener('click',function(){openShop(true);}); }
+})();
 try{updatePremiumUI();}catch(e){}
 buildDailyDeals(); tickDealTimer(); setInterval(tickDealTimer,1000);
 
@@ -14771,7 +14866,7 @@ function checkDailyReward(){
     var raw=localStorage.getItem('df_daily');
     var data=raw?JSON.parse(raw):{lastDay:'',streak:0,claimed:false};
     var today=getDayKey();
-    if(data.lastDay===today&&data.claimed) return; // already claimed today
+    if(data.lastDay===today&&data.claimed){ maybeShowDealsPopup(); return; } // already claimed today -> straight to deals
     // Calculate streak
     var yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
     var yKey=yesterday.toISOString().split('T')[0];
@@ -14779,7 +14874,7 @@ function checkDailyReward(){
     var reward=DAILY_REWARDS[streak-1]||DAILY_REWARDS[0];
     // Show popup
     var popup=document.getElementById('dailyRewardPopup');
-    if(!popup) return;
+    if(!popup){ maybeShowDealsPopup(); return; }
     popup.style.display='flex';
     document.getElementById('dailyStreak').textContent='Day '+streak+' streak!';
     document.getElementById('dailyRewardAmount').textContent='+'+reward+' 🦋'+(streak===7?' + 3 💎':'');
@@ -14807,6 +14902,7 @@ function checkDailyReward(){
       popup.style.display='none';
       showToast('🎁 Day '+streak+': +'+reward+' 🦋!');
       if(streak===7) addGems(3,'7-day streak!');
+      setTimeout(maybeShowDealsPopup,700);
       try{sfxStarEarned();}catch(e){}
     };
   }catch(e){}
