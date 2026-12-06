@@ -149,7 +149,7 @@ canvas { display:block; width:100%; height:100%; }
 #screenFlash.flash { background:rgba(255,215,0,0.45); }
 
 /* Toast */
-#toast { position:absolute; bottom:160px; left:50%; transform:translateX(-50%); background:rgba(80,30,160,0.92); border:1px solid #b06eff; border-radius:20px; padding:8px 20px; font-size:11px; color:#e8d8ff; letter-spacing:1px; white-space:nowrap; pointer-events:none; opacity:0; transition:opacity 0.3s; }
+#toast { position:absolute; bottom:250px; left:50%; transform:translateX(-50%); background:rgba(80,30,160,0.92); border:1px solid #b06eff; border-radius:20px; padding:8px 20px; font-size:11px; color:#e8d8ff; letter-spacing:1px; white-space:nowrap; pointer-events:none; opacity:0; transition:opacity 0.3s; }
 #toast.show { opacity:1; }
 
 /* Menu screens */
@@ -4587,6 +4587,7 @@ function initBg(){
 
 function resetGame(){
   score=0; frameN=0; colorP=0;
+  if(scoreEl){scoreEl._v=0;scoreEl.textContent='0';}
   tutActive=false; // clear tutorial state on any level restart
   // Show pause button during gameplay
   var pb=document.getElementById('pauseBtn');
@@ -4717,6 +4718,8 @@ function updateMothUI(){
 var toastTimer=null;
 function showToast(msg){
   if(!toastEl) return;
+  var _endScr=(state==='dead'||state==='dying'||state==='levelclear');
+  toastEl.style.top=_endScr?'70px':''; toastEl.style.bottom=_endScr?'auto':'';
   toastEl.textContent=msg; toastEl.classList.add('show');
   if(toastTimer) clearTimeout(toastTimer);
   toastTimer=setTimeout(function(){toastEl.classList.remove('show');},2200);
@@ -9127,7 +9130,7 @@ function spawnObstacle(){
       spawnSingle(0.58+progress*0.18, 0.80+progress*0.10, w, 'mountain');
       return;
     }
-    // w3 - Mountain Lake: poles and rocks, fish jump from bottom
+    // w3 - Frozen Tundra: ice spires and frozen ridges
     if(lid==='w3'){
       var w=30+Math.random()*16;
       if(progress>0.35&&Math.random()<0.55){ if(spawnPair(0.26,0.32,w,'mountain')) return; }
@@ -9159,24 +9162,22 @@ function spawnObstacle(){
       return;
     }
 
-    // i1 - Frozen Tundra: ice walls, mostly paired, slippery feel
+    // i1 - Cloud Kingdom: cloud pillars, mostly paired
     if(lid==='i1'){
       var w=38+Math.random()*18;
       if(progress>0.30&&Math.random()<0.55){ if(spawnPair(0.26,0.32,w,'mountain')) return; }
       spawnSingle(0.58+progress*0.18, 0.80+progress*0.10, w, 'mountain');
       return;
     }
-    // i2 - Arctic Tundra: ice slides from top, penguins occasionally leap
+    // i2 - Wind Tunnels: wind-carved rock, top-leaning
     if(lid==='i2'){
       var w=36+Math.random()*18;
       side=Math.random()<0.55?'top':'bottom';
       if(progress>0.45&&Math.random()<0.55){ if(spawnPair(0.24,0.30,w,'mountain')) return; }
       spawnSingle(0.60+progress*0.16, 0.80+progress*0.10, w, 'mountain');
-      if(progress>0.50&&Math.random()<0.15&&frogs.length<2)
-        frogs.push({x:W+100,y:gameH2-20,vx:0,vy:0,state:'idle',phase:Math.random()*Math.PI*2});
       return;
     }
-    // i3 - Ice Cavern: stalactites top-heavy, narrow gaps
+    // i3 - Sky Ruins: cloud pillars with drifting stone blocks, top-heavy
     if(lid==='i3'){
       var w=34+Math.random()*16;
       side=Math.random()<0.65?'top':'bottom';
@@ -9184,14 +9185,14 @@ function spawnObstacle(){
       spawnSingle(0.62+progress*0.16, 0.82+progress*0.08, w, 'mountain');
       return;
     }
-    // i4 - Crystal Void: crystals from all sides, disorienting paired gaps
+    // i4 - Thunderhead: thundercloud pillars, paired gaps
     if(lid==='i4'){
       var w=34+Math.random()*18;
       if(progress>0.40&&Math.random()<0.55){ if(spawnPair(0.26+progress*0.04,0.32,w,'mountain')) return; }
       spawnSingle(0.56+progress*0.14, 0.78+progress*0.08, w, 'mountain');
       return;
     }
-    // i5 - The Blizzard: maximum ice difficulty, relentless tight pairs
+    // i5 - Tornado Alley: storm clouds with flying debris, relentless tight pairs
     if(lid==='i5'){
       var w=36+Math.random()*14;
       if(progress>0.35&&Math.random()<0.65){ if(spawnPair(0.24+progress*0.03,0.30,w,'mountain')) return; }
@@ -9385,6 +9386,11 @@ function drawSolidObstacle(o,gameH,c0,c1,c2){
 function getObstacleColors(os){
   var map={
     'default':   {main:'#7730cc',dark:'#4a1080',accent:'#e0a0ff'},
+    'cloud':     {main:'#f5f9ff',dark:'#b9d2ef',accent:'#ffffff'},
+    'thundercloud':{main:'#3a4560',dark:'#151a28',accent:'#bcd4ff'},
+    'tornadocloud':{main:'#3a4560',dark:'#151a28',accent:'#bcd4ff'},
+    'windrock':  {main:'#9aa6b4',dark:'#56606e',accent:'#dcefff'},
+    'cloudruins':{main:'#f5f9ff',dark:'#8a7fa0',accent:'#c890ff'},
     'root':      {main:'#8B4513',dark:'#4a200a',accent:'#ffaa44'},
     'branch':    {main:'#228B22',dark:'#0a3a0a',accent:'#88ff44'},
     'lava':      {main:'#cc2200',dark:'#660800',accent:'#ff8844'},
@@ -9526,6 +9532,165 @@ function drawThemedObstacle(o, gameH, os){
   var x=o.x, w=o.w, h=o.h, side=o.side;
   var cx=x+w*0.5;
   ctx.save();
+
+
+  // ---- WINDROCK: wind-carved stone pillars (Wind Tunnels) ----
+  if(os==='windrock'){
+    var wTop=o.y, ph=o.phase||0, t=frameN;
+    var tipY=side==='bottom'?wTop:wTop+h, baseY=side==='bottom'?wTop+h:wTop;
+    var dir=side==='bottom'?1:-1;
+    function _edge(d,s2){ // edge offset (+ = inward); kept within a few px of the hit box
+      var n=Math.sin(d*0.028+ph*2+s2*0.4)*0.75+Math.sin(d*0.09+ph+s2)*0.25;
+      var cap=d<w*0.9?0.35:1; // full width at the polished cap, carved waist below it
+      return w*(-0.09*cap+0.15*cap*(n*0.5+0.5)); // mostly bulges out: visual never much thinner than the hit box
+    }
+    var segs=Math.max(6,Math.floor(h/14));
+    ctx.beginPath();
+    // left edge from base to tip
+    for(var si=segs;si>=0;si--){var d=si/segs*h; ctx.lineTo(x+_edge(d,0), tipY+dir*d);}
+    // rounded, wind-polished tip
+    ctx.quadraticCurveTo(cx, tipY-dir*w*0.08, x+w-_edge(0,1.7), tipY);
+    for(var si2=0;si2<=segs;si2++){var d2=si2/segs*h; ctx.lineTo(x+w-_edge(d2,1.7), tipY+dir*d2);}
+    ctx.closePath();
+    var rg=ctx.createLinearGradient(x,0,x+w,0);
+    rg.addColorStop(0,'#c3ccd6'); rg.addColorStop(0.35,'#9aa6b4'); rg.addColorStop(1,'#56606e');
+    ctx.fillStyle=rg; ctx.fill();
+    ctx.strokeStyle='rgba(20,30,45,0.6)'; ctx.lineWidth=1.5; ctx.stroke();
+    // eroded strata bands
+    ctx.save(); ctx.clip();
+    ctx.strokeStyle='rgba(40,50,65,0.22)'; ctx.lineWidth=2.5;
+    for(var bd=w*0.6; bd<h; bd+=30+((Math.floor(bd)*7)%14)){
+      var by=tipY+dir*bd;
+      ctx.beginPath(); ctx.moveTo(x, by);
+      ctx.bezierCurveTo(x+w*0.35, by+Math.sin(bd+ph)*4, x+w*0.65, by-Math.sin(bd*0.7+ph)*4, x+w, by+2);
+      ctx.stroke();
+    }
+    // lit left rim
+    ctx.fillStyle='rgba(255,255,255,0.18)'; ctx.fillRect(x-w*0.1, Math.min(tipY,baseY), w*0.3, h);
+    ctx.restore();
+    // wind streaks rushing past the rock
+    ctx.lineCap='round';
+    for(var ws=0;ws<4;ws++){
+      var seed=ws*97+Math.floor(ph*1000);
+      var sp=4+(seed%5);
+      var len=40+(seed%40);
+      var span=W+200;
+      var sx=((seed*13 - t*sp)%span+span)%span - 100;
+      var sy=tipY+dir*(w*0.6+((seed*7)%Math.max(20,Math.floor(h-w))));
+      if(sx>x-len-40 && sx<x+w+60){
+        ctx.strokeStyle='rgba(220,240,255,'+(0.25+(seed%3)*0.1)+')'; ctx.lineWidth=1.5+(seed%2);
+        ctx.beginPath(); ctx.moveTo(sx,sy); ctx.quadraticCurveTo(sx+len*0.5, sy-6, sx+len, sy-2); ctx.stroke();
+      }
+    }
+    ctx.restore(); return;
+  }
+
+  // ---- CLOUD: puffy cloud pillars (Air world) ----
+  if(os==='cloud'||os==='cloudruins'||os==='thundercloud'||os==='tornadocloud'){
+    var _dark=(os==='thundercloud'||os==='tornadocloud');
+    var clTop=o.y, clBot=o.y+h, ph=o.phase||0;
+    var tipY=side==='bottom'?clTop:clBot;           // rounded head faces the gap
+    var dir=side==='bottom'?1:-1;                    // from tip into the column
+    var t=frameN*0.03+ph;
+    var puffs=[];
+    // edge puffs down both sides of the column
+    var step=20, k=0;
+    for(var py=0;py<=h;py+=step,k++){
+      var yy=tipY+dir*py;
+      var bob=Math.sin(t+k*0.9)*1.6;
+      puffs.push([x+w*0.22+bob*0.5, yy, w*0.30+Math.sin(k*1.7+ph)*2]);
+      puffs.push([x+w*0.78-bob*0.5, yy+dir*step*0.5, w*0.30+Math.cos(k*1.3+ph)*2]);
+      puffs.push([cx, yy+dir*step*0.25, w*0.34]);
+    }
+    // big rounded head at the gap end
+    var hb=Math.sin(t*1.3)*1.5;
+    puffs.push([cx, tipY+dir*(w*0.36), w*0.48+hb]);
+    puffs.push([x+w*0.15, tipY+dir*(w*0.55), w*0.30]);
+    puffs.push([x+w*0.85, tipY+dir*(w*0.62), w*0.30]);
+    function _clPass(col,grow,ox,oy){
+      ctx.fillStyle=col; ctx.beginPath();
+      for(var pi=0;pi<puffs.length;pi++){var pf=puffs[pi];
+        var py2=pf[1]; if(side==='bottom'?py2<clTop-2:py2>clBot+2) continue;
+        ctx.moveTo(pf[0]+ox+pf[2]+grow,py2+oy); ctx.arc(pf[0]+ox,py2+oy,pf[2]+grow,0,Math.PI*2);}
+      ctx.fill();
+    }
+    // clip so puffs never spill past the screen edge the column grows from
+    ctx.beginPath(); ctx.rect(x-12, side==='bottom'?clTop-w*0.6:0, w+24, h+w*0.6); ctx.clip();
+    var _flash=0;
+    if(_dark){ var fc=(frameN+Math.floor(ph*997))%150; _flash=fc<4?1:(fc>=8&&fc<11?0.6:0); }
+    _clPass(_dark?'rgba(170,200,255,'+(0.45+_flash*0.4)+')':'rgba(60,100,170,0.55)',3,0,0); // rim: light on dark skies, dark on bright skies
+    _clPass(_dark?'#151a28':'#b9d2ef',0,2,3);                        // shadow layer
+    _clPass(_dark?(_flash?'#6a7898':'#3a4560'):'#f5f9ff',0,-1,-1);   // main body (brightens when lightning flashes)
+    // soft highlights on the head
+    ctx.globalAlpha=_dark?0.12:0.85; ctx.fillStyle=_dark?'#a8b8e0':'#ffffff';
+    ctx.beginPath(); ctx.arc(cx-w*0.14, tipY+dir*(w*0.26), w*0.16, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha=0.5;
+    ctx.beginPath(); ctx.arc(x+w*0.18, tipY+dir*(w*0.52), w*0.09, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha=1;
+    if(_dark){
+      // lightning crackling inside the cloud
+      if(_flash>0){
+        var lx=cx+Math.sin(ph*5+Math.floor(frameN/150))*w*0.15, ly=tipY+dir*w*0.4;
+        ctx.save(); ctx.shadowColor='#bcd4ff'; ctx.shadowBlur=14;
+        ctx.strokeStyle='rgba(235,245,255,'+(0.6+_flash*0.4)+')'; ctx.lineWidth=2.2; ctx.lineJoin='round';
+        ctx.beginPath(); ctx.moveTo(lx,ly);
+        var segL=Math.min(h-w*0.5, 160+((Math.floor(ph*100))%80));
+        for(var ls=1;ls<=7;ls++){ ctx.lineTo(cx+Math.sin(ls*2.7+ph*9+Math.floor(frameN/150))*w*0.28, ly+dir*segL*ls/7); }
+        ctx.stroke(); ctx.restore();
+      }
+      // faint inner glow pockets
+      ctx.globalAlpha=0.18+_flash*0.3; ctx.fillStyle='#8fb0ff';
+      ctx.beginPath(); ctx.arc(cx+w*0.1, tipY+dir*w*0.9, w*0.22, 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha=1;
+    }
+    if(os==='tornadocloud'){
+      // debris whipping around the column
+      for(var di=0;di<6;di++){
+        var dy=tipY+dir*(w*0.7+((di*53+Math.floor(ph*300))%Math.max(30,Math.floor(h-w))));
+        var ang=frameN*0.12+di*1.7+ph;
+        var dx=cx+Math.cos(ang)*w*0.42;
+        var front=Math.sin(ang)>0;
+        ctx.save(); ctx.translate(dx,dy+Math.sin(ang)*4); ctx.rotate(ang*2);
+        ctx.globalAlpha=front?0.95:0.45;
+        ctx.fillStyle=di%3===0?'#5a7a2a':'#3a2a1a';   // leaves and splinters
+        if(di%3===0){ ctx.beginPath(); ctx.ellipse(0,0,5,2.5,0,0,Math.PI*2); ctx.fill(); }
+        else { ctx.fillRect(-4,-2,8,4); }
+        ctx.restore();
+      }
+      ctx.globalAlpha=1;
+    }
+    if(os==='cloudruins'){
+      // broken stone blocks drifting inside the cloud column
+      var nB=Math.max(2,Math.min(4,Math.floor(h/110)));
+      for(var bi=0;bi<nB;bi++){
+        var bf=(bi+0.6)/(nB+0.4);
+        var by=tipY+dir*(w*0.9+bf*(h-w*1.2));
+        var bx=cx+Math.sin(ph*3+bi*2.1)*w*0.10;
+        var bs=w*(0.62+((bi*37+Math.floor(ph*100))%10)*0.02);
+        var bobY=Math.sin(t*0.8+bi*1.9)*2.5;
+        var rot=Math.sin(ph+bi*1.3)*0.35+Math.sin(t*0.5+bi)*0.04;
+        ctx.save(); ctx.translate(bx,by+bobY); ctx.rotate(rot);
+        ctx.fillStyle='rgba(0,0,0,0.18)'; ctx.fillRect(-bs*0.5+3,-bs*0.38+4,bs,bs*0.76);  // shadow
+        var sg=ctx.createLinearGradient(0,-bs*0.38,0,bs*0.38);
+        sg.addColorStop(0,'#8a7fa0'); sg.addColorStop(1,'#4a4060');
+        ctx.fillStyle=sg;
+        ctx.beginPath(); // chipped stone outline
+        ctx.moveTo(-bs*0.5,-bs*0.38); ctx.lineTo(bs*0.32,-bs*0.38); ctx.lineTo(bs*0.5,-bs*0.2);
+        ctx.lineTo(bs*0.5,bs*0.38); ctx.lineTo(-bs*0.38,bs*0.38); ctx.lineTo(-bs*0.5,bs*0.22); ctx.closePath(); ctx.fill();
+        ctx.fillStyle='rgba(255,255,255,0.28)'; ctx.fillRect(-bs*0.5,-bs*0.38,bs*0.82,3);       // lit top edge
+        ctx.strokeStyle='rgba(30,20,50,0.55)'; ctx.lineWidth=1.2;                                 // crack + carved line
+        ctx.beginPath(); ctx.moveTo(-bs*0.1,-bs*0.38); ctx.lineTo(bs*0.02,-bs*0.05); ctx.lineTo(-bs*0.12,bs*0.2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-bs*0.42,bs*0.08); ctx.lineTo(bs*0.42,bs*0.08); ctx.stroke();
+        ctx.globalAlpha=0.55+Math.sin(t*1.5+bi)*0.25; ctx.fillStyle='#c890ff';                   // faint glowing rune
+        ctx.beginPath(); ctx.arc(bs*0.2,-bs*0.14,bs*0.06,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1;
+        ctx.restore();
+        // wisp of cloud curling over the block so it sits inside the column
+        ctx.fillStyle='rgba(245,249,255,0.9)';
+        ctx.beginPath(); ctx.arc(bx-bs*0.35,by+bobY+bs*0.3,bs*0.26,0,Math.PI*2); ctx.arc(bx+bs*0.1,by+bobY+bs*0.42,bs*0.22,0,Math.PI*2); ctx.fill();
+      }
+    }
+    ctx.restore(); return;
+  }
 
   // ---- SPACE: floating asteroid rocks ----
   if(os==='space'){
@@ -10272,8 +10437,10 @@ function drawObstacles(){
     else if(lid3==='f4') os='dragonlair';
     else if(lid3==='f5') os='burningcity';
     else if(lid3==='f6') os='dragonlair';
-    else if(lid3==='w1'||lid3==='i4') os='crystal';
-    else if(lid3==='w2'||lid3==='i3') os='icicle';
+    else if(lid3==='w1') os='crystal';
+    else if(lid3==='i4') os='thundercloud';
+    else if(lid3==='w2') os='icicle';
+    else if(lid3==='i3') os='cloudruins';
     else if(lid3==='w4') os='storm';
     else if(lid3==='w5') os='pillar';
     else if(lid3==='w6') os='deepabyss';
@@ -10282,7 +10449,9 @@ function drawObstacles(){
     else if(lid3==='g7') os='alien';
     else if(lid3==='g6') os='space';
     else if(lid3==='g7') os='alien';
-    else if(lid3==='i1'||lid3==='i2'||lid3==='i5') os='ice';
+    else if(lid3==='i1') os='cloud';
+    else if(lid3==='i2') os='windrock';
+    else if(lid3==='i5') os='tornadocloud';
     else if(lid3==='g1') os='crater';
     else if(lid3==='g2') os='asteroid';
     else if(lid3==='g3') os='marsrock';
@@ -11138,6 +11307,7 @@ function loseLife(){
 }
 
 function triggerLevelClear(){
+  var _pbC=document.getElementById('pauseBtn'); if(_pbC) _pbC.style.display='none';
   if(currentWorldLevel){
     var lid=currentWorldLevel.level.id;
     var sc=Math.floor(score/10);
@@ -11296,6 +11466,7 @@ function die(){
 }
 function finishDeath(){
   state='dead';
+  var _pbD=document.getElementById('pauseBtn'); if(_pbD) _pbD.style.display='none';
   totalDeaths++;
   var curLid=currentWorldLevel&&currentWorldLevel.level?currentWorldLevel.level.id:null;
   if(curLid){
@@ -11562,9 +11733,11 @@ function update(){
   var FPS=60,total=levelDuration*FPS;
   colorP=Math.min(1,levelTimer/total);
   var secsLeft=Math.max(0,Math.ceil((total-levelTimer)/FPS));
+  var _liveSc=Math.floor(score/10);
+  if(scoreEl&&scoreEl._v!==_liveSc){scoreEl._v=_liveSc;scoreEl.textContent=_liveSc;}
   if(gameMode==='infinite'){
     if(timerFill) timerFill.style.width='0%';
-    if(timerTxt) timerTxt.textContent='Score: '+score;
+    if(timerTxt) timerTxt.textContent='Biome '+(Math.min(23,Math.floor(score/1200))+1)+'/24';
   } else {
     if(timerFill) timerFill.style.width=(colorP*100)+'%';
     if(timerTxt) timerTxt.textContent=secsLeft+'s';
@@ -13671,7 +13844,7 @@ var WORLDS = [
     levels: [
       { id:'w1', name:'Crystal Void',    icon:'\ud83d\udc8e', biomeIdx:6,  desc:'Floating crystals in deep space',   duration:80 },
       { id:'w2', name:'Ice Cavern',      icon:'\ud83e\udde0', biomeIdx:4, desc:'Ancient ice deep underground',      duration:83 },
-      { id:'w3', name:'Mountain Lake',   icon:'\ud83d\udca7', biomeIdx:17, desc:'Leaping fish in crystal waters',    duration:86 },
+      { id:'w3', name:'Frozen Tundra',   icon:'\u2744\ufe0f', biomeIdx:3, desc:'Ice sheets over a frozen sea',    duration:86 },
       { id:'w4', name:'Storm Front',     icon:'\u26c8\ufe0f', biomeIdx:10,  desc:'Thunder and lightning rage above',  duration:89 },
       { id:'w5', name:'Celestial Ruins', icon:'\ud83c\udf0c', biomeIdx:33, desc:'Ancient temple beneath the stars',  duration:92 },
       { id:'w6', name:'The Leviathan',   icon:'\ud83d\udc0d', biomeIdx:29, desc:'The ancient serpent of the deep awakens', duration:120, isBoss:true, bossType:'leviathan' }
@@ -14011,7 +14184,7 @@ var DAILY_CHALLENGES=[
   {type:'infinite',count:2000,desc:'Reach score 2,000 in Infinite Mode',reward:400},
   {type:'infinite',count:3000,desc:'Reach score 3,000 in Infinite Mode',reward:500},
   {type:'moths',levelId:'i1',count:60,desc:'Collect 60 moths in Cloud Kingdom',reward:350},
-  {type:'nodamage',levelId:'w3',desc:'Clear Mountain Lake with no damage',reward:250},
+  {type:'nodamage',levelId:'w3',desc:'Clear Frozen Tundra with no damage',reward:250},
   {type:'clear',levelId:'i3',desc:'Complete Sky Ruins',reward:300},
   {type:'moths',levelId:'g1',count:50,desc:'Collect 50 moths on The Moon',reward:400},
   {type:'infinite',count:5000,desc:'Reach score 5,000 in Infinite Mode',reward:750},
