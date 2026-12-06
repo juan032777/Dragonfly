@@ -98,7 +98,7 @@ canvas { display:block; width:100%; height:100%; }
 #timerBar { width:80px; height:5px; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden; }
 #timerFill { height:100%; border-radius:3px; background:linear-gradient(90deg,#b06eff,#40c8ff); }
 #timerText { color:#9966cc; font-size:10px; letter-spacing:1px; }
-#lives { position:absolute; top:16px; right:16px; display:flex; gap:6px; align-items:center; }
+#lives { position:absolute; top:56px; left:16px; display:flex; gap:6px; align-items:center; }
 .life-icon { font-size:20px; filter:drop-shadow(0 0 6px #b06eff); transition:all 0.3s; }
 .life-icon.lost { opacity:0.18; filter:none; transform:scale(0.8); }
 #mothCounter { position:absolute; top:62px; right:16px; display:flex; align-items:center; gap:5px; background:rgba(20,8,50,0.75); border:1px solid #6a20aa; border-radius:20px; padding:4px 10px 4px 8px; }
@@ -549,6 +549,7 @@ canvas { display:block; width:100%; height:100%; }
     <!-- Pause button -->
     <button id="pauseBtn" style="position:absolute;top:8px;right:16px;width:44px;height:44px;background:rgba(0,0,0,0.6);border:2px solid rgba(255,255,255,0.4);border-radius:10px;display:none;cursor:pointer;z-index:9999;-webkit-tap-highlight-color:transparent;font-size:16px;color:#e8d8ff;padding:0;">❚❚</button>
     <div id="lives"></div>
+    <div id="featherHud" style="position:absolute;top:98px;right:16px;font-size:11px;font-weight:700;color:#ffd060;background:rgba(20,8,50,0.85);border:1px solid rgba(255,190,60,0.6);border-radius:12px;padding:3px 9px;font-family:'Cinzel',serif;letter-spacing:1px;pointer-events:none;">🪶 0/4</div>
     <div id="mothCounter">
       <span style="font-size:15px">🦋</span>
       <span id="mothHudCount">0</span>
@@ -679,13 +680,14 @@ canvas { display:block; width:100%; height:100%; }
         width:100%;-webkit-tap-highlight-color:transparent;">
         📺 WATCH AD → PLAY NOW
       </button>
-      <button id="btnBuyLife" style="
-        background:linear-gradient(135deg,#3a00a0,#7020d0);
-        border:1.5px solid #b06eff;border-radius:12px;
-        color:#e8d8ff;font-family:'Cinzel',serif;font-size:11px;
-        letter-spacing:2px;padding:10px 0;cursor:pointer;
+      <button id="btnPhoenixRevive" data-iap="phoenix_revive_099" style="
+        background:linear-gradient(135deg,#6a1a00,#d05010);
+        border:2px solid #ffa040;border-radius:12px;
+        color:#ffe0b0;font-family:'Cinzel',serif;font-size:11px;
+        letter-spacing:2px;padding:10px 0 8px;cursor:pointer;
         width:100%;-webkit-tap-highlight-color:transparent;">
-        🦋 100 MOTHS → +1 LIFE
+        🪶 PHOENIX REVIVE · <span id="reviveBtnPrice">$0.99</span>
+        <div id="reviveBtnSub" style="font-family:'Crimson Text',serif;font-style:italic;font-size:10px;letter-spacing:0.5px;color:#ffc890;margin-top:3px;">3 lives · keep your progress</div>
       </button>
       <div style="font-size:10px;color:#7755aa;font-family:'Crimson Text',serif;font-style:italic;">Or wait for the timer above</div>
     </div>
@@ -795,6 +797,7 @@ canvas { display:block; width:100%; height:100%; }
     <!-- Moth counter top-right -->
     <div style="position:absolute;top:14px;right:14px;z-index:10;display:flex;align-items:center;gap:6px;background:rgba(20,5,40,0.55);border:1px solid rgba(153,64,204,0.5);border-radius:20px;padding:6px 14px;backdrop-filter:blur(6px);">
       <span class="gem-icon">🦋</span><span class="gem-count" id="menuMoths">0</span>
+      <span class="gem-icon" style="margin-left:6px;">💎</span><span class="gem-count" id="menuGems" style="color:#8ae8ff;">0</span>
     </div>
 
     <!-- Gear top-left -->
@@ -959,8 +962,25 @@ canvas { display:block; width:100%; height:100%; }
     </div>
     <div class="shop-currency">
       <div class="gem-badge moth"><span class="gem-icon">🦋</span><span class="gem-count" id="shopMoths">0</span></div>
+      <div class="gem-badge moth" style="border-color:#40c8ff;"><span class="gem-icon">💎</span><span class="gem-count" id="shopGems" style="color:#8ae8ff;">0</span></div>
     </div>
     <div class="shop-body">
+
+      <!-- STARTER PACK / ADVENTURER PACK (one-time each) -->
+      <div class="shop-card" id="starterPackCard" style="border:1.5px solid #40e090;background:linear-gradient(135deg,rgba(0,60,30,0.55),rgba(10,40,60,0.45));">
+        <div class="shop-card-icon" id="spIcon" style="font-size:28px;">🎁</div>
+        <div style="flex:1">
+          <div class="shop-card-name" style="color:#60ffb0;"><span id="spName">Starter Pack</span> <span style="font-size:9px;color:#ffd700;letter-spacing:1px;">ONE-TIME OFFER</span></div>
+          <div class="shop-card-desc" id="spDesc">1,000 moths + Shield Charm + 3 extra lives</div>
+        </div>
+        <button class="shop-buy iap-btn" id="spBuy" data-iap="starter_pack" style="border-color:#40e090;background:linear-gradient(135deg,#00401c,#00a050);">
+          <span class="bp" id="spPrice" style="color:#b0ffd8;">$1.99</span>
+        </button>
+      </div>
+
+      <!-- DAILY DEALS -->
+      <div class="shop-section" style="color:#ff8040;">🔥 Daily Deals <span id="dealTimer" style="float:right;font-size:10px;color:#ffb080;letter-spacing:0.5px;"></span></div>
+      <div id="dailyDeals"></div>
 
       <!-- IAP MOTH PACKS -->
       <div class="shop-section" style="color:#ffd700;">💰 Buy Moths</div>
@@ -973,23 +993,72 @@ canvas { display:block; width:100%; height:100%; }
         </button>
         <button class="iap-pack" data-iap="moths_medium">
           <div class="iap-icon">🦋🦋</div>
-          <div class="iap-amount">1,200</div>
-          <div class="iap-label">Moths</div>
-          <div class="iap-price">$1.99</div>
+          <div class="iap-amount">3,000</div>
+          <div class="iap-label">Moths <span style="color:#60ffb0;font-size:9px;">+20%</span></div>
+          <div class="iap-price">$4.99</div>
         </button>
         <button class="iap-pack" data-iap="moths_large" style="border-color:#ffd700;">
+          <div style="color:#ffd700;font-size:9px;letter-spacing:1px;font-weight:700;">MOST POPULAR</div>
           <div class="iap-icon">🦋🦋🦋</div>
-          <div class="iap-amount">3,000</div>
-          <div class="iap-label">Moths <span style="color:#ffd700;font-size:9px;">BEST VALUE</span></div>
-          <div class="iap-price">$2.99</div>
+          <div class="iap-amount">7,000</div>
+          <div class="iap-label">Moths <span style="color:#60ffb0;font-size:9px;">+40%</span></div>
+          <div class="iap-price">$9.99</div>
         </button>
         <button class="iap-pack" data-iap="moths_mega">
           <div class="iap-icon">✨🦋✨</div>
-          <div class="iap-amount">8,000</div>
-          <div class="iap-label">Moths</div>
-          <div class="iap-price">$3.99</div>
+          <div class="iap-amount">16,000</div>
+          <div class="iap-label">Moths <span style="color:#60ffb0;font-size:9px;">+60%</span></div>
+          <div class="iap-price">$19.99</div>
+        </button>
+        <button class="iap-pack" data-iap="moths_huge">
+          <div class="iap-icon">💎🦋💎</div>
+          <div class="iap-amount">45,000</div>
+          <div class="iap-label">Moths <span style="color:#60ffb0;font-size:9px;">+80%</span></div>
+          <div class="iap-price">$49.99</div>
+        </button>
+        <button class="iap-pack" data-iap="moths_ultra" style="border-color:#ffd700;">
+          <div style="color:#ffd700;font-size:9px;letter-spacing:1px;font-weight:700;">BEST VALUE</div>
+          <div class="iap-icon">👑🦋👑</div>
+          <div class="iap-amount">100,000</div>
+          <div class="iap-label">Moths <span style="color:#60ffb0;font-size:9px;">+100%</span></div>
+          <div class="iap-price">$99.99</div>
         </button>
       </div>
+
+      <!-- GEM PACKS -->
+      <div class="shop-section" style="color:#66e0ff;">💎 Buy Gems <span style="font-size:9px;color:#88aacc;letter-spacing:0.5px;">— for Legendary skins &amp; trails</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 4px 8px;">
+        <button class="iap-pack" data-iap="gems_40" style="border-color:#40c8ff;">
+          <div class="iap-icon">💎</div>
+          <div class="iap-amount">40</div>
+          <div class="iap-label">Gems</div>
+          <div class="iap-price">$4.99</div>
+        </button>
+        <button class="iap-pack" data-iap="gems_90" style="border-color:#40c8ff;">
+          <div style="color:#66e0ff;font-size:9px;letter-spacing:1px;font-weight:700;">POPULAR</div>
+          <div class="iap-icon">💎💎</div>
+          <div class="iap-amount">90</div>
+          <div class="iap-label">Gems <span style="color:#60ffb0;font-size:9px;">+12%</span></div>
+          <div class="iap-price">$9.99</div>
+        </button>
+        <button class="iap-pack" data-iap="gems_200" style="border-color:#40c8ff;">
+          <div class="iap-icon">💎💎💎</div>
+          <div class="iap-amount">200</div>
+          <div class="iap-label">Gems <span style="color:#60ffb0;font-size:9px;">+25%</span></div>
+          <div class="iap-price">$19.99</div>
+        </button>
+        <button class="iap-pack" data-iap="gems_550" style="border-color:#40c8ff;">
+          <div style="color:#66e0ff;font-size:9px;letter-spacing:1px;font-weight:700;">BEST VALUE</div>
+          <div class="iap-icon">👑💎👑</div>
+          <div class="iap-amount">550</div>
+          <div class="iap-label">Gems <span style="color:#60ffb0;font-size:9px;">+37%</span></div>
+          <div class="iap-price">$49.99</div>
+        </button>
+      </div>
+
+      <!-- GEM TRAILS -->
+      <div class="shop-section" style="color:#66e0ff;">✨ Wing Trails <span style="font-size:9px;color:#88aacc;letter-spacing:0.5px;">— yours forever</span></div>
+      <div id="gemTrails"></div>
 
       <!-- PREMIUM BUNDLES -->
       <div class="shop-section" style="color:#ffd700;">👑 Premium</div>
@@ -1039,6 +1108,39 @@ canvas { display:block; width:100%; height:100%; }
         <div class="shop-card-icon">👻</div>
         <div style="flex:1"><div class="shop-card-name">Ghost Mode</div><div class="shop-card-desc">Pass through one obstacle</div></div>
         <button class="shop-buy" data-action="moths-ghost"><span class="bp">🦋 200</span></button>
+      </div>
+      <div class="shop-card">
+        <div class="shop-card-icon">🪶</div>
+        <div style="flex:1"><div class="shop-card-name">Phoenix Feather</div><div class="shop-card-desc">Saves you from Game Over — revive on the spot with 3 lives</div></div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <button class="shop-buy" data-action="moths-phoenix"><span class="bp">🦋 1,500</span></button>
+          <button class="shop-buy iap-btn" id="btnFeatherIAP" data-iap="phoenix_feather_199" style="border-color:#ffa040;background:linear-gradient(135deg,#6a1a00,#d05010);"><span class="bp">$1.99</span><span class="bc">3 of 3 left today</span></button>
+        </div>
+      </div>
+      <div class="shop-card">
+        <div class="shop-card-icon">🦋</div>
+        <div style="flex:1"><div class="shop-card-name">Double Moths</div><div class="shop-card-desc">2× moths for one level</div></div>
+        <button class="shop-buy" data-action="moths-doublemoths"><span class="bp">🦋 250</span></button>
+      </div>
+      <div class="shop-card">
+        <div class="shop-card-icon">💥</div>
+        <div style="flex:1"><div class="shop-card-name">Boss Buster</div><div class="shop-card-desc">Longer reach + double damage for one boss fight</div></div>
+        <button class="shop-buy" data-action="moths-bossbuster"><span class="bp">🦋 350</span></button>
+      </div>
+      <div class="shop-card">
+        <div class="shop-card-icon">🧲</div>
+        <div style="flex:1"><div class="shop-card-name">Moth Magnet</div><div class="shop-card-desc">Pulls moths to you for a whole level</div></div>
+        <button class="shop-buy" data-action="moths-magnet"><span class="bp">🦋 200</span></button>
+      </div>
+      <div class="shop-card">
+        <div class="shop-card-icon">🔹</div>
+        <div style="flex:1"><div class="shop-card-name">Tiny Wings</div><div class="shop-card-desc">Smaller dragonfly for a level — squeeze through tight gaps</div></div>
+        <button class="shop-buy" data-action="moths-tiny"><span class="bp">🦋 300</span></button>
+      </div>
+      <div class="shop-card">
+        <div class="shop-card-icon">🔥</div>
+        <div style="flex:1"><div class="shop-card-name">Combo Keeper</div><div class="shop-card-desc">Your moth combo never drops for a level</div></div>
+        <button class="shop-buy" data-action="moths-combokeep"><span class="bp">🦋 200</span></button>
       </div>
       <div class="shop-card">
         <div class="shop-card-icon">✨</div>
@@ -1430,7 +1532,7 @@ var TAP_COOLDOWN=0;
 var obstacles=[], obstTimer=0, obstInterval=160;
 var movingObst=[], frogs=[], branches=[];
 
-var moths=[], mothTimer=0, mothInterval=480, mothsTotal=0;
+var moths=[], mothTimer=0, mothInterval=160, mothsTotal=0;
 var comboCount=0, comboTimer=0, COMBO_WINDOW=180, comboMult=1;
 var mothParticles=[]; // sparkle burst on moth collection
 
@@ -1444,6 +1546,10 @@ var WIND_DURATION=420;
 
 // --- MAGNET POWER-UP ---
 var magnetItems=[], magnetTimer=0, magnetInterval=2200, magnetActive=false, magnetActiveTimer=0;
+// Golden Feathers: rare pickups in levels; collect 4 = +1 life (count is saved between sessions)
+// Gems: rare currency, earned from bosses / 3-stars / day-7 streak / big achievements, or bought
+var gems=0, gemBossDone=[], ownedTrails=[], activeTrail='';
+var goldenFeathers=0, featherItems=[], featherPlan=[], featherFrame=0, FEATHERS_PER_LIFE=4;
 var MAGNET_DURATION=360;
 
 var infiniteOwned=false;
@@ -1472,6 +1578,9 @@ var slowMoActive=false, slowMoTimer=0, SLOW_MO_DURATION=480, slowMoCharges=0;
 var slowMoItems=[], slowMoSpawnTimer=0, SLOWMO_SPAWN_INTERVAL=2200;
 // ── GHOST MODE POWERUP ──
 var ghostActive=false, ghostCharges=0;
+// New power-ups: charges are bought and saved; the "On" flags last for the current level only
+var phoenixCharges=0, doubleMothsCharges=0, bossBusterCharges=0, magnetCharges=0, tinyCharges=0, comboKeepCharges=0;
+var doubleMothsOn=false, bossBusterOn=false, magnetLvlOn=false, tinyOn=false, comboKeepOn=false;
 var ghostItems=[], ghostSpawnTimer=0, GHOST_SPAWN_INTERVAL=3000;
 
 // ── ACHIEVEMENTS ──
@@ -1513,8 +1622,8 @@ var achievements=[
   {id:'ghost_5',         icon:'\uD83D\uDC7B', name:'Ghost Rider',          desc:'Use Ghost mode 5 times',                      reqKey:'ghost5',           reward:200},
   {id:'slowmo_5',        icon:'\u23F1\uFE0F', name:'Time Bender',          desc:'Use Slow-Mo 5 times',                         reqKey:'slowmo5',          reward:200},
   {id:'powerup_20',      icon:'\u26A1',       name:'Power Player',         desc:'Use 20 powerups total',                       reqKey:'powerups20',       reward:400},
-  {id:'moths_level_20',  icon:'\uD83E\uDD8B', name:'Moth Storm',           desc:'Collect 20 moths in a single level',          reqKey:'mothsLevel20',     reward:300},
-  {id:'moths_level_50',  icon:'\uD83E\uDD8B', name:'Moth Frenzy',          desc:'Collect 50 moths in a single level',          reqKey:'mothsLevel50',     reward:800},
+  {id:'moths_level_20',  icon:'\uD83E\uDD8B', name:'Moth Storm',           desc:'Collect 150 moths in a single level',         reqKey:'mothsLevel20',     reward:300},
+  {id:'moths_level_50',  icon:'\uD83E\uDD8B', name:'Moth Frenzy',          desc:'Collect 400 moths in a single level',         reqKey:'mothsLevel50',     reward:800},
   {id:'survivor',        icon:'\uD83E\uDDDF', name:'Survivor',             desc:'Die 50 times and keep going',                 reqKey:'deaths50',         reward:300},
   {id:'galaxy_reach',    icon:'\uD83C\uDF0C', name:'Galaxy Brain',         desc:'Reach the Galaxy Realm',                      reqKey:'worlds5',          reward:750},
   {id:'three_stars',     icon:'\uD83C\uDF1F', name:'Perfect',              desc:'Get 3 stars on any level',                    reqKey:'threeStars1',      reward:250},
@@ -1612,8 +1721,8 @@ function checkAchReq(reqKey){
   if(reqKey==='ghost5') return totalGhostUses>=5;
   if(reqKey==='slowmo5') return totalSlowMoUses>=5;
   if(reqKey==='powerups20') return totalPowerupsUsed>=20;
-  if(reqKey==='mothsLevel20') return mothsInOneLevelBest>=20;
-  if(reqKey==='mothsLevel50') return mothsInOneLevelBest>=50;
+  if(reqKey==='mothsLevel20') return mothsInOneLevelBest>=150;
+  if(reqKey==='mothsLevel50') return mothsInOneLevelBest>=400;
   if(reqKey==='deaths50') return totalDeaths>=50;
   // Per-skin checks
   if(reqKey.indexOf('skin_')===0){var sid=reqKey.slice(5);return ownedSkins.indexOf(sid)>=0;}
@@ -1629,10 +1738,13 @@ var mothsInOneLevelBest=0, currentRunMoths=0;
 var totalGhostUses=0, totalSlowMoUses=0;
 var currentRunNoDamage=true;
 var currentRunMoths=0; // moths collected this level segment
+var runMothsSpawned=0, runMothsCaught=0; // for stars: share of moths caught this level
 
 function calcStars(moths, noDamage){
-  if(moths>=15&&noDamage) return 3;
-  if(moths>=5) return 2;
+  if(moths>=9999) return 3; // tutorial
+  var ratio=runMothsSpawned>0?runMothsCaught/runMothsSpawned:0;
+  if(ratio>=0.6&&noDamage) return 3;   // caught 60%+ of moths and never got hit
+  if(ratio>=0.3) return 2;             // caught 30%+ of moths
   return 1;
 }
 
@@ -1662,6 +1774,7 @@ function checkAchievements(){
       mothsTotal+=a.reward;
       updateMothUI();
       showToast('\uD83C\uDFC5 '+a.name+'! +'+a.reward+' \uD83E\uDD8B');
+      if(a.reward>=1500) addGems(2,a.name);
       newUnlock=true;
     }
   }
@@ -3662,6 +3775,7 @@ function hitBoss(){
     bossFeathers=[];
     haptic([150,80,200,80,300]); // victory pattern
     var bType=getBossType();
+    if(gemBossDone.indexOf(bType)<0){ gemBossDone.push(bType); addGems(5,'first time beating this boss!'); }
     var defeatMsg=bType==='dragon'?'\uD83D\uDC09 THE DRAKE FALLS!':bType==='leviathan'?'\uD83D\uDC0D THE LEVIATHAN SINKS!':bType==='tempest'?'\u26A1 THE TEMPEST IS BROKEN!':bType==='jeanjacket'?'\uD83D\uDEF8 JEAN JACKET RETREATS!':bType==='grey'?'\uD83D\uDC7D THE ALIEN IS DEFEATED!':'\uD83C\uDF1F THE OWL IS DEFEATED!';
     showToast(defeatMsg);
     shakeFrames=50; shakeIntensity=16;
@@ -4055,7 +4169,7 @@ function updatePowerupBar(){
     function activateInfinite(e){
       e.stopPropagation();
       if(infiniteCharges>0&&!infiniteActive){
-        infiniteCharges--;
+        infiniteCharges--;try{saveGame();}catch(e){}
         infiniteActive=true;
         // Last the remainder of the level or at least 30 seconds
         var levelTotal=(levelDuration||80)*60;
@@ -4088,7 +4202,7 @@ function updatePowerupBar(){
     function activateSlowMo(e){
       e.stopPropagation();
       if(slowMoCharges>0&&!slowMoActive){
-        slowMoCharges--;slowMoActive=true;slowMoTimer=SLOW_MO_DURATION;
+        slowMoCharges--;slowMoActive=true;slowMoTimer=SLOW_MO_DURATION;try{saveGame();}catch(e){}
         totalSlowMoUses++;
         sfxSlowMoActivate();showToast('⏱️ Slow-Mo activated!');updatePowerupBar();
       }
@@ -4113,7 +4227,7 @@ function updatePowerupBar(){
     function activateGhost(e){
       e.stopPropagation();
       if(ghostCharges>0&&!ghostActive){
-        ghostCharges--;ghostActive=true;
+        ghostCharges--;ghostActive=true;try{saveGame();}catch(e){}
         totalGhostUses++;
         sfxGhostActivate();showToast('👻 Ghost mode ready!');updatePowerupBar();
       }
@@ -4127,6 +4241,42 @@ function updatePowerupBar(){
     d2.style.cssText='border:1px solid #bb88ff;color:#ccaaff;';
     d2.innerHTML='👻 <span>READY</span>';
     bar.appendChild(d2);
+  }
+  // New level-long power-ups: tap to turn on for this level
+  var _np=[
+    {c:'doubleMothsCharges',on:'doubleMothsOn',ic:'\uD83E\uDD8B',lab:'2X',col:'#ffd040',msg:'\uD83E\uDD8B Double Moths for this level!'},
+    {c:'magnetCharges',on:'magnetLvlOn',ic:'\uD83E\uDDF2',lab:'MAG',col:'#ff9a40',msg:'\uD83E\uDDF2 Moth Magnet for this level!'},
+    {c:'tinyCharges',on:'tinyOn',ic:'\uD83D\uDD39',lab:'TINY',col:'#60e0ff',msg:'\uD83D\uDD39 Tiny Wings for this level!'},
+    {c:'comboKeepCharges',on:'comboKeepOn',ic:'\uD83D\uDD25',lab:'COMBO',col:'#ff6080',msg:'\uD83D\uDD25 Combo Keeper — your combo won\u2019t drop!'},
+    {c:'bossBusterCharges',on:'bossBusterOn',ic:'\uD83D\uDCA5',lab:'BOSS',col:'#ff4040',msg:'\uD83D\uDCA5 Boss Buster! Longer reach, double damage!',boss:true}
+  ];
+  _np.forEach(function(it){
+    if(it.boss && !(typeof isBossLevel==='function' && isBossLevel())) return;
+    var b=document.createElement('div'); b.className='pu-badge';
+    if(window[it.on]){
+      b.style.cssText='border:1px solid '+it.col+';color:'+it.col+';';
+      b.innerHTML=it.ic+' <span>'+it.lab+' ON</span>'; bar.appendChild(b);
+    } else if(window[it.c]>0){
+      b.style.cssText='border:1px solid '+it.col+';color:'+it.col+';cursor:pointer;';
+      b.innerHTML=it.ic+' <span>'+it.lab+' x'+window[it.c]+'</span>';
+      var act=function(e){
+        e.stopPropagation(); if(e.type==='touchstart') e.preventDefault();
+        if(state!=='playing'||window[it.on]||window[it.c]<=0) return;
+        window[it.c]--; window[it.on]=true; totalPowerupsUsed++;
+        if(it.on==='magnetLvlOn'){ var mh=document.getElementById('magnetHud'); if(mh) mh.style.display='flex'; }
+        try{saveGame();}catch(e2){}
+        try{sfxShieldActivate();}catch(e2){}
+        showToast(it.msg); updatePowerupBar();
+      };
+      b.addEventListener('touchstart',act,{passive:false});
+      b.addEventListener('mousedown',act);
+      bar.appendChild(b);
+    }
+  });
+  if(phoenixCharges>0){
+    var pf=document.createElement('div'); pf.className='pu-badge';
+    pf.style.cssText='border:1px solid #ff7030;color:#ffa060;';
+    pf.innerHTML='\uD83E\uDEB6 <span>PHOENIX x'+phoenixCharges+'</span>'; bar.appendChild(pf);
   }
   // Shield
   if(shieldActive){
@@ -4349,11 +4499,21 @@ var SKINS=[
    eye:'#FFD080', leg:'#221A0E', thorax:['#5C4422','#3A2A14','#0A0804'], fx:'shimmer'},
   {id:'boss_alien',     name:'The Alien',     moths:0, bossReward:true, bossId:'grey',
    body:['#0A1A08','#050E04','#000200'], wing:['#00FF60','#00AA40','#003310'],
-   eye:'#00FF80', leg:'#050E04', thorax:['#0E2208','#081408','#000200'], fx:'toxic'}
+   eye:'#00FF80', leg:'#050E04', thorax:['#0E2208','#081408','#000200'], fx:'toxic'},
+  // ── LEGENDARY SKINS — unlocked with gems only ──
+  {id:'gem_solar',   name:'Solar Phoenix', moths:0, gems:50, trailHue:35,
+   body:['#ffe27a','#ff8a00','#3a0e00'], wing:['#fff4c0','#ffb020','#c03000'],
+   eye:'#ffffff', leg:'#a03000', thorax:['#fff0a0','#ff9a10','#3a0e00'], fx:'flames'},
+  {id:'gem_celestial',name:'Celestial',   moths:0, gems:50, trailHue:190,
+   body:['#7ad8ff','#2a60d0','#040a30'], wing:['#e8fbff','#80c8ff','#2030a0'],
+   eye:'#ffffff', leg:'#2040a0', thorax:['#b0ecff','#4080e0','#040a30'], fx:'aurora'},
+  {id:'gem_prism',   name:'Prism Emperor', moths:0, gems:50, trailHue:-1,
+   body:['#ffffff','#d0c0ff','#200a40'], wing:['#ffffff','#f0e0ff','#8040ff'],
+   eye:'#ffffff', leg:'#a080ff', thorax:['#ffffff','#e0d0ff','#200a40'], fx:'legendary'}
 ];
 
 function getSkin(){ for(var i=0;i<SKINS.length;i++) if(SKINS[i].id===activeSkin) return SKINS[i]; return SKINS[0]; }
-function isEliteSkin(){ return getSkin().moths>=10000; }
+function isEliteSkin(){ var k=getSkin(); return k.moths>=10000||!!k.gems; }
 
 function isBossLevel(){
   return currentWorldLevel && currentWorldLevel.level && currentWorldLevel.level.isBoss;
@@ -4530,7 +4690,13 @@ function saveGame(){
       totalStars:totalStars, bestNoDamageStreak:bestNoDamageStreak,
       mothsInOneLevelBest:mothsInOneLevelBest, totalGhostUses:totalGhostUses,
       totalSlowMoUses:totalSlowMoUses, defeatedBosses:defeatedBosses,
-      ngPlusUnlocked:ngPlusUnlocked
+      ngPlusUnlocked:ngPlusUnlocked,
+      bankedLives:bankedLives, shieldActive:shieldActive,
+      infiniteCharges:infiniteCharges, slowMoCharges:slowMoCharges, ghostCharges:ghostCharges,
+      phoenixCharges:phoenixCharges, doubleMothsCharges:doubleMothsCharges, bossBusterCharges:bossBusterCharges,
+      magnetCharges:magnetCharges, tinyCharges:tinyCharges, comboKeepCharges:comboKeepCharges,
+      goldenFeathers:goldenFeathers,
+      gems:gems, gemBossDone:gemBossDone, ownedTrails:ownedTrails, activeTrail:activeTrail
     };
     localStorage.setItem('dragonflySave',JSON.stringify(data));
   }catch(e){}
@@ -4571,6 +4737,22 @@ function loadGame(){
     if(data.totalSlowMoUses) totalSlowMoUses=data.totalSlowMoUses;
     if(data.defeatedBosses) defeatedBosses=data.defeatedBosses;
     if(data.ngPlusUnlocked) ngPlusUnlocked=data.ngPlusUnlocked;
+    if(data.bankedLives) bankedLives=data.bankedLives;
+    if(data.shieldActive) shieldActive=true;
+    if(data.infiniteCharges) infiniteCharges=data.infiniteCharges;
+    if(data.slowMoCharges) slowMoCharges=data.slowMoCharges;
+    if(data.ghostCharges) ghostCharges=data.ghostCharges;
+    if(data.phoenixCharges) phoenixCharges=data.phoenixCharges;
+    if(data.doubleMothsCharges) doubleMothsCharges=data.doubleMothsCharges;
+    if(data.bossBusterCharges) bossBusterCharges=data.bossBusterCharges;
+    if(data.magnetCharges) magnetCharges=data.magnetCharges;
+    if(data.tinyCharges) tinyCharges=data.tinyCharges;
+    if(data.comboKeepCharges) comboKeepCharges=data.comboKeepCharges;
+    if(data.goldenFeathers) goldenFeathers=data.goldenFeathers;
+    if(data.gems) gems=data.gems;
+    if(data.gemBossDone) gemBossDone=data.gemBossDone;
+    if(data.ownedTrails) ownedTrails=data.ownedTrails;
+    if(data.activeTrail) activeTrail=data.activeTrail;
   }catch(e){}
 }
 
@@ -4586,6 +4768,9 @@ function initBg(){
 }
 
 function resetGame(){
+  planFeathers();
+  runMothsSpawned=0; runMothsCaught=0;
+  doubleMothsOn=false; bossBusterOn=false; magnetLvlOn=false; tinyOn=false; comboKeepOn=false;
   score=0; frameN=0; colorP=0;
   if(scoreEl){scoreEl._v=0;scoreEl.textContent='0';}
   tutActive=false; // clear tutorial state on any level restart
@@ -4600,7 +4785,7 @@ function resetGame(){
     lives = 3;
   }
   lives = Math.min(lives + bankedLives, MAX_LIVES_CAP + bankedLives);
-  bankedLives = 0;
+  if(bankedLives>0){ bankedLives = 0; try{saveGame();}catch(e){} }
   currentLevel=1;
   levelTimer=0; levelTransitioning=false; levelClearSlowMo=0;
   if(gameMode==='story'){
@@ -4616,7 +4801,7 @@ function resetGame(){
   fly.x=W*0.22; fly.y=(H-20)*0.42; fly.vy=0; fly.trail=[];
   obstacles=[]; obstTimer=0;
   frogs=[]; branches=[]; movingObst=[];
-  moths=[]; mothTimer=0; mothInterval=480;
+  moths=[]; mothTimer=0; mothInterval=160;
   windItems=[]; windTimer=0; windActive=false; windActiveTimer=0; slowMoItems=[]; slowMoSpawnTimer=0; ghostItems=[]; ghostSpawnTimer=0;
   infiniteActive=false; infiniteTimer=0; infiniteMothSpawned=false; infMoth=null;
   infMothSpawnTimer=0;
@@ -4648,7 +4833,7 @@ function startNextLevel(){
     speed=getLevelSpeed(currentLevel);
   }
   obstacles=[]; frogs=[]; branches=[]; movingObst=[];
-  moths=[]; mothTimer=0; mothInterval=Math.max(300,480-(currentLevel-1)*8);
+  moths=[]; mothTimer=0; mothInterval=Math.max(130,160-(currentLevel-1)*2);
   windItems=[]; windTimer=0; windActive=false; windActiveTimer=0; slowMoItems=[]; slowMoSpawnTimer=0; ghostItems=[]; ghostSpawnTimer=0;
   infiniteActive=false; infiniteTimer=0; infiniteMothSpawned=false; infMoth=null;
   infMothSpawnTimer=0;
@@ -4677,6 +4862,8 @@ function updateLivesUI(){
     b.textContent='+'+( lives-3);
     container.appendChild(b);
   }
+  var gf=document.getElementById('featherHud');
+  if(gf) gf.textContent='\uD83E\uDEB6 '+goldenFeathers+'/'+FEATHERS_PER_LIFE;
 }
 function updateLevelUI(){
   if(state==='levelclear') return;
@@ -4691,7 +4878,81 @@ function updateLevelUI(){
     }
   }
 }
+var GEM_TRAILS=[
+  {id:'fire',    name:'Fire Trail',    ic:'\uD83D\uDD25', gems:15, desc:'Blazing embers follow your wings'},
+  {id:'ice',     name:'Frost Trail',   ic:'\u2744\ufe0f', gems:15, desc:'Glittering ice crystals'},
+  {id:'rainbow', name:'Rainbow Trail', ic:'\uD83C\uDF08', gems:25, desc:'A shimmering rainbow ribbon'}
+];
+function buildGemTrails(){
+  var box=document.getElementById('gemTrails'); if(!box) return;
+  var html='';
+  GEM_TRAILS.forEach(function(t){
+    var own=ownedTrails.indexOf(t.id)>=0, on=activeTrail===t.id;
+    var lbl=on?'\u2713 ON':own?'Equip':'\uD83D\uDC8E '+t.gems;
+    html+='<div class="shop-card" style="border:1px solid #2a80b0;"><div class="shop-card-icon">'+t.ic+'</div>'+
+      '<div style="flex:1"><div class="shop-card-name" style="color:#8ae8ff;">'+t.name+'</div><div class="shop-card-desc">'+t.desc+'</div></div>'+
+      '<button class="shop-buy" data-trail="'+t.id+'" style="border-color:#40c8ff;"><span class="bp" style="color:#8ae8ff;">'+lbl+'</span></button></div>';
+  });
+  box.innerHTML=html;
+  if(!box._wired){
+    box._wired=true;
+    box.addEventListener('click',function(e){
+      var b=e.target.closest('[data-trail]'); if(!b) return;
+      var t=GEM_TRAILS.filter(function(x){return x.id===b.dataset.trail;})[0]; if(!t) return;
+      try{sfxMenuTap();}catch(e2){}
+      if(activeTrail===t.id){ activeTrail=''; showToast(t.name+' off'); }
+      else if(ownedTrails.indexOf(t.id)>=0){ activeTrail=t.id; showToast(t.ic+' '+t.name+' equipped!'); }
+      else if(gems>=t.gems){ gems-=t.gems; ownedTrails.push(t.id); activeTrail=t.id; updateCurrencyUI(); showToast('\uD83D\uDC8E '+t.name+' unlocked!'); }
+      else { showToast('Need \uD83D\uDC8E '+t.gems+' \u2014 you have '+gems); return; }
+      saveGame(); buildGemTrails();
+    });
+  }
+}
+// Streaming wing trail for gem trails and Legendary skins: particles drift back with the scrolling world
+var gemTrailParts=[];
+function gemTrailKind(){
+  if(activeTrail) return activeTrail;
+  var k=getSkin(); if(k.gems) return k.trailHue<0?'rainbow':('hue'+k.trailHue);
+  return '';
+}
+function updateGemTrail(){
+  var kind=gemTrailKind();
+  var sp=speed*diffMult*(slowMoActive?0.4:1.0);
+  if(kind){
+    for(var n=0;n<2;n++) gemTrailParts.push({x:fly.x-22+Math.random()*6,y:fly.y+(Math.random()-0.5)*8,
+      vx:-sp*(0.75+Math.random()*0.3),vy:(kind==='fire'?-0.35:0)+(Math.random()-0.5)*0.5,life:1,r:2.5+Math.random()*3,k:kind,h:frameN});
+  }
+  var keep=[];
+  for(var i=0;i<gemTrailParts.length;i++){
+    var p=gemTrailParts[i]; p.x+=p.vx; p.y+=p.vy; p.life-=0.025;
+    if(p.life>0&&p.x>-20) keep.push(p);
+  }
+  gemTrailParts=keep.length>90?keep.slice(-90):keep;
+}
+function drawGemTrail(){
+  if(!gemTrailParts.length) return;
+  ctx.save(); ctx.globalCompositeOperation='lighter';
+  for(var i=0;i<gemTrailParts.length;i++){
+    var p=gemTrailParts[i], col, a=p.life*0.75, r=p.r*(0.4+p.life*0.6);
+    if(p.k==='fire') col='hsla('+(10+p.life*40)+',100%,'+(45+p.life*25)+'%,'+a+')';
+    else if(p.k==='ice') col='hsla('+(190+Math.sin(p.h*0.1)*10)+',90%,'+(70+p.life*20)+'%,'+a+')';
+    else if(p.k==='rainbow') col='hsla('+((p.h*4)%360)+',100%,65%,'+a+')';
+    else col='hsla('+(parseInt(p.k.slice(3),10)+Math.sin(p.h*0.08)*15)+',100%,65%,'+a+')';
+    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(p.x,p.y,r,0,Math.PI*2); ctx.fill();
+    if(p.k==='ice' && i%5===0){
+      ctx.strokeStyle='rgba(230,250,255,'+a+')'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(p.x-r*1.6,p.y); ctx.lineTo(p.x+r*1.6,p.y); ctx.moveTo(p.x,p.y-r*1.6); ctx.lineTo(p.x,p.y+r*1.6); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function addGems(n,why){
+  gems+=n; updateCurrencyUI(); try{saveGame();}catch(e){}
+  setTimeout(function(){ showToast('\uD83D\uDC8E +'+n+' Gem'+(n>1?'s':'')+(why?' \u2014 '+why:'')); },2600);
+}
 function updateCurrencyUI(){
+  var g1=document.getElementById('menuGems'),g2=document.getElementById('shopGems');
+  if(g1) g1.textContent=gems; if(g2) g2.textContent=gems;
   // Hide ad buttons if player has purchased Remove Ads
   var noAdsActive=!!localStorage.getItem('df_noads');
   var wa=document.getElementById('btnWatchAd');
@@ -8461,6 +8722,11 @@ function drawBossSkin(sk){
 }
 
 function drawFly(){
+  if(!tinyOn || (state!=='playing' && state!=='dying')) return _drawFlyInner();
+  ctx.save(); ctx.translate(fly.x,fly.y); ctx.scale(0.65,0.65); ctx.translate(-fly.x,-fly.y);
+  try{ _drawFlyInner(); } finally { ctx.restore(); }
+}
+function _drawFlyInner(){
   // Blink during invincibility — skip drawing every other 4 frames
   if(invincibleTimer>0 && Math.floor(invincibleTimer/4)%2===0) return;
   var d=fly,t=frameN*0.10;
@@ -10628,10 +10894,10 @@ function spawnMoth(){
   var gameH=H-20;
   var y=gameH*0.12+Math.random()*gameH*0.76;
   // Scale moth value by world
-  var worldMothVal={earth:3,fire:5,water:7,ice:9,galaxy:12};
-  var baseVal=currentWorldLevel?worldMothVal[currentWorldLevel.worldId]||3:3;
+  var worldMothVal={earth:2,fire:2,water:3,ice:3,galaxy:4};
+  var baseVal=currentWorldLevel?worldMothVal[currentWorldLevel.worldId]||2:2;
   // Infinite mode scales with score
-  if(gameMode==='infinite') baseVal=3+Math.floor(score/800);
+  if(gameMode==='infinite') baseVal=Math.min(4,2+Math.floor(score/2000));
   var golden=Math.random()<0.12; // 12% golden chance (was 5%)
   var val=golden?baseVal*5:baseVal;
   moths.push({x:W+20,y:y,floatPh:Math.random()*Math.PI*2,phase:Math.random()*Math.PI*2,golden:golden,value:val,collected:false,collectAnim:0,scale:golden?1.35:1.0,glowPh:Math.random()*Math.PI*2});
@@ -10639,9 +10905,9 @@ function spawnMoth(){
 
 function updateMoths(){
   mothTimer++;
-  var mothIntTarget=gameMode==='infinite'?Math.max(150,300-Math.floor(score/50)):mothInterval;
-  if(mothTimer>=mothIntTarget){spawnMoth();mothTimer=0;mothInterval=Math.max(250,mothInterval-1);}
-  if(comboTimer>0){comboTimer--;}else{comboCount=0;comboMult=1;}
+  var mothIntTarget=gameMode==='infinite'?Math.max(110,170-Math.floor(score/400)):mothInterval;
+  if(mothTimer>=mothIntTarget){spawnMoth();mothTimer=0;mothInterval=Math.max(120,mothInterval-1);if(!tutActive)runMothsSpawned++;}
+  if(comboTimer>0){comboTimer--;}else if(!comboKeepOn){comboCount=0;comboMult=1;}
   var as=speed*diffMult*(infiniteActive?1.35:1.0)*(slowMoActive?0.4:1.0);
   var hx=fly.x-14,hy=fly.y-8,hw=28,hh=16;
   var ns=[];
@@ -10673,15 +10939,11 @@ function updateMoths(){
       m.collected=true; m.collectAnim=1;
       comboTimer=COMBO_WINDOW; comboCount++;
       comboMult=comboCount>=8?4:comboCount>=5?3:comboCount>=3?2:1;
-      var earned=m.value*comboMult;
-      mothsTotal+=earned; lifetimeMoths+=earned; currentRunMoths+=earned; sfxMothCollect(m.golden);
+      var earned=m.value*comboMult*(doubleMothsOn?2:1);
+      mothsTotal+=earned; lifetimeMoths+=earned; currentRunMoths+=earned; runMothsCaught++; sfxMothCollect(m.golden);
       // Moth counter bounce animation
       if(mothCount){mothCount.classList.remove('pop','pop-golden');void mothCount.offsetWidth;mothCount.classList.add(m.golden?'pop-golden':'pop');}
       if(tutActive) tutOnMothCollect();
-      // Every 100 moths collected in a run = bonus life
-      var prevHundreds=Math.floor((currentRunMoths-earned)/100);
-      var newHundreds=Math.floor(currentRunMoths/100);
-      if(newHundreds>prevHundreds){lives++;updateLivesUI();showToast('🪲 +1 Life! 100 moths collected!');}
       showMothPop(m.x,m.y,earned,m.golden,comboCount>=3?comboMult:0);
       // Sparkle burst
       var pCount=m.golden?10:6;
@@ -10827,10 +11089,89 @@ function spawnMagnet(){
   magnetItems.push({x:W+30,y:gameH*(0.15+Math.random()*0.7),phase:Math.random()*Math.PI*2,collected:false});
 }
 
+function planFeathers(){
+  // 1 feather somewhere in the first half of the level, and a 60% chance of a second in the second half
+  featherItems=[]; featherFrame=0; featherPlan=[];
+  if(gameMode==='infinite') return; // infinite mode drops one about every 50 seconds instead
+  var dur=(currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.duration)||((typeof levelDuration!=='undefined'&&levelDuration<9999)?levelDuration:80);
+  var total=dur*60;
+  featherPlan=[Math.floor(total*(0.20+Math.random()*0.25))];
+  if(Math.random()<0.6) featherPlan.push(Math.floor(total*(0.55+Math.random()*0.30)));
+}
+function updateFeathers(){
+  if(tutActive) return;
+  featherFrame++;
+  // Infinite mode: a new feather roughly every 50 seconds
+  if(gameMode==='infinite'){ if(featherFrame%3000===1500) featherPlan.push(featherFrame); }
+  for(var i=featherPlan.length-1;i>=0;i--){
+    if(featherFrame>=featherPlan[i]){
+      featherPlan.splice(i,1);
+      var gH=H-20;
+      featherItems.push({x:W+30,y:gH*(0.18+Math.random()*0.6),ph:Math.random()*Math.PI*2,got:false});
+    }
+  }
+  var as=speed*diffMult*(infiniteActive?1.35:1.0)*(slowMoActive?0.4:1.0);
+  var keep=[];
+  for(var j=0;j<featherItems.length;j++){
+    var f=featherItems[j];
+    f.x-=as; f.ph+=0.05;
+    var fy=f.y+Math.sin(f.ph)*8;
+    if(!f.got && Math.abs(fly.x-f.x)<24 && Math.abs(fly.y-fy)<24){
+      f.got=true; collectGoldenFeather();
+    }
+    if(!f.got && f.x>-40) keep.push(f);
+  }
+  featherItems=keep;
+}
+function collectGoldenFeather(){
+  goldenFeathers++;
+  try{ sfxMothCollect(true); }catch(e){}
+  haptic(30);
+  if(goldenFeathers>=FEATHERS_PER_LIFE){
+    goldenFeathers-=FEATHERS_PER_LIFE;
+    lives++;
+    showToast('\uD83E\uDEB6 4 Golden Feathers \u2014 +1 Life!');
+  } else {
+    showToast('\uD83E\uDEB6 Golden Feather '+goldenFeathers+'/'+FEATHERS_PER_LIFE);
+  }
+  updateLivesUI();
+  try{ saveGame(); }catch(e){}
+}
+function drawFeathers(){
+  for(var i=0;i<featherItems.length;i++){
+    var f=featherItems[i], fy=f.y+Math.sin(f.ph)*8;
+    ctx.save(); ctx.translate(f.x,fy);
+    var pulse=0.75+Math.sin(f.ph*2)*0.25;
+    var g=ctx.createRadialGradient(0,0,2,0,0,26);
+    g.addColorStop(0,'rgba(255,230,120,'+(0.85*pulse)+')');
+    g.addColorStop(0.5,'rgba(255,150,30,'+(0.35*pulse)+')');
+    g.addColorStop(1,'rgba(255,90,0,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,26,0,Math.PI*2); ctx.fill();
+    // feather: curved vane with a quill
+    ctx.rotate(-0.6+Math.sin(f.ph)*0.15);
+    var vg=ctx.createLinearGradient(0,-14,0,14);
+    vg.addColorStop(0,'#fff3b0'); vg.addColorStop(0.5,'#ffc440'); vg.addColorStop(1,'#e07010');
+    ctx.fillStyle=vg; ctx.strokeStyle='rgba(120,50,0,0.8)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(0,-15);
+    ctx.bezierCurveTo(8,-9,7,6,1,12); ctx.lineTo(-1,12);
+    ctx.bezierCurveTo(-7,6,-8,-9,0,-15); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle='rgba(140,60,0,0.9)'; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(0,-13); ctx.lineTo(0,17); ctx.stroke();
+    ctx.strokeStyle='rgba(150,70,0,0.45)'; ctx.lineWidth=0.8;
+    for(var k=-8;k<10;k+=4){ ctx.beginPath(); ctx.moveTo(0,k); ctx.lineTo(5,k-3); ctx.moveTo(0,k); ctx.lineTo(-5,k-3); ctx.stroke(); }
+    // sparkle
+    ctx.rotate(0.6); ctx.globalAlpha=pulse; ctx.fillStyle='#fffbe0';
+    var sx=Math.cos(f.ph*1.7)*14, sy=Math.sin(f.ph*1.3)*12;
+    ctx.beginPath(); ctx.arc(sx,sy,1.6,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+}
+
 function updateMagnet(){
   magnetTimer++;
   if(magnetTimer>=magnetInterval&&!tutActive){spawnMagnet();magnetTimer=0;magnetInterval=1800+Math.floor(Math.random()*800);}
   var as=speed*diffMult*(infiniteActive?1.35:1.0)*(slowMoActive?0.4:1.0);
+  if(magnetLvlOn){ magnetActive=true; magnetActiveTimer=MAGNET_DURATION; }
   if(magnetActive){
     magnetActiveTimer--;
     var mPct=magnetActiveTimer/MAGNET_DURATION;
@@ -11126,6 +11467,7 @@ function drawInfiniteLayer(){
 function checkCollision(){
   var gameH=H-20;
   var hx=fly.x-14,hy=fly.y-8,hw=28,hh=16;
+  if(tinyOn){ hx=fly.x-9; hy=fly.y-5; hw=18; hh=10; }
   var showHit=document.getElementById('optHitbox')&&document.getElementById('optHitbox').checked;
   if(showHit){ctx.strokeStyle='rgba(255,0,0,0.6)';ctx.lineWidth=1;ctx.strokeRect(hx,hy,hw,hh);}
   if(hy<0||hy+hh>gameH-4) return 'boundary';
@@ -11230,10 +11572,12 @@ function doTap(touchX, touchY){
   if(isBossLevel()&&boss&&bossActive&&!bossDefeated){
     var dx=fly.x-boss.x, dy=fly.y-boss.y;
     var attackRange=getBossType()==='leviathan'?140:130;
+    if(bossBusterOn) attackRange*=1.6;
     // Jean Jacket can only be hit when visible
     if(getBossType()==='jeanjacket'&&boss.visibility<0.3) return;
     if(Math.sqrt(dx*dx+dy*dy)<attackRange){
       hitBoss();
+      if(bossBusterOn) hitBoss();
       var sf2=document.getElementById('screenFlash');
       if(sf2){sf2.classList.add('flash');setTimeout(function(){sf2.classList.remove('flash');},120);}
     }
@@ -11283,7 +11627,7 @@ document.addEventListener('mouseup',function(e){ holdDive=false; holdDiveTimer=0
 function loseLife(){
   if(invincibleTimer>0) return; // still invincible from last hit
   if(shieldActive){
-    shieldActive=false;
+    shieldActive=false;try{saveGame();}catch(e){}
     sfxShieldBlock();
     haptic(80);
     showToast('\uD83D\uDEE1\uFE0F Shield absorbed the hit!');
@@ -11299,10 +11643,20 @@ function loseLife(){
   try{sfxLoseLife();}catch(e){}
   fly.x=W*0.22; fly.y=H*0.42; fly.vy=0; fly.trail=[];
   obstacles=[]; moths=[]; frogs=[]; branches=[]; movingObst=[];
-  magnetItems=[]; magnetActive=false;
-  comboCount=0; comboTimer=0; comboMult=1;
+  magnetItems=[]; featherItems=[]; if(!magnetLvlOn) magnetActive=false;
+  if(!comboKeepOn){ comboCount=0; comboTimer=0; comboMult=1; }
   starlightParticles=[];
   invincibleTimer=45; // brief invincibility to reorient
+  if(lives<=0 && phoenixCharges>0 && !coopActive){
+    phoenixCharges--; lives=3; updateLivesUI(); invincibleTimer=180;
+    try{saveGame();}catch(e){}
+    try{sfxShieldActivate();}catch(e){}
+    showToast('\uD83D\uDD25 Phoenix Feather! You rise again!');
+    var _pf=document.getElementById('screenFlash');
+    if(_pf){_pf.classList.add('flash');setTimeout(function(){_pf.classList.remove('flash');},300);}
+    updatePowerupBar();
+    return;
+  }
   if(lives<=0) die();
 }
 
@@ -11321,6 +11675,7 @@ function triggerLevelClear(){
       showToast('🌟 First clear! +50 🦋');
     }
     if(prevStars<3 && earnedStars>=3){
+      addGems(1,'first 3 stars!');
       mothsTotal+=25; updateMothUI();
       setTimeout(function(){showToast('⭐ First 3-star! +25 🦋');},2400);
     }
@@ -11358,7 +11713,7 @@ function triggerLevelClear(){
   // Check daily challenge before resetting run stats
   checkDailyChallengeProgress();
 
-  currentRunNoDamage=true; currentRunMoths=0;
+  currentRunNoDamage=true; currentRunMoths=0; runMothsSpawned=0; runMothsCaught=0;
   window._runNearMisses=0;
   deathStreakOnLevel=0; lastDeathLevelId=null;
   checkAchievements();
@@ -11410,8 +11765,9 @@ function triggerLevelClear(){
         initBg();
         skinTransformTimer=SKIN_TRANSFORM_DURATION;
         starlightParticles=[];
-        currentRunNoDamage=true; currentRunMoths=0;
+        currentRunNoDamage=true; currentRunMoths=0; runMothsSpawned=0; runMothsCaught=0;
         window._runNearMisses=0;
+        planFeathers();
         levelTransFade=50; // crossfade transition
         updateLevelUI();
         state='playing';
@@ -11560,6 +11916,7 @@ function finishDeath(){
   var backMenu  = document.getElementById('btnBackMenu');
   if(lives <= 0){
     if(oolPanel) oolPanel.style.display='flex';
+    try{ updateReviveButton(); }catch(e){}
     if(flyAgain) flyAgain.style.display='none';
     if(backMenu){ backMenu.style.display='block'; }
     updateLifeTimerDisplay();
@@ -11576,7 +11933,7 @@ function finishDeath(){
   }
   bestScore=Math.max(bestScore,sc);
   currentRunNoDamage=true;
-  ghostActive=false; slowMoActive=false; slowMoCharges=0; ghostCharges=0;
+  ghostActive=false; slowMoActive=false;
   checkAchievements();
   saveGame();
 }
@@ -11636,6 +11993,7 @@ function update(){
   fly.y += fly.vy;
   fly.trail.push({x:fly.x-20, y:fly.y});
   if(fly.trail.length>12) fly.trail.shift();
+  updateGemTrail();
 
   obstTimer++;
   if(!isBossLevel()&&!isTutorialLevel()){    if(obstTimer>=obstInterval){spawnObstacle();obstTimer=0;obstInterval=Math.max(70,obstInterval-1.0);}
@@ -11667,6 +12025,7 @@ function update(){
   updateMovingObstacles();
   updateFrogs();
   updateMagnet();
+  updateFeathers();
   updateBoss();
   updateTutorial();
   if(frameN%30===0) updatePowerupBar();
@@ -11792,6 +12151,7 @@ function draw(){
   drawWindItems();
   drawPowerupItems();
   drawMagnetItems();
+  drawFeathers();
   if(state!=='idle'){
     // Dying tumble animation
     if(state==='dying'){
@@ -11816,7 +12176,7 @@ function draw(){
       ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.restore();
     } else if(infiniteActive && isEliteSkin()){drawFly();drawEliteInfiniteOverlay();}
     else if(infiniteActive){drawInfiniteFly();}
-    else{drawFly();}
+    else{drawGemTrail();drawFly();}
   }
   // Level clear cinematic — expanding golden glow + screen brighten
   if(levelClearSlowMo>0){
@@ -12848,8 +13208,10 @@ function buildSkins(){
   var row=document.getElementById('skinRow');
   if(!row) return;
   row.innerHTML='';
-  for(var i=0;i<SKINS.length;i++){
-    var skin=SKINS[i];
+  // Legendary (gem) skins show first so players see them
+  var _order=SKINS.filter(function(k){return k.gems;}).concat(SKINS.filter(function(k){return !k.gems;}));
+  for(var i=0;i<_order.length;i++){
+    var skin=_order[i];
     var owned=ownedSkins.indexOf(skin.id)>=0;
     var active=activeSkin===skin.id;
     var bossDefeatedForSkin=!skin.bossReward||defeatedBosses.indexOf(skin.bossId)>=0;
@@ -12858,7 +13220,10 @@ function buildSkins(){
     var locked=skin.bossReward&&!bossDefeatedForSkin;
     var swatch='<div style="width:32px;height:32px;border-radius:50%;margin:0 auto 4px;background:linear-gradient(135deg,'+skin.body[0]+','+skin.body[1]+','+skin.body[2]+');border:2px solid '+skin.wing[0]+';'+(locked?'filter:grayscale(0.7);opacity:0.6':'')+'"></div>';
     var rarity,rarityCol,priceLabel;
-    if(skin.bossReward){
+    if(skin.gems){
+      rarity='\uD83D\uDC8E LEGENDARY'; rarityCol='#66e0ff';
+      priceLabel=owned?(active?'\u2713 Equipped':'Equip'):'\uD83D\uDC8E '+skin.gems;
+    } else if(skin.bossReward){
       rarity=bossDefeatedForSkin?'\uD83D\uDC51 BOSS REWARD':'\uD83D\uDD12 LOCKED';
       rarityCol=bossDefeatedForSkin?'#ffd700':'#666666';
       priceLabel=bossDefeatedForSkin?(owned?(active?'\u2713 Equipped':'Equip'):'\uD83D\uDC51 EARNED'):'Defeat the boss';
@@ -12872,6 +13237,10 @@ function buildSkins(){
       card.addEventListener('click',function(){
         sfxMenuTap();
         if(ownedSkins.indexOf(sk.id)>=0){activeSkin=sk.id;sfxMenuSelect();showToast(sk.name+' equipped!');buildSkins();saveGame();}
+        else if(sk.gems){
+          if(gems>=sk.gems){gems-=sk.gems;ownedSkins.push(sk.id);activeSkin=sk.id;updateCurrencyUI();sfxMenuSelect();showToast('\uD83D\uDC8E '+sk.name+' unlocked!');buildSkins();saveGame();}
+          else{showToast('Need \uD83D\uDC8E '+sk.gems+' \u2014 you have '+gems);}
+        }
         else if(sk.bossReward&&!bdf){showToast('\uD83D\uDD12 Defeat the boss to unlock this skin!');}
         else if(sk.bossReward){showToast('\uD83D\uDC51 Defeat the boss to unlock this skin!');}
         else if(sk.moths===0){ownedSkins.push(sk.id);activeSkin=sk.id;buildSkins();}
@@ -12893,11 +13262,19 @@ function buyWithMoths(itemId,cost){
   else if(itemId==='slowmo'){slowMoCharges++;totalPowerupsUsed++;sfxSlowMoActivate();showToast('⏱️ Slow-Mo charged! Tap the icon to use.');updatePowerupBar();}
   else if(itemId==='infinite'){infiniteCharges++;showToast('⚡ Infinite Dragonfly charged! Tap ⚡ to activate.');updatePowerupBar();}
   else if(itemId==='trail'){wingTrailRuns=Math.min(wingTrailRuns+3,99);showToast('\u2728 Wing Trail for '+wingTrailRuns+' runs!');}
+  else if(itemId==='phoenix'){phoenixCharges++;showToast('\uD83E\uDEB6 Phoenix Feather ready! It revives you with 3 lives at your next Game Over.');}
+  else if(itemId==='doublemoths'){doubleMothsCharges++;showToast('\uD83E\uDD8B Double Moths charged! Tap 2X during a level.');}
+  else if(itemId==='bossbuster'){bossBusterCharges++;showToast('\uD83D\uDCA5 Boss Buster charged! Tap BOSS during a boss fight.');}
+  else if(itemId==='magnet'){magnetCharges++;showToast('\uD83E\uDDF2 Moth Magnet charged! Tap MAG during a level.');}
+  else if(itemId==='tiny'){tinyCharges++;showToast('\uD83D\uDD39 Tiny Wings charged! Tap TINY during a level.');}
+  else if(itemId==='combokeep'){comboKeepCharges++;showToast('\uD83D\uDD25 Combo Keeper charged! Tap COMBO during a level.');}
+  else if(itemId==='ghost'){ghostCharges++;showToast('\uD83D\uDC7B Ghost charged! Tap the icon to use.');updatePowerupBar();}
+  saveGame();
 }
 
 function buyItem(id){
   if(id==='noads'){if(noAds){showToast('Already purchased!');return;}noAds=true;var b=document.getElementById('buyNoAdsBtn');if(b){b.innerHTML='<span class="bp">\u2713 Owned</span>';b.classList.add('owned');}showToast('Ads removed!');}
-  else if(id==='bundle'){noAds=true;for(var i=0;i<SKINS.length;i++)if(ownedSkins.indexOf(SKINS[i].id)<0)ownedSkins.push(SKINS[i].id);var b2=document.getElementById('buyBundleBtn');if(b2){b2.innerHTML='<span class="bp">\u2713 Owned</span>';b2.classList.add('owned');}buildSkins();showToast('\ud83d\udc51 Royal Bundle unlocked!');}
+  else if(id==='bundle'){noAds=true;for(var i=0;i<SKINS.length;i++)if(!SKINS[i].gems&&ownedSkins.indexOf(SKINS[i].id)<0)ownedSkins.push(SKINS[i].id);var b2=document.getElementById('buyBundleBtn');if(b2){b2.innerHTML='<span class="bp">\u2713 Owned</span>';b2.classList.add('owned');}buildSkins();showToast('\ud83d\udc51 Royal Bundle unlocked!');}
   else if(id==='infinite'){if(infiniteOwned){showToast('\u26a1 Already unlocked!');return;}infiniteOwned=true;var b3=document.getElementById('buyInfiniteBtn');if(b3){b3.innerHTML='<span class="bp" style="color:#ffd700;">\u2713 OWNED</span>';b3.classList.add('owned');}showToast('\u26a1 Infinite Dragonfly unlocked!');}
 }
 
@@ -12912,6 +13289,12 @@ document.getElementById('screenShop').addEventListener('click',function(e){
   else if(a==='moths-ghost') buyWithMoths('ghost',200);
   else if(a==='moths-infinite') buyWithMoths('infinite',500);
   else if(a==='moths-trail') buyWithMoths('trail',80);
+  else if(a==='moths-phoenix') buyWithMoths('phoenix',1500);
+  else if(a==='moths-doublemoths') buyWithMoths('doublemoths',250);
+  else if(a==='moths-bossbuster') buyWithMoths('bossbuster',350);
+  else if(a==='moths-magnet') buyWithMoths('magnet',200);
+  else if(a==='moths-tiny') buyWithMoths('tiny',300);
+  else if(a==='moths-combokeep') buyWithMoths('combokeep',200);
   else if(a==='buy-noads') buyItem('noads');
   else if(a==='buy-bundle') buyItem('bundle');
   else if(a==='buy-infinite'){
@@ -13338,8 +13721,8 @@ document.getElementById('btnBackMenu').addEventListener('click',function(){
 });
 
 var btnShop=document.getElementById('btnShop');
-if(btnShop) btnShop.addEventListener('click',function(){sfxMenuTap();buildSkins();showScreen('screenShop');});
-if(btnShop) btnShop.addEventListener('touchstart',function(e){e.preventDefault();sfxMenuTap();buildSkins();showScreen('screenShop');},{passive:false});
+if(btnShop) btnShop.addEventListener('click',function(){sfxMenuTap();buildSkins();buildGemTrails();updateCurrencyUI();showScreen('screenShop');});
+if(btnShop) btnShop.addEventListener('touchstart',function(e){e.preventDefault();sfxMenuTap();buildSkins();buildGemTrails();updateCurrencyUI();showScreen('screenShop');},{passive:false});
 var btnOptions=document.getElementById('btnOptions');
 if(btnOptions) btnOptions.addEventListener('click',function(){sfxMenuTap();buildLevelPicker();showScreen('screenOptions');});
 if(btnOptions) btnOptions.addEventListener('touchstart',function(e){e.preventDefault();sfxMenuTap();buildLevelPicker();showScreen('screenOptions');},{passive:false});
@@ -13353,12 +13736,28 @@ if(shopBack) shopBack.addEventListener('touchstart',function(e){e.preventDefault
 // ── IN-APP PURCHASE HANDLER (RevenueCat + Capacitor) ─────────────────
 // Product IDs — must match exactly in App Store Connect & Google Play Console
 var IAP_PRODUCTS = {
-  moths_small:   { moths:500,   price:'$0.99', label:'500 Moths' },
-  moths_medium:  { moths:1200,  price:'$1.99', label:'1,200 Moths' },
-  moths_large:   { moths:3000,  price:'$2.99', label:'3,000 Moths' },
-  moths_mega:    { moths:8000,  price:'$3.99', label:'8,000 Moths' },
-  starter_pack:  { moths:1000,  price:'$1.99', label:'Starter Pack', extras:function(){ shieldActive=true; bankedLives+=3; } },
-  royal_bundle:  { moths:5000,  price:'$9.99', label:'Royal Bundle', extras:function(){ SKINS.forEach(function(s){if(!ownedSkins.includes(s.id))ownedSkins.push(s.id);}); } },
+  moths_small:   { moths:500,    price:'$0.99',  label:'500 Moths' },
+  moths_medium:  { moths:3000,   price:'$4.99',  label:'3,000 Moths' },
+  moths_large:   { moths:7000,   price:'$9.99',  label:'7,000 Moths' },
+  moths_mega:    { moths:16000,  price:'$19.99', label:'16,000 Moths' },
+  moths_huge:    { moths:45000,  price:'$49.99', label:'45,000 Moths' },
+  moths_ultra:   { moths:100000, price:'$99.99', label:'100,000 Moths' },
+  starter_pack:  { moths:1000,  price:'$1.99', label:'Starter Pack', extras:function(){ shieldActive=true; bankedLives+=3; try{localStorage.setItem('df_starter','1');}catch(e){} updateStarterPackUI(); } },
+  adventurer_pack:{ moths:5000, price:'$4.99', label:'Adventurer Pack', extras:function(){ shieldActive=true; bankedLives+=10; infiniteCharges+=3; try{localStorage.setItem('df_adventurer','1');}catch(e){} updateStarterPackUI(); } },
+  gems_40:   { moths:0, price:'$4.99',  label:'40 Gems',  extras:function(){ gems+=40;  updateCurrencyUI(); } },
+  gems_90:   { moths:0, price:'$9.99',  label:'90 Gems',  extras:function(){ gems+=90;  updateCurrencyUI(); } },
+  gems_200:  { moths:0, price:'$19.99', label:'200 Gems', extras:function(){ gems+=200; updateCurrencyUI(); } },
+  gems_550:  { moths:0, price:'$49.99', label:'550 Gems', extras:function(){ gems+=550; updateCurrencyUI(); } },
+  phoenix_revive_099:{ moths:0, price:'$0.99', label:'Phoenix Revive', extras:function(){ doPhoenixRevive(); } },
+  phoenix_revive_199:{ moths:0, price:'$1.99', label:'Phoenix Revive', extras:function(){ doPhoenixRevive(); } },
+  phoenix_revive_299:{ moths:0, price:'$2.99', label:'Phoenix Revive', extras:function(){ doPhoenixRevive(); } },
+  phoenix_revive_399:{ moths:0, price:'$3.99', label:'Phoenix Revive', extras:function(){ doPhoenixRevive(); } },
+  phoenix_revive_499:{ moths:0, price:'$4.99', label:'Phoenix Revive', extras:function(){ doPhoenixRevive(); } },
+  phoenix_feather_199:{ moths:0, price:'$1.99', label:'Phoenix Feather', extras:function(){ phoenixCharges++; featherBoughtOne(); } },
+  daily_deal_199: { moths:0, price:'$1.99',  label:'Daily Deal', extras:function(){ grantDailyDeal(0); } },
+  daily_deal_499: { moths:0, price:'$4.99',  label:'Daily Deal', extras:function(){ grantDailyDeal(1); } },
+  daily_deal_1999:{ moths:0, price:'$19.99', label:'Daily Deal', extras:function(){ grantDailyDeal(2); } },
+  royal_bundle:  { moths:5000,  price:'$9.99', label:'Royal Bundle', extras:function(){ SKINS.forEach(function(s){if(!s.gems&&!ownedSkins.includes(s.id))ownedSkins.push(s.id);}); } },
   remove_ads:    { moths:0,     price:'$2.99', label:'Remove Ads',   extras:function(){ localStorage.setItem('df_noads','1'); } },
 };
 
@@ -13394,7 +13793,7 @@ function checkEntitlements(){
     var info = result.customerInfo || result;
     var ents = info.entitlements && info.entitlements.active || {};
     if(ents.remove_ads)   localStorage.setItem('df_noads','1');
-    if(ents.royal_bundle){ SKINS.forEach(function(s){if(!ownedSkins.includes(s.id))ownedSkins.push(s.id);}); saveGame(); }
+    if(ents.royal_bundle){ SKINS.forEach(function(s){if(!s.gems&&!ownedSkins.includes(s.id))ownedSkins.push(s.id);}); saveGame(); }
     console.log('[IAP] Entitlements checked:', Object.keys(ents));
   }).catch(function(e){ console.warn('[IAP] getCustomerInfo error:', e); });
 }
@@ -13402,6 +13801,11 @@ function checkEntitlements(){
 function purchaseProduct(productId){
   var p = IAP_PRODUCTS[productId];
   if(!p){ showToast('Unknown product'); return; }
+  if(productId.indexOf('daily_deal_')===0){
+    var _t=DEAL_PRODUCTS.indexOf(productId);
+    if(_t>=0 && dealBoughtToday(_t)){ showToast('Sold out today — new deal at midnight'); return; }
+  }
+  if(productId==='phoenix_feather_199' && feathersBoughtToday()>=FEATHER_DAILY_MAX){ showToast('Sold out today — more Phoenix Feathers at midnight'); return; }
 
   // ── CAPACITOR / REVENUECAT (real native purchase) ──
   if(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && rcReady){
@@ -13464,8 +13868,203 @@ function restorePurchases(){
     });
 }
 
+// Starter Pack ($1.99) shows first; once bought, the Adventurer Pack ($4.99) replaces it; once both are bought the card hides
+function updateStarterPackUI(){
+  var c=document.getElementById('starterPackCard'); if(!c) return;
+  var s1=false,s2=false; try{s1=localStorage.getItem('df_starter')==='1'; s2=localStorage.getItem('df_adventurer')==='1';}catch(e){}
+  if(!s1){ c.style.display=''; return; }
+  if(s2){ c.style.display='none'; return; }
+  c.style.display='';
+  document.getElementById('spIcon').textContent='🎒';
+  document.getElementById('spName').textContent='Adventurer Pack';
+  document.getElementById('spDesc').textContent='5,000 moths + 3 Infinite Dragonfly + Shield Charm + 10 extra lives';
+  document.getElementById('spPrice').textContent='$4.99';
+  document.getElementById('spBuy').dataset.iap='adventurer_pack';
+}
+
+// ── DAILY DEALS ──
+// 3 tiers ($1.99 / $4.99 / $19.99). Each tier has 12 deals; the game picks one per tier per day
+// (same pick all day, changes at local midnight). Each can be bought once per day.
+// Deal fields: m=moths, l=extra lives, inf=Infinite Dragonfly charges, sh=Shield Charm, tr=Wing Trail runs,
+// sm=Slow-Mo, gh=Ghost, ph=Phoenix Feather, dm=Double Moths, bb=Boss Buster, mg=Moth Magnet, tw=Tiny Wings, ck=Combo Keeper, sk=[min,max] random unowned skin in that moth-price range (gives its moth value if none are left).
+var DEAL_PRODUCTS=['daily_deal_199','daily_deal_499','daily_deal_1999'];
+var DEAL_PRICES=['$1.99','$4.99','$19.99'];
+var DEAL_TIER_NAMES=['Quick Boost','Power Bundle','Mega Hoard'];
+var DAILY_DEALS=[
+  [ {n:'Moth Swarm',ic:'🦋',m:1500},
+    {n:'Second Wind',ic:'❤️',m:800,l:5},
+    {n:'Safe Passage',ic:'🛡️',m:700,sh:1,l:3},
+    {n:'Golden Rush',ic:'⚡',m:400,inf:2},
+    {n:'Moth Hunter',ic:'🧲',m:700,dm:2,mg:1},
+    {n:'Nine Lives+',ic:'❤️',m:600,l:10},
+    {n:'Second Life',ic:'🪶',m:600,ph:1},
+    {n:'Time Bender',ic:'⏱️',m:800,sm:2},
+    {n:'Explorer Kit',ic:'🧭',m:500,inf:1,sh:1,l:2},
+    {n:'Phantom Pack',ic:'👻',m:700,gh:2,sh:1},
+    {n:'New Look',ic:'🎨',m:400,sk:[300,900]},
+    {n:'Big Flutter',ic:'🦋',m:1700} ],
+  [ {n:'Moth Cloud',ic:'🦋',m:4500},
+    {n:'Survivor Pack',ic:'❤️',m:3000,l:10},
+    {n:'Storm Rider',ic:'⚡',m:2500,inf:3,sh:1},
+    {n:'Rare Find',ic:'🎨',m:1500,sk:[1000,4000]},
+    {n:'Tiny Titan',ic:'🔹',m:2500,tw:3,ck:2},
+    {n:'Endurance Kit',ic:'❤️',m:2000,l:15,inf:2},
+    {n:'Phantom Fortress',ic:'👻',m:3000,gh:3,sh:1,l:3},
+    {n:'Collector’s Box',ic:'🎨',inf:2,l:5,sk:[1000,4000]},
+    {n:'Boss Slayer',ic:'💥',m:2000,bb:3,ph:1},
+    {n:'Chrono Kit',ic:'⏱️',m:2500,sm:4,gh:2},
+    {n:'Immortal Wings',ic:'❤️',m:1500,l:25},
+    {n:'Moth Storm',ic:'🦋',m:5000} ],
+  [ {n:'Moth Hoard',ic:'💎',m:20000},
+    {n:'Mythic Wings',ic:'🎨',m:12000,sk:[5000,10000]},
+    {n:'Champion Kit',ic:'🏆',m:15000,l:25,inf:5},
+    {n:'Double Skin Chest',ic:'🎨',m:6000,sk:[5000,10000],sk2:[1000,4000]},
+    {n:'Tempest Pack',ic:'⚡',m:16000,inf:6,sh:1},
+    {n:'Phoenix Hoard',ic:'🪶',m:14000,ph:3,dm:3},
+    {n:'Epic Haul',ic:'🎨',m:10000,inf:3,sk:[5000,10000]},
+    {n:'Ultimate Arsenal',ic:'🏆',m:10000,ph:2,dm:3,bb:3,mg:3,tw:3,ck:3},
+    {n:'Royal Guard',ic:'🛡️',m:14000,l:10,sh:1,sm:5,gh:5},
+    {n:'Hero’s Chest',ic:'🏆',m:5000,l:20,inf:5,sk:[5000,10000]},
+    {n:'Master of Time',ic:'⏱️',m:15000,sm:8,gh:8,l:5},
+    {n:'Dragon’s Hoard',ic:'💎',m:22000} ]
+];
+function dealDayKey(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function dealHash(str){ var h=2166136261; for(var i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
+function todaysDeal(tier){ return DAILY_DEALS[tier][dealHash('df-deal-'+tier+'-'+dealDayKey())%DAILY_DEALS[tier].length]; }
+function dealBoughtToday(tier){ try{ return localStorage.getItem('df_deal_'+tier)===dealDayKey(); }catch(e){ return false; } }
+function dealSkinLabel(r){ return r[0]>=5000?'Epic skin':r[0]>=1000?'Rare skin':'Uncommon skin'; }
+function dealItems(d){
+  var a=[];
+  if(d.m) a.push(d.m.toLocaleString()+' moths');
+  if(d.sk) a.push('random '+dealSkinLabel(d.sk));
+  if(d.sk2) a.push('random '+dealSkinLabel(d.sk2));
+  if(d.inf) a.push(d.inf+' Infinite Dragonfly');
+  if(d.ph) a.push(d.ph+' Phoenix Feather');
+  if(d.dm) a.push(d.dm+' Double Moths');
+  if(d.bb) a.push(d.bb+' Boss Buster');
+  if(d.mg) a.push(d.mg+' Moth Magnet');
+  if(d.tw) a.push(d.tw+' Tiny Wings');
+  if(d.ck) a.push(d.ck+' Combo Keeper');
+  if(d.sm) a.push(d.sm+' Slow-Mo');
+  if(d.gh) a.push(d.gh+' Ghost');
+  if(d.sh) a.push('Shield Charm');
+  if(d.l) a.push(d.l+' extra lives');
+  if(d.tr) a.push('Wing Trail ×'+d.tr+' runs');
+  return a.join(' + ');
+}
+function grantDealSkin(r){
+  var pool=SKINS.filter(function(s){ return !s.bossReward && s.moths>=r[0] && s.moths<=r[1] && ownedSkins.indexOf(s.id)<0; });
+  if(!pool.length){ var v=Math.round((r[0]+r[1])/2); mothsTotal+=v; lifetimeMoths+=v; return v.toLocaleString()+' moths (you own every skin in this range!)'; }
+  var sk=pool[Math.floor(Math.random()*pool.length)]; ownedSkins.push(sk.id); return sk.name+' skin';
+}
+function grantDailyDeal(tier){
+  var d=todaysDeal(tier), got=[];
+  try{ localStorage.setItem('df_deal_'+tier,dealDayKey()); }catch(e){}
+  if(d.m){ mothsTotal+=d.m; lifetimeMoths+=d.m; }
+  if(d.l) bankedLives+=d.l;
+  if(d.inf){ infiniteCharges+=d.inf; try{updatePowerupBar();}catch(e){} }
+  if(d.ph) phoenixCharges+=d.ph;
+  if(d.dm) doubleMothsCharges+=d.dm;
+  if(d.bb) bossBusterCharges+=d.bb;
+  if(d.mg) magnetCharges+=d.mg;
+  if(d.tw) tinyCharges+=d.tw;
+  if(d.ck) comboKeepCharges+=d.ck;
+  if(d.sm) slowMoCharges+=d.sm;
+  if(d.gh) ghostCharges+=d.gh;
+  if(d.sm||d.gh){ try{updatePowerupBar();}catch(e){} }
+  if(d.sh) shieldActive=true;
+  if(d.tr) wingTrailRuns=Math.min(wingTrailRuns+d.tr,99);
+  if(d.sk) got.push(grantDealSkin(d.sk));
+  if(d.sk2) got.push(grantDealSkin(d.sk2));
+  updateCurrencyUI(); updateMothUI(); saveGame(); buildDailyDeals();
+  if(got.length) setTimeout(function(){ showToast('🎨 You got: '+got.join(', ')); },1800);
+}
+function buildDailyDeals(){
+  var box=document.getElementById('dailyDeals'); if(!box) return;
+  var cols=['#40c0ff','#ff8040','#ffd700'], html='';
+  for(var t=0;t<3;t++){
+    var d=todaysDeal(t), sold=dealBoughtToday(t);
+    html+='<div class="shop-card" style="border:1.5px solid '+cols[t]+';background:rgba(40,20,10,0.35);'+(sold?'opacity:0.45;':'')+'">'+
+      '<div class="shop-card-icon" style="font-size:26px;">'+d.ic+'</div>'+
+      '<div style="flex:1"><div class="shop-card-name" style="color:'+cols[t]+';">'+d.n+' <span style="font-size:8px;color:#aaa;letter-spacing:1px;">'+DEAL_TIER_NAMES[t].toUpperCase()+'</span></div>'+
+      '<div class="shop-card-desc">'+dealItems(d)+'</div></div>'+
+      '<button class="shop-buy iap-btn" data-iap="'+DEAL_PRODUCTS[t]+'" style="border-color:'+cols[t]+';"'+(sold?' disabled':'')+'>'+
+      '<span class="bp" style="color:'+cols[t]+';">'+(sold?'SOLD OUT':DEAL_PRICES[t])+'</span></button></div>';
+  }
+  box.innerHTML=html;
+  if(!box._wired){
+    box._wired=true;
+    var _go=function(e){ var b=e.target.closest('[data-iap]'); if(!b||b.disabled) return; if(e.type==='touchstart') e.preventDefault(); purchaseProduct(b.dataset.iap); };
+    box.addEventListener('click',_go);
+    box.addEventListener('touchstart',_go,{passive:false});
+  }
+}
+var _dealDay=dealDayKey();
+function tickDealTimer(){
+  var el=document.getElementById('dealTimer'); if(!el) return;
+  var n=new Date(), m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1), ms=m-n;
+  var h=Math.floor(ms/3600000), mi=Math.floor(ms%3600000/60000), se=Math.floor(ms%60000/1000);
+  el.textContent='New deals in '+h+'h '+(mi<10?'0':'')+mi+'m '+(se<10?'0':'')+se+'s';
+  if(dealDayKey()!==_dealDay){ _dealDay=dealDayKey(); buildDailyDeals(); try{updateFeatherButton();updateReviveButton();}catch(e){} }
+}
+updateStarterPackUI();
+try{buildGemTrails();}catch(e){}
+buildDailyDeals(); tickDealTimer(); setInterval(tickDealTimer,1000);
+
+// ── PHOENIX REVIVE (Game Over, real money) ──
+// Price climbs through the day: revives 1-3 = $0.99, 4-6 = $1.99, 7-9 = $2.99, 10-12 = $3.99, 13+ = $4.99 (max). Resets at local midnight.
+var REVIVE_PRODUCTS=['phoenix_revive_099','phoenix_revive_199','phoenix_revive_299','phoenix_revive_399','phoenix_revive_499'];
+var REVIVE_PRICES=['$0.99','$1.99','$2.99','$3.99','$4.99'];
+function reviveCountToday(){
+  try{ var d=JSON.parse(localStorage.getItem('df_revives')||'{}'); return d.day===dealDayKey()?(d.n||0):0; }catch(e){ return 0; }
+}
+function reviveTier(){ return Math.min(4, Math.floor(reviveCountToday()/3)); }
+function updateReviveButton(){
+  var b=document.getElementById('btnPhoenixRevive'); if(!b) return;
+  var n=reviveCountToday(), t=reviveTier();
+  b.dataset.iap=REVIVE_PRODUCTS[t];
+  document.getElementById('reviveBtnPrice').textContent=REVIVE_PRICES[t];
+  var left=t<4?(3-(n%3)):0;
+  document.getElementById('reviveBtnSub').textContent='3 lives \u00b7 keep your progress'+(left?' \u00b7 '+left+' left at this price':'');
+}
+var FEATHER_DAILY_MAX=3;
+function feathersBoughtToday(){
+  try{ var d=JSON.parse(localStorage.getItem('df_feathers')||'{}'); return d.day===dealDayKey()?(d.n||0):0; }catch(e){ return 0; }
+}
+function featherBoughtOne(){
+  try{ localStorage.setItem('df_feathers',JSON.stringify({day:dealDayKey(),n:feathersBoughtToday()+1})); }catch(e){}
+  updateFeatherButton(); try{updatePowerupBar();}catch(e){}
+}
+function updateFeatherButton(){
+  var b=document.getElementById('btnFeatherIAP'); if(!b) return;
+  var left=Math.max(0,FEATHER_DAILY_MAX-feathersBoughtToday());
+  b.disabled=left<=0; b.style.opacity=left<=0?'0.45':'';
+  b.innerHTML='<span class="bp">'+(left>0?'$1.99':'SOLD OUT')+'</span><span class="bc">'+left+' of '+FEATHER_DAILY_MAX+' left today</span>';
+}
+function doPhoenixRevive(){
+  try{ localStorage.setItem('df_revives',JSON.stringify({day:dealDayKey(),n:reviveCountToday()+1})); }catch(e){}
+  lives = 3;
+  lifeTimerStart = null;
+  if(lifeTimerInterval){ clearInterval(lifeTimerInterval); lifeTimerInterval=null; }
+  saveStoredLives(lives, null);
+  updateLivesUI();
+  document.getElementById('overlayDead').classList.add('hidden');
+  var ool=document.getElementById('outOfLivesPanel'); if(ool) ool.style.display='none';
+  var pbR=document.getElementById('pauseBtn'); if(pbR) pbR.style.display='';
+  state='playing';
+  fly.x=W*0.22; fly.y=H*0.42; fly.vy=0; fly.trail=[];
+  obstacles=[]; moths=[]; frogs=[]; branches=[]; movingObst=[];
+  invincibleTimer=180;
+  try{ playMusic('level'); }catch(e){}
+  updateReviveButton();
+  setTimeout(function(){ showToast('\uD83E\uDEB6 Phoenix Revive! You rise again with 3 lives!'); },1700);
+}
+updateReviveButton();
+updateFeatherButton();
+
 // Wire IAP buttons
 document.querySelectorAll('[data-iap]').forEach(function(btn){
+  if(btn.closest('#dailyDeals')) return; // daily deals wire themselves
   btn.addEventListener('click', function(){ purchaseProduct(this.dataset.iap); });
   btn.addEventListener('touchstart', function(e){ e.preventDefault(); purchaseProduct(this.dataset.iap); },{passive:false});
 });
@@ -13614,6 +14213,7 @@ function onRewardedComplete(context){
     document.getElementById('overlayDead').classList.add('hidden');
     var ool = document.getElementById('outOfLivesPanel');
     if(ool) ool.style.display='none';
+    var pbA=document.getElementById('pauseBtn'); if(pbA) pbA.style.display='';
     state='playing';
     fly.y=H*0.42; fly.vy=0; fly.trail=[];
     obstacles=[]; moths=[]; frogs=[];
@@ -13640,6 +14240,7 @@ if(btnBuyLife){
     document.getElementById('overlayDead').classList.add('hidden');
     var ool = document.getElementById('outOfLivesPanel');
     if(ool) ool.style.display='none';
+    var pbA=document.getElementById('pauseBtn'); if(pbA) pbA.style.display='';
     state='playing';
     fly.y=H*0.42; fly.vy=0; fly.trail=[];
     obstacles=[]; moths=[]; frogs=[];
@@ -14138,7 +14739,7 @@ function checkDailyReward(){
     if(!popup) return;
     popup.style.display='flex';
     document.getElementById('dailyStreak').textContent='Day '+streak+' streak!';
-    document.getElementById('dailyRewardAmount').textContent='+'+reward+' 🦋';
+    document.getElementById('dailyRewardAmount').textContent='+'+reward+' 🦋'+(streak===7?' + 3 💎':'');
     // Build streak dots
     var dots=document.getElementById('dailyDots');
     dots.innerHTML='';
@@ -14162,6 +14763,7 @@ function checkDailyReward(){
       localStorage.setItem('df_daily',JSON.stringify({lastDay:today,streak:streak,claimed:true}));
       popup.style.display='none';
       showToast('🎁 Day '+streak+': +'+reward+' 🦋!');
+      if(streak===7) addGems(3,'7-day streak!');
       try{sfxStarEarned();}catch(e){}
     };
   }catch(e){}
