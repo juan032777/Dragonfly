@@ -171,10 +171,10 @@ canvas { display:block; width:100%; height:100%; }
 .kh-moth-hud .gem-count { font-size:13px; font-weight:700; color:#e8d8ff; font-family:'Cinzel',serif; letter-spacing:1px; }
 
 /* Hero dragonfly art - center/right positioned */
-.kh-hero { position:absolute; top:18%; right:-8%; width:340px; height:340px; z-index:2; pointer-events:none; filter:drop-shadow(0 0 40px rgba(176,110,255,0.45)); animation:heroFloat 5s ease-in-out infinite; }
+.kh-hero { position:absolute; top:25%; right:-8%; width:340px; height:340px; z-index:2; pointer-events:none; filter:drop-shadow(0 0 40px rgba(176,110,255,0.45)); animation:heroFloat 5s ease-in-out infinite; }
 @keyframes heroFloat { 0%,100%{transform:translateY(0) rotate(-8deg)} 50%{transform:translateY(-14px) rotate(-4deg)} }
 .kh-hero svg { width:100%; height:100%; }
-.kh-hero-glow { position:absolute; top:12%; right:-8%; width:340px; height:340px; background:radial-gradient(circle at 50% 50%, rgba(176,110,255,0.3) 0%, rgba(64,200,255,0.15) 40%, transparent 70%); filter:blur(30px); z-index:1; pointer-events:none; animation:heroGlowPulse 4s ease-in-out infinite; }
+.kh-hero-glow { position:absolute; top:19%; right:-8%; width:340px; height:340px; background:radial-gradient(circle at 50% 50%, rgba(176,110,255,0.3) 0%, rgba(64,200,255,0.15) 40%, transparent 70%); filter:blur(30px); z-index:1; pointer-events:none; animation:heroGlowPulse 4s ease-in-out infinite; }
 @keyframes heroGlowPulse { 0%,100%{opacity:0.6;transform:scale(1)} 50%{opacity:1;transform:scale(1.1)} }
 
 /* Title top-left */
@@ -549,6 +549,21 @@ canvas { display:block; width:100%; height:100%; }
     <!-- Pause button -->
     <button id="pauseBtn" style="position:absolute;top:8px;right:16px;width:44px;height:44px;background:rgba(0,0,0,0.6);border:2px solid rgba(255,255,255,0.4);border-radius:10px;display:none;cursor:pointer;z-index:9999;-webkit-tap-highlight-color:transparent;font-size:16px;color:#e8d8ff;padding:0;">❚❚</button>
     <div id="lives"></div>
+    <style>
+      .mile{position:absolute;z-index:40;display:flex;align-items:center;gap:5px;font-family:'Cinzel',serif;pointer-events:none;}
+      .mile .mi-ic{font-size:15px;filter:drop-shadow(0 0 6px #60e0ff);}
+      .mile .mi-tr{position:relative;flex:1;height:14px;border-radius:7px;background:rgba(0,0,0,0.6);border:1px solid rgba(120,220,255,0.6);box-shadow:0 0 10px rgba(80,200,255,0.35);}
+      .mile .mi-fl{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,#2080ff,#60f0ff);box-shadow:0 0 8px #60e0ff;transition:width 0.35s;}
+      .mile .mi-tx{position:absolute;left:0;right:0;top:0;text-align:center;font-size:8.5px;line-height:14px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;letter-spacing:0.5px;white-space:nowrap;}
+      .mile .mi-gf{flex:none;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,#c8f4ff,#2a80c0);border:2px solid #e0faff;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 0 10px #60e0ff;}
+      .mile .mi-lb{position:absolute;top:-12px;left:0;right:0;text-align:center;font-size:7.5px;letter-spacing:1.2px;color:#a8ecff;white-space:nowrap;}
+      .mile.bump .mi-gf{animation:miBump 0.5s;}
+      @keyframes miBump{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1)}}
+      #milePop{position:absolute;left:50%;top:150px;z-index:900;text-align:center;font-family:Cinzel,serif;pointer-events:none;transform:translateX(-50%);display:none;}
+      #milePop.show{display:block;animation:miPop 2s ease-out forwards;}
+      @keyframes miPop{0%{opacity:0;transform:translateX(-50%) scale(0.3)}15%{opacity:1;transform:translateX(-50%) scale(1.15)}25%{transform:translateX(-50%) scale(1)}80%{opacity:1;transform:translateX(-50%) translateY(0)}100%{opacity:0;transform:translateX(-50%) translateY(-60px) scale(0.6)}}
+    </style>
+    <div class="mile" id="mileGame" style="display:none;top:94px;left:50%;transform:translateX(-50%);width:150px;"><div class="mi-ic" id="mgIc">🦋</div><div class="mi-tr"><div class="mi-fl" id="mgFl" style="width:0%"></div><div class="mi-tx" id="mgTx"></div></div><div class="mi-gf" id="mgGf">🎁</div></div>
     <div id="featherHud" style="position:absolute;top:98px;right:16px;font-size:11px;font-weight:700;color:#ffd060;background:rgba(20,8,50,0.85);border:1px solid rgba(255,190,60,0.6);border-radius:12px;padding:3px 9px;font-family:'Cinzel',serif;letter-spacing:1px;pointer-events:none;">🪶 0/4</div>
     <div id="mothCounter">
       <span style="font-size:15px">🦋</span>
@@ -706,6 +721,27 @@ canvas { display:block; width:100%; height:100%; }
   <!-- PASSWORD GATE -->
 
   <!-- Daily Login Reward Popup -->
+  <div id="milePop"><div id="mpIc" style="width:120px;height:120px;margin:0 auto;border-radius:50%;background:radial-gradient(circle,rgba(160,240,255,0.95),rgba(40,140,255,0.5) 45%,rgba(0,0,0,0) 70%);display:flex;align-items:center;justify-content:center;font-size:52px;filter:drop-shadow(0 0 18px #60e0ff);">💎</div>
+    <div id="mpTitle" style="font-size:15px;font-weight:700;letter-spacing:2px;color:#e8fbff;text-shadow:0 0 10px #40c0ff,0 2px 3px #000;margin-top:-6px;">MILESTONE!</div>
+    <div id="mpTxt" style="font-size:13px;color:#fff;text-shadow:0 2px 3px #000;"></div></div>
+  <div id="festPanel">
+    <div style="text-align:center;padding:14px 14px 6px;position:relative;">
+      <button id="fpClose" style="position:absolute;left:12px;top:12px;width:36px;height:36px;border-radius:10px;border:1px solid #6a50a0;background:rgba(40,20,70,0.8);color:#e0d0ff;font-size:16px;cursor:pointer;">←</button>
+      <div id="fpIcon" style="font-size:26px;">🔥</div>
+      <div id="fpTitle" style="font-size:16px;letter-spacing:3px;color:#ffd7a8;font-weight:700;">FLIGHT PASS</div>
+      <div id="fpTime" style="font-size:11px;color:#ffb080;font-family:'Crimson Text',serif;font-style:italic;"></div>
+      <div id="fpPts" style="font-size:11px;color:#ffe0b0;margin-top:4px;letter-spacing:1px;"></div>
+      <div style="display:flex;gap:8px;margin:10px 0 0 36px;font-size:10px;letter-spacing:1.5px;">
+        <div style="flex:1;text-align:center;color:#c8b0ff;">FREE</div><div style="flex:1;text-align:center;color:#ffd700;">👑 GOLDEN WINGS</div></div>
+    </div>
+    <div class="fp-scroll" id="fpList"></div>
+    <div style="padding:8px 14px 14px;border-top:1px solid rgba(255,160,80,0.25);">
+      <button id="fpClaimAll" style="display:none;width:100%;margin-bottom:8px;padding:10px;border-radius:12px;border:2px solid #40e090;background:linear-gradient(135deg,#00401c,#00a050);color:#d8ffe8;font-family:Cinzel,serif;font-size:12px;font-weight:700;letter-spacing:2px;cursor:pointer;">CLAIM ALL</button>
+      <button id="fpGold" data-iap="golden_wings_pass" style="width:100%;padding:12px;border-radius:14px;border:2px solid #ffd700;background:linear-gradient(135deg,#6a4500,#d09000);color:#fff4c8;font-family:Cinzel,serif;font-size:13px;font-weight:700;letter-spacing:2px;cursor:pointer;">👑 UNLOCK GOLDEN WINGS · $4.99</button>
+      <div id="fpGoldSub" style="text-align:center;font-size:9px;color:#c0a8e0;font-family:'Crimson Text',serif;font-style:italic;margin-top:5px;">Doubles every reward · instantly pays out the Golden rewards you've already reached</div>
+      <div style="text-align:center;font-size:10px;color:#ffb080;margin-top:6px;font-family:'Crimson Text',serif;">Earn points: 🦋 moth 1 · 🪶 feather 10 · level 25 · boss 50 · Infinite: 1 per 2 sec</div>
+    </div>
+  </div>
   <div id="dealsPopup" style="display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(2,0,12,0.88);z-index:620;flex-direction:column;align-items:center;justify-content:center;padding:18px;">
     <div style="width:100%;max-width:340px;background:linear-gradient(180deg,#24083a,#12021e);border:2px solid #ff8040;border-radius:18px;box-shadow:0 0 30px rgba(255,110,40,0.35);padding:16px 14px 12px;position:relative;">
       <div style="text-align:center;font-size:30px;line-height:1;margin-bottom:4px;">🔥</div>
@@ -820,6 +856,41 @@ canvas { display:block; width:100%; height:100%; }
     </div>
 
     <!-- Utility icon row at bottom edge -->
+    <!-- MILESTONE BAR (free, 48h) -->
+    <div class="mile" id="mileHome" style="top:20px;left:58px;right:132px;"><div class="mi-ic" id="mhIc">🦋</div><div class="mi-tr"><div class="mi-fl" id="mhFl" style="width:0%"></div><div class="mi-tx" id="mhTx"></div><div class="mi-lb" id="mhLb"></div></div><div class="mi-gf" id="mhGf">🎁</div></div>
+
+    <!-- FLIGHT PASS BAR -->
+    <style>
+      #festBar{position:absolute;left:16px;right:16px;top:190px;z-index:12;background:linear-gradient(135deg,rgba(80,20,0,0.92),rgba(40,8,50,0.92));border:1.5px solid #ff9a40;border-radius:14px;padding:8px 10px 9px;box-shadow:0 0 16px rgba(255,120,40,0.35);font-family:'Cinzel',serif;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+      #festBar:active{transform:scale(0.98);}
+      #festBar .fb-top{display:flex;align-items:center;gap:8px;}
+      #festBar .fb-title{flex:1;font-size:11px;font-weight:700;letter-spacing:2px;color:#ffd7a8;}
+      #festBar .fb-time{font-size:9px;color:#ffb080;font-family:'Crimson Text',serif;font-style:italic;}
+      #festBar .fb-track{position:relative;height:12px;margin-top:7px;margin-right:16px;border-radius:6px;background:rgba(0,0,0,0.55);border:1px solid rgba(255,160,80,0.4);}
+      #festBar .fb-fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#ff5a10,#ffc040);box-shadow:0 0 8px #ff9a30;transition:width 0.6s;}
+      #festBar .fb-txt{position:absolute;left:0;right:0;top:-1px;text-align:center;font-size:9px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;}
+      #festBar .fb-next{position:absolute;right:-22px;top:-9px;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle,#ffe9a0,#d08000);border:2px solid #fff3c0;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 0 10px #ffc040;}
+      #festBar .fb-claim{position:absolute;top:-8px;left:-6px;background:#30d070;color:#002a10;font-size:9px;font-weight:800;letter-spacing:1px;border-radius:8px;padding:2px 6px;box-shadow:0 0 8px #30d070;animation:htPulse 1.4s ease-in-out infinite;font-family:sans-serif;}
+      #festPanel{display:none;position:absolute;inset:0;z-index:630;background:linear-gradient(180deg,#1c0626,#0a0214);flex-direction:column;font-family:'Cinzel',serif;color:#fff;}
+      .fp-scroll{flex:1;overflow-y:auto;padding:4px 14px 10px;-webkit-overflow-scrolling:touch;}
+      .fp-row{display:flex;align-items:center;gap:8px;margin:6px 0;}
+      .fp-lv{width:28px;flex:none;text-align:center;}
+      .fp-lv div{width:26px;height:26px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+      .fp-lv span{display:block;font-size:8px;color:#9a80c0;margin-top:1px;font-family:sans-serif;}
+      .fp-cell{flex:1;min-height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px;font-family:'Crimson Text',serif;text-align:center;padding:2px 4px;position:relative;}
+      .fp-free{background:rgba(60,40,90,0.75);border:1px solid #6a50a0;color:#e0d0ff;}
+      .fp-gold{background:linear-gradient(135deg,rgba(100,70,0,0.85),rgba(160,110,0,0.55));border:1px solid #ffd700;color:#ffeeb0;}
+      .fp-done{opacity:0.45;}
+      .fp-ready{box-shadow:0 0 10px #60ff90;border-color:#60ff90 !important;cursor:pointer;}
+      .fp-ready::after{content:'CLAIM';position:absolute;bottom:2px;right:5px;font-size:7px;letter-spacing:1px;color:#80ffa8;font-family:sans-serif;font-weight:800;}
+      .fp-locked{filter:saturate(0.55);opacity:0.8;}
+    </style>
+    <div id="festBar">
+      <div class="fb-top"><div id="fbIcon" style="font-size:18px;">🔥</div><div class="fb-title" id="fbTitle">FLIGHT PASS</div><div class="fb-time" id="fbTime"></div></div>
+      <div class="fb-track"><div class="fb-fill" id="fbFill" style="width:0%"></div><div class="fb-txt" id="fbTxt"></div><div class="fb-next" id="fbNext">🎁</div></div>
+      <div class="fb-claim" id="fbClaim" style="display:none;">CLAIM!</div>
+    </div>
+
     <!-- HOME: SHOP + DAILY DEALS TILES -->
     <style>
       #homeTiles{position:absolute;left:24px;right:24px;bottom:232px;display:flex;gap:12px;z-index:10;}
@@ -3814,6 +3885,7 @@ function hitBoss(){
     bossFeathers=[];
     haptic([150,80,200,80,300]); // victory pattern
     var bType=getBossType();
+    festAddPoints(50);
     if(gemBossDone.indexOf(bType)<0){ gemBossDone.push(bType); addGems(5,'first time beating this boss!'); }
     var defeatMsg=bType==='dragon'?'\uD83D\uDC09 THE DRAKE FALLS!':bType==='leviathan'?'\uD83D\uDC0D THE LEVIATHAN SINKS!':bType==='tempest'?'\u26A1 THE TEMPEST IS BROKEN!':bType==='jeanjacket'?'\uD83D\uDEF8 JEAN JACKET RETREATS!':bType==='grey'?'\uD83D\uDC7D THE ALIEN IS DEFEATED!':'\uD83C\uDF1F THE OWL IS DEFEATED!';
     showToast(defeatMsg);
@@ -4199,6 +4271,7 @@ function updatePowerupBar(){
   var bar=document.getElementById('powerupBar');
   if(!bar) return;
   bar.style.display=(state==='playing')?'':'none'; // hidden on Game Over, Level Clear and menus
+  var _mg=document.getElementById('mileGame'); if(_mg) _mg.style.display=(state==='playing')?'flex':'none';
   bar.innerHTML='';
   // Infinite Dragonfly — charged (tap to activate) or active (timer)
   if(infiniteCharges>0&&!infiniteActive){
@@ -4540,6 +4613,19 @@ var SKINS=[
   {id:'boss_alien',     name:'The Alien',     moths:0, bossReward:true, bossId:'grey',
    body:['#0A1A08','#050E04','#000200'], wing:['#00FF60','#00AA40','#003310'],
    eye:'#00FF80', leg:'#050E04', thorax:['#0E2208','#081408','#000200'], fx:'toxic'},
+  // ── FESTIVAL SKINS — final prize of a Flight Festival (can't be bought) ──
+  {id:'fest_ember', name:'Ember Wings', moths:0, festival:'fire',
+   body:['#ffb060','#e04000','#300800'], wing:['#ffe0a0','#ff7020','#a01800'],
+   eye:'#ffe060', leg:'#601000', thorax:['#ffc080','#e05010','#300800'], fx:'flames'},
+  {id:'fest_frost', name:'Frost Wings', moths:0, festival:'frost',
+   body:['#e8fbff','#70c0f0','#0a2a50'], wing:['#ffffff','#b0e8ff','#4090d0'],
+   eye:'#ffffff', leg:'#204070', thorax:['#f0fcff','#80c8f0','#0a2a50'], fx:'aurora'},
+  {id:'fest_storm', name:'Storm Wings', moths:0, festival:'storm',
+   body:['#c0c8ff','#5050c0','#0a0a30'], wing:['#f0f0ff','#9090ff','#3020a0'],
+   eye:'#fff060', leg:'#202060', thorax:['#d0d8ff','#6060d0','#0a0a30'], fx:'electric'},
+  {id:'fest_cosmic', name:'Cosmic Wings', moths:0, festival:'cosmic',
+   body:['#ffb0ff','#9030c0','#100020'], wing:['#ffe0ff','#d070ff','#5010a0'],
+   eye:'#80ffff', leg:'#400060', thorax:['#ffc0ff','#a040d0','#100020'], fx:'legendary'},
   // ── LEGENDARY SKINS — unlocked with gems only ──
   {id:'gem_solar',   name:'Solar Phoenix', moths:0, gems:50, trailHue:35,
    body:['#ffe27a','#ff8a00','#3a0e00'], wing:['#fff4c0','#ffb020','#c03000'],
@@ -5044,6 +5130,7 @@ function showMothPop(x,y,val,golden,mult){
 }
 
 function showScreen(id){
+  if(id==='screenMain'){ try{ updateFestBar(); updateMileBars(); }catch(e){} }
   var screens=['screenMain','screenOptions','screenShop','screenStory','screenLeaderboard','screenWorldMap','screenAchievements','screenCoop','screenStats'];
   for(var i=0;i<screens.length;i++){
     var el=document.getElementById(screens[i]);
@@ -10984,7 +11071,7 @@ function updateMoths(){
       comboTimer=COMBO_WINDOW; comboCount++;
       comboMult=comboCount>=8?4:comboCount>=5?3:comboCount>=3?2:1;
       var earned=m.value*comboMult*(doubleMothsOn?2:1);
-      mothsTotal+=earned; lifetimeMoths+=earned; currentRunMoths+=earned; runMothsCaught++; sfxMothCollect(m.golden);
+      mothsTotal+=earned; lifetimeMoths+=earned; currentRunMoths+=earned; runMothsCaught++; sfxMothCollect(m.golden); festAddPoints(1); mileAdd('moths',1);
       // Moth counter bounce animation
       if(mothCount){mothCount.classList.remove('pop','pop-golden');void mothCount.offsetWidth;mothCount.classList.add(m.golden?'pop-golden':'pop');}
       if(tutActive) tutOnMothCollect();
@@ -11168,7 +11255,7 @@ function updateFeathers(){
   featherItems=keep;
 }
 function collectGoldenFeather(){
-  goldenFeathers++;
+  goldenFeathers++; festAddPoints(10); mileAdd('feathers',1);
   try{ sfxMothCollect(true); }catch(e){}
   haptic(30);
   if(goldenFeathers>=FEATHERS_PER_LIFE){
@@ -11705,7 +11792,9 @@ function loseLife(){
 }
 
 function triggerLevelClear(){
+  try{ festAddPoints(25); mileAdd('levels',1); }catch(e){}
   var _pbar2=document.getElementById('powerupBar'); if(_pbar2) _pbar2.style.display='none';
+  var _mgC=document.getElementById('mileGame'); if(_mgC) _mgC.style.display='none';
   var _pbC=document.getElementById('pauseBtn'); if(_pbC) _pbC.style.display='none';
   if(currentWorldLevel){
     var lid=currentWorldLevel.level.id;
@@ -11867,6 +11956,7 @@ function die(){
 }
 function finishDeath(){
   var _pbar=document.getElementById('powerupBar'); if(_pbar) _pbar.style.display='none';
+  var _mgD=document.getElementById('mileGame'); if(_mgD) _mgD.style.display='none';
   state='dead';
   var _pbD=document.getElementById('pauseBtn'); if(_pbD) _pbD.style.display='none';
   totalDeaths++;
@@ -12072,6 +12162,8 @@ function update(){
   updateFrogs();
   updateMagnet();
   updateFeathers();
+  if(gameMode==='infinite' && frameN%120===0) festAddPoints(1);
+  if(gameMode==='infinite' && frameN%60===0) mileAdd('infinite',1);
   updateBoss();
   updateTutorial();
   if(frameN%30===0) updatePowerupBar();
@@ -13266,7 +13358,10 @@ function buildSkins(){
     var locked=skin.bossReward&&!bossDefeatedForSkin;
     var swatch='<div style="width:32px;height:32px;border-radius:50%;margin:0 auto 4px;background:linear-gradient(135deg,'+skin.body[0]+','+skin.body[1]+','+skin.body[2]+');border:2px solid '+skin.wing[0]+';'+(locked?'filter:grayscale(0.7);opacity:0.6':'')+'"></div>';
     var rarity,rarityCol,priceLabel;
-    if(skin.gems){
+    if(skin.festival){
+      rarity='\uD83D\uDD25 PASS PRIZE'; rarityCol='#ff9a40';
+      priceLabel=owned?(active?'\u2713 Equipped':'Equip'):'Pass prize';
+    } else if(skin.gems){
       rarity='\uD83D\uDC8E LEGENDARY'; rarityCol='#66e0ff';
       priceLabel=owned?(active?'\u2713 Equipped':'Equip'):'\uD83D\uDC8E '+skin.gems;
     } else if(skin.bossReward){
@@ -13283,6 +13378,9 @@ function buildSkins(){
       card.addEventListener('click',function(){
         sfxMenuTap();
         if(ownedSkins.indexOf(sk.id)>=0){activeSkin=sk.id;sfxMenuSelect();showToast(sk.name+' equipped!');buildSkins();saveGame();}
+        else if(sk.festival){
+          showToast('\uD83D\uDD25 Win it as the final prize of a Flight Pass!');
+        }
         else if(sk.gems){
           if(gems>=sk.gems){gems-=sk.gems;ownedSkins.push(sk.id);activeSkin=sk.id;updateCurrencyUI();sfxMenuSelect();showToast('\uD83D\uDC8E '+sk.name+' unlocked!');buildSkins();saveGame();}
           else{showToast('Need \uD83D\uDC8E '+sk.gems+' \u2014 you have '+gems);}
@@ -13790,6 +13888,7 @@ var IAP_PRODUCTS = {
   moths_ultra:   { moths:100000, price:'$99.99', label:'100,000 Moths' },
   starter_pack:  { moths:1000,  price:'$1.99', label:'Starter Pack', extras:function(){ shieldActive=true; bankedLives+=3; try{localStorage.setItem('df_starter','1');}catch(e){} updateStarterPackUI(); } },
   adventurer_pack:{ moths:5000, price:'$4.99', label:'Adventurer Pack', extras:function(){ shieldActive=true; bankedLives+=10; infiniteCharges+=3; try{localStorage.setItem('df_adventurer','1');}catch(e){} updateStarterPackUI(); } },
+  golden_wings_pass:{ moths:0, price:'$4.99', label:'Golden Wings', extras:function(){ festBuyGold(); } },
   gems_40:   { moths:0, price:'$4.99',  label:'40 Gems',  extras:function(){ gems+=40;  updateCurrencyUI(); } },
   gems_90:   { moths:0, price:'$9.99',  label:'90 Gems',  extras:function(){ gems+=90;  updateCurrencyUI(); } },
   gems_200:  { moths:0, price:'$19.99', label:'200 Gems', extras:function(){ gems+=200; updateCurrencyUI(); } },
@@ -13854,6 +13953,7 @@ function purchaseProduct(productId){
     var _t=DEAL_PRODUCTS.indexOf(productId);
     if(_t>=0 && dealBoughtToday(_t)){ showToast('Sold out today — new deal at midnight'); return; }
   }
+  if(productId==='golden_wings_pass' && festState().gold){ showToast('Golden Wings already unlocked for this Flight Pass!'); return; }
   try{
     if(productId==='royal_bundle' && localStorage.getItem('df_royal')==='1'){ showToast('Already owned!'); return; }
     if(productId==='ultimate_collector' && localStorage.getItem('df_ultimate')==='1'){ showToast('Already owned!'); return; }
@@ -13924,7 +14024,7 @@ function restorePurchases(){
 // Starter Pack ($1.99) shows first; once bought, the Adventurer Pack ($4.99) replaces it; once both are bought the card hides
 // ── ROYAL BUNDLE ($49.99) / ULTIMATE COLLECTOR ($99.99) — one-time ──
 function grantRoyal(){
-  SKINS.forEach(function(s){ if(ownedSkins.indexOf(s.id)<0) ownedSkins.push(s.id); });
+  SKINS.forEach(function(s){ if(!s.festival&&ownedSkins.indexOf(s.id)<0) ownedSkins.push(s.id); });
   noAds=true; try{localStorage.setItem('df_noads','1');}catch(e){}
   try{ updateCurrencyUI(); }catch(e){}
 }
@@ -13934,9 +14034,269 @@ function grantUltimate(){
   activeTrail='golden';
   try{ buildGemTrails(); }catch(e){}
 }
+// ── MILESTONE BAR: free event, new goal every 48 hours, rewards pop automatically ──
+var MILE_HOURS=48;
+var MILE_TYPES=[
+  {id:'moths',   name:'MOTH RUSH',     ic:'\uD83E\uDD8B', unit:'moths',    goals:[15,40,75,120,175,240,315,400,500,620]},
+  {id:'levels',  name:'LEVEL SPRINT',  ic:'\uD83C\uDFC1', unit:'levels',   goals:[1,2,4,6,9,12,16,20,25,30]},
+  {id:'feathers',name:'FEATHER HUNT',  ic:'\uD83E\uDEB6', unit:'feathers', goals:[1,2,4,6,9,12,16,20,25,30]},
+  {id:'infinite',name:'SKY MARATHON',  ic:'\u267E\ufe0f', unit:'sec in Infinite', goals:[30,90,180,300,450,600,800,1050,1350,1800]}
+];
+var MILE_REWARDS=[
+  {k:'m',v:100,ic:'\uD83E\uDD8B',t:'+100 Moths'},
+  {k:'pp',v:50,ic:'\uD83C\uDF9F\ufe0f',t:'+50 Flight Pass points'},
+  {k:'mg',v:1,ic:'\uD83E\uDDF2',t:'Moth Magnet'},
+  {k:'m',v:250,ic:'\uD83E\uDD8B',t:'+250 Moths'},
+  {k:'g',v:5,ic:'\uD83D\uDC8E',t:'+5 Gems'},
+  {k:'gf',v:1,ic:'\uD83E\uDEB6',t:'Golden Feather'},
+  {k:'pp',v:150,ic:'\uD83C\uDF9F\ufe0f',t:'+150 Flight Pass points'},
+  {k:'ph',v:1,ic:'\uD83E\uDEB6',t:'Phoenix Feather'},
+  {k:'m',v:500,ic:'\uD83E\uDD8B',t:'+500 Moths'},
+  {k:'chest',v:0,ic:'\uD83C\uDF81',t:'Grand Chest: 10 Gems + Phoenix Feather'}
+];
+function mileIndex(){ return Math.floor((Date.now()-FEST_EPOCH)/(MILE_HOURS*3600000)); }
+function mileType(){ var i=mileIndex(); return MILE_TYPES[((i%MILE_TYPES.length)+MILE_TYPES.length)%MILE_TYPES.length]; }
+function mileState(){
+  var st=null; try{ st=JSON.parse(localStorage.getItem('df_mile')||'null'); }catch(e){}
+  if(!st||st.id!==mileIndex()){ st={id:mileIndex(),prog:0,got:0}; mileSave(st); }
+  return st;
+}
+function mileSave(st){ try{ localStorage.setItem('df_mile',JSON.stringify(st)); }catch(e){} }
+function mileGrant(r){
+  if(r.k==='m'){ mothsTotal+=r.v; lifetimeMoths+=r.v; }
+  else if(r.k==='g') gems+=r.v;
+  else if(r.k==='mg') magnetCharges+=r.v;
+  else if(r.k==='ph') phoenixCharges+=r.v;
+  else if(r.k==='pp') festAddPoints(r.v);
+  else if(r.k==='gf'){ goldenFeathers++; if(goldenFeathers>=FEATHERS_PER_LIFE){ goldenFeathers-=FEATHERS_PER_LIFE; if(state==='playing') lives++; else bankedLives++; } try{updateLivesUI();}catch(e){} }
+  else if(r.k==='chest'){ gems+=10; phoenixCharges+=1; }
+  try{ updateCurrencyUI(); updateMothUI(); updatePowerupBar(); saveGame(); }catch(e){}
+}
+function milePop(n,r){
+  var p=document.getElementById('milePop'); if(!p) return;
+  document.getElementById('mpIc').textContent=r.ic;
+  document.getElementById('mpTitle').textContent=n>=10?'MILESTONE 10 \u2014 COMPLETE!':'MILESTONE '+n+'!';
+  document.getElementById('mpTxt').textContent=r.t;
+  p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
+  ['mileHome','mileGame'].forEach(function(id){ var e=document.getElementById(id); if(e){ e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } });
+  try{ sfxMenuSelect(); }catch(e){}
+  try{ haptic(40); }catch(e){}
+}
+function mileAdd(type,n){
+  var mt=mileType(); if(mt.id!==type||!n) return;
+  var st=mileState(); st.prog+=n;
+  var popped=0;
+  while(st.got<mt.goals.length && st.prog>=mt.goals[st.got]){
+    var r=MILE_REWARDS[st.got]; st.got++; mileSave(st); mileGrant(r);
+    (function(k,rr,d){ setTimeout(function(){ milePop(k,rr); }, d); })(st.got,r,popped*2100);
+    popped++;
+  }
+  mileSave(st); updateMileBars();
+}
+function mileTimeLeft(){
+  var ms=Math.max(0,FEST_EPOCH+(mileIndex()+1)*MILE_HOURS*3600000-Date.now());
+  var d=Math.floor(ms/86400000), h=Math.floor(ms%86400000/3600000), m=Math.floor(ms%3600000/60000);
+  return d>0?(d+'d '+h+'h'):(h+'h '+m+'m');
+}
+function updateMileBars(){
+  var mt=mileType(), st=mileState(), done=st.got>=mt.goals.length;
+  var lo=st.got>0?mt.goals[st.got-1]:0, hi=done?mt.goals[mt.goals.length-1]:mt.goals[st.got];
+  var pct=done?100:Math.max(2,Math.round((st.prog-lo)/(hi-lo)*100));
+  var txt=done?'COMPLETE \u2713':(Math.min(st.prog,hi)-lo)+' / '+(hi-lo);
+  var nextIc=done?'\u2713':MILE_REWARDS[st.got].ic;
+  [['mh'],['mg']].forEach(function(x){
+    var pre=x[0];
+    var fl=document.getElementById(pre+'Fl'); if(!fl) return;
+    fl.style.width=pct+'%';
+    document.getElementById(pre+'Tx').textContent=txt;
+    document.getElementById(pre+'Ic').textContent=mt.ic;
+    document.getElementById(pre+'Gf').textContent=nextIc;
+  });
+  var mg=document.getElementById('mileGame'); if(mg) mg.style.display=(state==='playing')?'flex':'none';
+  // keep the Home bar clear of the moth/gem counter, whatever its width
+  var mh=document.getElementById('mileHome'), pill=document.getElementById('menuMoths');
+  if(mh&&pill&&pill.parentElement&&pill.parentElement.offsetWidth) mh.style.right=(pill.parentElement.offsetWidth+24)+'px';
+  var lb=document.getElementById('mhLb'); if(lb) lb.textContent=mt.name+' \u00b7 '+Math.min(st.got+1,10)+'/10 \u00b7 '+mileTimeLeft();
+}
+(function(){ try{ updateMileBars(); }catch(e){} setInterval(function(){ try{ if(state!=='playing') updateMileBars(); }catch(e){} },30000); })();
+
+// ── FLIGHT FESTIVAL: free milestone event, new one every 72 hours, optional $4.99 Golden Wings track ──
+var FEST_HOURS=168, FEST_EPOCH=Date.UTC(2026,0,1); // Flight Pass: one week
+var FEST_THEMES=[
+  {id:'fire',  name:'FLIGHT PASS \u00b7 FIRE',  ic:'\uD83D\uDD25', skin:'fest_ember'},
+  {id:'frost', name:'FLIGHT PASS \u00b7 FROST', ic:'\u2744\ufe0f', skin:'fest_frost'},
+  {id:'storm', name:'FLIGHT PASS \u00b7 STORM', ic:'\u26A1',        skin:'fest_storm'},
+  {id:'cosmic',name:'FLIGHT PASS \u00b7 COSMIC',ic:'\uD83C\uDF0C', skin:'fest_cosmic'}
+];
+// points needed for each of the 15 rewards: quick at first, then steeper
+var FEST_GOALS=[70,170,300,480,720,1020,1400,1820,2300,2850,3500,4200,5000,5900,7000];
+// reward pools; each festival shuffles these (Golden = double)
+var FEST_POOL=[
+  {k:'m',v:200},{k:'l',v:2},{k:'mg',v:1},{k:'m',v:400},{k:'tr',v:5},{k:'g',v:3},{k:'dm',v:1},{k:'m',v:800},
+  {k:'ph',v:1},{k:'bb',v:1},{k:'tw',v:1},{k:'g',v:5},{k:'ck',v:1},{k:'m',v:1500}
+];
+function festIndex(){ return Math.floor((Date.now()-FEST_EPOCH)/(FEST_HOURS*3600000)); }
+function festTheme(i){ return FEST_THEMES[((i===undefined?festIndex():i)%FEST_THEMES.length+FEST_THEMES.length)%FEST_THEMES.length]; }
+function festEndsAt(){ return FEST_EPOCH+(festIndex()+1)*FEST_HOURS*3600000; }
+function festRewards(i){
+  if(i===undefined) i=festIndex();
+  // order changes each festival but is the same for everyone in that festival
+  var arr=FEST_POOL.slice(), seed=dealHash('fest-'+i);
+  for(var a=arr.length-1;a>0;a--){ seed=(Math.imul(seed,1103515245)+12345)>>>0; var b=seed%(a+1); var t=arr[a]; arr[a]=arr[b]; arr[b]=t; }
+  // keep 11 of them (always including both gem rewards), with gems placed further along the track
+  var gemsR=arr.filter(function(x){return x.k==='g';}), rest=arr.filter(function(x){return x.k!=='g';}).slice(0,11-gemsR.length);
+  var mid=rest.slice(0,5).concat([gemsR[0]]).concat(rest.slice(5)).concat([gemsR[1]]);
+  // first three are always quick, friendly rewards
+  var out=[{k:'m',v:150},{k:'l',v:2},{k:'mg',v:1}].concat(mid);
+  var th=festTheme(i);
+  out.push({k:'skin',v:th.skin,gold:{k:'g',v:25}});   // reward 15: festival skin (free) / 25 gems (Golden)
+  return out;
+}
+function festState(){
+  var st=null; try{ st=JSON.parse(localStorage.getItem('df_fest')||'null'); }catch(e){}
+  var i=festIndex();
+  if(!st||st.id!==i){
+    if(st&&st.id!==undefined&&st.id!==i) festPayOut(st);   // festival ended: hand out anything earned but unclaimed
+    st={id:i,pts:0,cf:[],cg:[],gold:false};
+    festSave(st);
+  }
+  return st;
+}
+function festSave(st){ try{ localStorage.setItem('df_fest',JSON.stringify(st)); }catch(e){} }
+function festLevelReached(st){ var n=0; while(n<FEST_GOALS.length&&st.pts>=FEST_GOALS[n]) n++; return n; }
+function festRewardLabel(r){
+  var m={m:'\uD83E\uDD8B ',l:'\u2764\ufe0f ',mg:'\uD83E\uDDF2 Magnet',tr:'\u2728 Trail \u00d7',g:'\uD83D\uDC8E ',dm:'\uD83E\uDD8B 2X Moths',ph:'\uD83E\uDEB6 Phoenix',bb:'\uD83D\uDCA5 Boss Buster',tw:'\uD83D\uDD39 Tiny Wings',ck:'\uD83D\uDD25 Combo Keeper'};
+  if(r.k==='skin'){ var sk=SKINS.filter(function(x){return x.id===r.v;})[0]; return '\uD83C\uDFC6 '+(sk?sk.name:'Festival skin'); }
+  if(r.k==='m') return m.m+r.v.toLocaleString();
+  if(r.k==='l') return m.l+r.v+' lives';
+  if(r.k==='g') return m.g+r.v;
+  if(r.k==='tr') return m.tr+r.v;
+  return m[r.k]+(r.v>1?' \u00d7'+r.v:'');
+}
+function festGoldOf(r){ return r.gold?r.gold:{k:r.k,v:r.v*2}; }
+function festGrant(r){
+  if(r.k==='m'){ mothsTotal+=r.v; lifetimeMoths+=r.v; }
+  else if(r.k==='l') bankedLives+=r.v;
+  else if(r.k==='g') gems+=r.v;
+  else if(r.k==='tr') wingTrailRuns=Math.min(wingTrailRuns+r.v,99);
+  else if(r.k==='mg') magnetCharges+=r.v;
+  else if(r.k==='dm') doubleMothsCharges+=r.v;
+  else if(r.k==='ph') phoenixCharges+=r.v;
+  else if(r.k==='bb') bossBusterCharges+=r.v;
+  else if(r.k==='tw') tinyCharges+=r.v;
+  else if(r.k==='ck') comboKeepCharges+=r.v;
+  else if(r.k==='skin'){ if(ownedSkins.indexOf(r.v)<0) ownedSkins.push(r.v); else { gems+=10; } }
+}
+function festPayOut(st){
+  // auto-claim everything reached in an ended festival
+  var rw=festRewards(st.id), n=0; while(n<FEST_GOALS.length&&st.pts>=FEST_GOALS[n]) n++;
+  for(var i=0;i<n;i++){
+    if((st.cf||[]).indexOf(i)<0) festGrant(rw[i]);
+    if(st.gold&&(st.cg||[]).indexOf(i)<0) festGrant(festGoldOf(rw[i]));
+  }
+  try{ updateCurrencyUI(); saveGame(); }catch(e){}
+}
+function festAddPoints(n){
+  if(!n) return;
+  var st=festState(), before=festLevelReached(st);
+  st.pts+=n; festSave(st);
+  var after=festLevelReached(st);
+  if(after>before && state==='playing') showToast(festTheme().ic+' Flight Pass reward '+after+' unlocked!');
+  updateFestBar();
+}
+function festClaim(i,gold){
+  var st=festState(), rw=festRewards(st.id);
+  if(i>=festLevelReached(st)) return false;
+  var list=gold?st.cg:st.cf;
+  if(list.indexOf(i)>=0) return false;
+  if(gold&&!st.gold) return false;
+  festGrant(gold?festGoldOf(rw[i]):rw[i]); list.push(i); festSave(st);
+  return true;
+}
+function festClaimAll(){
+  var st=festState(), n=festLevelReached(st), got=0;
+  for(var i=0;i<n;i++){ if(festClaim(i,false)) got++; if(st.gold&&festClaim(i,true)) got++; }
+  if(got){ try{sfxMenuSelect();}catch(e){} showToast('\uD83C\uDF81 Claimed '+got+' reward'+(got>1?'s':'')+'!'); updateCurrencyUI(); saveGame(); }
+  buildFestPanel(); updateFestBar();
+}
+function festBuyGold(){
+  var st=festState(); st.gold=true; festSave(st);
+  showToast('\uD83D\uDC51 Golden Wings unlocked for this Flight Pass!');
+  buildFestPanel(); updateFestBar();
+}
+function festUnclaimed(st){
+  var n=festLevelReached(st), c=0;
+  for(var i=0;i<n;i++){ if(st.cf.indexOf(i)<0) c++; if(st.gold&&st.cg.indexOf(i)<0) c++; }
+  return c;
+}
+function festTimeLeft(){
+  var ms=Math.max(0,festEndsAt()-Date.now()), d=Math.floor(ms/86400000), h=Math.floor(ms%86400000/3600000), m=Math.floor(ms%3600000/60000);
+  return d>0?(d+'d '+h+'h'):(h+'h '+m+'m');
+}
+function updateFestBar(){
+  var bar=document.getElementById('festBar'); if(!bar) return;
+  var st=festState(), th=festTheme(), n=festLevelReached(st), rw=festRewards(st.id);
+  document.getElementById('fbIcon').textContent=th.ic;
+  document.getElementById('fbTitle').textContent=th.name;
+  document.getElementById('fbTime').textContent='Ends in '+festTimeLeft();
+  var lo=n>0?FEST_GOALS[n-1]:0, hi=n<FEST_GOALS.length?FEST_GOALS[n]:FEST_GOALS[FEST_GOALS.length-1];
+  var pct=n>=FEST_GOALS.length?100:Math.max(3,Math.round((st.pts-lo)/(hi-lo)*100));
+  document.getElementById('fbFill').style.width=pct+'%';
+  document.getElementById('fbTxt').textContent=n>=FEST_GOALS.length?'COMPLETE! \u2713':('REWARD '+(n+1)+'/15 \u00b7 '+(st.pts-lo)+' / '+(hi-lo));
+  var nx=rw[Math.min(n,14)];
+  document.getElementById('fbNext').textContent=n>=FEST_GOALS.length?'\u2713':festRewardLabel(nx).split(' ')[0];
+  var un=festUnclaimed(st), cl=document.getElementById('fbClaim');
+  cl.style.display=un>0?'block':'none'; cl.textContent='CLAIM '+un+'!';
+}
+function buildFestPanel(){
+  var list=document.getElementById('fpList'); if(!list) return;
+  var st=festState(), th=festTheme(), rw=festRewards(st.id), n=festLevelReached(st);
+  document.getElementById('fpIcon').textContent=th.ic;
+  document.getElementById('fpTitle').textContent=th.name;
+  document.getElementById('fpTime').textContent='Ends in '+festTimeLeft()+' \u00b7 a new Flight Pass every week';
+  document.getElementById('fpPts').textContent='\u2B50 '+st.pts.toLocaleString()+' points';
+  var html='';
+  for(var i=0;i<FEST_GOALS.length;i++){
+    var reached=i<n, cf=st.cf.indexOf(i)>=0, cg=st.cg.indexOf(i)>=0;
+    var lvbg=reached?((cf&&(!st.gold||cg))?'#40a060':'#30c070'):(i===n?'#ff9a40':'#3a2a5a');
+    var fCls=cf?'fp-done':(reached?'fp-ready':'fp-locked');
+    var gCls=(st.gold&&cg)?'fp-done':(st.gold&&reached?'fp-ready':'fp-locked');
+    html+='<div class="fp-row"><div class="fp-lv"><div style="background:'+lvbg+';">'+(cf&&(!st.gold||cg)?'\u2713':(i+1))+'</div><span>'+FEST_GOALS[i].toLocaleString()+'</span></div>'+
+      '<div class="fp-cell fp-free '+fCls+'" data-fc="'+i+'">'+festRewardLabel(rw[i])+'</div>'+
+      '<div class="fp-cell fp-gold '+gCls+'" data-gc="'+i+'">'+festRewardLabel(festGoldOf(rw[i]))+(st.gold?'':' \uD83D\uDD12')+'</div></div>';
+  }
+  list.innerHTML=html;
+  var un=festUnclaimed(st);
+  document.getElementById('fpClaimAll').style.display=un>0?'block':'none';
+  var gb=document.getElementById('fpGold');
+  if(st.gold){ gb.innerHTML='\uD83D\uDC51 GOLDEN WINGS ACTIVE'; gb.disabled=true; gb.style.opacity='0.7'; document.getElementById('fpGoldSub').textContent='Every reward is doubled this festival'; }
+  else { gb.innerHTML='\uD83D\uDC51 UNLOCK GOLDEN WINGS \u00b7 $4.99'; gb.disabled=false; gb.style.opacity=''; document.getElementById('fpGoldSub').textContent='Doubles every reward \u00b7 instantly pays out the Golden rewards you\u2019ve already reached'; }
+  if(!list._wired){
+    list._wired=true;
+    list.addEventListener('click',function(e){
+      var c=e.target.closest('[data-fc],[data-gc]'); if(!c) return;
+      var gold=c.hasAttribute('data-gc'), i=parseInt(gold?c.dataset.gc:c.dataset.fc,10);
+      var st2=festState();
+      if(gold&&!st2.gold){ showToast('\uD83D\uDC51 Unlock Golden Wings to claim Golden rewards'); return; }
+      if(festClaim(i,gold)){ try{sfxMenuSelect();}catch(e2){} showToast('\uD83C\uDF81 '+festRewardLabel(gold?festGoldOf(festRewards()[i]):festRewards()[i])+'!'); updateCurrencyUI(); saveGame(); buildFestPanel(); updateFestBar(); }
+      else if(i>=festLevelReached(st2)) showToast('Reach '+FEST_GOALS[i].toLocaleString()+' points to unlock');
+    });
+    document.getElementById('fpClaimAll').addEventListener('click',festClaimAll);
+    document.getElementById('fpClose').addEventListener('click',function(){ document.getElementById('festPanel').style.display='none'; updateFestBar(); });
+    document.getElementById('fpGold').addEventListener('click',function(){ if(!festState().gold) purchaseProduct('golden_wings_pass'); });
+  }
+}
+function openFestPanel(){ buildFestPanel(); document.getElementById('festPanel').style.display='flex'; try{sfxMenuTap();}catch(e){} }
+(function(){
+  var fb=document.getElementById('festBar'); if(fb) fb.addEventListener('click',openFestPanel);
+  try{ updateFestBar(); }catch(e){}
+  setInterval(function(){ try{ if(state!=='playing') updateFestBar(); }catch(e){} },30000);
+})();
+
 // ── DEALS POPUP: shown every time the game opens (after the daily reward), except before the first tutorial ──
 var _dealsPopupShownThisLaunch=false;
 function maybeShowDealsPopup(){
+  try{ updateFestBar(); }catch(e){}
   if(_dealsPopupShownThisLaunch) return;
   if(!tutorialShown) return;                       // brand-new player: let them fly first
   var any=false; for(var t=0;t<3;t++) if(!dealBoughtToday(t)) any=true;
@@ -14070,7 +14430,7 @@ function dealItems(d){
   return a.join(' + ');
 }
 function grantDealSkin(r){
-  var pool=SKINS.filter(function(s){ return !s.bossReward && s.moths>=r[0] && s.moths<=r[1] && ownedSkins.indexOf(s.id)<0; });
+  var pool=SKINS.filter(function(s){ return !s.bossReward && !s.festival && s.moths>=r[0] && s.moths<=r[1] && ownedSkins.indexOf(s.id)<0; });
   if(!pool.length){ var v=Math.round((r[0]+r[1])/2); mothsTotal+=v; lifetimeMoths+=v; return v.toLocaleString()+' moths (you own every skin in this range!)'; }
   var sk=pool[Math.floor(Math.random()*pool.length)]; ownedSkins.push(sk.id); return sk.name+' skin';
 }
