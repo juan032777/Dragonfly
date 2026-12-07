@@ -4995,6 +4995,7 @@ function initBg(){
 }
 
 function resetGame(){
+  _lastObstStyle=null;
   F3.need=true; owl3D=false; owl3DDone=false; F3.boss=null;
   moveObstTimer=0; moveObstInterval=220; // flying hazards start fresh every level
   planFeathers();
@@ -10356,6 +10357,87 @@ function getObstacleColors(os){
   return map[os]||map['default'];
 }
 
+// ============================================================
+// EARTH TREES — solid 3D-shaded trees whose hit areas match exactly what you see.
+// Used for Ancient Forest (root), Enchanted Forest (branch), Frog Swamp (swamp), Jungle Canopy (jungle).
+// ============================================================
+var TREE_PAL={
+  root:  {trunk:['#160903','#5e3416','#9c6634','#3e200c','#0e0602'], leaf:['#a6ee7c','#2f8c24','#0a3608'], glow:'90,255,60'},
+  branch:{trunk:['#120c18','#4e3e62','#8a78a8','#2e2440','#0a0610'], leaf:['#d8c0ff','#6a44c8','#1c0a4c'], glow:'150,110,255'},
+  swamp: {trunk:['#0c1004','#444c22','#6e7840','#262c10','#080a02'], leaf:['#b8c888','#5c7030','#1a260a'], glow:'170,220,90'},
+  jungle:{trunk:['#1a0802','#6e3a16','#a86a34','#401c06','#120501'], leaf:['#b0f870','#3aa424','#0c4606'], glow:'80,230,30'}
+};
+function earthTreeGeom(o,os){
+  var w=o.w, cx=o.x+w*0.5, bottom=o.side==='bottom', tip, R, cy, rx, ry, tw;
+  if(os==='jungle'){
+    tip=bottom?o.y:o.y+o.h; R=w*1.4; rx=R*0.95; ry=R*0.64; tw=w*0.34;
+  } else {
+    tip=bottom?o.y+o.h*0.4:o.y+o.h*0.6; R=w*1.5; rx=R*1.0; ry=R*0.6; tw=w*0.46;
+  }
+  cy=bottom?tip+ry:tip-ry;
+  return {cx:cx,tip:tip,cy:cy,rx:rx,ry:ry,tw:tw,bottom:bottom};
+}
+// true when the dragonfly's hit box touches this tree
+function earthTreeHit(o,os,hx,hy,hw,hh){
+  var g=earthTreeGeom(o,os), gameH=H-20;
+  var tx=g.cx-g.tw*0.42, tW=g.tw*0.84, ty0=g.bottom?g.cy:0, ty1=g.bottom?gameH:g.cy;
+  if(hx<tx+tW&&hx+hw>tx&&hy<ty1&&hy+hh>ty0) return true;
+  var fx=hx+hw/2, fy=hy+hh/2, ex=g.rx*0.86+hw*0.4, ey=g.ry*0.84+hh*0.4;
+  var dx=(fx-g.cx)/ex, dy=(fy-g.cy)/ey;
+  return dx*dx+dy*dy<1;
+}
+function _tSphere(x,y,r,c){ var g=ctx.createRadialGradient(x-r*0.38,y-r*0.42,r*0.08,x,y,r); g.addColorStop(0,c[0]); g.addColorStop(0.5,c[1]); g.addColorStop(1,c[2]); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); }
+function drawEarthTree(o,gameH,os){
+  var g=earthTreeGeom(o,os), P=TREE_PAL[os]||TREE_PAL.root, cx=g.cx, s=g.bottom?1:-1, ph=(o.phase||o.x*0.013)%6.28;
+  ctx.save();
+  // soft shadow cast behind/right of the tree
+  var shg=ctx.createRadialGradient(cx+12,g.cy+14,g.ry*0.3,cx+12,g.cy+14,g.rx*1.15);
+  shg.addColorStop(0,'rgba(0,0,0,0.32)'); shg.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=shg; ctx.beginPath(); ctx.ellipse(cx+12,g.cy+14,g.rx*1.15,g.ry*1.2,0,0,Math.PI*2); ctx.fill();
+  // trunk: a solid shaded cylinder from the canopy to the ground (or ceiling)
+  var y0=g.cy, y1=g.bottom?gameH:0, tw=g.tw;
+  ctx.fillStyle='rgba(0,0,0,0.25)'; ctx.fillRect(cx-tw*0.5+8,Math.min(y0,y1),tw,Math.abs(y1-y0));
+  var tg=ctx.createLinearGradient(cx-tw*0.6,0,cx+tw*0.6,0);
+  tg.addColorStop(0,P.trunk[0]); tg.addColorStop(0.22,P.trunk[1]); tg.addColorStop(0.4,P.trunk[2]); tg.addColorStop(0.72,P.trunk[3]); tg.addColorStop(1,P.trunk[4]);
+  ctx.fillStyle=tg; ctx.beginPath();
+  ctx.moveTo(cx-tw*0.34,y0); ctx.lineTo(cx+tw*0.34,y0);
+  ctx.quadraticCurveTo(cx+tw*0.46,(y0+y1)/2,cx+tw*0.5,y1-s*tw*0.5);
+  ctx.quadraticCurveTo(cx+tw*0.62,y1,cx+tw*1.1,y1);
+  ctx.lineTo(cx-tw*1.1,y1);
+  ctx.quadraticCurveTo(cx-tw*0.62,y1,cx-tw*0.5,y1-s*tw*0.5);
+  ctx.quadraticCurveTo(cx-tw*0.46,(y0+y1)/2,cx-tw*0.34,y0);
+  ctx.closePath(); ctx.fill();
+  // bark grooves
+  ctx.strokeStyle='rgba(0,0,0,0.28)'; ctx.lineWidth=1.3;
+  var len=Math.abs(y1-y0);
+  for(var b=0;b<3;b++){ var bx=cx-tw*0.2+b*tw*0.2; ctx.beginPath(); ctx.moveTo(bx,y0); ctx.bezierCurveTo(bx+3,y0+(y1-y0)*0.33,bx-3,y0+(y1-y0)*0.66,bx+1,y1); ctx.stroke(); }
+  ctx.fillStyle='rgba(0,0,0,0.3)'; for(var k=1;k<Math.floor(len/70);k++){ var ky=y0+(y1-y0)*k/Math.floor(len/70); ctx.beginPath(); ctx.ellipse(cx+tw*0.05,ky,tw*0.12,tw*0.2,0,0,Math.PI*2); ctx.fill(); }
+  // swamp moss drapes / jungle vines on the trunk
+  if(os==='swamp'||os==='jungle'){
+    ctx.strokeStyle=os==='swamp'?'rgba(150,175,90,0.75)':'rgba(40,110,20,0.9)'; ctx.lineWidth=2; ctx.lineCap='round';
+    for(var v=0;v<3;v++){ var vx=cx-g.rx*0.5+v*g.rx*0.5, vy=g.cy+s*g.ry*0.55, vl=24+v*10+Math.sin(frameN*0.03+v+ph)*4; ctx.beginPath(); ctx.moveTo(vx,vy); ctx.quadraticCurveTo(vx+4,vy+s*vl*0.5,vx+Math.sin(frameN*0.03+v)*3,vy+s*vl); ctx.stroke(); }
+  }
+  // canopy: a cluster of solid, lit spheres
+  var L=[[-0.56,0.18,0.5],[0.56,0.18,0.5],[-0.3,-0.26,0.56],[0.3,-0.26,0.56],[0,0.3,0.55],[-0.22,0.02,0.6],[0.24,0.04,0.6]];
+  var rr=g.ry*1.02;
+  for(var i=0;i<L.length;i++){
+    var px=cx+L[i][0]*g.rx, py=g.cy+L[i][1]*g.ry*s, r=L[i][2]*rr*(1+0.04*Math.sin(ph+i));
+    var c=i<2?[P.leaf[1],P.leaf[2],P.leaf[2]]:P.leaf;
+    _tSphere(px,py,r,c);
+  }
+  // leaf texture + rim light
+  ctx.fillStyle='rgba(255,255,255,0.12)';
+  for(var j=0;j<6;j++){ var lx=cx+(_rnd3(j+ph*3)-0.5)*g.rx*1.2, ly=g.cy+(_rnd3(j*7+ph)-0.6)*g.ry*1.1*s; ctx.beginPath(); ctx.ellipse(lx,ly,5,2.6,0.6,0,Math.PI*2); ctx.fill(); }
+  ctx.strokeStyle='rgba(255,255,230,0.22)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.ellipse(cx-g.rx*0.08,g.cy-g.ry*0.06,g.rx*0.82,g.ry*0.8,0,Math.PI*1.08,Math.PI*1.62); ctx.stroke();
+  // gentle magical glow for the Enchanted Forest
+  if(os==='branch'){
+    ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.22+Math.sin(frameN*0.04+ph)*0.08;
+    var eg=ctx.createRadialGradient(cx,g.cy,4,cx,g.cy,g.rx*1.2); eg.addColorStop(0,'rgba('+P.glow+',0.6)'); eg.addColorStop(1,'rgba('+P.glow+',0)');
+    ctx.fillStyle=eg; ctx.beginPath(); ctx.arc(cx,g.cy,g.rx*1.2,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
 function drawForestTreeObstacle(o, gameH){
   var x=o.x, w=o.w, h=o.h, side=o.side;
   ctx.save();
@@ -11369,6 +11451,7 @@ function drawObstacles(){
   var tb=transBlend();
   var os=tb>0.5?nbm.obstStyle:bm.obstStyle;
   var gameH=H-20;
+  os=resolveObstStyle(os);
   // Override obstStyle per world level for visual consistency
   if(currentWorldLevel){
     var lid3=currentWorldLevel.level.id;
@@ -11401,15 +11484,14 @@ function drawObstacles(){
     else if(lid3==='g5') os='ring';
   }
   var capC=blendRGB(bm.iceCap,nbm.iceCap,tb);
+  _lastObstStyle=os;
   var obstColors=getObstacleColors(os);
   var c0=obstColors.main; var c1=obstColors.dark; var c2=obstColors.accent;
   for(var i=0;i<obstacles.length;i++){
     var o=obstacles[i];
     if(o.x+o.w<-20){obstacles.splice(i,1);i--;continue;}
-    if(os==='root'||os==='branch'){
-      drawForestTreeObstacle(o,gameH);
-    } else if(os==='jungle'||os==='swamp'){
-      drawThemedObstacle(o,gameH,os);
+    if(os==='root'||os==='branch'||os==='jungle'||os==='swamp'){
+      drawEarthTree(o,gameH,os);
     } else {
       drawThemedObstacle(o,gameH,os);
     }
@@ -12141,6 +12223,8 @@ function drawInfiniteLayer(){
   if(infMoth) drawInfMoth();
 }
 
+var _lastObstStyle=null, isLakePost=false;
+function resolveObstStyle(os){ return os; }
 function checkCollision(){
   var gameH=H-20;
   var hx=fly.x-14,hy=fly.y-8,hw=28,hh=16;
@@ -12158,13 +12242,23 @@ function checkCollision(){
     else if(lid4==='f4') os='dragonlair';
     else if(lid4==='f5') os='burningcity';
   }
-  var isForest=(os==='root'||os==='branch'||os==='swamp');
-  var isJungle=(os==='jungle');
+  if(_lastObstStyle) os=_lastObstStyle; // exactly the style that is drawn on screen
+  var isTree=(os==='root'||os==='branch'||os==='swamp'||os==='jungle');
+  var isForest=false, isJungle=false;
+  if(os==='lake'){ isLakePost=true; } else isLakePost=false;
   var isMushroom=(os==='mushroom');
   for(var i=0;i<obstacles.length;i++){
     var o=obstacles[i];
     var ox,ow,oy,oh, c2=null;
-    if(isJungle){
+    if(isTree){
+      var g=earthTreeGeom(o,os);
+      ox=g.cx-g.tw*0.42; ow=g.tw*0.84; oy=g.bottom?g.cy:0; oh=g.bottom?gameH-g.cy:g.cy;
+      if(earthTreeHit(o,os,hx,hy,hw,hh)) c2={x:hx,w:hw,y:hy,h:hh};
+    } else if(isLakePost){
+      ox=o.x+o.w*0.26; ow=o.w*0.48; oy=o.y; oh=o.h;
+    } else if(os==='beach'){
+      ox=o.x+o.w*0.1; ow=o.w*0.8; oy=o.y; oh=o.h;
+    } else if(isJungle){
       // Jungle tree = thin trunk + leafy canopy at the tip. Two hit areas that match what's drawn
       // (slightly inside the art so near-misses feel fair) instead of one wide full-height box.
       var jcx=o.x+o.w*0.5, jcr=o.w*1.25;
@@ -12841,7 +12935,7 @@ function draw(){
     ctx.save(); ctx.translate(sx,sy);
   }
   drawSky(); drawBg();
-  if(is3DStyle()) draw3DLayer(drawObstacles,true,1); else drawObstacles();
+  drawObstacles();
   drawInfiniteLayer();
   for(var i=0;i<moths.length;i++) drawMoth(moths[i]);
   // Moth collection sparkle particles
@@ -15853,7 +15947,7 @@ function wmThumb(world,li){
     else {
     try{drawSky();}catch(e){}
     try{drawBg();}catch(e){}
-    try{ if(is3DStyle()) draw3DLayer(drawObstacles,true,1); else drawObstacles(); }catch(e){}
+    try{ drawObstacles(); }catch(e){}
     }
   }catch(e){}
   finally{
