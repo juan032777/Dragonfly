@@ -6081,8 +6081,11 @@ function gBuild(){
   var gy=G.gy, x=-300, LEN=10500, rnd=Math.random;
   function ground(len,y){ G.solids.push({x:x,y:y||gy,w:len,h:H+400-(y||gy),k:'ground'}); x+=len; }
   function moths(x0,y,n,arc,sp){ sp=sp||34; for(var k=0;k<n;k++){ G.moths.push({x:x0+k*sp,y:y-(arc?Math.sin(k/(n-1||1)*Math.PI)*50:0),g:k===n-1&&rnd()<0.15}); if(!G.thumb) runMothsSpawned++; } }
-  ground(700); moths(380,gy-40,4,false);
-  var seq=['pit','beetle','crates','thorn','mush','vine','float','wasp','log','mover','pit','spider','beetle','sink','acorn','crates','vine','wasp','step','mover','thorn','spider','sink','beetle','float','acorn','crates','pit','wasp','vine','mover','log','pit'];
+  ground(1000); moths(-60,gy-40,4,false);
+  // practice pyramid: block columns 1-2-3-4-3-2-1 high, one block of space between each
+  function pyramid(x0){ var B=40, hs=[1,2,3,4,3,2,1]; for(var c=0;c<hs.length;c++){ var cx=x0+c*B*2; for(var r=0;r<hs[c];r++) G.solids.push({x:cx,y:gy-B*(r+1),w:B,h:B,k:'block'}); moths(cx+B/2,gy-B*hs[c]-34,1,false); } }
+  pyramid(140);
+  var seq=['pit','beetle','crates','thorn','mush','vine','float','wasp','log','mover','pit','spider','beetle','sink','acorn','pyramid','crates','vine','wasp','step','mover','thorn','spider','sink','beetle','float','acorn','crates','pit','wasp','vine','mover','log','pit'];
   var i=0;
   while(x<LEN){
     var type=seq[i%seq.length], d=Math.min(1,x/LEN); i++;
@@ -6091,6 +6094,7 @@ function gBuild(){
     else if(type==='thorn'){ ground(120); G.obs.push({t:'thorn',x:x+30,w:40+rnd()*30,y:gy}); moths(x+20,gy-120,3,true); ground(240); }
     else if(type==='log'){ ground(110); G.solids.push({x:x+40,y:gy-30,w:70+rnd()*30,h:30,k:'log'}); G.solids.push({x:x+220,y:gy-42,w:46,h:42,k:'rock'}); moths(x+40,gy-80,3,false); ground(340); }
     else if(type==='mush'){ ground(80); G.obs.push({t:'mush',x:x+30,w:40,y:gy}); ground(160); G.solids.push({x:x,y:gy-150,w:260,h:H,k:'ledge'}); moths(x+40,gy-190,4,false); x+=260; ground(180); }
+    else if(type==='pyramid'){ ground(80); var px0=x; ground(640); pyramid(px0+40); }
     else if(type==='step'){ ground(80); G.solids.push({x:x,y:gy-55,w:200,h:H,k:'ledge'}); moths(x+30,gy-110,4,true); x+=200; ground(200); }
     else if(type==='float'){ ground(80); var pw=300+d*60; G.oneway.push({x:x+pw*0.35,y:gy-80,w:90}); moths(x+pw*0.35+10,gy-120,3,false); x+=pw; ground(220); }
     else if(type==='vine'){ // tall wall covered in vines — climb it
@@ -6334,6 +6338,12 @@ function gDraw(){
     else if(s.k==='log'){ ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(sx+s.w/2+6,s.y+s.h,s.w*0.55,4,0,0,Math.PI*2); ctx.fill();
       var lg=ctx.createLinearGradient(0,s.y,0,s.y+s.h); lg.addColorStop(0,'#b07a44'); lg.addColorStop(0.45,'#6a4020'); lg.addColorStop(1,'#2a1406'); ctx.fillStyle=lg; ctx.beginPath(); ctx.roundRect(sx,s.y,s.w,s.h,s.h/2); ctx.fill();
       var eg=ctx.createRadialGradient(sx+4,s.y+s.h/2,1,sx+4,s.y+s.h/2,s.h/2); eg.addColorStop(0,'#f0c890'); eg.addColorStop(1,'#a06a38'); ctx.fillStyle=eg; ctx.beginPath(); ctx.ellipse(sx+4,s.y+s.h/2,s.h*0.32,s.h/2,0,0,Math.PI*2); ctx.fill(); }
+    else if(s.k==='block'){ var bgd=ctx.createLinearGradient(sx,s.y,sx+s.w,s.y+s.h); bgd.addColorStop(0,'#c8b89a'); bgd.addColorStop(0.5,'#8a7a62'); bgd.addColorStop(1,'#3e3428');
+      ctx.fillStyle=bgd; ctx.beginPath(); ctx.roundRect(sx+1,s.y+1,s.w-2,s.h-2,6); ctx.fill();
+      ctx.fillStyle='rgba(255,250,230,0.35)'; ctx.beginPath(); ctx.roundRect(sx+3,s.y+3,s.w-6,5,3); ctx.fill(); ctx.fillRect(sx+3,s.y+3,4,s.h-10);
+      ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.fillRect(sx+s.w-6,s.y+6,3,s.h-10); ctx.fillRect(sx+6,s.y+s.h-6,s.w-10,3);
+      ctx.strokeStyle='rgba(60,45,30,0.6)'; ctx.lineWidth=1.2; ctx.strokeRect(sx+10,s.y+10,s.w-20,s.h-20);
+      if(gSurface(s.x+s.w/2,s.y-1)===s.y){ ctx.fillStyle='#4aa83a'; ctx.beginPath(); ctx.ellipse(sx+s.w*0.35,s.y+2,9,3,0,0,Math.PI*2); ctx.fill(); } }
     else if(s.k==='rock'){ ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(sx+s.w/2+6,s.y+s.h,s.w*0.6,4,0,0,Math.PI*2); ctx.fill();
       var rg=ctx.createRadialGradient(sx+s.w*0.35,s.y+s.h*0.25,3,sx+s.w/2,s.y+s.h/2,s.w*0.7); rg.addColorStop(0,'#c8d0d8'); rg.addColorStop(0.5,'#6a7480'); rg.addColorStop(1,'#20262e'); ctx.fillStyle=rg; ctx.beginPath(); ctx.roundRect(sx,s.y,s.w,s.h,[s.w*0.45,s.w*0.5,6,6]); ctx.fill();
       ctx.fillStyle='rgba(90,160,70,0.8)'; ctx.beginPath(); ctx.ellipse(sx+s.w*0.4,s.y+3,s.w*0.3,4,0,0,Math.PI*2); ctx.fill(); } }
@@ -16280,7 +16290,7 @@ var WORLDS = [
       { id:'e4', name:'Tropical Beach',  icon:'\ud83c\udfd6', biomeIdx:16, desc:'Waves and palm trees in the sun',   duration:89  },
       { id:'e9', name:'Sunset Moth Rush',icon:'\ud83c\udf05', biomeIdx:16, desc:'MOTH RUSH \u00b7 Twice the moths, faster wind', duration:80, spawnAs:'e4', rule:'mothrush' },
       { id:'e5', name:'Mountain Lake',   icon:'\ud83d\udca7', biomeIdx:17, desc:'Jumping fish and fishing poles',    duration:92  },
-      { id:'e10',name:'Mossy Trail',     icon:'\ud83c\udfc3', biomeIdx:5,  desc:'ON FOOT \u00b7 Run, jump and stomp with Vex!', duration:80, ground:true },
+      { id:'e10',name:'Mossy Trail',     icon:'\ud83c\udfc3', biomeIdx:5,  desc:'ON FOOT \u00b7 Run, jump and stomp with Flex!', duration:80, ground:true },
       { id:'e6', name:'Enchanted Forest',icon:'\ud83c\udf33', biomeIdx:8,  desc:'Ancient magic pulses through the trees', duration:90 },
       { id:'e11',name:'Firefly Night',   icon:'\u2728', biomeIdx:5,  desc:'NIGHT FLIGHT \u00b7 Follow the fireflies in the dark', duration:88, spawnAs:'e2', rule:'night' },
       { id:'e13',name:'Bayou Storm',     icon:'\u26c8\ufe0f', biomeIdx:9,  desc:'STORM \u00b7 Rain, lightning and angry frogs', duration:90, spawnAs:'e3', rule:'storm' },
