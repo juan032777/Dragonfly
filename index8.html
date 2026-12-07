@@ -1571,6 +1571,14 @@ if('serviceWorker' in navigator){
 // ============================================================
 
 var canvas  = document.getElementById('gameCanvas');
+var GDPR = 1, GDPR_MAX = 2, _drawMs = 0, _drawN = 0;
+// If a phone can't keep up at full sharpness, step the resolution down a little (never back up mid-session)
+function _drawPerf(ms){
+  if(state!=='playing') return;
+  _drawMs+=ms; _drawN++;
+  if(_drawN>=120){ var avg=_drawMs/_drawN; _drawMs=0; _drawN=0;
+    if(avg>12 && GDPR>1){ GDPR_MAX=Math.max(1,GDPR-0.5); resize(); } }
+}
 var ctx     = canvas.getContext('2d');
 var wrapper = document.getElementById('gameWrapper');
 var scoreEl = document.getElementById('score');
@@ -1594,9 +1602,12 @@ function resize(){
   var gameH = wh;
   wrapper.style.width  = gameW + 'px';
   wrapper.style.height = gameH + 'px';
-  canvas.width  = gameW;
-  canvas.height = gameH;
+  // draw at the screen's real pixel density so everything is sharp on phones (capped at 2x for speed)
+  GDPR = Math.min(GDPR_MAX, window.devicePixelRatio || 1);
+  canvas.width  = Math.round(gameW*GDPR);
+  canvas.height = Math.round(gameH*GDPR);
   W = gameW; H = gameH;
+  ctx.setTransform(GDPR,0,0,GDPR,0,0);
 }
 resize();
 window.addEventListener('resize', resize);
@@ -13182,6 +13193,11 @@ function update(){
 }
 
 function draw(){
+  var _t0=performance.now();
+  try{ _drawBody(); } finally { _drawPerf(performance.now()-_t0); }
+}
+function _drawBody(){
+  ctx.setTransform(GDPR,0,0,GDPR,0,0);
   ctx.clearRect(0,0,W,H);
   if(is3DFlight()){ f3Draw(); return; }
   // Screen shake
