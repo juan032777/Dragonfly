@@ -3776,7 +3776,7 @@ function updateBoss(){
         life:1.0,r:6+Math.random()*8
       });
       // Fire hurts player if too close
-      if(!infiniteActive&&Math.abs(fly.x-headX)<35&&Math.abs(fly.y-headY)<25) loseLife();
+      if(!infiniteActive&&!(typeof nyxFireproof==='function'&&nyxFireproof())&&Math.abs(fly.x-headX)<35&&Math.abs(fly.y-headY)<25) loseLife();
     }
     if(b.chargeTimer>=b.CHARGE_DURATION){
       b.chargeActive=false;
@@ -19009,5 +19009,56 @@ function flexRenderShop(){ var grid=document.getElementById('flexSkinGrid'); if(
     grid.appendChild(card);
     var c2=cv.getContext('2d'), sv=ctx; ctx=c2; try{ c2.scale(2,2); flexSetPal(k.pal); stFlex(40,84,1.45,1.2); } catch(e){} finally{ ctx=sv; flexSetPal(flexSkin().pal); } }); }
 (function(){ var _ss2=showScreen; showScreen=function(id){ var r=_ss2.apply(this,arguments); if(id==='screenShop') try{ flexRenderShop(); }catch(e){} return r; }; })();
+
+</script>
+<script>
+// ===================== NYX TIDEWING SKINS (fire-proof) + WORLD 2 WELCOME =====================
+[
+  {id:'nyx_riptide',name:'Riptide',body:['#8ae8ff','#1a7ac0','#04203a'],wing:['#e0fbff','#60d0f0','#1a6a9a'],eye:'#c0ffff',leg:'#0a3050',thorax:['#a0f0ff','#2a8ad0','#04203a'],fx:'glow'},
+  {id:'nyx_frostbite',name:'Frostbite',body:['#ffffff','#a8d8f0','#3a6a90'],wing:['#ffffff','#d0f0ff','#7ab0d8'],eye:'#e8ffff',leg:'#4a7aa0',thorax:['#ffffff','#b8e0f8','#3a6a90'],fx:'aurora'},
+  {id:'nyx_fizzwing',name:'Fizzwing',body:['#ffe0ff','#c090e8','#4a2a7a'],wing:['#fff0ff','#b0fff0','#c0a0ff'],eye:'#a0fff0',leg:'#5a3a8a',thorax:['#ffe8ff','#d0a0f0','#4a2a7a'],fx:'rainbow'},
+  {id:'nyx_depthcharge',name:'Depth Charge',body:['#6a8ad0','#1a3a7a','#06102a'],wing:['#c0d8ff','#ff9a40','#a04000'],eye:'#ffb060',leg:'#06102a',thorax:['#7a9ad8','#1a3a7a','#06102a'],fx:'glow'},
+  {id:'nyx_nimbus',name:'Nimbus',body:['#e8eef4','#8090a0','#2a323c'],wing:['#ffffff','#c0c8d8','#6a7488'],eye:'#e0f0ff',leg:'#2a323c',thorax:['#f0f4f8','#9aa4b0','#2a323c'],fx:'electric'}
+].forEach(function(k){ k.moths=0; k.tidewing=true; k.fireproof=true; if(!SKINS.some(function(s){ return s.id===k.id; })) SKINS.push(k);
+ }); // TESTING: tapping one in the shop unlocks it free (pre-launch: secret world / $0.99)
+function nyxFireproof(){ try{ return !!getSkin().fireproof; }catch(e){ return false; } }
+// moving hazards in the Fire world are fireballs: fire-proof Nyx flies straight through them
+(function(){ var _sm=spawnMovingObstacle; spawnMovingObstacle=function(){ var n=movingObst.length; var r=_sm.apply(this,arguments);
+  try{ if(currentWorldLevel&&currentWorldLevel.worldId==='fire') for(var i=n;i<movingObst.length;i++) movingObst[i].fire=true; }catch(e){} return r; }; })();
+(function(){ var _cc=checkCollision; checkCollision=function(){
+  if(nyxFireproof()){ var held=[]; for(var i=movingObst.length-1;i>=0;i--){ if(movingObst[i].fire){ var m=movingObst[i], dx=fly.x-m.x, dy=fly.y-m.y; if(dx*dx+dy*dy<(m.w*0.5+10)*(m.w*0.5+10)&&!m._sz){ m._sz=1; try{ showToast('💧 Fire-proof! Nyx flew right through'); }catch(e){} } held.push(movingObst.splice(i,1)[0]); } }
+    var r; try{ r=_cc.apply(this,arguments); } finally { for(var j=held.length-1;j>=0;j--) movingObst.push(held[j]); } return r; }
+  return _cc.apply(this,arguments); }; })();
+// shop: Tidewing skins first, with their own label
+(function(){ var _bs=buildSkins; buildSkins=function(){ var r=_bs.apply(this,arguments); try{ var row=document.getElementById('skinRow'); if(!row) return r;
+    var cards=[].slice.call(row.children); SKINS.filter(function(k){ return k.tidewing; }).reverse().forEach(function(k){ var c=cards.filter(function(el){ var n=el.querySelector('.skin-name'); return n&&n.textContent===k.name&&el.innerHTML.indexOf(k.body[0])>=0; })[0];
+      if(!c) return; var lab=c.querySelector('.skin-name').nextElementSibling; if(lab){ lab.textContent='🌊 TIDEWING · FIRE-PROOF'; lab.style.color='#60e0ff'; }
+      var pr=c.querySelector('.skin-price'); if(pr&&ownedSkins.indexOf(k.id)<0) pr.textContent='Secret World / $0.99'; row.insertBefore(c,row.firstChild); }); }catch(e){} return r; }; })();
+
+// ---------- World 2 welcome: story, then the optional Tidewing skins ----------
+function w2PopupShow(){ if(document.getElementById('w2Pop')) return; var d=document.createElement('div'); d.id='w2Pop';
+  d.style.cssText='position:fixed;inset:0;z-index:99000;background:rgba(8,2,4,0.82);display:flex;align-items:center;justify-content:center;padding:18px;';
+  d.innerHTML='<div style="max-width:380px;width:100%;background:linear-gradient(180deg,#3a0c08,#1a0606);border:2px solid #ff9a40;border-radius:18px;padding:18px 18px 14px;box-shadow:0 0 30px rgba(255,120,40,0.45);font-family:\'Crimson Text\',serif;color:#ffe8d8;">'
+   +'<div style="font-family:\'Cinzel\',serif;font-weight:700;color:#ffc070;font-size:16px;letter-spacing:2px;text-align:center;">🔥 WORLD 2 · THE FIRE REALM</div>'
+   +'<div style="font-size:15px;line-height:1.4;margin:10px 0 8px;text-align:center;">Fireballs, flame breath and burning ground ahead. The <b style="color:#60e0ff">Tidewing skins</b> are made for this realm:</div>'
+   +'<div style="background:rgba(0,0,0,0.3);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;">'
+   +'<div>🐉 <b style="color:#c8a8ff">Nyx skins</b>: fly straight through fire unharmed</div>'
+   +'<div>🛡️ <b style="color:#9ef070">Flex skins</b>: double-tap to fire water, ice, bubbles, grenades or a rain cloud. Unlimited.</div></div>'
+   +'<div style="font-family:\'Cinzel\',serif;color:#ffc070;font-size:11px;letter-spacing:2px;text-align:center;margin:12px 0 6px;">TWO WAYS TO GET THEM</div>'
+   +'<div style="display:flex;gap:8px;">'
+   +'<div style="flex:1;background:rgba(80,40,160,0.35);border:1px solid #8a5ad0;border-radius:12px;padding:8px;text-align:center;font-size:13px;line-height:1.3;"><div style="font-size:20px;">🗝️</div><b>FREE</b><br>Find World 1\'s hidden Secret World. Every secret level unlocks a skin.</div>'
+   +'<div style="flex:1;background:rgba(160,80,20,0.35);border:1px solid #ff9a40;border-radius:12px;padding:8px;text-align:center;font-size:13px;line-height:1.3;"><div style="font-size:20px;">💎</div><b>BUY</b><br>$0.99 each, or the full Tidewing Set for $3.99</div></div>'
+   +'<div style="font-style:italic;color:#d8b8a8;font-size:13px;text-align:center;margin:10px 0 12px;">They\'re optional: World 2 can be beaten without them.</div>'
+   +'<div style="display:flex;gap:8px;"><button class="mbtn" id="w2Skins" style="flex:1;margin:0;font-size:12px;background:linear-gradient(135deg,#0a5a8a,#30b0e0);color:#fff;">SEE SKINS</button><button class="mbtn mbtn-primary" id="w2Go" style="flex:1;margin:0;font-size:12px;">LET\'S GO</button></div></div>';
+  document.body.appendChild(d);
+  function close(){ d.remove(); try{ localStorage.setItem('fn_w2_popup','1'); }catch(e){} }
+  document.getElementById('w2Go').onclick=function(){ try{ sfxMenuSelect(); }catch(e){} close(); };
+  document.getElementById('w2Skins').onclick=function(){ try{ sfxMenuSelect(); }catch(e){} close(); showScreen('screenShop'); try{ buildSkins(); }catch(e){} }; }
+function w2Seen(){ try{ return localStorage.getItem('fn_w2_popup')==='1'; }catch(e){ return true; } }
+function w2Welcome(){ if(w2Seen()||ST||document.getElementById('w2Pop')) return;
+  var fire=WORLDS.filter(function(w){ return w.id==='fire'; })[0]; if(!fire||!worldUnlocked(fire)) return;
+  try{ stopMusic(); }catch(e){}
+  if(!storySeen('world_fire')) storyPlay(['world_fire'],function(){ try{ playMusic('menu'); }catch(e){} w2PopupShow(); }); else w2PopupShow(); }
+(function(){ var _wo=wmOpen; wmOpen=function(){ var r=_wo.apply(this,arguments); try{ if(WM&&WM.world==='fire'&&state!=='playing') setTimeout(w2Welcome,400); }catch(e){} return r; }; })();
 
 </script>
