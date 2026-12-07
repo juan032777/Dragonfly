@@ -1090,6 +1090,12 @@ canvas { display:block; width:100%; height:100%; }
       <div class="gem-badge moth" style="border-color:#40c8ff;"><span class="gem-icon">💎</span><span class="gem-count" id="shopGems" style="color:#8ae8ff;">0</span></div>
     </div>
     <div class="shop-body">
+      <div id="flexSkinShop" style="width:100%;margin:26px 0 14px;">
+        <div style="font-family:'Cinzel',serif;color:#ffd060;font-size:12px;letter-spacing:2px;text-align:center;margin:4px 0 2px;">FLEX SKINS · TIDEWING SET</div>
+        <div style="font-family:'Crimson Text',serif;font-style:italic;color:#c8b0ff;font-size:12px;text-align:center;margin-bottom:8px;">Each skin has its own weapon. Double-tap in on-foot levels to use it.</div>
+        <div id="flexSkinGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;"></div>
+        <div style="font-family:'Crimson Text',serif;color:#9a80d0;font-size:11px;text-align:center;margin-top:6px;">Secret World rewards · $0.99 each · all unlocked for testing</div>
+      </div>
 
       <!-- STARTER PACK / ADVENTURER PACK (one-time each) -->
       <div class="shop-card" id="starterPackCard" style="border:1.5px solid #40e090;background:linear-gradient(135deg,rgba(0,60,30,0.55),rgba(10,40,60,0.45));">
@@ -6847,7 +6853,7 @@ function gDraw(){
     ctx.globalAlpha=0.35; ctx.fillStyle='rgba(20,10,40,0.5)'; ctx.beginPath(); ctx.arc(W-70,H-120,38,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle='#fff'; ctx.font='bold 13px Cinzel,serif'; ctx.fillText('JUMP',W-70,H-115); ctx.globalAlpha=1; }
   if(G.hint>0&&state==='playing'){ var ha=Math.min(1,G.hint/40); ctx.globalAlpha=ha; ctx.shadowColor='#000'; ctx.shadowBlur=8;
     ctx.font='bold 15px Cinzel,serif'; ctx.fillStyle='#fff'; ctx.fillText('LEFT THUMB: RUN · RIGHT SIDE: JUMP',W/2,H*0.36);
-    ctx.font='12px Cinzel,serif'; ctx.fillStyle='#ffe08a'; ctx.fillText('Tap = hop · hold = high jump · tap in air = dragonfly lift',W/2,H*0.36+22); ctx.fillText('Stomp beetles & wasps · hit ? crates from below · reach the GOAL',W/2,H*0.36+40);
+    ctx.font='12px Cinzel,serif'; ctx.fillStyle='#ffe08a'; ctx.fillText('Tap = jump · hold = double jump · double-tap = weapon',W/2,H*0.36+22); ctx.fillText('Stomp beetles & wasps · hit ? crates from below · reach the GOAL',W/2,H*0.36+40);
     ctx.shadowBlur=0; ctx.globalAlpha=1; }
   ctx.textAlign='left';
   var vg=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.78); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.42)'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
@@ -18897,5 +18903,111 @@ document.addEventListener('click',function(e){ var t=e.target; if(!t||!t.closest
   if(t.closest('#wmBStory')){ e.stopPropagation(); try{ sfxMenuTap(); }catch(x){} if(typeof wmCloseBanner==='function') try{ wmCloseBanner(); }catch(x){} showScreen('screenStory'); return; }
   if(t.closest('#btnStoryRecap')){ e.stopPropagation(); try{ stopMusic(); }catch(x){} storyPlay(storyRecapKeys(),function(){ try{ playMusic('menu'); }catch(x){} }); return; } });
 document.addEventListener('click',function(e){ var b=e.target&&e.target.closest&&e.target.closest('#wmBWorlds'); if(!b||storySeen('intro')||ST) return; e.stopImmediatePropagation(); e.preventDefault(); storyIntroIfNew(function(){ try{ wmOpenWorldSheet(); }catch(x){} }); },true);
+
+</script>
+<script>
+// ===================== FLEX SKINS + WEAPONS (on-foot levels) =====================
+var VEX_CLASSIC=JSON.parse(JSON.stringify(VEX_PAL));
+var FLEX_SKINS=[
+  {id:'classic',name:'Classic',weapon:null,wdesc:'The original armor',pal:null},
+  {id:'riptide',name:'Riptide',set:'Tidewing',weapon:'jet',ic:'💧',wdesc:'Water jet: rapid water bolts',pal:{g:['#a8f0ff','#1e8ad0','#06305a'],m:['#d8e8f0','#5a7a90','#1a2a3a'],t:['#e0fff8','#40e0d0','#0a5a60'],v:'120,230,255'}},
+  {id:'frostbite',name:'Frostbite',set:'Tidewing',weapon:'ice',ic:'❄️',wdesc:'Ice shards freeze enemies into blocks',pal:{g:['#ffffff','#b8e0f8','#4a7aa0'],m:['#e8f0f8','#8aa0b8','#2a3a50'],t:['#ffffff','#a0d8ff','#3a6a9a'],v:'190,240,255'}},
+  {id:'fizzwing',name:'Fizzwing',set:'Tidewing',weapon:'bubble',ic:'🫧',wdesc:'Bubbles trap enemies and float them away',pal:{g:['#ffe0ff','#d0a0f0','#6a4a9a'],m:['#f0f0ff','#a0a8d0','#3a3a6a'],t:['#c0fff0','#60e0c0','#1a6a5a'],v:'255,180,255'}},
+  {id:'depthcharge',name:'Depth Charge',set:'Tidewing',weapon:'grenade',ic:'💣',wdesc:'Water grenades burst in a big splash',pal:{g:['#7a9ad0','#1a3a7a','#06102a'],m:['#c8d0e0','#5a6478','#1a1e2a'],t:['#ffd0a0','#ff8a20','#7a3000'],v:'255,150,60'}},
+  {id:'nimbus',name:'Nimbus',set:'Tidewing',weapon:'rain',ic:'🌧️',wdesc:'Summons a rain cloud that soaks everything below',pal:{g:['#e0e8f0','#7a8898','#2a323c'],m:['#f0f4f8','#9aa4b0','#3a424c'],t:['#ffffff','#c8d8f0','#5a6a8a'],v:'220,240,255'}}
+];
+var activeFlexSkin='classic'; try{ activeFlexSkin=localStorage.getItem('fn_flex_skin')||'classic'; }catch(e){}
+function flexSkin(){ for(var i=0;i<FLEX_SKINS.length;i++) if(FLEX_SKINS[i].id===activeFlexSkin) return FLEX_SKINS[i]; return FLEX_SKINS[0]; }
+function flexSetPal(P){ P=P||VEX_CLASSIC; VEX_PAL.g=P.g.slice(); VEX_PAL.m=P.m.slice(); VEX_PAL.t=P.t.slice(); VEX_PAL.v=P.v; }
+function flexApplySkin(id){ activeFlexSkin=id; try{ localStorage.setItem('fn_flex_skin',id); }catch(e){} flexSetPal(flexSkin().pal); }
+flexApplySkin(activeFlexSkin);
+
+// ---------- controls: tap = jump, hold = double jump, double-tap = weapon ----------
+(function(){ var _press=gPress;
+  gPress=function(){
+    if(!isGround()||state!=='playing'||!G||G.done||G.carry>0) return _press.apply(this,arguments);
+    var now=performance.now(), quick=G._lastPress&&now-G._lastPress<280; G._lastPress=now; G.pressT=0;
+    if(quick&&!G.swing&&!G.climb){ var k=flexSkin(); if(k.weapon){ G.hold=true; G.canCut=false; flexFire(k.weapon); G._lastPress=0; return; } }
+    if(!G.onGround&&!G.swing&&!G.climb){ G.hold=true; G.canCut=false; var a=(G.silk>0)?gNearAnchor():null; if(a) gAttach(a); return; } // holding in the air = double jump (see tick)
+    return _press.apply(this,arguments); };
+  var _gu=gUpdate;
+  gUpdate=function(){ if(G&&!G.thumb) flexPreTick(); var r=_gu.apply(this,arguments); if(G&&!G.thumb&&state==='playing') flexTick(); return r; };
+  var _gd=gDraw;
+  gDraw=function(){ var r=_gd.apply(this,arguments); if(G&&!G.thumb) try{ flexDraw(); }catch(e){} return r; };
+})();
+function flexPreTick(){ var dt=1/60; if(!G.fx) G.fx=[];
+  if(G.hold){ G.pressT=(G.pressT||0)+dt;
+    if(!G.onGround&&G.flutter&&!G.swing&&!G.climb&&G.carry<=0&&G.pressT>0.16&&G.vy>-150){ G.flutter=false; G.canCut=false; G.vy=-540; G.lift=0.45; G.pops.push({t:0,x:G.x,y:G.y-70,txt:'⤊'}); try{ sfxTap(); }catch(e){} } } }
+
+// ---------- weapons ----------
+function flexFire(w){ var f=G.face||1, ox=G.x+f*18, oy=G.y-36; if(!G.fx) G.fx=[];
+  if(w==='jet'){ for(var i=0;i<3;i++) G.fx.push({k:'jet',x:ox-i*22*f,y:oy+(i-1)*3,vx:780*f,vy:0,life:0.55}); }
+  else if(w==='ice') G.fx.push({k:'ice',x:ox,y:oy,vx:640*f,vy:0,life:0.8,rot:0});
+  else if(w==='bubble') G.fx.push({k:'bubble',x:ox,y:oy,vx:320*f,vy:-20,life:2.4,ph:0});
+  else if(w==='grenade') G.fx.push({k:'gren',x:ox,y:oy-8,vx:330*f+G.vx*0.4,vy:-360,life:2.2,rot:0});
+  else if(w==='rain'){ G.cloud={t:6,x:G.x+110*f,y:Math.max(110,G.y-250)}; G.pops.push({t:0,x:G.x,y:G.y-80,txt:'🌧️ NIMBUS!'}); }
+  try{ sfxTap(); haptic(6); }catch(e){} }
+function flexTargets(){ var T=[], i;
+  for(i=0;i<G.obs.length;i++){ var o=G.obs[i]; if(o.alive&&(o.t==='beetle'||o.t==='crab'||o.t==='frog')) T.push({o:o,x:o.x,y:o.y-14,fly:false}); else if(o.t==='coco'&&o.alive) T.push({o:o,x:o.x,y:o.y,fly:true,coco:true}); }
+  for(i=0;i<G.flyers.length;i++){ var f=G.flyers[i]; if(f.alive&&(f.t==='wasp'||f.t==='skim')) T.push({o:f,x:f.x,y:f.y,fly:true}); }
+  return T; }
+var FLEX_COL={beetle:'#5a3a8a',crab:'#e05a3a',frog:'#3a9a3a',wasp:'#f0c020',skim:'#c06a20'};
+function flexDefeat(tg,txt){ var o=tg.o; o.alive=false; if(tg.coco){ G.debris.push({x:o.x,y:o.y,t:0,c:'#6a4020'}); return; }
+  G.squash.push({x:tg.x,y:tg.y+(tg.fly?0:14),t:0,c:FLEX_COL[o.t]||'#88c'}); gSnack(tg.x,tg.y-12); f3Collect(2,true); G.pops.push({t:0,x:tg.x,y:tg.y-26,txt:txt||'SPLASH +2'}); try{ haptic(10); }catch(e){} }
+function flexSplash(x,y,big){ if(!G.splashFx) G.splashFx=[]; G.splashFx.push({x:x,y:y,t:0,big:big?1:0}); }
+function flexTick(){ var dt=1/60, sm=slowMoActive?0.6:1, T=flexTargets(), i, j, p;
+  for(i=G.fx.length-1;i>=0;i--){ p=G.fx[i]; p.life-=dt; var dead=p.life<=0;
+    if(p.k==='gren'){ p.vy+=1400*dt; p.rot+=dt*10; } else if(p.k==='bubble'){ p.ph+=dt*4; p.vy=-20+Math.sin(p.ph)*30; p.vx*=0.995; } else if(p.k==='ice') p.rot+=dt*12;
+    if(p.k==='trap'){ p.y-=70*dt*sm; p.x+=Math.sin(p.life*5)*0.6; if(p.life<=0){ flexSplash(p.x,p.y,0); G.pops.push({t:0,x:p.x,y:p.y-20,txt:'POP! +2'}); gSnack(p.x,p.y); f3Collect(2,true); G.fx.splice(i,1); } continue; }
+    if(p.k==='block'){ if(p.life<=0){ var bi=G.solids.indexOf(p.s); if(bi>=0) G.solids.splice(bi,1); G.debris.push({x:p.x,y:p.y-16,t:0,c:'#c8ecff',big:1}); gSnack(p.x,p.y-30); f3Collect(2,true); G.pops.push({t:0,x:p.x,y:p.y-40,txt:'SHATTER +2'}); G.fx.splice(i,1); } continue; }
+    p.x+=p.vx*dt*sm; p.y+=p.vy*dt*sm;
+    // solid walls stop shots
+    var sf=gSurface(p.x,p.y-2); if(p.k!=='gren'&&sf!==null&&p.y>sf+4) dead=true;
+    if(p.k==='gren'){ var gs=gSurface(p.x,p.y-30); if((gs!==null&&p.y>=gs-6&&p.vy>0)||p.y>H+40) { flexBoom(p.x,Math.min(p.y,gs!==null?gs:p.y)); dead=true; } }
+    for(j=0;j<T.length&&!dead;j++){ var tg=T[j]; if(!tg.o.alive) continue; var rr=p.k==='bubble'?26:p.k==='gren'?30:20;
+      if(Math.abs(tg.x-p.x)<rr&&Math.abs(tg.y-p.y)<rr+8){
+        if(p.k==='jet'){ flexDefeat(tg,'SPLASH +2'); flexSplash(p.x,p.y,0); dead=true; }
+        else if(p.k==='gren'){ flexBoom(p.x,p.y); dead=true; }
+        else if(p.k==='bubble'){ tg.o.alive=false; G.fx.push({k:'trap',x:tg.x,y:tg.y,life:1.3,c:FLEX_COL[tg.o.t]||'#a8a'}); dead=true; }
+        else if(p.k==='ice'){ tg.o.alive=false; flexSplash(p.x,p.y,0);
+          if(tg.fly||tg.coco){ G.debris.push({x:tg.x,y:tg.y,t:0,c:'#c8ecff',big:1}); gSnack(tg.x,tg.y); f3Collect(2,true); G.pops.push({t:0,x:tg.x,y:tg.y-20,txt:'FROZEN +2'}); }
+          else { var by=tg.y+14, s={x:tg.x-20,y:by-34,w:40,h:34,k:'iceblock'}; G.solids.push(s); G.fx.push({k:'block',x:tg.x,y:by,s:s,life:5,c:FLEX_COL[tg.o.t]||'#88c'}); G.pops.push({t:0,x:tg.x,y:by-50,txt:'FROZEN!'}); }
+          dead=true; } } }
+    if(dead&&G.fx[i]===p) G.fx.splice(i,1); }
+  // rain cloud follows ahead of Flex and soaks whatever is underneath
+  if(G.cloud){ var c=G.cloud; c.t-=dt; c.x+=((G.x+90*(G.face||1))-c.x)*0.05; c.y+=((Math.max(110,G.y-250))-c.y)*0.05;
+    for(j=0;j<T.length;j++){ var t2=T[j]; if(!t2.o.alive) continue; if(Math.abs(t2.x-c.x)<70&&t2.y>c.y){ t2.o._wet=(t2.o._wet||0)+dt; if(t2.o._wet>0.45) flexDefeat(t2,'SOAKED +2'); } }
+    if(c.t<=0) G.cloud=null; }
+  if(G.splashFx){ for(i=G.splashFx.length-1;i>=0;i--){ G.splashFx[i].t+=dt; if(G.splashFx[i].t>0.6) G.splashFx.splice(i,1); } } }
+function flexBoom(x,y){ flexSplash(x,y,1); try{ haptic(20); }catch(e){} shakeFrames=Math.max(shakeFrames||0,8);
+  var T=flexTargets(); for(var j=0;j<T.length;j++){ if(T[j].o.alive&&Math.hypot(T[j].x-x,T[j].y-y)<100) flexDefeat(T[j],'BOOM +2'); }
+  for(var c=0;c<G.crates.length;c++){ var cr=G.crates[c]; if(!cr.broken&&Math.hypot(cr.x+cr.w/2-x,cr.y+cr.h/2-y)<110) gBreakCrate(cr); } }
+function flexDraw(){ var cam=G.cam, t=G.t, i, p;
+  if(G.cloud){ var c=G.cloud, cx=c.x-cam, a=Math.min(1,c.t*2);
+    ctx.save(); ctx.globalAlpha=a; ctx.strokeStyle='rgba(170,210,255,0.75)'; ctx.lineWidth=1.6;
+    for(i=0;i<22;i++){ var rx=cx-60+((i*37+t*90)%120), ry=c.y+16+((i*53+t*520)%(G.gy-c.y)); ctx.beginPath(); ctx.moveTo(rx,ry); ctx.lineTo(rx-2,ry+12); ctx.stroke(); }
+    [[-34,4,24],[0,-8,32],[34,4,26],[-12,10,22],[16,10,24]].forEach(function(q){ _gS(cx+q[0],c.y+q[1]+Math.sin(t*2+q[0])*2,q[2],['#f0f4fa','#8a96a8','#3a4250']); }); ctx.restore(); }
+  for(i=0;i<(G.fx||[]).length;i++){ p=G.fx[i]; var x=p.x-cam, y=p.y;
+    if(p.k==='jet'){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(x,y,14,'120,220,255',0.6); ctx.restore(); ctx.fillStyle='#bff0ff'; ctx.beginPath(); ctx.ellipse(x,y,11,4.5,0,0,6.28); ctx.fill(); ctx.fillStyle='#3aa8e8'; ctx.beginPath(); ctx.ellipse(x-(p.vx>0?6:-6),y,7,3,0,0,6.28); ctx.fill(); }
+    else if(p.k==='ice'){ ctx.save(); ctx.translate(x,y); ctx.rotate(p.rot); ctx.globalCompositeOperation='lighter'; f3Glow(0,0,14,'190,240,255',0.6); ctx.globalCompositeOperation='source-over'; ctx.fillStyle='#e8faff'; ctx.strokeStyle='#7ac8f0'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(10,0); ctx.lineTo(0,5); ctx.lineTo(-10,0); ctx.lineTo(0,-5); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    else if(p.k==='bubble'||p.k==='trap'){ var r=p.k==='trap'?20:13; if(p.k==='trap') _gS(x,y,9,['#ffffff',p.c,'#1a1a2a']); var bg=ctx.createRadialGradient(x-r*0.4,y-r*0.4,1,x,y,r); bg.addColorStop(0,'rgba(255,255,255,0.5)'); bg.addColorStop(0.7,'rgba(200,180,255,0.15)'); bg.addColorStop(1,'rgba(160,255,240,0.45)'); ctx.fillStyle=bg; ctx.beginPath(); ctx.arc(x,y,r,0,6.28); ctx.fill(); ctx.strokeStyle='rgba(230,220,255,0.85)'; ctx.lineWidth=1.4; ctx.stroke(); ctx.fillStyle='rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.ellipse(x-r*0.4,y-r*0.45,r*0.22,r*0.12,-0.6,0,6.28); ctx.fill(); }
+    else if(p.k==='gren'){ ctx.save(); ctx.translate(x,y); ctx.rotate(p.rot); _gS(0,0,8,['#a8d8ff','#1a5aa8','#061a3a']); ctx.fillStyle='#ff8a20'; ctx.fillRect(-8,-2,16,4); ctx.restore(); }
+    else if(p.k==='block'){ var bx=x-20, byy=y-34, fl=p.life<1?Math.sin(t*40)*1.5:0; _gS(x+fl,y-17,9,['#ffffff',p.c,'#1a1a2a']); ctx.fillStyle='rgba(190,235,255,0.55)'; ctx.strokeStyle='rgba(240,252,255,0.95)'; ctx.lineWidth=2; ctx.beginPath(); ctx.roundRect(bx+fl,byy,40,34,6); ctx.fill(); ctx.stroke(); ctx.fillStyle='rgba(255,255,255,0.6)'; ctx.fillRect(bx+5+fl,byy+4,12,4); } }
+  for(i=0;i<(G.splashFx||[]).length;i++){ var s=G.splashFx[i], sx=s.x-cam, u=s.t/0.6, R=(s.big?95:22)*Math.min(1,u*2); ctx.save(); ctx.globalAlpha=1-u; ctx.strokeStyle='#bff0ff'; ctx.lineWidth=s.big?4:2; ctx.beginPath(); ctx.arc(sx,s.y,R,0,6.28); ctx.stroke();
+    ctx.fillStyle='#8ad8ff'; for(var d=0;d<(s.big?14:6);d++){ var an=d/(s.big?14:6)*6.28; ctx.beginPath(); ctx.arc(sx+Math.cos(an)*R*1.1,s.y+Math.sin(an)*R*0.7-u*20,s.big?4:2,0,6.28); ctx.fill(); } ctx.restore(); }
+  // weapon reminder
+  var k=flexSkin(); if(k.weapon&&state==='playing'){ ctx.save(); ctx.textAlign='right'; ctx.font='bold 10px Cinzel,serif'; ctx.fillStyle='rgba(220,240,255,0.85)'; ctx.shadowColor='#000'; ctx.shadowBlur=5; ctx.fillText(k.ic+' DOUBLE-TAP: '+k.name.toUpperCase(),W-18,190); ctx.restore(); } }
+
+// ---------- shop: Flex skins ----------
+function flexRenderShop(){ var grid=document.getElementById('flexSkinGrid'); if(!grid) return; grid.innerHTML='';
+  FLEX_SKINS.forEach(function(k){ var card=document.createElement('div'); var on=k.id===activeFlexSkin;
+    card.style.cssText='background:rgba(40,20,80,0.55);border:1.5px solid '+(on?'#ffd060':'#4a2a8a')+';border-radius:12px;padding:6px 4px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;';
+    var cv=document.createElement('canvas'); cv.width=160; cv.height=180; cv.style.cssText='width:80px;height:90px;'; card.appendChild(cv);
+    var nm=document.createElement('div'); nm.textContent=k.name; nm.style.cssText="font-family:'Cinzel',serif;font-weight:700;font-size:11px;color:#f0e4ff;"; card.appendChild(nm);
+    var ds=document.createElement('div'); ds.textContent=(k.ic?k.ic+' ':'')+k.wdesc; ds.style.cssText="font-family:'Crimson Text',serif;font-size:11px;color:#c8b0ff;line-height:1.15;min-height:26px;"; card.appendChild(ds);
+    var b=document.createElement('button'); b.className='mbtn'; b.textContent=on?'EQUIPPED':'EQUIP'; b.style.cssText='font-size:10px;padding:5px 10px;margin:0;'+(on?'background:#ffd060;color:#2a1400;':''); b.addEventListener('click',function(e){ e.stopPropagation(); flexApplySkin(k.id); flexRenderShop(); try{ sfxMenuSelect(); }catch(x){} }); card.appendChild(b);
+    grid.appendChild(card);
+    var c2=cv.getContext('2d'), sv=ctx; ctx=c2; try{ c2.scale(2,2); flexSetPal(k.pal); stFlex(40,84,1.45,1.2); } catch(e){} finally{ ctx=sv; flexSetPal(flexSkin().pal); } }); }
+(function(){ var _ss2=showScreen; showScreen=function(id){ var r=_ss2.apply(this,arguments); if(id==='screenShop') try{ flexRenderShop(); }catch(e){} return r; }; })();
 
 </script>
