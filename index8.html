@@ -6064,7 +6064,7 @@ function skBuild(){
   }
 }
 function skUpdate(dt){
-  var R=F3.sk, spd=300*(1+Math.min(1,colorP)*0.22)*(slowMoActive?0.45:1);
+  var R=F3.sk, spd=300*((currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.spd3D)||1)*(1+Math.min(1,colorP)*0.22)*(slowMoActive?0.45:1);
   F3.camZ+=spd*dt; skBuild();
   var pz=F3.camZ+F3_DIST, c=skCx(pz), h=14+(1-(F3.oy+42)/84)*104;
   var tx=c+F3.ox/42*95, ty=SK_CY-h, k=Math.min(1,dt*7), opx=F3.px;
@@ -6335,9 +6335,11 @@ function gBuild(){
   var bog=G.theme==='bog', beach=G.theme==='beach', cave=G.theme==='cave';
   if(!bog) pyramid(140);
   var seq=cave?['pit','stalac','beetle','mush','crates','wasp','stalac','vine','float','beetle','pyramid','spider','stalac','mover','wasp','mush','pit','crates','beetle','stalac','sink','vine','wasp','stalac','float','beetle','step','stalac','pit','mover','crates']:beach?['crab','coconut','pit','crates','mush','crab','wave','vine','wasp','float','crab','coconut','pyramid','spider','wave','crab','pit','crates','mush','wasp','coconut','crab','wave','float','vine','crab','step','coconut','wave','pit','crab','mover']:bog?['lily','frog','skim','sink','spider1','frogs3','vine','waspLow','lilyFrog','skim2','spider2','sinkLong','cratesHi','tree','skim','spider3','crateBridge','thorn']:['pit','beetle','crates','thorn','mush','vine','float','wasp','log','mover','pit','spider','beetle','sink','acorn','pyramid','crates','vine','wasp','step','mover','thorn','spider','sink','beetle','float','acorn','crates','pit','wasp','vine','mover','log','pit'];
+  var cseq=currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.groundSeq; if(cseq&&!G.thumb) seq=cseq;
+  var once=bog||!!cseq;
   var i=0;
-  while(x<(bog?1e9:LEN)){
-    if(bog&&i>=seq.length) break;
+  while(x<(once?1e9:LEN)){
+    if(once&&i>=seq.length) break;
     var type=seq[i%seq.length], d=Math.min(1,x/LEN); i++;
     if(type==='pit'){ ground(80); var w=90+d*70; moths(x+w*0.2,gy-120,3,true); x+=w; ground(220); }
     else if(type==='beetle'){ ground(100); var bx=x; ground(320); var n=1+(d>0.4?1:0); for(var b=0;b<n;b++) G.obs.push({t:'beetle',x:bx+90+b*110,y:gy,vx:-40,alive:true,ph:rnd()*6}); moths(bx+60,gy-110,3,false); }
@@ -6525,6 +6527,7 @@ function gUpdate(){
       if(Math.abs(f.x-G.x)<18&&f.y>hy0&&f.y<hy1+4){ f.gone=true; if(gHurt()&&state!=='playing') return; } } }
   // items: the spider gives silk
   for(i=0;i<G.items.length;i++){ var it=G.items[i]; if(it.got) continue; if(it.vy!==undefined&&!it.float){ it.vy+=900*dt; it.y+=it.vy*dt; for(var q=0;q<solids.length;q++){ var sq=solids[q]; if(it.x>sq.x&&it.x<sq.x+sq.w&&it.y>=sq.y-10&&it.y-it.vy*dt<=sq.y-10){ it.y=sq.y-10; it.vy=0; } } }
+    if(it.t==='key'){ if(it.float){ it.y+=Math.sin(G.t*3+i)*0.15; } if(Math.abs(it.x-G.x)<30&&it.y>hy0-18&&it.y<hy1+12){ it.got=true; try{ groveKeyGot(it.keyId); }catch(e){} } continue; }
     if(it.t==='life'){ if(it.float){ it.vy*=0.9; it.y+=it.vy*dt; } it.x+=(G.x+40-it.x)*0.004;
       if(Math.abs(it.x-G.x)<30&&it.y>hy0-16&&it.y<hy1+12){ it.got=true; lives++; try{ updateLivesUI(); saveGame(); }catch(e){} G.pops.push({t:0,x:it.x,y:it.y-24,txt:'1-UP!'}); showToast('💗 Nyx made you a 1-UP! +1 Life'); try{ sfxPowerup&&sfxPowerup(); haptic(30); }catch(e){} }
       continue; }
@@ -6557,7 +6560,8 @@ function gUpdate(){
 }
 function gSnack(x,y){ if(G.thumb||!G.snacks) return; G.snacks.push({x:x,y:y,vy:-160,t:0}); }
 function gBreakCrate(c){ if(c.broken) return; c.broken=true; G.debris.push({x:c.x+c.w/2,y:c.y+c.h/2,t:0,c:'#a8743e',big:1});
-  if(c.gift==='spider'){ G.items.push({t:'spider',x:c.x+c.w/2,y:c.y-10,vy:-300,got:false}); }
+  if(c.gift==='key'){ G.items.push({t:'key',keyId:c.keyId,x:c.x+c.w/2,y:c.y-40,got:false,float:true}); G.pops.push({t:0,x:c.x+c.w/2,y:c.y-20,txt:'✨ ?!'}); }
+  else if(c.gift==='spider'){ G.items.push({t:'spider',x:c.x+c.w/2,y:c.y-10,vy:-300,got:false}); }
   else { for(var k=0;k<3;k++) f3Collect(1,false); G.pops.push({t:0,x:c.x+c.w/2,y:c.y-10,txt:'+3'}); }
   try{ haptic(12); }catch(e){} }
 function gTick(){
@@ -6816,6 +6820,7 @@ function gDraw(){
     else if(fl.t==='acorn'&&!fl.gone){ var ax2=fl.x-cam; _gS(ax2,fl.y,7,['#e0a060','#8a5020','#3a1a04']); ctx.fillStyle='#5a3a18'; ctx.beginPath(); ctx.ellipse(ax2,fl.y-6,7.5,4,0,Math.PI,0); ctx.fill(); } }
   // items
   for(i=0;i<G.items.length;i++){ var it=G.items[i]; if(it.got) continue; var ix=it.x-cam, iy=it.y+Math.sin(t*3)*4;
+    if(it.t==='key'){ try{ groveDrawKey(ix,iy,t); }catch(e){} continue; }
     if(it.t==='life'){ try{ stHeart(ix,iy,9,t,'255,110,170'); }catch(e){ _gS(ix,iy,10,['#ffe0f0','#ff5a9a','#8a1040']); } ctx.textAlign='center'; ctx.font='bold 11px Cinzel,serif'; ctx.fillStyle='#fff'; ctx.shadowColor='#000'; ctx.shadowBlur=5; ctx.fillText('1-UP',ix,iy-22); ctx.shadowBlur=0; ctx.textAlign='left'; continue; }
     ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(ix,iy,30,'200,180,255',0.5+0.2*Math.sin(t*5)); ctx.restore();
     ctx.strokeStyle='rgba(255,255,255,0.6)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(ix,iy-8); ctx.lineTo(ix,iy-40); ctx.stroke();
@@ -13954,16 +13959,17 @@ function update(){
     var prog=levelTimer/((levelDuration||80)*60);
     var lid2=currentWorldLevel.level.spawnAs||currentWorldLevel.level.id;
     // Speed and difficulty scale by world and level within world
-    var worldSpeeds={earth:2.0,fire:2.4,water:2.2,ice:2.3,galaxy:2.6};
+    var worldSpeeds={earth:2.0,fire:2.4,water:2.2,ice:2.3,galaxy:2.6,grove:2.4};
     var baseSpd=worldSpeeds[currentWorldLevel.worldId]||2.0;
     // how much a level speeds up from start to finish: gentle in the first worlds, full in later ones
-    var worldRamp={earth:1.2,fire:1.6}[currentWorldLevel.worldId]||2.0;
+    var worldRamp={earth:1.2,fire:1.6,grove:1.4}[currentWorldLevel.worldId]||2.0;
     speed=baseSpd+Math.pow(prog,1.5)*worldRamp;
     var baseInterval=lid2==='f5'||lid2==='i5'||lid2==='g5'?160:
                      lid2==='f4'||lid2==='i4'||lid2==='g4'?170:
                      lid2==='e6'?110:180;
     var obstFloor=currentWorldLevel.worldId==='earth'?(lid2==='e6'?80:110):(lid2==='e6'?55:80); // Earth: never closer than ~1.8s
     obstInterval=Math.max(obstFloor, Math.floor(baseInterval-prog*80));
+    if(currentWorldLevel.level.hard) obstInterval=Math.max(90,Math.floor(obstInterval*0.78));
     var _rl=lvRule(); if(_rl) speed*=({mothrush:1.12,mist:1.04,night:1.1,storm:1.14}[_rl]||1);
     if(prog>0.44&&prog<0.46&&windItems.length===0&&!windActive) spawnWind();
   } else if(!currentWorldLevel){
@@ -19060,5 +19066,146 @@ function w2Welcome(){ if(w2Seen()||ST||document.getElementById('w2Pop')) return;
   try{ stopMusic(); }catch(e){}
   if(!storySeen('world_fire')) storyPlay(['world_fire'],function(){ try{ playMusic('menu'); }catch(e){} w2PopupShow(); }); else w2PopupShow(); }
 (function(){ var _wo=wmOpen; wmOpen=function(){ var r=_wo.apply(this,arguments); try{ if(WM&&WM.world==='fire'&&state!=='playing') setTimeout(w2Welcome,400); }catch(e){} return r; }; })();
+
+</script>
+<script>
+// ===================== SECRET GROVE: hidden keys, secret world, Tidewing rewards =====================
+var TIDEWING_TEST_UNLOCK=true; // PRE-LAUNCH: set false so Tidewing skins must be earned in the Grove or bought
+var GROVE_KEYS=[{lvl:'e10',name:'Mossy Trail'},{lvl:'e3',name:'Frog Bog'},{lvl:'e13',name:'Glowshroom Caves'}];
+WORLDS.push({ id:'grove', name:'SECRET GROVE', element:'Hidden', icon:'🗝️', color:'#0a2a10', border:'#ffd060', hidden:true, skinReq:null, skinReqName:'Find the 3 hidden keys in World 1',
+  levels:[
+    { id:'s1', name:'Crash Site', icon:'☄️', ground:true, groundTheme:'trail', biomeIdx:5, reward:'riptide', desc:'ON FOOT · Where Flex fell from the sky',
+      groundSeq:['pit','beetle','skim','thorn','vine','waspLow','sink','spider1','frogs3','crates','mover','skim2','pit','sinkLong','spider2','beetle','float','skim','thorn','step'] },
+    { id:'s2', name:'Thorn Gauntlet', icon:'🌿', biomeIdx:18, duration:70, hard:true, reward:'frostbite', desc:'FLYING · A tight, fast squeeze through the canopy' },
+    { id:'s3', name:'Sunken Grove', icon:'🪷', ground:true, groundTheme:'bog', biomeIdx:9, reward:'fizzwing', desc:'ON FOOT · The flooded heart of the forest',
+      groundSeq:['lilyFrog','skim2','sinkLong','frogs3','spider2','waspLow','lily','skim','tree','sinkLong','spider3','frogs3','skim2','crateBridge','thorn'] },
+    { id:'s4', name:'Firefly Storm', icon:'✨', biomeIdx:8, duration:70, hard:true, reward:'depthcharge', desc:'FLYING · Faster than anything in World 1' },
+    { id:'s5', name:'Skyfall Run', icon:'🌠', is3D:true, theme:'sky', biomeIdx:18, duration:72, spd3D:1.3, reward:'nimbus', desc:'3D · The Grove\'s final test, at full speed' }
+  ]});
+function groveWorld(){ return WORLDS.filter(function(w){ return w.id==='grove'; })[0]; }
+function groveKeys(){ try{ return JSON.parse(localStorage.getItem('fn_grove_keys')||'[]'); }catch(e){ return []; } }
+function groveOpen(){ return groveKeys().length>=3; }
+(function(){ var _wu=worldUnlocked; worldUnlocked=function(w){ if(w&&w.id==='grove') return groveOpen(); return _wu.apply(this,arguments); }; })();
+// ---------- keys hidden in three World 1 levels ----------
+function groveKeyGot(id){ var k=groveKeys(); if(k.indexOf(id)<0){ k.push(id); try{ localStorage.setItem('fn_grove_keys',JSON.stringify(k)); }catch(e){} }
+  var n=k.length; G.pops.push({t:0,x:G.x,y:G.y-110,txt:'🗝️ KEY '+n+'/3'}); try{ sfxPowerup&&sfxPowerup(); haptic([30,20,30]); }catch(e){}
+  showToast(n>=3?'🗝️ All 3 keys! A hidden trail has opened on the World 1 map...':'🗝️ Secret key found! ('+n+'/3)'); }
+function groveDrawKey(x,y,t){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(x,y,34,'255,220,120',0.55+0.2*Math.sin(t*4)); ctx.restore();
+  ctx.save(); ctx.translate(x,y); ctx.rotate(Math.sin(t*2)*0.25); var kg=ctx.createLinearGradient(-10,-12,10,12); kg.addColorStop(0,'#fff6c0'); kg.addColorStop(0.5,'#ffc030'); kg.addColorStop(1,'#8a5000');
+  ctx.strokeStyle=kg; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(0,-8,6.5,0,6.28); ctx.stroke(); ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(0,-1.5); ctx.lineTo(0,14); ctx.moveTo(0,8); ctx.lineTo(6,8); ctx.moveTo(0,13); ctx.lineTo(5,13); ctx.stroke(); ctx.restore(); }
+(function(){ var _gb=gBuild; gBuild=function(){ var r=_gb.apply(this,arguments); if(G.thumb) return r;
+  try{ var lid=currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.id; if(groveKeys().indexOf(lid)>=0) return r;
+    if(lid==='e10'){ // high on a branch above the second vine wall: climb, then hold for a double jump
+      var vs=G.vines.filter(function(v){ return v.x>2500; }); var v=vs[0]||G.vines[0]; if(v){ var wt=v.y0; G.oneway.push({x:v.x+60,y:wt-150,w:90}); G.items.push({t:'key',keyId:'e10',x:v.x+105,y:wt-190,got:false,float:true}); } }
+    else if(lid==='e3'){ // above the last branch of the giant tree
+      var br=G.solids.filter(function(s){ return s.k==='branch'; }); var b=br[br.length-1]; if(b){ G.oneway.push({x:b.x+b.w/2-45,y:b.y-150,w:90}); G.items.push({t:'key',keyId:'e3',x:b.x+b.w/2,y:b.y-190,got:false,float:true}); } }
+    else if(lid==='e13'){ // sealed inside a ? crate in the middle of the cave
+      var cs=G.crates.filter(function(c){ return c.x>G.goal*0.45; }); var c=cs[1]||cs[0]; if(c){ c.gift='key'; c.keyId='e13'; c.glint=1; } }
+  }catch(e){} return r; }; })();
+
+// ---------- harder flying levels in the Grove ----------
+
+
+// ---------- skin ownership ----------
+function twOwned(id){ if(TIDEWING_TEST_UNLOCK) return true; try{ return JSON.parse(localStorage.getItem('fn_tw_owned')||'[]').indexOf(id)>=0; }catch(e){ return false; } }
+function twGrant(id){ var l=[]; try{ l=JSON.parse(localStorage.getItem('fn_tw_owned')||'[]'); }catch(e){} if(l.indexOf(id)<0){ l.push(id); try{ localStorage.setItem('fn_tw_owned',JSON.stringify(l)); }catch(e){} }
+  if(typeof ownedSkins!=='undefined'&&ownedSkins.indexOf('nyx_'+id)<0){ ownedSkins.push('nyx_'+id); try{ saveGame(); }catch(e){} } }
+(function(){ var _fa=flexApplySkin; flexApplySkin=function(id){ if(id!=='classic'&&!twOwned(id)){ showToast('🗝️ Unlock it in the Secret Grove, or buy it for $0.99'); return; } return _fa.apply(this,arguments); }; })();
+if(activeFlexSkin!=='classic'&&!twOwned(activeFlexSkin)) flexApplySkin('classic');
+document.addEventListener('click',function(e){ var c=e.target&&e.target.closest&&e.target.closest('#skinRow .skin-card'); if(!c) return; var n=c.querySelector('.skin-name'); if(!n) return;
+  var k=SKINS.filter(function(s){ return s.tidewing&&s.name===n.textContent&&c.innerHTML.indexOf(s.body[0])>=0; })[0]; if(!k) return;
+  if(!twOwned(k.id.replace('nyx_',''))){ e.stopImmediatePropagation(); showToast('🗝️ Unlock it in the Secret Grove, or buy it for $0.99'); } },true);
+// reward: clearing a Grove level unlocks its Nyx + Flex pair
+(function(){ var _tlc2=triggerLevelClear; triggerLevelClear=function(){ var L=currentWorldLevel&&currentWorldLevel.level; var r=_tlc2.apply(this,arguments);
+  try{ if(L&&L.reward){ var had=JSON.parse(localStorage.getItem('fn_tw_owned')||'[]').indexOf(L.reward)>=0; twGrant(L.reward);
+      if(!had){ var fk=FLEX_SKINS.filter(function(f){ return f.id===L.reward; })[0]; setTimeout(function(){ showToast('🎁 '+(fk?fk.name:'Tidewing')+' skins unlocked for Nyx & Flex!'); },1500); } }
+    if(currentWorldLevel&&currentWorldLevel.worldId==='grove') try{ localStorage.setItem('fn_grove_return','1'); }catch(e){} }catch(e){}
+  return r; }; })();
+
+// ---------- World 1 map: a wall of tall trees on the right edge hides the trail ----------
+function groveMapY(){ var n=WM.nodes&&WM.nodes.filter(function(n){ return n.level&&n.level.id==='e3'; })[0]; return n?n.y:WM.mapH*0.6; }
+(function(){ var _wd=wmDraw; wmDraw=function(){ var r=_wd.apply(this,arguments); try{ if(WM.world!=='earth'||!WM.nodes) return r;
+    var cv=document.getElementById('wmCanvas'), x=cv.getContext('2d'), d=WM.dpr, cw=WM.cw, t=WM.t, gy0=groveMapY(), open=groveOpen(), nk=groveKeys().length;
+    x.setTransform(d,0,0,d,0,0); x.save(); x.translate(0,-WM.scroll);
+    var R=wmRand(9191), top=Math.max(380,WM.scroll-60), bot=Math.min(WM.mapH,WM.scroll+WM.ch+60);
+    for(var yy=360;yy<WM.mapH-40;yy+=26){ var rx=R(), rs=R(), rk=R(); if(yy<top||yy>bot) continue; if(open&&Math.abs(yy-gy0)<34) continue;
+      var tx=cw-14-rx*26, h=48+rs*30; x.fillStyle='#1a0c04'; x.fillRect(tx-3,yy-h*0.3,6,h*0.6);
+      var cg=x.createRadialGradient(tx-6,yy-h*0.45,3,tx,yy-h*0.35,22+rs*8); cg.addColorStop(0,['#3a7a2a','#2e6a22','#447e30'][Math.floor(rk*3)]); cg.addColorStop(1,'#0a2a0a'); x.fillStyle=cg; x.beginPath(); x.arc(tx,yy-h*0.35,20+rs*8,0,6.28); x.fill(); }
+    if(open){ // the trail cuts through the trees
+      x.strokeStyle='#c8a868'; x.lineWidth=10; x.lineCap='round'; x.setLineDash([2,10]); x.beginPath(); x.moveTo(cw-70,gy0); x.lineTo(cw+10,gy0); x.stroke(); x.setLineDash([]);
+      var gl=x.createRadialGradient(cw-30,gy0,4,cw-30,gy0,60); gl.addColorStop(0,'rgba(255,230,140,'+(0.45+0.2*Math.sin(t*0.08))+')'); gl.addColorStop(1,'rgba(255,230,140,0)'); x.fillStyle=gl; x.beginPath(); x.arc(cw-30,gy0,60,0,6.28); x.fill();
+      x.fillStyle='#6a4020'; x.fillRect(cw-58,gy0-34,4,26); x.fillStyle='#a87a44'; x.beginPath(); x.roundRect(cw-92,gy0-50,72,20,5); x.fill(); x.fillStyle='#fff0c8'; x.font='bold 9px Cinzel,serif'; x.textAlign='center'; x.fillText('SECRET GROVE ▸',cw-56,gy0-36); }
+    else { var gl2=0.25+0.25*Math.abs(Math.sin(t*0.05)); x.fillStyle='rgba(255,230,140,'+gl2+')'; x.beginPath(); x.arc(cw-26,gy0-6,3+nk,0,6.28); x.fill();
+      if(nk>0){ x.fillStyle='rgba(255,240,200,0.8)'; x.font='bold 9px Cinzel,serif'; x.textAlign='center'; x.fillText('🗝️ '+nk+'/3',cw-30,gy0+18); } }
+    x.restore(); }catch(e){} return r; }; })();
+(function(){ var _wh=wmHit; wmHit=function(px,py){ var r=_wh.apply(this,arguments); try{ if(r===null&&WM.world==='earth'&&px>WM.cw-100&&Math.abs(py+WM.scroll-groveMapY())<50) return 'grove'; }catch(e){} return r; };
+  var _ws=wmSelect; wmSelect=function(i){ if(i==='grove'){ groveTapTrees(); return; } return _ws.apply(this,arguments); }; })();
+function groveTapTrees(){ try{ sfxMenuTap(); }catch(e){} var n=groveKeys().length;
+  if(groveOpen()) groveShow(); else showToast(n?'🌲 The trees are too thick... '+n+'/3 secret keys found':'🌲 Something glints deep in these trees... maybe there\'s a way through?'); }
+(function(){ var _wo2=wmOpen; wmOpen=function(){ var r=_wo2.apply(this,arguments); try{ if(localStorage.getItem('fn_grove_return')==='1'&&state!=='playing'){ localStorage.removeItem('fn_grove_return'); setTimeout(groveShow,300); } }catch(e){} return r; }; })();
+
+// ---------- the Grove scene: tall forest around a sunlit field ----------
+var GV=null;
+function groveShow(){ var cv=document.getElementById('groveCanvas'); if(!cv){ cv=document.createElement('canvas'); cv.id='groveCanvas'; cv.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:8500;touch-action:none;'; document.body.appendChild(cv); }
+  var dpr=Math.min(2,window.devicePixelRatio||1), vw=window.innerWidth, vh=window.innerHeight; cv.width=vw*dpr; cv.height=vh*dpr; cv.style.display='block';
+  GV={cv:cv,c:cv.getContext('2d'),dpr:dpr,vw:vw,vh:vh,t:0,sel:-1,last:performance.now(),msg:'',msgT:0};
+  var W5=groveWorld(); for(var i=0;i<W5.levels.length;i++) if(!levelProgress[W5.levels[i].id]&&levelUnlocked('grove',i)){ GV.sel=i; break; }
+  cv.onpointerdown=function(e){ e.preventDefault(); e.stopPropagation(); groveTap(e.clientX,e.clientY); };
+  try{ if(!localStorage.getItem('fn_grove_seen')){ localStorage.setItem('fn_grove_seen','1'); GV.msg='You found the Secret Grove! Each level here unlocks a Tidewing skin for Nyx & Flex.'; GV.msgT=6; } }catch(e){}
+  requestAnimationFrame(groveFrame); }
+function groveHide(){ if(!GV) return; GV.cv.style.display='none'; GV=null; }
+function groveNodes(){ var vw=GV.vw, vh=GV.vh, cx=vw/2, cy=vh*0.47, rx=vw*0.33, ry=vh*0.2, out=[];
+  for(var i=0;i<5;i++){ var a=-Math.PI/2+(i-2)*0.95+Math.PI; out.push({x:cx+Math.cos(a)*rx,y:cy-Math.sin(a)*ry*-1}); }
+  return [{x:cx-rx*0.95,y:cy+ry*0.55},{x:cx-rx*0.85,y:cy-ry*0.75},{x:cx,y:cy-ry*1.15},{x:cx+rx*0.85,y:cy-ry*0.75},{x:cx+rx*0.95,y:cy+ry*0.55}]; }
+function groveTap(x,y){ var g=GV; if(!g) return; if(x<110&&y<70){ try{ sfxMenuBack(); }catch(e){} groveHide(); return; }
+  var W5=groveWorld(), N=groveNodes();
+  if(g.sel>=0&&y>g.vh-150){ var bx=g.vw/2, by=g.vh-52; if(Math.abs(x-bx)<90&&Math.abs(y-by)<26){ groveLaunch(g.sel); return; } }
+  for(var i=0;i<N.length;i++){ if(Math.hypot(x-N[i].x,y-N[i].y)<40){ if(!levelUnlocked('grove',i)){ g.msg='🔒 Clear the level before it first'; g.msgT=2.5; } else { g.sel=i; try{ sfxMenuTap(); }catch(e){} } return; } } }
+function groveLaunch(i){ var W5=groveWorld(), L=W5.levels[i]; groveHide(); try{ sfxMenuSelect(); }catch(e){}
+  try{ localStorage.setItem('fn_grove_return','1'); }catch(e){}
+  showLevelDetail(W5,L,i); var sld=document.getElementById('screenLevelDetail'); if(sld){ sld.classList.add('hidden'); sld.style.display='none'; } document.getElementById('ldPlayBtn').click(); }
+function groveFrame(now){ var g=GV; if(!g) return; var dt=Math.min(0.05,(now-g.last)/1000); g.last=now; g.t+=dt; if(g.msgT>0) g.msgT-=dt;
+  var c=g.c, vw=g.vw, vh=g.vh, t=g.t, sv=ctx; c.setTransform(g.dpr,0,0,g.dpr,0,0); ctx=c;
+  try{
+    var sky=c.createLinearGradient(0,0,0,vh); sky.addColorStop(0,'#0e2a1a'); sky.addColorStop(0.3,'#1e4a22'); sky.addColorStop(1,'#0a1a0c'); c.fillStyle=sky; c.fillRect(0,0,vw,vh);
+    // sunlit field in the middle
+    var fg=c.createRadialGradient(vw/2,vh*0.5,20,vw/2,vh*0.5,vw*0.75); fg.addColorStop(0,'#c8e078'); fg.addColorStop(0.45,'#6aa83a'); fg.addColorStop(0.8,'#2a5a1e'); fg.addColorStop(1,'rgba(20,40,16,0)'); c.fillStyle=fg; c.beginPath(); c.ellipse(vw/2,vh*0.5,vw*0.62,vh*0.36,0,0,6.28); c.fill();
+    c.save(); c.globalCompositeOperation='lighter'; for(var r=0;r<4;r++){ var lx=vw*(0.3+r*0.14)+Math.sin(t*0.3+r)*8, lg=c.createLinearGradient(lx,0,lx+40,vh*0.7); lg.addColorStop(0,'rgba(255,250,200,0.16)'); lg.addColorStop(1,'rgba(255,250,200,0)'); c.fillStyle=lg; c.beginPath(); c.moveTo(lx,0); c.lineTo(lx+30,0); c.lineTo(lx+90,vh*0.7); c.lineTo(lx+20,vh*0.7); c.fill(); } c.restore();
+    for(var gb=0;gb<60;gb++){ var gx=vw*0.15+_stR(gb)*vw*0.7, gyy=vh*0.25+_stR(gb+80)*vh*0.5; c.strokeStyle='rgba(30,80,20,0.5)'; c.lineWidth=1.2; c.beginPath(); c.moveTo(gx,gyy); c.lineTo(gx+Math.sin(t+gb)*2,gyy-6); c.stroke(); }
+    // the crash site in the center
+    var cx=vw/2, cy=vh*0.47; c.fillStyle='#2a1a0c'; c.beginPath(); c.ellipse(cx,cy,46,20,0,0,6.28); c.fill(); c.fillStyle='#1a0e06'; c.beginPath(); c.ellipse(cx,cy+3,32,12,0,0,6.28); c.fill();
+    c.save(); c.globalCompositeOperation='lighter'; f3Glow(cx,cy,60,'255,200,120',0.25+0.1*Math.sin(t*2)); c.restore();
+    c.fillStyle='rgba(200,200,200,0.18)'; for(var sm=0;sm<4;sm++){ var su=(t*0.15+sm/4)%1; c.beginPath(); c.arc(cx+Math.sin(sm+t)*10,cy-su*90,6+su*16,0,6.28); c.fill(); }
+    // trails between levels
+    var N=groveNodes(), W5=groveWorld(); c.strokeStyle='rgba(220,190,120,0.55)'; c.lineWidth=7; c.lineCap='round'; c.setLineDash([3,9]); c.beginPath(); c.moveTo(N[0].x,N[0].y); for(var k=1;k<N.length;k++) c.lineTo(N[k].x,N[k].y); c.stroke(); c.setLineDash([]);
+    // tall forest framing both sides
+    for(var side=0;side<2;side++) for(var tr=0;tr<11;tr++){ var bx=side?vw-_stR(tr+side*30)*vw*0.16:_stR(tr+side*30)*vw*0.16, th=vh*(0.55+_stR(tr+7)*0.4), bw=12+_stR(tr+3)*12, by2=vh;
+      var tg=c.createLinearGradient(bx-bw,0,bx+bw,0); tg.addColorStop(0,'#0a0602'); tg.addColorStop(0.5,'#4a3018'); tg.addColorStop(1,'#0a0602'); c.fillStyle=tg; c.fillRect(bx-bw/2,by2-th,bw,th);
+      for(var cl=0;cl<3;cl++) _tSphere(bx+(cl-1)*18,by2-th-cl*20+10,34+_stR(tr*3+cl)*14,['#4a8a3a','#1e4a1a','#061806']); }
+    c.save(); c.globalCompositeOperation='lighter'; for(var ff=0;ff<18;ff++){ var fx=((_stR(ff)*vw+t*12*(ff%2?1:-1))%vw+vw)%vw, fy=vh*0.2+_stR(ff+9)*vh*0.6+Math.sin(t*1.5+ff)*10; f3Glow(fx,fy,7,'230,255,150',0.5+0.4*Math.sin(t*3+ff)); } c.restore();
+    // level nodes
+    for(var i=0;i<N.length;i++){ var L=W5.levels[i], un=levelUnlocked('grove',i), done=!!levelProgress[L.id], fk=FLEX_SKINS.filter(function(f){ return f.id===L.reward; })[0], P=N[i], sel=g.sel===i;
+      if(sel){ c.save(); c.globalCompositeOperation='lighter'; f3Glow(P.x,P.y,56,'255,230,140',0.5+0.2*Math.sin(t*4)); c.restore(); }
+      var tg2=c.createLinearGradient(0,P.y-30,0,P.y+30); tg2.addColorStop(0,un?'#5a3a8a':'#3a3a40'); tg2.addColorStop(1,un?'#1a0a3a':'#16161a'); c.fillStyle=tg2; c.strokeStyle=done?'#ffd060':un?'#b89aff':'#5a5a60'; c.lineWidth=sel?3.5:2;
+      c.beginPath(); c.roundRect(P.x-30,P.y-30,60,60,14); c.fill(); c.stroke();
+      c.font='26px serif'; c.textAlign='center'; c.fillText(un?L.icon:'🔒',P.x,P.y+9);
+      c.fillStyle='#ffd060'; c.beginPath(); c.arc(P.x-26,P.y-26,10,0,6.28); c.fill(); c.fillStyle='#2a1400'; c.font='bold 11px Cinzel,serif'; c.fillText(String(i+1),P.x-26,P.y-22);
+      if(fk&&fk.pal){ _tSphere(P.x+24,P.y+24,9,[fk.pal.g[0],fk.pal.g[1],fk.pal.g[2]]); if(done){ c.fillStyle='#fff'; c.font='bold 10px sans-serif'; c.fillText('✓',P.x+24,P.y+28); } }
+      c.font='bold 10px Cinzel,serif'; c.fillStyle='#f4ecff'; c.shadowColor='#000'; c.shadowBlur=5; c.fillText(L.name.toUpperCase(),P.x,P.y+46); c.shadowBlur=0;
+      if(done){ var stn=getStars(L.id)||0; c.font='11px sans-serif'; c.fillStyle='#ffd060'; c.fillText('★'.repeat(stn)+'☆'.repeat(3-stn),P.x,P.y+60); } }
+    // header
+    c.fillStyle='rgba(10,20,8,0.7)'; c.fillRect(0,0,vw,64); c.fillStyle='#ffd060'; c.font='bold 13px Cinzel,serif'; c.textAlign='left'; c.fillText('← WORLD 1',14,40);
+    c.textAlign='center'; c.font='bold 17px Cinzel,serif'; c.fillStyle='#fff0c8'; c.fillText('🗝️ SECRET GROVE',vw/2+30,40);
+    // selected level banner
+    if(g.sel>=0){ var SL=W5.levels[g.sel], fk2=FLEX_SKINS.filter(function(f){ return f.id===SL.reward; })[0], owned=JSON.parse(localStorage.getItem('fn_tw_owned')||'[]').indexOf(SL.reward)>=0;
+      c.fillStyle='rgba(20,10,40,0.92)'; c.strokeStyle='#b89aff'; c.lineWidth=1.5; c.beginPath(); c.roundRect(12,vh-158,vw-24,146,16); c.fill(); c.stroke();
+      c.fillStyle='#fff0c8'; c.font='bold 15px Cinzel,serif'; c.fillText(SL.icon+' '+SL.name.toUpperCase(),vw/2,vh-132); c.fillStyle='#c8b0ff'; c.font='italic 14px "Crimson Text",serif'; c.fillText(SL.desc,vw/2,vh-112);
+      c.fillStyle=owned?'#9ef070':'#60e0ff'; c.font='bold 12px Cinzel,serif'; c.fillText((owned?'✓ EARNED: ':'🎁 REWARD: ')+(fk2?fk2.name:'')+' skins for Nyx & Flex',vw/2,vh-90);
+      var pg=c.createLinearGradient(vw/2-90,0,vw/2+90,0); pg.addColorStop(0,'#7a4a00'); pg.addColorStop(1,'#f0b020'); c.fillStyle=pg; c.beginPath(); c.roundRect(vw/2-90,vh-78,180,50,16); c.fill(); c.strokeStyle='#ffe9a0'; c.lineWidth=2; c.stroke(); c.fillStyle='#fff'; c.font='bold 17px Cinzel,serif'; c.fillText('▶ PLAY',vw/2,vh-46); }
+    if(g.msgT>0){ c.globalAlpha=Math.min(1,g.msgT); c.fillStyle='rgba(80,30,160,0.94)'; c.beginPath(); c.roundRect(20,78,vw-40,44,14); c.fill(); c.fillStyle='#fff'; c.font='13px "Crimson Text",serif'; var ws=_stWrap(c,g.msg,vw-60); for(var li=0;li<ws.length;li++) c.fillText(ws[li],vw/2,96+li*16); c.globalAlpha=1; }
+  }catch(e){} finally{ ctx=sv; }
+  requestAnimationFrame(groveFrame); }
+// Flex shop: show which Tidewing skins are still locked
+(function(){ var _fr=flexRenderShop; flexRenderShop=function(){ var r=_fr.apply(this,arguments); try{ var grid=document.getElementById('flexSkinGrid'); [].slice.call(grid.children).forEach(function(card,i){ var k=FLEX_SKINS[i]; if(!k||k.id==='classic'||twOwned(k.id)) return; var b=card.querySelector('button'); if(b){ b.textContent='🗝️ GROVE / $0.99'; b.style.fontSize='9px'; } card.style.opacity='0.75'; }); }catch(e){} return r; }; })();
 
 </script>
