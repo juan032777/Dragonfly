@@ -18663,8 +18663,12 @@ function stBg(w,pw,ph,t,gray){ var P=STORY_PAL[w]||STORY_PAL.intro, g=gray||0;
 function stHeart(x,y,r,t,col,dim){ var a=dim?0.3:1; ctx.save(); ctx.globalCompositeOperation='lighter';
   f3Glow(x,y,r*4.2,col,0.35*a); f3Glow(x,y,r*2.2,col,0.6*a);
   for(var i=0;i<8;i++){ ctx.save(); ctx.translate(x,y); ctx.rotate(t*0.4+i*Math.PI/4); var rg=ctx.createLinearGradient(0,0,r*3.4,0); rg.addColorStop(0,'rgba('+col+','+(0.5*a)+')'); rg.addColorStop(1,'rgba('+col+',0)'); ctx.fillStyle=rg; ctx.beginPath(); ctx.moveTo(0,-r*0.25); ctx.lineTo(r*3.4,0); ctx.lineTo(0,r*0.25); ctx.fill(); ctx.restore(); }
-  ctx.restore(); f3Sphere(x,y,r,'#ffffff','rgba('+col+',1)',dim?'#303040':'rgba('+col+',0.6)');
-  ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(x,y,r*0.8,'255,255,255',0.7*a); ctx.restore(); }
+  ctx.restore(); var R=r*1.3; f3Sphere(x,y,R,'#ffffff','rgba('+col+',1)',dim?'#303040':'rgba('+col+',0.6)');
+  // the shadow of a heart inside the orb, gently beating
+  var hb=1+Math.max(0,Math.sin(t*3.2))*0.08, h=R*0.62*hb, cy=y+R*0.05;
+  ctx.save(); ctx.beginPath(); ctx.moveTo(x,cy+h*0.62); ctx.bezierCurveTo(x-h*1.25,cy-h*0.05,x-h*0.62,cy-h*0.95,x,cy-h*0.36); ctx.bezierCurveTo(x+h*0.62,cy-h*0.95,x+h*1.25,cy-h*0.05,x,cy+h*0.62); ctx.closePath();
+  ctx.shadowColor='rgba(0,0,0,0.35)'; ctx.shadowBlur=Math.max(2,R*0.25); var dk=col.split(',').map(function(v){ return Math.round(+v*0.32); }).join(','); ctx.fillStyle=dim?'rgba(10,10,20,0.55)':'rgba('+dk+',0.6)'; ctx.fill(); ctx.restore();
+  ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(x-R*0.3,y-R*0.4,R*0.5,'255,255,255',0.45*a); ctx.restore(); }
 function stNyx(x,y,s,t,face){ var sv={x:fly.x,y:fly.y,vy:fly.vy,tr:fly.trail,inv:invincibleTimer,fn:frameN,st:state};
   try{ fly.x=0; fly.y=0; fly.vy=0; fly.trail=[]; invincibleTimer=0; frameN=Math.floor(t*60); if(state==='playing') state='story';
     ctx.save(); ctx.translate(x,y); ctx.scale(s*(face||1),s); _drawFlyInner(); ctx.restore(); }
