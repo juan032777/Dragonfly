@@ -6316,7 +6316,7 @@ function gInit(){
      squash:[],stick:{id:null,ox:0,oy:0,x:0,y:0,ax:0,ay:0},jumpId:null,keys:{},climb:null,swing:null,silk:0,safeX:120,safeY:gy,goal:0,len:0,done:false,debris:[],splash:[],
      theme:(currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.groundTheme)||'trail'};
   gBuild();
-  G.snacks=[]; G.feed=0; G.dive=null; G.hurry=0; G.timeLeft=(currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.timeLimit)||(G.theme==='bog'?300:240);
+  G.snacks=[]; G.feed=0; G.dive=null; G.hurry=0; G.timeLeft=(currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.timeLimit)||180;
 }
 // ---------- level layout (built once, finite, with a goal) ----------
 function gBuild(){
