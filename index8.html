@@ -386,7 +386,8 @@ canvas { display:block; width:100%; height:100%; }
 .shop-currency { width:100%; padding:0 24px 8px; display:flex; justify-content:flex-end; gap:8px; }
 .shop-body { width:100%; padding:0 24px 20px; display:flex; flex-direction:column; gap:10px; }
 .shop-section { font-size:10px; color:#6a20aa; letter-spacing:3px; margin:6px 0 2px 4px; }
-.iap-pack { background:linear-gradient(160deg,#1a0040,#2d0060); border:1.5px solid #7030c0; border-radius:12px; padding:12px 8px; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:transform 0.1s; }
+.fb-ribbon{position:absolute;top:-8px;right:-6px;background:linear-gradient(135deg,#ff3060,#ff9020);color:#fff;font-size:8px;font-weight:800;letter-spacing:0.8px;padding:3px 6px;border-radius:8px;box-shadow:0 0 8px rgba(255,80,60,0.7);font-family:sans-serif;transform:rotate(6deg);pointer-events:none;}
+.iap-pack { position:relative; background:linear-gradient(160deg,#1a0040,#2d0060); border:1.5px solid #7030c0; border-radius:12px; padding:12px 8px; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:transform 0.1s; }
 .iap-pack:active { transform:scale(0.95); box-shadow:0 0 16px #b06eff60; }
 .iap-icon { font-size:22px; }
 .iap-amount { font-family:'Cinzel',serif; font-size:18px; font-weight:700; color:#e8d8ff; }
@@ -1083,11 +1084,12 @@ canvas { display:block; width:100%; height:100%; }
         <div class="shop-card-icon" style="font-size:30px;">🐷</div>
         <div style="flex:1;min-width:0;">
           <div class="shop-card-name" style="color:#ff9ad0;">Moth Piggy Bank</div>
-          <div class="shop-card-desc" id="piggyDesc">Half of every moth you catch drops in here</div>
+          <div class="shop-card-desc" id="piggyDesc">Every moth you earn also drops in here</div>
           <div style="position:relative;height:12px;margin-top:5px;border-radius:6px;background:rgba(0,0,0,0.55);border:1px solid rgba(255,140,200,0.5);">
             <div id="piggyFill" style="position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:6px;background:linear-gradient(90deg,#ff5aa8,#ffc0e0);box-shadow:0 0 6px #ff80c0;"></div>
-            <div style="position:absolute;left:37.5%;top:-2px;bottom:-2px;width:2px;background:rgba(255,255,255,0.6);"></div>
-            <div id="piggyTxt" style="position:absolute;left:0;right:0;top:-1px;text-align:center;font-size:9px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;font-family:sans-serif;">0 / 4,000</div>
+            <div style="position:absolute;left:16.7%;top:-2px;bottom:-2px;width:2px;background:rgba(255,255,255,0.5);"></div>
+            <div style="position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:rgba(255,255,255,0.5);"></div>
+            <div id="piggyTxt" style="position:absolute;left:0;right:0;top:-1px;text-align:center;font-size:9px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;font-family:sans-serif;">0 / 6,000</div>
           </div>
         </div>
         <button class="shop-buy iap-btn" id="piggyBtn" data-iap="piggy_bank_299" style="border-color:#ff80c0;background:linear-gradient(135deg,#5a0030,#c02070);">
@@ -1278,18 +1280,24 @@ canvas { display:block; width:100%; height:100%; }
       <div class="shop-section">❤️ Extra Lives</div>
       <div class="shop-card">
         <div class="shop-card-icon">❤️</div>
-        <div style="flex:1"><div class="shop-card-name">Bonus Life</div><div class="shop-card-desc">+1 life right now</div></div>
-        <button class="shop-buy" data-action="moths-life"><span class="bp">🦋 100</span></button>
+        <div style="flex:1"><div class="shop-card-name">Bonus Life</div><div class="shop-card-desc">+1 stored life</div></div>
+        <button class="shop-buy" data-action="moths-life"><span class="bp">🦋 300</span></button>
       </div>
       <div class="shop-card">
         <div class="shop-card-icon">💖</div>
-        <div style="flex:1"><div class="shop-card-name">5 Lives Pack</div><div class="shop-card-desc">+5 lives — save 100 moths</div></div>
-        <button class="shop-buy" data-action="moths-life5"><span class="bp">🦋 400</span></button>
+        <div style="flex:1"><div class="shop-card-name">5 Lives Pack</div><div class="shop-card-desc">+5 stored lives — save 300 moths</div></div>
+        <button class="shop-buy" data-action="moths-life5"><span class="bp">🦋 1,200</span></button>
       </div>
       <div class="shop-card">
         <div class="shop-card-icon">💝</div>
-        <div style="flex:1"><div class="shop-card-name">10 Lives Pack</div><div class="shop-card-desc">+10 lives — save 300 moths</div></div>
-        <button class="shop-buy" data-action="moths-life10"><span class="bp">🦋 700</span></button>
+        <div style="flex:1"><div class="shop-card-name">10 Lives Pack</div><div class="shop-card-desc">+10 stored lives — save 800 moths</div></div>
+        <button class="shop-buy" data-action="moths-life10"><span class="bp">🦋 2,200</span></button>
+      </div>
+      <div style="font-size:10px;color:#c8a8e8;text-align:center;font-style:italic;margin:2px 0 6px;font-family:'Crimson Text',serif;">Stored lives: <b id="storedLivesTxt">0</b> · up to 5 are added to each level you play</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:0 4px 8px;">
+        <button class="iap-pack" data-iap="lives_5" style="border-color:#ff6080;"><div class="iap-icon">❤️</div><div class="iap-amount">5</div><div class="iap-label">Lives</div><div class="iap-price">$1.99</div></button>
+        <button class="iap-pack" data-iap="lives_15" style="border-color:#ff6080;"><div class="iap-icon">💖</div><div class="iap-amount">15</div><div class="iap-label">Lives</div><div class="iap-price">$4.99</div></button>
+        <button class="iap-pack" data-iap="lives_40" style="border-color:#ffd700;"><div style="color:#ffd700;font-size:8px;letter-spacing:1px;font-weight:700;">BEST VALUE</div><div class="iap-icon">💝</div><div class="iap-amount">40</div><div class="iap-label">Lives</div><div class="iap-price">$9.99</div></button>
       </div>
 
       <!-- Restore + legal -->
@@ -1676,8 +1684,8 @@ var magnetItems=[], magnetTimer=0, magnetInterval=2200, magnetActive=false, magn
 // Golden Feathers: rare pickups in levels; collect 4 = +1 life (count is saved between sessions)
 // Gems: rare currency, earned from bosses / 3-stars / day-7 streak / big achievements, or bought
 var gems=0, gemBossDone=[], ownedTrails=[], activeTrail='';
-// Moth Piggy Bank: half of every moth you catch also drops in; break it open for $2.99
-var piggyMoths=0, piggyBreaks=0, PIGGY_CAP=4000, PIGGY_MIN=1500, _piggyFullTold=false; // first break $2.99, then $4.99
+// Moth Piggy Bank: every moth you earn also drops in (same amount); break it open any time
+var piggyMoths=0, piggyBreaks=0, PIGGY_CAP=6000, PIGGY_MIN=50, _piggyFullTold=false; // price follows fill: up to 1,000 = $0.99, up to 3,000 = $2.99, up to 6,000 = $4.99
 var goldenFeathers=0, featherItems=[], featherPlan=[], featherFrame=0, FEATHERS_PER_LIFE=4;
 var MAGNET_DURATION=360;
 
@@ -4901,7 +4909,7 @@ function loadGame(){
     if(data.activeTrail) activeTrail=data.activeTrail;
     if(data.piggyMoths) piggyMoths=data.piggyMoths;
     if(data.piggyBreaks) piggyBreaks=data.piggyBreaks;
-    try{ updatePiggyUI(); }catch(e2){}
+    try{ updatePiggyUI(); updateStoredLivesUI(); }catch(e2){}
   }catch(e){}
 }
 
@@ -4933,8 +4941,10 @@ function resetGame(){
   } else {
     lives = 3;
   }
-  lives = Math.min(lives + bankedLives, MAX_LIVES_CAP + bankedLives);
-  if(bankedLives>0){ bankedLives = 0; try{saveGame();}catch(e){} }
+  // stored extra lives: use up to 5 per level so packs last across many levels
+  var _useBank=Math.min(5,bankedLives);
+  lives = lives + _useBank;
+  if(_useBank>0){ bankedLives -= _useBank; try{saveGame();}catch(e){} }
   currentLevel=1;
   levelTimer=0; levelTransitioning=false; levelClearSlowMo=0;
   if(gameMode==='story'){
@@ -13422,9 +13432,9 @@ function buildSkins(){
 function buyWithMoths(itemId,cost){
   if(mothsTotal<cost){showToast('Need \ud83e\udd8b '+cost+' -- you have '+mothsTotal);return;}
   mothsTotal-=cost;updateCurrencyUI();updateMothUI();
-  if(itemId==='life'){bankedLives+=1;lives+=1;updateLivesUI();showToast('\u2764\ufe0f +1 life!');}
-  else if(itemId==='life5'){bankedLives+=5;lives+=5;updateLivesUI();showToast('\u2764\ufe0f +5 lives!');}
-  else if(itemId==='life10'){bankedLives+=10;lives+=10;updateLivesUI();showToast('\u2764\ufe0f +10 lives!');}
+  if(itemId==='life'){bankedLives+=1;showToast('\u2764\ufe0f +1 stored life!');}
+  else if(itemId==='life5'){bankedLives+=5;showToast('\u2764\ufe0f +5 stored lives!');}
+  else if(itemId==='life10'){bankedLives+=10;showToast('\u2764\ufe0f +10 stored lives!');}
   else if(itemId==='shield'){shieldActive=true;sfxShieldActivate();showToast('\ud83d\udee1\ufe0f Shield active!');}
   else if(itemId==='slowmo'){slowMoCharges++;totalPowerupsUsed++;sfxSlowMoActivate();showToast('⏱️ Slow-Mo charged! Tap the icon to use.');updatePowerupBar();}
   else if(itemId==='infinite'){infiniteCharges++;showToast('⚡ Infinite Dragonfly charged! Tap ⚡ to activate.');updatePowerupBar();}
@@ -13436,6 +13446,7 @@ function buyWithMoths(itemId,cost){
   else if(itemId==='tiny'){tinyCharges++;showToast('\uD83D\uDD39 Tiny Wings charged! Tap TINY during a level.');}
   else if(itemId==='combokeep'){comboKeepCharges++;showToast('\uD83D\uDD25 Combo Keeper charged! Tap COMBO during a level.');}
   else if(itemId==='ghost'){ghostCharges++;showToast('\uD83D\uDC7B Ghost charged! Tap the icon to use.');updatePowerupBar();}
+  try{updateStoredLivesUI();}catch(e){}
   saveGame();
 }
 
@@ -13448,9 +13459,9 @@ function buyItem(id){
 document.getElementById('screenShop').addEventListener('click',function(e){
   var el=e.target.closest('[data-action]');if(!el) return;
   sfxMenuTap();var a=el.getAttribute('data-action');
-  if(a==='moths-life') buyWithMoths('life',100);
-  else if(a==='moths-life5') buyWithMoths('life5',400);
-  else if(a==='moths-life10') buyWithMoths('life10',700);
+  if(a==='moths-life') buyWithMoths('life',300);
+  else if(a==='moths-life5') buyWithMoths('life5',1200);
+  else if(a==='moths-life10') buyWithMoths('life10',2200);
   else if(a==='moths-shield') buyWithMoths('shield',150);
   else if(a==='moths-slowmo') buyWithMoths('slowmo',120);
   else if(a==='moths-ghost') buyWithMoths('ghost',200);
@@ -13888,7 +13899,7 @@ document.getElementById('btnBackMenu').addEventListener('click',function(){
 });
 
 var btnShop=document.getElementById('btnShop');
-if(btnShop) btnShop.addEventListener('click',function(){sfxMenuTap();buildSkins();buildGemTrails();updateCurrencyUI();try{updatePiggyUI();}catch(e){}showScreen('screenShop');});
+if(btnShop) btnShop.addEventListener('click',function(){sfxMenuTap();buildSkins();buildGemTrails();updateCurrencyUI();try{updatePiggyUI();updateStoredLivesUI();}catch(e){}showScreen('screenShop');});
 if(btnShop) btnShop.addEventListener('touchstart',function(e){e.preventDefault();sfxMenuTap();buildSkins();buildGemTrails();updateCurrencyUI();try{updatePiggyUI();}catch(e2){}showScreen('screenShop');},{passive:false});
 var btnOptions=document.getElementById('btnOptions');
 if(btnOptions) btnOptions.addEventListener('click',function(){sfxMenuTap();buildLevelPicker();showScreen('screenOptions');});
@@ -13911,6 +13922,10 @@ var IAP_PRODUCTS = {
   moths_ultra:   { moths:100000, price:'$99.99', label:'100,000 Moths' },
   starter_pack:  { moths:1000,  price:'$1.99', label:'Starter Pack', extras:function(){ shieldActive=true; bankedLives+=3; try{localStorage.setItem('df_starter','1');}catch(e){} updateStarterPackUI(); } },
   adventurer_pack:{ moths:5000, price:'$4.99', label:'Adventurer Pack', extras:function(){ shieldActive=true; bankedLives+=10; infiniteCharges+=3; try{localStorage.setItem('df_adventurer','1');}catch(e){} updateStarterPackUI(); } },
+  lives_5:  { moths:0, price:'$1.99', label:'5 Lives',  extras:function(){ bankedLives+=5;  updateStoredLivesUI(); } },
+  lives_15: { moths:0, price:'$4.99', label:'15 Lives', extras:function(){ bankedLives+=15; updateStoredLivesUI(); } },
+  lives_40: { moths:0, price:'$9.99', label:'40 Lives', extras:function(){ bankedLives+=40; updateStoredLivesUI(); } },
+  piggy_bank_099:{ moths:0, price:'$0.99', label:'Moth Piggy Bank', extras:function(){ piggyBreak(); } },
   piggy_bank_299:{ moths:0, price:'$2.99', label:'Moth Piggy Bank', extras:function(){ piggyBreak(); } },
   piggy_bank_499:{ moths:0, price:'$4.99', label:'Moth Piggy Bank', extras:function(){ piggyBreak(); } },
   golden_wings_pass:{ moths:0, price:'$4.99', label:'Golden Wings', extras:function(){ festBuyGold(); } },
@@ -13978,7 +13993,8 @@ function purchaseProduct(productId){
     var _t=DEAL_PRODUCTS.indexOf(productId);
     if(_t>=0 && dealBoughtToday(_t)){ showToast('Sold out today — new deal at midnight'); return; }
   }
-  if((productId==='piggy_bank_299'||productId==='piggy_bank_499') && piggyMoths<PIGGY_MIN){ showToast('\uD83D\uDC37 Fill it to '+PIGGY_MIN.toLocaleString()+' moths to break it open'); return; }
+  if(productId.indexOf('piggy_bank_')===0 && piggyMoths<PIGGY_MIN){ showToast('\uD83D\uDC37 Catch a few more moths first!'); return; }
+  if(productId.indexOf('piggy_bank_')===0 && productId!==piggyProduct()){ updatePiggyUI(); productId=piggyProduct(); p=IAP_PRODUCTS[productId]; }
   if(productId==='golden_wings_pass' && festState().gold){ showToast('Golden Wings already unlocked for this Flight Pass!'); return; }
   try{
     if(productId==='royal_bundle' && localStorage.getItem('df_royal')==='1'){ showToast('Already owned!'); return; }
@@ -14023,10 +14039,33 @@ function onPurchaseSuccess(productId){
     updateMothUI();
   }
   if(p.extras) p.extras();
+  // 2X first purchase: the first time each moth/gem pack is bought, it gives double
+  var _fbBonus=firstBuyBonus(productId);
   saveGame();
   try{ sfxMothCollect(true); }catch(e){}
-  showToast('✅ ' + p.label + ' — thank you!');
+  showToast('✅ ' + p.label + (_fbBonus?' \u2014 2X FIRST BUY BONUS!':' \u2014 thank you!'));
   buildSkins();
+}
+var FIRST_BUY_PACKS={moths_small:500,moths_medium:3000,moths_large:7000,moths_mega:16000,moths_huge:45000,moths_ultra:100000,gems_40:40,gems_90:90,gems_200:200,gems_550:550};
+function firstBuyUsed(){ try{ return JSON.parse(localStorage.getItem('df_firstbuy')||'[]'); }catch(e){ return []; } }
+function firstBuyBonus(pid){
+  if(!(pid in FIRST_BUY_PACKS)) return false;
+  var used=firstBuyUsed(); if(used.indexOf(pid)>=0) return false;
+  var amt=FIRST_BUY_PACKS[pid];
+  if(pid.indexOf('gems_')===0) gems+=amt; else { mothsTotal+=amt; lifetimeMoths+=amt; }
+  used.push(pid); try{ localStorage.setItem('df_firstbuy',JSON.stringify(used)); }catch(e){}
+  updateCurrencyUI(); try{updateMothUI();}catch(e){} updateFirstBuyBadges();
+  return true;
+}
+function updateFirstBuyBadges(){
+  var used=firstBuyUsed();
+  document.querySelectorAll('.iap-pack[data-iap]').forEach(function(b){
+    var pid=b.dataset.iap; if(!(pid in FIRST_BUY_PACKS)) return;
+    var r=b.querySelector('.fb-ribbon');
+    if(used.indexOf(pid)<0){
+      if(!r){ r=document.createElement('div'); r.className='fb-ribbon'; r.textContent='2X FIRST BUY'; b.appendChild(r); }
+    } else if(r) r.remove();
+  });
 }
 
 function restorePurchases(){
@@ -14063,9 +14102,11 @@ function grantUltimate(){
 // ── MOTH PIGGY BANK ──
 function piggyAdd(earned){
   if(piggyMoths>=PIGGY_CAP) return;
-  piggyMoths=Math.min(PIGGY_CAP, piggyMoths+Math.ceil(earned*0.5));
+  piggyMoths=Math.min(PIGGY_CAP, piggyMoths+earned);
   if(piggyMoths>=PIGGY_CAP && !_piggyFullTold){ _piggyFullTold=true; setTimeout(function(){ showToast('\uD83D\uDC37 Your Piggy Bank is full! Break it open in the Shop'); },800); }
 }
+function updateStoredLivesUI(){ var e=document.getElementById('storedLivesTxt'); if(e) e.textContent=bankedLives; }
+function piggyProduct(){ return piggyMoths<=1000?'piggy_bank_099':piggyMoths<=3000?'piggy_bank_299':'piggy_bank_499'; }
 function piggyBreak(){
   var got=piggyMoths;
   mothsTotal+=got; lifetimeMoths+=got; piggyMoths=0; piggyBreaks++; _piggyFullTold=false;
@@ -14076,12 +14117,11 @@ function updatePiggyUI(){
   var f=document.getElementById('piggyFill'); if(!f) return;
   f.style.width=Math.round(piggyMoths/PIGGY_CAP*100)+'%';
   document.getElementById('piggyTxt').textContent=piggyMoths.toLocaleString()+' / '+PIGGY_CAP.toLocaleString();
-  var ready=piggyMoths>=PIGGY_MIN, full=piggyMoths>=PIGGY_CAP;
-  document.getElementById('piggyDesc').textContent=full?'FULL! Break it open before you waste moths':ready?'Ready to break \u2014 or keep filling to 4,000':'Half of every moth you catch drops in here \u00b7 breaks at 1,500';
+  var ready=piggyMoths>=PIGGY_MIN, full=piggyMoths>=PIGGY_CAP, pid=piggyProduct();
+  document.getElementById('piggyDesc').textContent=full?'FULL! Break it open \u2014 6,000 moths':ready?('Break now: '+piggyMoths.toLocaleString()+' moths \u00b7 or keep filling for a better deal'):'Every moth you earn also drops in here';
   var b=document.getElementById('piggyBtn'); b.style.opacity=ready?'':'0.5';
-  var first=piggyBreaks<1;
-  b.dataset.iap=first?'piggy_bank_299':'piggy_bank_499';
-  var bp=b.querySelector('.bp'); if(bp) bp.textContent=first?'$2.99':'$4.99';
+  b.dataset.iap=pid;
+  var bp=b.querySelector('.bp'); if(bp) bp.textContent=IAP_PRODUCTS[pid].price;
   var card=document.getElementById('piggyCard'); if(card) card.style.boxShadow=full?'0 0 14px #ff80c0':'';
 }
 
@@ -14559,6 +14599,7 @@ try{buildGemTrails();}catch(e){}
 })();
 try{updatePremiumUI();}catch(e){}
 try{updatePiggyUI();}catch(e){}
+try{updateFirstBuyBadges();}catch(e){}
 buildDailyDeals(); tickDealTimer(); setInterval(tickDealTimer,1000);
 
 // ── PHOENIX REVIVE (Game Over, real money) ──
