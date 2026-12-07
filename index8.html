@@ -19085,6 +19085,9 @@ WORLDS.push({ id:'grove', name:'SECRET GROVE', element:'Hidden', icon:'🗝️',
 function groveWorld(){ return WORLDS.filter(function(w){ return w.id==='grove'; })[0]; }
 function groveKeys(){ try{ return JSON.parse(localStorage.getItem('fn_grove_keys')||'[]'); }catch(e){ return []; } }
 function groveOpen(){ return groveKeys().length>=3; }
+function groveHunt(){ try{ return defeatedBosses.indexOf('owl')>=0; }catch(e){ return false; } } // the key hunt starts once World 1 is beaten
+var GROVE_CLUES={e10:'One key rests high above the vines of the Mossy Trail.',e3:'One key waits above the tallest tree in Frog Bog.',e13:'One key is sealed inside a crate deep in the Glowshroom Caves.'};
+var GROVE_SENSE={e10:'Nyx senses something high above the vines…',e3:'Nyx senses something above the treetops…',e13:'Nyx senses something inside one of these crates…'};
 (function(){ var _wu=worldUnlocked; worldUnlocked=function(w){ if(w&&w.id==='grove') return groveOpen(); return _wu.apply(this,arguments); }; })();
 // ---------- keys hidden in three World 1 levels ----------
 function groveKeyGot(id){ var k=groveKeys(); if(k.indexOf(id)<0){ k.push(id); try{ localStorage.setItem('fn_grove_keys',JSON.stringify(k)); }catch(e){} }
@@ -19094,7 +19097,7 @@ function groveDrawKey(x,y,t){ ctx.save(); ctx.globalCompositeOperation='lighter'
   ctx.save(); ctx.translate(x,y); ctx.rotate(Math.sin(t*2)*0.25); var kg=ctx.createLinearGradient(-10,-12,10,12); kg.addColorStop(0,'#fff6c0'); kg.addColorStop(0.5,'#ffc030'); kg.addColorStop(1,'#8a5000');
   ctx.strokeStyle=kg; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(0,-8,6.5,0,6.28); ctx.stroke(); ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(0,-1.5); ctx.lineTo(0,14); ctx.moveTo(0,8); ctx.lineTo(6,8); ctx.moveTo(0,13); ctx.lineTo(5,13); ctx.stroke(); ctx.restore(); }
 (function(){ var _gb=gBuild; gBuild=function(){ var r=_gb.apply(this,arguments); if(G.thumb) return r;
-  try{ var lid=currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.id; if(groveKeys().indexOf(lid)>=0) return r;
+  try{ var lid=currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.id; if(!groveHunt()||groveKeys().indexOf(lid)>=0) return r;
     if(lid==='e10'){ // high on a branch above the second vine wall: climb, then hold for a double jump
       var vs=G.vines.filter(function(v){ return v.x>2500; }); var v=vs[0]||G.vines[0]; if(v){ var wt=v.y0; G.oneway.push({x:v.x+60,y:wt-150,w:90}); G.items.push({t:'key',keyId:'e10',x:v.x+105,y:wt-190,got:false,float:true}); } }
     else if(lid==='e3'){ // above the last branch of the giant tree
@@ -19135,13 +19138,15 @@ function groveMapY(){ var n=WM.nodes&&WM.nodes.filter(function(n){ return n.leve
       x.strokeStyle='#c8a868'; x.lineWidth=10; x.lineCap='round'; x.setLineDash([2,10]); x.beginPath(); x.moveTo(cw-70,gy0); x.lineTo(cw+10,gy0); x.stroke(); x.setLineDash([]);
       var gl=x.createRadialGradient(cw-30,gy0,4,cw-30,gy0,60); gl.addColorStop(0,'rgba(255,230,140,'+(0.45+0.2*Math.sin(t*0.08))+')'); gl.addColorStop(1,'rgba(255,230,140,0)'); x.fillStyle=gl; x.beginPath(); x.arc(cw-30,gy0,60,0,6.28); x.fill();
       x.fillStyle='#6a4020'; x.fillRect(cw-58,gy0-34,4,26); x.fillStyle='#a87a44'; x.beginPath(); x.roundRect(cw-92,gy0-50,72,20,5); x.fill(); x.fillStyle='#fff0c8'; x.font='bold 9px Cinzel,serif'; x.textAlign='center'; x.fillText('SECRET GROVE ▸',cw-56,gy0-36); }
-    else { var gl2=0.25+0.25*Math.abs(Math.sin(t*0.05)); x.fillStyle='rgba(255,230,140,'+gl2+')'; x.beginPath(); x.arc(cw-26,gy0-6,3+nk,0,6.28); x.fill();
+    else if(groveHunt()){ var gl2=0.25+0.25*Math.abs(Math.sin(t*0.05)); x.fillStyle='rgba(255,230,140,'+gl2+')'; x.beginPath(); x.arc(cw-26,gy0-6,3+nk,0,6.28); x.fill();
       if(nk>0){ x.fillStyle='rgba(255,240,200,0.8)'; x.font='bold 9px Cinzel,serif'; x.textAlign='center'; x.fillText('🗝️ '+nk+'/3',cw-30,gy0+18); } }
     x.restore(); }catch(e){} return r; }; })();
 (function(){ var _wh=wmHit; wmHit=function(px,py){ var r=_wh.apply(this,arguments); try{ if(r===null&&WM.world==='earth'&&px>WM.cw-100&&Math.abs(py+WM.scroll-groveMapY())<50) return 'grove'; }catch(e){} return r; };
   var _ws=wmSelect; wmSelect=function(i){ if(i==='grove'){ groveTapTrees(); return; } return _ws.apply(this,arguments); }; })();
 function groveTapTrees(){ try{ sfxMenuTap(); }catch(e){} var n=groveKeys().length;
-  if(groveOpen()) groveShow(); else showToast(n?'🌲 The trees are too thick... '+n+'/3 secret keys found':'🌲 Something glints deep in these trees... maybe there\'s a way through?'); }
+  if(groveOpen()) groveShow();
+  else if(!groveHunt()) showToast('🌲 A wall of ancient trees. Nothing gets through here... yet.');
+  else { var miss=GROVE_KEYS.filter(function(k){ return groveKeys().indexOf(k.lvl)<0; })[0]; showToast('🗝️ '+n+'/3 keys. '+(miss?GROVE_CLUES[miss.lvl]:'')); } }
 (function(){ var _wo2=wmOpen; wmOpen=function(){ var r=_wo2.apply(this,arguments); try{ if(localStorage.getItem('fn_grove_return')==='1'&&state!=='playing'){ localStorage.removeItem('fn_grove_return'); setTimeout(groveShow,300); } }catch(e){} return r; }; })();
 
 // ---------- the Grove scene: tall forest around a sunlit field ----------
@@ -19208,4 +19213,31 @@ function groveFrame(now){ var g=GV; if(!g) return; var dt=Math.min(0.05,(now-g.l
 // Flex shop: show which Tidewing skins are still locked
 (function(){ var _fr=flexRenderShop; flexRenderShop=function(){ var r=_fr.apply(this,arguments); try{ var grid=document.getElementById('flexSkinGrid'); [].slice.call(grid.children).forEach(function(card,i){ var k=FLEX_SKINS[i]; if(!k||k.id==='classic'||twOwned(k.id)) return; var b=card.querySelector('button'); if(b){ b.textContent='🗝️ GROVE / $0.99'; b.style.fontSize='9px'; } card.style.opacity='0.75'; }); }catch(e){} return r; }; })();
 
+</script>
+<script>
+// ---------- Secret Grove hints: key slots on the map, Nyx senses keys, heads-up after the Owl ----------
+(function(){ var _wd2=wmDraw; wmDraw=function(){ var r=_wd2.apply(this,arguments); try{ if(WM.world!=='earth'||!WM.nodes||!groveHunt()) return r;
+    var cv=document.getElementById('wmCanvas'), x=cv.getContext('2d'), d=WM.dpr, T=WM.T, have=groveKeys(), t=WM.t;
+    x.setTransform(d,0,0,d,0,0); x.save(); x.translate(0,-WM.scroll);
+    WM.nodes.forEach(function(n){ if(!n.level||!GROVE_CLUES[n.level.id]) return; var got=have.indexOf(n.level.id)>=0, kx=n.x+T*0.5-4, ky=n.y-T*0.5+4;
+      x.fillStyle=got?'rgba(60,30,0,0.85)':'rgba(20,10,30,0.8)'; x.beginPath(); x.arc(kx,ky,11,0,6.28); x.fill(); x.lineWidth=1.5; x.strokeStyle=got?'#ffd060':'rgba(255,230,160,'+(0.5+0.3*Math.sin(t*0.1))+')'; x.stroke();
+      x.strokeStyle=got?'#ffd060':'rgba(255,240,200,0.75)'; x.lineWidth=2.2; x.lineCap='round'; x.beginPath(); x.arc(kx,ky-3.5,3,0,6.28); x.moveTo(kx,ky-0.5); x.lineTo(kx,ky+6); x.moveTo(kx,ky+3); x.lineTo(kx+3,ky+3); x.stroke(); });
+    x.restore(); }catch(e){} return r; }; })();
+(function(){ var _wb=wmBanner; wmBanner=function(){ var r=_wb.apply(this,arguments); try{ var n=WM.nodes[WM.sel]; if(n&&n.level&&GROVE_CLUES[n.level.id]&&groveHunt()){ var got=groveKeys().indexOf(n.level.id)>=0, g=document.getElementById('wmGoals');
+    if(g) g.textContent=(g.textContent?g.textContent+'  ·  ':'')+(got?'🗝️ Secret key found':'🗝️ A secret key is hidden here'); } }catch(e){} return r; }; })();
+(function(){ var _gu2=gUpdate; gUpdate=function(){ var r=_gu2.apply(this,arguments); try{ if(!G||G.thumb||state!=='playing') return r; var lid=currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.id; if(!GROVE_SENSE[lid]) return r;
+    var tx=null; G.items.forEach(function(it){ if(it.t==='key'&&!it.got) tx=it.x; }); if(tx===null) G.crates.forEach(function(c){ if(c.gift==='key'&&!c.broken) tx=c.x; });
+    G.sense=(tx!==null&&Math.abs(tx-G.x)<420);
+    if(G.sense&&!G.senseShown){ G.senseShown=1; G.pops.push({t:0,x:G.x,y:G.y-150,txt:'✨'}); showToast('✨ '+GROVE_SENSE[lid]); try{ haptic([10,40,10]); }catch(e){} } }catch(e){} return r; }; })();
+(function(){ var _gd2=gDraw; gDraw=function(){ var r=_gd2.apply(this,arguments); try{ if(G&&G.sense&&!G.thumb){ var t=G.t; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(G.dfx,G.dfy,34,'255,220,120',0.35+0.25*Math.sin(t*6));
+    for(var i=0;i<5;i++){ var a=t*3+i*1.256; f3Glow(G.dfx+Math.cos(a)*22,G.dfy+Math.sin(a)*14,5,'255,240,180',0.8); } ctx.restore(); } }catch(e){} return r; }; })();
+function groveHeadsUp(){ try{ if(!groveHunt()||localStorage.getItem('fn_grove_hint')||ST||GV||document.getElementById('w2Pop')) return; localStorage.setItem('fn_grove_hint','1'); }catch(e){ return; }
+  var d=document.createElement('div'); d.id='groveHint'; d.style.cssText='position:fixed;inset:0;z-index:99000;background:rgba(2,10,4,0.82);display:flex;align-items:center;justify-content:center;padding:18px;';
+  d.innerHTML='<div style="max-width:370px;width:100%;background:linear-gradient(180deg,#0e2a14,#06140a);border:2px solid #ffd060;border-radius:18px;padding:18px;text-align:center;font-family:\'Crimson Text\',serif;color:#f0ffe8;box-shadow:0 0 30px rgba(255,210,90,0.35);">'
+   +'<div style="font-size:34px;">🗝️</div><div style="font-family:\'Cinzel\',serif;font-weight:700;color:#ffd060;font-size:15px;letter-spacing:2px;margin:4px 0 8px;">A SECRET IN THE FOREST</div>'
+   +'<div style="font-size:15px;line-height:1.45;">With the Owl beaten, Nyx can feel something hidden in World 1. <b style="color:#ffd060">3 secret keys</b> are tucked away in <b>Mossy Trail</b>, <b>Frog Bog</b> and <b>Glowshroom Caves</b>.</div>'
+   +'<div style="font-size:14px;line-height:1.4;color:#c8e0c0;margin:10px 0 14px;">Find all 3 to open a trail through the tall trees on the right of the map, to the <b>Secret Grove</b> and its Tidewing skins. Look for the 🗝️ on those levels, and watch for Nyx sparkling when you\'re close.</div>'
+   +'<button class="mbtn mbtn-primary" style="width:100%;margin:0;">GOT IT</button></div>';
+  document.body.appendChild(d); d.querySelector('button').onclick=function(){ try{ sfxMenuSelect(); }catch(e){} d.remove(); }; }
+(function(){ var _wo3=wmOpen; wmOpen=function(){ var r=_wo3.apply(this,arguments); try{ setTimeout(function(){ if(WM.world==='earth'&&state!=='playing') groveHeadsUp(); },700); }catch(e){} return r; }; })();
 </script>
