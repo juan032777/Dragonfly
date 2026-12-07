@@ -5786,6 +5786,7 @@ function f3DrawFly(){
   ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(-9,-17,2.2,0,6.2832); ctx.arc(5,-17,2.2,0,6.2832); ctx.fill();
   f3Sphere(0,-2,12,tx[0],tx[1],tx[2]);
   for(var i=0;i<8;i++) f3Sphere(0,11+i*7.2,6.4-i*0.25,b[0],b[1],b[2]);
+  try{ ctx.save(); ctx.translate(0,-4); ctx.scale(0.6,0.6); drawVexBack(F3.t); ctx.restore(); }catch(e){}
   f3Sphere(0,70,3,b[0],b[1],b[2]);
   ctx.restore();
 }
@@ -5947,6 +5948,7 @@ function clDrawFly(x,y,sc,tilt){
   for(var i=8;i>=0;i--) f3Sphere(-15-i*7.6,i*i*0.09,6.6-i*0.45,b[0],b[1],b[2]);
   f3Sphere(0,0,11.5,tx[0],tx[1],tx[2]); f3Sphere(13,0,7,tx[0],tx[1],tx[2]);
   f3Sphere(17,-3,8,'#ffffff',eye,'#08245e'); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(14.5,-7.2,2.4,0,6.2832); ctx.fill();
+  try{ ctx.save(); ctx.translate(0,-2); drawVexRider(F3.t,1,0.6); ctx.restore(); }catch(e){}
   f3Wing(0,-7,50,10,-0.75+fl*0.6,w[0],w[1],0.95); f3Wing(-8,-6,43,9,-1.25+fl*0.55,w[0],w[1],0.9);
   ctx.restore();
 }
@@ -9900,6 +9902,8 @@ function _drawFlyInner(){
   ctx.beginPath();ctx.moveTo(4,3);ctx.lineTo(9,7);ctx.stroke();
   ctx.globalAlpha=1;
   ctx.restore();
+  // the hero rides on top
+  try{ ctx.save(); ctx.translate(0,-2); drawVexRider(t, fx==='ghost'?0.5:1, 0.6); ctx.restore(); }catch(e){}
   // Mystical white transformation fade over the body
   if(colorP>0.75 && state==='playing'){
     var transP2=Math.min(1,(colorP-0.75)/0.25);
@@ -9918,6 +9922,74 @@ function _drawFlyInner(){
   ctx.restore();
 }
 
+// ============================================================
+// VEX — the hero who rides the dragonfly (side view, sits on the thorax)
+// Soft, rounded 3D style: forest-green armor, gold trim, glowing amber visor, little wing blades.
+// ============================================================
+function _vs(x,y,r,c0,c1,c2){ var g=ctx.createRadialGradient(x-r*0.38,y-r*0.42,r*0.06,x,y,r); g.addColorStop(0,c0); g.addColorStop(0.5,c1); g.addColorStop(1,c2); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); }
+function _vcap(x0,y0,x1,y1,w,c0,c1,c2){ // rounded limb segment with cylinder shading
+  var dx=x1-x0, dy=y1-y0, l=Math.hypot(dx,dy)||1, nx=-dy/l*w, ny=dx/l*w;
+  var g=ctx.createLinearGradient(x0+nx,y0+ny,x0-nx,y0-ny); g.addColorStop(0,c0); g.addColorStop(0.45,c1); g.addColorStop(1,c2);
+  ctx.strokeStyle=g; ctx.lineWidth=w*2; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+}
+var VEX_PAL={ g:['#b8ffb0','#3cc85a','#0e4a1c'], m:['#c8d0e0','#5a6478','#1a1e2a'], t:['#fff2b0','#f0b830','#6a4000'], v:'255,190,60' };
+function drawVexRider(t,alpha,sc){
+  var P=VEX_PAL, bob=Math.sin(t*8)*0.6, k=sc||1;
+  ctx.save(); ctx.globalAlpha*=alpha; ctx.scale(k,k); ctx.translate(-1,-7+bob);
+  // soft hero glow
+  ctx.save(); ctx.globalCompositeOperation='lighter'; var hg=ctx.createRadialGradient(1,-14,1,1,-14,22); hg.addColorStop(0,'rgba(140,255,160,0.22)'); hg.addColorStop(1,'rgba(140,255,160,0)'); ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(1,-14,22,0,Math.PI*2); ctx.fill(); ctx.restore();
+  // back leg
+  _vcap(-2,-3,5,0,2.3,P.m[0],P.m[1],P.m[2]); _vcap(5,0,4,6,2.1,P.m[0],P.m[1],P.m[2]); _vs(4.8,6.6,2.4,P.g[0],P.g[1],P.g[2]);
+  // back arm
+  _vcap(-1,-15,6,-10,1.9,P.m[0],P.m[1],P.m[2]);
+  // torso: rounded armor shell
+  var tg=ctx.createLinearGradient(-6,0,7,0); tg.addColorStop(0,P.g[2]); tg.addColorStop(0.35,P.g[0]); tg.addColorStop(0.65,P.g[1]); tg.addColorStop(1,P.g[2]);
+  ctx.fillStyle=tg; ctx.beginPath(); ctx.moveTo(-5.5,-2); ctx.quadraticCurveTo(-7.5,-12,-4.5,-19); ctx.quadraticCurveTo(1,-22.5,6,-19); ctx.quadraticCurveTo(8.5,-11,6.5,-2); ctx.quadraticCurveTo(0.5,1,-5.5,-2); ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(1.5,-3,6,2.2,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='rgba(255,230,150,0.75)'; ctx.lineWidth=0.9; ctx.beginPath(); ctx.moveTo(-4,-17); ctx.quadraticCurveTo(1,-13,5.5,-17); ctx.stroke();
+  // glowing core
+  ctx.save(); ctx.globalCompositeOperation='lighter'; var cg=ctx.createRadialGradient(1,-11,0,1,-11,6); cg.addColorStop(0,'rgba(170,255,190,0.95)'); cg.addColorStop(1,'rgba(170,255,190,0)'); ctx.fillStyle=cg; ctx.beginPath(); ctx.arc(1,-11,6,0,Math.PI*2); ctx.fill(); ctx.restore();
+  ctx.fillStyle='#eaffea'; ctx.beginPath(); ctx.moveTo(1,-13.6); ctx.lineTo(2.6,-11); ctx.lineTo(1,-8.4); ctx.lineTo(-0.6,-11); ctx.closePath(); ctx.fill();
+  // gold belt
+  ctx.fillStyle=P.t[1]; ctx.beginPath(); ctx.roundRect(-5,-4.6,11,2.2,1); ctx.fill();
+  // front leg
+  _vcap(0,-3,7.5,0.5,2.5,P.m[0],P.m[1],P.m[2]); _vcap(7.5,0.5,6.8,6.5,2.3,P.m[0],P.m[1],P.m[2]); _vs(7.2,7.2,2.7,P.g[0],P.g[1],P.g[2]);
+  // shoulder pad
+  _vs(2.5,-18,4.2,P.g[0],P.g[1],P.g[2]); ctx.fillStyle=P.t[1]; ctx.beginPath(); ctx.ellipse(2.5,-20.3,2.6,0.9,0,0,Math.PI*2); ctx.fill();
+  // front arm reaching forward to hold on, wing gauntlet
+  _vcap(3,-16,9,-11,2,P.m[0],P.m[1],P.m[2]); _vcap(9,-11,13,-9,2.2,P.g[0],P.g[1],P.g[2]);
+  _vs(14,-8.6,2.6,P.t[0],P.t[1],P.t[2]);
+  ctx.save(); ctx.globalCompositeOperation='lighter'; var fg=ctx.createRadialGradient(14,-8.6,0,14,-8.6,6); fg.addColorStop(0,'rgba('+P.v+',0.55)'); fg.addColorStop(1,'rgba('+P.v+',0)'); ctx.fillStyle=fg; ctx.beginPath(); ctx.arc(14,-8.6,6,0,Math.PI*2); ctx.fill(); ctx.restore();
+  // helmet wing blades — little translucent dragonfly wings, swept back
+  var wf=Math.sin(t*30)*0.12;
+  for(var s=0;s<2;s++){ ctx.save(); ctx.translate(-1.5,-31.5); ctx.rotate(-2.05+s*0.42+wf);
+    var bg=ctx.createLinearGradient(0,0,0,-15); bg.addColorStop(0,'rgba(255,240,170,0.95)'); bg.addColorStop(1,'rgba(170,255,220,0.35)');
+    ctx.fillStyle=bg; ctx.beginPath(); ctx.ellipse(0,-7.5,2.4,7.5,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.7)'; ctx.lineWidth=0.5; ctx.stroke(); ctx.restore(); }
+  // helmet: round, glossy
+  _vs(2,-28,7.6,P.g[0],P.g[1],P.g[2]);
+  ctx.fillStyle=P.t[1]; ctx.beginPath(); ctx.moveTo(-1,-35.4); ctx.quadraticCurveTo(2,-36.6,4.5,-35); ctx.lineTo(3.8,-30); ctx.lineTo(0,-30.6); ctx.closePath(); ctx.fill();
+  // face plate + glowing amber visor
+  ctx.fillStyle='#2a3040'; ctx.beginPath(); ctx.moveTo(3,-30); ctx.quadraticCurveTo(10.5,-30,9.6,-25); ctx.quadraticCurveTo(8.6,-21.6,4,-22); ctx.closePath(); ctx.fill();
+  ctx.save(); ctx.globalCompositeOperation='lighter'; var vg=ctx.createRadialGradient(7.5,-27.5,0,7.5,-27.5,8); vg.addColorStop(0,'rgba('+P.v+',0.75)'); vg.addColorStop(1,'rgba('+P.v+',0)'); ctx.fillStyle=vg; ctx.beginPath(); ctx.arc(7.5,-27.5,8,0,Math.PI*2); ctx.fill(); ctx.restore();
+  var vv=ctx.createLinearGradient(0,-29.5,0,-26); vv.addColorStop(0,'#fff6c8'); vv.addColorStop(1,'#ff9a20');
+  ctx.fillStyle=vv; ctx.beginPath(); ctx.moveTo(4,-29.4); ctx.quadraticCurveTo(9,-30,10,-28); ctx.quadraticCurveTo(9.6,-26,4.5,-26.4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.ellipse(6,-28.8,1.6,0.5,-0.1,0,Math.PI*2); ctx.fill();
+  // helmet shine
+  ctx.fillStyle='rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(-1,-32,2.6,1.3,-0.5,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+// Vex seen from behind (3D tunnel levels)
+function drawVexBack(t){
+  var P=VEX_PAL;
+  _vs(-6,-14,4,P.g[0],P.g[1],P.g[2]); _vs(6,-14,4,P.g[0],P.g[1],P.g[2]);
+  var tg=ctx.createLinearGradient(-6,0,6,0); tg.addColorStop(0,P.g[2]); tg.addColorStop(0.4,P.g[0]); tg.addColorStop(1,P.g[2]);
+  ctx.fillStyle=tg; ctx.beginPath(); ctx.roundRect(-6,-16,12,13,5); ctx.fill();
+  for(var s=-1;s<=1;s+=2){ ctx.save(); ctx.translate(s*3,-27); ctx.rotate(s*1.1+Math.sin(t*30)*0.08*s);
+    var bg=ctx.createLinearGradient(0,0,0,-14); bg.addColorStop(0,'rgba(255,240,170,0.95)'); bg.addColorStop(1,'rgba(170,255,220,0.3)'); ctx.fillStyle=bg; ctx.beginPath(); ctx.ellipse(0,-7,2.3,7,0,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+  _vs(0,-24,7,P.g[0],P.g[1],P.g[2]);
+  ctx.fillStyle=P.t[1]; ctx.beginPath(); ctx.roundRect(-1.2,-31,2.4,12,1.2); ctx.fill();
+}
 // Glassy highlight streak along each wing's leading edge (3D look)
 function wingGloss(yB,sW,sH,ph,t,buzzSpeed){
   var gy=Math.sin(t*buzzSpeed+ph)*6*sH;
