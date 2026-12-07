@@ -1677,7 +1677,7 @@ var magnetItems=[], magnetTimer=0, magnetInterval=2200, magnetActive=false, magn
 // Gems: rare currency, earned from bosses / 3-stars / day-7 streak / big achievements, or bought
 var gems=0, gemBossDone=[], ownedTrails=[], activeTrail='';
 // Moth Piggy Bank: half of every moth you catch also drops in; break it open for $2.99
-var piggyMoths=0, PIGGY_CAP=4000, PIGGY_MIN=1500, _piggyFullTold=false;
+var piggyMoths=0, piggyBreaks=0, PIGGY_CAP=4000, PIGGY_MIN=1500, _piggyFullTold=false; // first break $2.99, then $4.99
 var goldenFeathers=0, featherItems=[], featherPlan=[], featherFrame=0, FEATHERS_PER_LIFE=4;
 var MAGNET_DURATION=360;
 
@@ -4842,7 +4842,7 @@ function saveGame(){
       magnetCharges:magnetCharges, tinyCharges:tinyCharges, comboKeepCharges:comboKeepCharges,
       goldenFeathers:goldenFeathers,
       gems:gems, gemBossDone:gemBossDone, ownedTrails:ownedTrails, activeTrail:activeTrail,
-      piggyMoths:piggyMoths
+      piggyMoths:piggyMoths, piggyBreaks:piggyBreaks
     };
     localStorage.setItem('dragonflySave',JSON.stringify(data));
   }catch(e){}
@@ -4900,6 +4900,8 @@ function loadGame(){
     if(data.ownedTrails) ownedTrails=data.ownedTrails;
     if(data.activeTrail) activeTrail=data.activeTrail;
     if(data.piggyMoths) piggyMoths=data.piggyMoths;
+    if(data.piggyBreaks) piggyBreaks=data.piggyBreaks;
+    try{ updatePiggyUI(); }catch(e2){}
   }catch(e){}
 }
 
@@ -13910,6 +13912,7 @@ var IAP_PRODUCTS = {
   starter_pack:  { moths:1000,  price:'$1.99', label:'Starter Pack', extras:function(){ shieldActive=true; bankedLives+=3; try{localStorage.setItem('df_starter','1');}catch(e){} updateStarterPackUI(); } },
   adventurer_pack:{ moths:5000, price:'$4.99', label:'Adventurer Pack', extras:function(){ shieldActive=true; bankedLives+=10; infiniteCharges+=3; try{localStorage.setItem('df_adventurer','1');}catch(e){} updateStarterPackUI(); } },
   piggy_bank_299:{ moths:0, price:'$2.99', label:'Moth Piggy Bank', extras:function(){ piggyBreak(); } },
+  piggy_bank_499:{ moths:0, price:'$4.99', label:'Moth Piggy Bank', extras:function(){ piggyBreak(); } },
   golden_wings_pass:{ moths:0, price:'$4.99', label:'Golden Wings', extras:function(){ festBuyGold(); } },
   gems_40:   { moths:0, price:'$4.99',  label:'40 Gems',  extras:function(){ gems+=40;  updateCurrencyUI(); } },
   gems_90:   { moths:0, price:'$9.99',  label:'90 Gems',  extras:function(){ gems+=90;  updateCurrencyUI(); } },
@@ -13975,7 +13978,7 @@ function purchaseProduct(productId){
     var _t=DEAL_PRODUCTS.indexOf(productId);
     if(_t>=0 && dealBoughtToday(_t)){ showToast('Sold out today — new deal at midnight'); return; }
   }
-  if(productId==='piggy_bank_299' && piggyMoths<PIGGY_MIN){ showToast('\uD83D\uDC37 Fill it to '+PIGGY_MIN.toLocaleString()+' moths to break it open'); return; }
+  if((productId==='piggy_bank_299'||productId==='piggy_bank_499') && piggyMoths<PIGGY_MIN){ showToast('\uD83D\uDC37 Fill it to '+PIGGY_MIN.toLocaleString()+' moths to break it open'); return; }
   if(productId==='golden_wings_pass' && festState().gold){ showToast('Golden Wings already unlocked for this Flight Pass!'); return; }
   try{
     if(productId==='royal_bundle' && localStorage.getItem('df_royal')==='1'){ showToast('Already owned!'); return; }
@@ -14065,7 +14068,7 @@ function piggyAdd(earned){
 }
 function piggyBreak(){
   var got=piggyMoths;
-  mothsTotal+=got; lifetimeMoths+=got; piggyMoths=0; _piggyFullTold=false;
+  mothsTotal+=got; lifetimeMoths+=got; piggyMoths=0; piggyBreaks++; _piggyFullTold=false;
   updateCurrencyUI(); updateMothUI(); saveGame(); updatePiggyUI();
   setTimeout(function(){ showToast('\uD83D\uDC37 CRASH! +'+got.toLocaleString()+' moths!'); },1800);
 }
@@ -14076,6 +14079,9 @@ function updatePiggyUI(){
   var ready=piggyMoths>=PIGGY_MIN, full=piggyMoths>=PIGGY_CAP;
   document.getElementById('piggyDesc').textContent=full?'FULL! Break it open before you waste moths':ready?'Ready to break \u2014 or keep filling to 4,000':'Half of every moth you catch drops in here \u00b7 breaks at 1,500';
   var b=document.getElementById('piggyBtn'); b.style.opacity=ready?'':'0.5';
+  var first=piggyBreaks<1;
+  b.dataset.iap=first?'piggy_bank_299':'piggy_bank_499';
+  var bp=b.querySelector('.bp'); if(bp) bp.textContent=first?'$2.99':'$4.99';
   var card=document.getElementById('piggyCard'); if(card) card.style.boxShadow=full?'0 0 14px #ff80c0':'';
 }
 
