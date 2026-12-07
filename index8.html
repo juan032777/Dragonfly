@@ -1874,14 +1874,14 @@ var achievements=[
   {id:'near_miss_5',     icon:'\uD83D\uDE05', name:'Brushing Death',       desc:'Trigger 5 near misses in one level',          reqKey:'nearMiss5run',     reward:150},
   {id:'world3_boss',     icon:'\uD83D\uDC0D', name:'Serpent Slayer',       desc:'Defeat The Leviathan',                        reqKey:'bossDefeated2',    reward:800},
   {id:'world4_boss',     icon:'\u26A1',       name:'Storm Breaker',        desc:'Defeat The Tempest',                          reqKey:'bossDefeated4',    reward:1200},
-  {id:'jj_boss',         icon:'\uD83D\uDEF8', name:'Nope.',                desc:'Defeat Jean Jacket',                          reqKey:'bossDefeated5',    reward:1500},
+  {id:'jj_boss',         icon:'\uD83D\uDEF8', name:'Out of the Sky',       desc:'Defeat Leather Jacket',                          reqKey:'bossDefeated5',    reward:1500},
   {id:'final_boss',        icon:'\uD83D\uDC7D', name:'Alien Slayer',           desc:'Defeat The Alien — final boss',               reqKey:'bossDefeated6',      reward:5000},
   // ── BOSS SKIN ACHIEVEMENTS ──
   {id:'bskin_owl',         icon:'\uD83E\uDD89', name:'The Owl Rises',          desc:'Unlock The Great Owl boss skin',               reqKey:'skin_boss_owl',      reward:500},
   {id:'bskin_dragon',      icon:'\uD83D\uDC09', name:'Drake Reborn',           desc:'Unlock the Inferno Drake boss skin',           reqKey:'skin_boss_dragon',   reward:800},
   {id:'bskin_leviathan',   icon:'\uD83D\uDC0D', name:'Serpent\'s Form',        desc:'Unlock The Leviathan boss skin',               reqKey:'skin_boss_leviathan',reward:1000},
   {id:'bskin_tempest',     icon:'\u26A1',       name:'Born of Storm',          desc:'Unlock The Tempest boss skin',                 reqKey:'skin_boss_tempest',  reward:1200},
-  {id:'bskin_jeanjacket',  icon:'\uD83D\uDEF8', name:'Nope. Nope. Nope.',      desc:'Unlock Jean Jacket boss skin',                 reqKey:'skin_boss_jeanjacket',reward:1500},
+  {id:'bskin_jeanjacket',  icon:'\uD83D\uDEF8', name:'Leather Bound',          desc:'Unlock Leather Jacket boss skin',                 reqKey:'skin_boss_jeanjacket',reward:1500},
   {id:'bskin_alien',       icon:'\uD83D\uDC7D', name:'Xenomorph',              desc:'Unlock The Alien boss skin',                   reqKey:'skin_boss_alien',    reward:2000},
   // ── PER-SKIN ACHIEVEMENTS ──
   {id:'skin_jade',       icon:'\uD83D\uDC9A', name:'Going Green',          desc:'Unlock the Jade skin',                        reqKey:'skin_jade',        reward:50},
@@ -3084,7 +3084,7 @@ function drawJeanJacket(){
   ctx.save();ctx.globalAlpha=vis*(hurtFlash?0.3:1);
   ctx.translate(b.x,b.y);
 
-  // ── JEAN JACKET — organic manta/jellyfish creature ──
+  // ── LEATHER JACKET — organic manta/jellyfish creature ──
   var pulse=Math.sin(t*0.08)*0.12; // breathing undulation
   var ripple=Math.sin(t*0.12)*8;
 
@@ -3711,7 +3711,7 @@ function updateBoss(){
     if(!bossAnnounceDone&&ep>0.4){
       bossAnnounceDone=true;
       var bType2=getBossType();
-      var bName=bType2==='dragon'?'THE INFERNO DRAKE':bType2==='leviathan'?'THE LEVIATHAN':bType2==='tempest'?'THE TEMPEST':bType2==='jeanjacket'?'JEAN JACKET':bType2==='grey'?'THE GREY':'THE GREAT OWL';
+      var bName=bType2==='dragon'?'THE INFERNO DRAKE':bType2==='leviathan'?'THE LEVIATHAN':bType2==='tempest'?'THE TEMPEST':bType2==='jeanjacket'?'LEATHER JACKET':bType2==='grey'?'THE GREY':'THE GREAT OWL';
       var nameEl=document.getElementById('bossName');
       if(nameEl){nameEl.textContent=bName;nameEl.style.animation='none';void nameEl.offsetWidth;nameEl.style.animation='countdownPop 0.4s cubic-bezier(0.34,1.56,0.64,1)';}
     }
@@ -3810,7 +3810,7 @@ function updateBoss(){
   }
   bossFeathers=newF;
 
-  // (Jean Jacket update handled below with full teleport + star burst logic)
+  // (Leather Jacket update handled below with full teleport + star burst logic)
 
   // Grey — tractor beam + plasma orbs
   if(getBossType()==='grey'&&boss){
@@ -3905,7 +3905,7 @@ function updateBoss(){
     else if(bossPhase<2&&frameN%100===0&&bossTelegraph<=0) bossTelegraph=BOSS_TELEGRAPH_DURATION;
   }
 
-  // Jean Jacket — invisibility + star bursts
+  // Leather Jacket — invisibility + star bursts
   if(getBossType()==='jeanjacket'&&boss){
     boss.phase=(boss.phase||0)+0.03;
     boss.invisTimer=(boss.invisTimer||0)+1;
@@ -3974,7 +3974,7 @@ function fireFeathers(){
              isJJ?(bossPhase>=2?3.5+Math.random()*1.5:2.5+Math.random()):
              isGrey?(bossPhase>=2?3+Math.random()*2:2+Math.random()*1.5):
              (bossPhase>=2?3.5+Math.random()*2:2+Math.random()*1.5);
-  // Jean Jacket fires ring of stars when reappearing in phase 2
+  // Leather Jacket fires ring of stars when reappearing in phase 2
   if(isJJ&&bossPhase>=2&&numProj>3){
     for(var ri5=0;ri5<8;ri5++){
       var rA=ri5*(Math.PI*2/8);
@@ -4019,7 +4019,7 @@ function hitBoss(){
     var bType=getBossType();
     festAddPoints(50);
     if(gemBossDone.indexOf(bType)<0){ gemBossDone.push(bType); addGems(5,'first time beating this boss!'); }
-    var defeatMsg=bType==='dragon'?'\uD83D\uDC09 THE DRAKE FALLS!':bType==='leviathan'?'\uD83D\uDC0D THE LEVIATHAN SINKS!':bType==='tempest'?'\u26A1 THE TEMPEST IS BROKEN!':bType==='jeanjacket'?'\uD83D\uDEF8 JEAN JACKET RETREATS!':bType==='grey'?'\uD83D\uDC7D THE ALIEN IS DEFEATED!':'\uD83C\uDF1F THE OWL IS DEFEATED!';
+    var defeatMsg=bType==='dragon'?'\uD83D\uDC09 THE DRAKE FALLS!':bType==='leviathan'?'\uD83D\uDC0D THE LEVIATHAN SINKS!':bType==='tempest'?'\u26A1 THE TEMPEST IS BROKEN!':bType==='jeanjacket'?'\uD83D\uDEF8 LEATHER JACKET RETREATS!':bType==='grey'?'\uD83D\uDC7D THE ALIEN IS DEFEATED!':'\uD83C\uDF1F THE OWL IS DEFEATED!';
     showToast(defeatMsg);
     shakeFrames=50; shakeIntensity=16;
     var sf=document.getElementById('screenFlash');
@@ -4544,7 +4544,7 @@ function showBossVictory(){
   var ov=document.getElementById('bossVictoryOverlay');
   if(ov) ov.classList.add('show');
   document.querySelector('.bv-icon').textContent=isDragon?'\uD83D\uDC09':isLev?'\uD83D\uDC0D':isTempest?'\u26A1':isJJ?'\uD83D\uDEF8':isGrey?'\uD83D\uDC7D':'\uD83C\uDFC6';
-  document.querySelector('.bv-title').textContent=isDragon?'DRAKE SLAIN!':isLev?'LEVIATHAN SLAIN!':isTempest?'TEMPEST BROKEN!':isJJ?'JEAN JACKET FLED!':isGrey?'THE GREY DEFEATED!':'GUARDIAN DEFEATED!';
+  document.querySelector('.bv-title').textContent=isDragon?'DRAKE SLAIN!':isLev?'LEVIATHAN SLAIN!':isTempest?'TEMPEST BROKEN!':isJJ?'LEATHER JACKET FLED!':isGrey?'THE GREY DEFEATED!':'GUARDIAN DEFEATED!';
   document.getElementById('bvSub').innerHTML=isDragon?'The Inferno Drake falls.<br>The Fire Realm is yours.':isLev?'The ancient serpent sinks.<br>The Water Realm is yours.':isTempest?'The storm has calmed.<br>The Air Realm is yours.':isJJ?'The creature retreats into space.<br>The upper atmosphere is clear.':isGrey?'The ancient visitor has fallen.<br>The Galaxy Realm is yours.':'The Great Owl has fallen.<br>The forest is free.';
   document.getElementById('bvReward').textContent='+'+bonus+' \uD83E\uDD8B MOTHS EARNED';
   var sf=document.getElementById('screenFlash');
@@ -4572,7 +4572,7 @@ function showBossVictory(){
       showToast('\uD83D\uDC51 BOSS SKIN UNLOCKED: '+
         (bType==='owl'?'The Great Owl':bType==='dragon'?'Inferno Drake':
          bType==='leviathan'?'The Leviathan':bType==='tempest'?'The Tempest':
-         bType==='jeanjacket'?'Jean Jacket':'The Alien')+'!');
+         bType==='jeanjacket'?'Leather Jacket':'The Alien')+'!');
     },3500);
   }
   // Check if all 6 bosses defeated — unlock NG+
@@ -4739,7 +4739,7 @@ var SKINS=[
   {id:'boss_tempest',   name:'The Tempest',   moths:0, bossReward:true, bossId:'tempest',
    body:['#202040','#101020','#050510'], wing:['#C0D0FF','#8090CC','#101030'],
    eye:'#FFFFFF', leg:'#101020', thorax:['#303060','#181838','#050510'], fx:'lightning'},
-  {id:'boss_jeanjacket',name:'Jean Jacket',   moths:0, bossReward:true, bossId:'jeanjacket',
+  {id:'boss_jeanjacket',name:'Leather Jacket',   moths:0, bossReward:true, bossId:'jeanjacket',
    body:['#3D2E1A','#221A0E','#0A0804'], wing:['#FFD080','#CC9940','#664820'],
    eye:'#FFD080', leg:'#221A0E', thorax:['#5C4422','#3A2A14','#0A0804'], fx:'shimmer'},
   {id:'boss_alien',     name:'The Alien',     moths:0, bossReward:true, bossId:'grey',
@@ -4808,7 +4808,7 @@ function initBoss(){
     segOffsets:[0,0,0,0,0,0,0,0],
     windGustTimer:0, windGustActive:false, windGustFrames:0,
     featherStorm:[], featherStormTimer:0,
-    // Jean Jacket specific
+    // Leather Jacket specific
     visibility:1, invisTimer:0, invisActive:false,
     // Grey specific
     beamActive:false, beamTimer:0, tractorPull:0
@@ -4826,7 +4826,7 @@ function initBoss(){
     document.getElementById('bossHpText').textContent='TAP NEAR THE TEMPEST TO ATTACK';
     showToast('\u26A1 THE TEMPEST DESCENDS FROM THE STORM!');
   } else if(type==='jeanjacket'){
-    document.getElementById('bossName').textContent='\uD83D\uDEF8 JEAN JACKET';
+    document.getElementById('bossName').textContent='\uD83D\uDEF8 LEATHER JACKET';
     document.getElementById('bossHpText').textContent='TAP WHEN VISIBLE TO ATTACK';
     showToast('\uD83D\uDEF8 SOMETHING IN THE SKY...');
   } else if(type==='grey'){
@@ -11223,7 +11223,7 @@ function spawnObstacle(){
       spawnSingle(0.58+progress*0.12, 0.80+progress*0.08, w, 'mountain');
       return;
     }
-    // g6 - Jean Jacket: sparse floating asteroids from both sides
+    // g6 - Leather Jacket: sparse floating asteroids from both sides
     if(lid==='g6'){
       var w=28+Math.random()*14;
       if(Math.random()<0.45){ if(spawnPair(0.26+progress*0.04,0.30,w,'space')) return; }
@@ -13396,7 +13396,7 @@ function doTap(touchX, touchY){
     var dx=fly.x-boss.x, dy=fly.y-boss.y;
     var attackRange=getBossType()==='leviathan'?140:130;
     if(bossBusterOn) attackRange*=1.6;
-    // Jean Jacket can only be hit when visible
+    // Leather Jacket can only be hit when visible
     if(getBossType()==='jeanjacket'&&boss.visibility<0.3) return;
     if(Math.sqrt(dx*dx+dy*dy)<attackRange){
       hitBoss();
@@ -14707,7 +14707,7 @@ var BERSERK_P=[
   {f:98,d:0.25},{f:98,d:0.25},{f:0,d:0.25},{f:82,d:0.25},{f:82,d:1}
 ];
 
-// OLYMPIAN WRATH — Jean Jacket boss. Fast Greek Dorian, surging, war drums + chant.
+// OLYMPIAN WRATH — Leather Jacket boss. Fast Greek Dorian, surging, war drums + chant.
 var OLYMPIAN_M=[
   {f:330,d:0.25},{f:294,d:0.25},{f:330,d:0.5},{f:370,d:0.5},{f:330,d:0.5},
   {f:294,d:0.25},{f:262,d:0.25},{f:294,d:0.5},{f:330,d:1},
@@ -16773,7 +16773,7 @@ var WORLDS = [
       { id:'g3', name:'Mars',           icon:'\ud83d\udd34', biomeIdx:23, desc:'Red deserts and ancient dust storms',  duration:92 },
       { id:'g4', name:'Venus',          icon:'\u2600\ufe0f', biomeIdx:24, desc:'Toxic clouds and volcanic lightning',  duration:98 },
       { id:'g5', name:'Saturn',         icon:'\ud83d\udcab', biomeIdx:25, desc:'Rainbow rings in the cosmic void',    duration:104 },
-      { id:'g6', name:'Jean Jacket',    icon:'\ud83d\udef8', biomeIdx:31, desc:'Something in the sky that should not be', duration:120, isBoss:true, bossType:'jeanjacket' },
+      { id:'g6', name:'Leather Jacket',    icon:'\ud83d\udef8', biomeIdx:31, desc:'Something in the sky that should not be', duration:120, isBoss:true, bossType:'jeanjacket' },
       { id:'g7', name:'The Grey',       icon:'\uD83D\uDC7D', biomeIdx:32, desc:'The ancient visitor from beyond the stars', duration:120, isBoss:true, bossType:'grey' }
     ]
   }
