@@ -18857,6 +18857,10 @@ function storyKeysForLevel(world,level){ var keys=[]; if(!world||!level) return 
 function storyRenderChapters(){ var box=document.getElementById('storyChapters'); if(!box) return; box.innerHTML='';
   STORY_ORDER.forEach(function(k){ var seen=storySeen(k)||k==='intro'; var b=document.createElement('button'); b.className='mbtn'; b.style.cssText='width:100%;margin:0 0 8px 0;padding:12px 14px;font-size:12px;background:rgba(80,30,160,0.28);color:#efe2ff;border:1px solid #6a3ab0;border-radius:10px;'+(seen?'':'opacity:0.4;');
     b.textContent=(seen?'▶  ':'🔒  ')+(seen?STORY[k].title:'???'); if(seen) b.addEventListener('click',function(){ storyPlay([k]); }); box.appendChild(b); }); }
-(function(){ var _ss=showScreen; showScreen=function(id){ var r=_ss.apply(this,arguments); if(id==='screenStory') try{ storyRenderChapters(); }catch(e){} return r; }; })();
+function storyIntroIfNew(after){ if(storySeen('intro')||ST){ if(after) after(); return false; } var sp=document.getElementById('logoSplash'); if(sp&&sp.style.display!=='none'){ if(after) after(); return false; }
+  try{ stopMusic(); }catch(e){} storyPlay(['intro'],function(){ try{ playMusic('menu'); }catch(e){} if(after) after(); }); return true; }
+(function(){ var _ss=showScreen; showScreen=function(id){ var r=_ss.apply(this,arguments); if(id==='screenStory') try{ storyRenderChapters(); }catch(e){}
+  if(id==='screenMain'&&!storySeen('intro')) setTimeout(function(){ try{ if(state!=='playing') storyIntroIfNew(); }catch(e){} },350); return r; }; })();
+document.addEventListener('click',function(e){ var b=e.target&&e.target.closest&&e.target.closest('#wmBWorlds'); if(!b||storySeen('intro')||ST) return; e.stopImmediatePropagation(); e.preventDefault(); storyIntroIfNew(function(){ try{ wmOpenWorldSheet(); }catch(x){} }); },true);
 
 </script>
