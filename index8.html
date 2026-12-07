@@ -1420,13 +1420,14 @@ canvas { display:block; width:100%; height:100%; }
     </div>
     <div style="padding:16px 24px;display:flex;flex-direction:column;gap:12px;width:100%;">
       <div style="font-family:'Crimson Text',serif;font-style:italic;color:#c8a8ff;font-size:14px;text-align:center;margin-bottom:4px;line-height:1.4;">Flex escaped Leather Jacket's ship, but the five Heartglows scattered across the Wild. Fly with Flex &amp; Nyx to bring them home.</div>
+      <button class="mbtn mbtn-primary" id="btnStoryRecap" style="margin:4px 0 6px 0;">▶ &nbsp;STORY SO FAR</button>
       <div style="color:#b06eff;font-size:11px;letter-spacing:2px;text-align:center;">CHAPTERS</div>
       <div id="storyChapters" style="max-height:42vh;overflow-y:auto;width:100%;"></div>
-      <div style="background:rgba(80,30,160,0.18);border:1px solid #3a1060;border-radius:8px;padding:16px;text-align:center;">
+      <div style="display:none;background:rgba(80,30,160,0.18);border:1px solid #3a1060;border-radius:8px;padding:16px;text-align:center;">
         <div style="color:#b06eff;font-size:11px;letter-spacing:2px;">BEST SCORE</div>
         <div id="storyBestScore" style="color:#e8d8ff;font-size:28px;font-weight:700;">0</div>
       </div>
-      <button class="mbtn mbtn-primary" id="btnPlayStory2" style="margin-top:8px;">▶ &nbsp;START STORY</button>
+      <button class="mbtn mbtn-primary" id="btnPlayStory2" style="margin-top:8px;display:none;">▶ &nbsp;START STORY</button>
     </div>
   </div>
 
@@ -1533,6 +1534,7 @@ canvas { display:block; width:100%; height:100%; }
         <div class="wm-bub" id="wmBDeals" style="background:radial-gradient(circle at 35% 30%,#ffb080,#c03a00);">🎁<span>DEALS</span><div class="wm-bdg" id="wmDealsBadge">3</div></div>
         <div class="wm-bub" id="wmBPiggy" style="background:radial-gradient(circle at 35% 30%,#ffc0e0,#c02070);">🦋<span>MOTH BANK</span></div>
         <div class="wm-bub" id="wmBPass" style="background:radial-gradient(circle at 35% 30%,#ffe0a0,#c06a00);">🎟️<span>PASS</span></div>
+        <div class="wm-bub" id="wmBStory" style="background:radial-gradient(circle at 35% 30%,#d8c0ff,#4a2a90);">📖<span>STORY</span></div>
       </div>
       <div class="wm-side" id="wmSideR" style="right:10px;">
         <div class="wm-bub" id="wmBInf" style="background:radial-gradient(circle at 35% 30%,#a0ffd0,#108a50);">♾️<span>INFINITE</span></div>
@@ -18861,6 +18863,10 @@ function storyIntroIfNew(after){ if(storySeen('intro')||ST){ if(after) after(); 
   try{ stopMusic(); }catch(e){} storyPlay(['intro'],function(){ try{ playMusic('menu'); }catch(e){} if(after) after(); }); return true; }
 (function(){ var _ss=showScreen; showScreen=function(id){ var r=_ss.apply(this,arguments); if(id==='screenStory') try{ storyRenderChapters(); }catch(e){}
   if(id==='screenMain'&&!storySeen('intro')) setTimeout(function(){ try{ if(state!=='playing') storyIntroIfNew(); }catch(e){} },350); return r; }; })();
+function storyRecapKeys(){ return STORY_ORDER.filter(function(k){ return k==='intro'||storySeen(k); }); }
+document.addEventListener('click',function(e){ var t=e.target; if(!t||!t.closest) return;
+  if(t.closest('#wmBStory')){ e.stopPropagation(); try{ sfxMenuTap(); }catch(x){} if(typeof wmCloseBanner==='function') try{ wmCloseBanner(); }catch(x){} showScreen('screenStory'); return; }
+  if(t.closest('#btnStoryRecap')){ e.stopPropagation(); try{ stopMusic(); }catch(x){} storyPlay(storyRecapKeys(),function(){ try{ playMusic('menu'); }catch(x){} }); return; } });
 document.addEventListener('click',function(e){ var b=e.target&&e.target.closest&&e.target.closest('#wmBWorlds'); if(!b||storySeen('intro')||ST) return; e.stopImmediatePropagation(); e.preventDefault(); storyIntroIfNew(function(){ try{ wmOpenWorldSheet(); }catch(x){} }); },true);
 
 </script>
