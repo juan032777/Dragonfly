@@ -6062,129 +6062,178 @@ function clDraw(){
   ctx.restore();
 }
 // ============================================================
-// GROUND LEVELS — Vex runs on foot, Mario-style, with the dragonfly flying above him.
-// Auto-run · tap to jump · hold for higher · tap in the air = dragonfly lift (once per jump)
+// GROUND LEVELS — Vex on foot, Mario-style. The dragonfly flies above him.
+// Left thumb: joystick (run / back / climb) · right side: jump (tap = hop, hold = high)
+// Tap in the air: dragonfly lift · with spider silk: tap near a glowing branch to swing
 // ============================================================
 var G={need:true,levelId:null};
+var GB={w:22,h:58}; // Vex's body box (feet at G.y)
 function isGround(){ try{ return !!(currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.ground&&gameMode!=='infinite'&&!coopActive); }catch(e){ return false; } }
 function gInit(){
-  var gy=H*0.78;
-  G={need:false,levelId:currentWorldLevel.level.id,cam:0,px:W*0.28,y:gy,vy:0,onGround:true,hold:false,holdT:0,flutter:true,run:0,t:0,
-     gy:gy,plats:[],floats:[],obs:[],moths:[],genX:0,hint:220,carry:0,pops:[],flash:0,dfx:0,dfy:0,lift:0,squash:[]};
-  G.plats.push({x0:-200,x1:W*1.4,y:gy}); G.genX=W*1.4;
+  var gy=Math.round(H*0.78);
+  G={need:false,levelId:currentWorldLevel.level.id,cam:0,x:120,y:gy,vx:0,vy:0,onGround:true,hold:false,holdT:0,flutter:true,canCut:false,run:0,t:0,face:1,
+     gy:gy,solids:[],oneway:[],movers:[],obs:[],moths:[],items:[],anchors:[],vines:[],flyers:[],crates:[],hint:260,carry:0,pops:[],flash:0,dfx:0,dfy:0,lift:0,
+     squash:[],stick:{id:null,ox:0,oy:0,x:0,y:0,ax:0,ay:0},jumpId:null,keys:{},climb:null,swing:null,silk:0,safeX:120,safeY:gy,goal:0,len:0,done:false,debris:[]};
+  gBuild();
 }
-function gTop(x,floatsToo,prevBottom){ // highest surface under world x that the player can stand on
-  var best=null;
-  for(var i=0;i<G.plats.length;i++){ var p=G.plats[i]; if(x>=p.x0&&x<=p.x1&&(best===null||p.y<best)) best=p.y; }
-  if(floatsToo) for(i=0;i<G.floats.length;i++){ var f=G.floats[i]; if(x>=f.x0&&x<=f.x1&&prevBottom<=f.y+2&&(best===null||f.y<best)) best=f.y; }
-  return best;
-}
-function gGen(prog){
-  var gy=G.gy, x=G.genX, r=Math.random();
-  function ground(len,y){ G.plats.push({x0:x,x1:x+len,y:y||gy}); x+=len; }
-  function moths(x0,y,n,arc){ for(var k=0;k<n;k++){ G.moths.push({x:x0+k*34,y:y-(arc?Math.sin(k/(n-1||1)*Math.PI)*50:0),g:k===n-1&&Math.random()<0.15}); if(!G.thumb) runMothsSpawned++; } }
-  var pitMax=95+prog*45;
-  if(r<0.18){ // pit
-    ground(60); var w=70+Math.random()*(pitMax-70); moths(x+w*0.15,gy-110,3,true); x+=w; ground(200+Math.random()*120);
-  } else if(r<0.34){ // beetles
-    ground(120); var n=1+(prog>0.5&&Math.random()<0.5?1:0); var bx=x; ground(260);
-    for(var b=0;b<n;b++) G.obs.push({t:'beetle',x:bx+60+b*90,y:gy,vx:-35,alive:true,ph:Math.random()*6});
-    moths(bx+40,gy-90,3,false);
-  } else if(r<0.48){ // thorns
-    ground(120); var tw=36+Math.random()*28; G.obs.push({t:'thorn',x:x+40,w:tw,y:gy}); moths(x+40-10,gy-95,3,true); ground(220);
-  } else if(r<0.6){ // log or rock
-    ground(120); if(Math.random()<0.5) G.obs.push({t:'log',x:x+40,w:64+Math.random()*30,h:28,y:gy}); else G.obs.push({t:'rock',x:x+40,w:46,h:38,y:gy});
-    moths(x+50,gy-105,2,false); ground(240);
-  } else if(r<0.72){ // mushroom up to a raised ledge
-    ground(80); G.obs.push({t:'mush',x:x+20,w:40,y:gy}); ground(150);
-    var hy=gy-62; G.plats.push({x0:x,x1:x+240,y:hy}); moths(x+40,hy-40,4,false); x+=240; ground(160);
-  } else if(r<0.86){ // floating platforms over a wide pit
-    ground(80); var pw=240+prog*60; G.floats.push({x0:x+pw*0.3,x1:x+pw*0.3+90,y:gy-70}); moths(x+pw*0.3+10,gy-110,3,false); x+=pw; ground(220);
-  } else { // step up and down
-    ground(80); var sy=gy-48; G.plats.push({x0:x,x1:x+220,y:sy}); moths(x+30,sy-60,4,true); x+=220;
-    if(Math.random()<0.5) G.obs.push({t:'beetle',x:x+60,y:gy,vx:-35,alive:true,ph:0}); ground(220);
-  }
-  G.genX=x;
-}
-function gPress(){ if(!isGround()||state!=='playing') return; G.hold=true; G.hint=Math.min(G.hint,40);
-  if(G.carry>0) return;
-  if(G.onGround){ G.vy=-660; G.onGround=false; G.holdT=0; G.flutter=true; G.canCut=true; try{ sfxTap(); }catch(e){} }
-  else if(G.flutter){ G.flutter=false; G.canCut=false; G.vy=Math.min(G.vy,-430); G.lift=0.45; }
-}
-function gRelease(){ if(G.hold&&G.canCut&&G.vy<-200){ G.vy*=0.42; } G.hold=false; G.canCut=false; } // let go early = short hop
-(function(){
-  document.addEventListener('touchend',function(e){ if(e.touches.length===0) gRelease(); },{passive:true});
-  document.addEventListener('mouseup',gRelease);
-  document.addEventListener('keyup',function(e){ if(e.code==='Space'||e.key===' '||e.key==='ArrowUp') gRelease(); });
-})();
-function gHurt(){
-  if(ghostActive||invincibleTimer>0) return false;
-  G.flash=0.45; loseLife(); return true;
-}
-function gRespawn(){ // the dragonfly swoops in and carries Vex to safe ground
-  G.carry=1.1; G.vy=0; G.y=G.gy-150; G.onGround=false;
-}
-function gUpdate(){
-  var dt=1/60, prog=Math.min(1,colorP||0); G.t+=dt; if(G.hint>0) G.hint--;
-  var spd=160*(1+prog*0.2)*(slowMoActive?0.5:1);
-  G.cam+=spd*dt; G.run+=spd*dt;
-  if(prog<0.96) while(G.genX<G.cam+W*1.6) gGen(prog); else if(G.genX<G.cam+W*1.6){ G.plats.push({x0:G.genX,x1:G.genX+W*2,y:G.gy}); G.genX+=W*2; }
-  var wx=G.cam+G.px, prevB=G.y;
-  if(G.carry>0){
-    G.carry-=dt; G.y+=((G.gy-150)-G.y)*0.1;
-    if(G.carry<=0){ var tp=gTop(wx,false); if(tp===null) G.carry=0.2; else { G.vy=60; } }
-  } else {
-    var grav=1750; if(G.hold&&G.vy<0&&G.holdT<0.24){ grav*=0.5; G.holdT+=dt; }
-    G.vy+=grav*dt; if(G.vy>900) G.vy=900; G.y+=G.vy*dt;
-    if(G.lift>0) G.lift-=dt;
-    // landing on ground/ledges/floating platforms
-    var top=null, best=null;
-    for(var i=0;i<G.plats.length;i++){ var p=G.plats[i]; if(wx+8>=p.x0&&wx-8<=p.x1){ if(prevB<=p.y+6&&G.y>=p.y&&G.vy>=0){ if(best===null||p.y<best) best=p.y; } } }
-    for(i=0;i<G.floats.length;i++){ var f=G.floats[i]; if(wx+8>=f.x0&&wx-8<=f.x1&&prevB<=f.y+4&&G.y>=f.y&&G.vy>=0){ if(best===null||f.y<best) best=f.y; } }
-    // solid tops of logs and rocks
-    for(i=0;i<G.obs.length;i++){ var o=G.obs[i]; if((o.t==='log'||o.t==='rock')&&wx+8>=o.x&&wx-8<=o.x+o.w){ var oy=o.y-o.h; if(prevB<=oy+6&&G.y>=oy&&G.vy>=0){ if(best===null||oy<best) best=oy; } } }
-    if(best!==null){ G.y=best; G.vy=0; if(!G.onGround){ G.onGround=true; G.flutter=true; } }
-    else { // still standing? (walked off an edge)
-      var still=false;
-      for(i=0;i<G.plats.length;i++){ var p2=G.plats[i]; if(wx+6>=p2.x0&&wx-6<=p2.x1&&Math.abs(G.y-p2.y)<1) still=true; }
-      for(i=0;i<G.floats.length;i++){ var f2=G.floats[i]; if(wx+6>=f2.x0&&wx-6<=f2.x1&&Math.abs(G.y-f2.y)<1) still=true; }
-      for(i=0;i<G.obs.length;i++){ var o2=G.obs[i]; if((o2.t==='log'||o2.t==='rock')&&wx+6>=o2.x&&wx-6<=o2.x+o2.w&&Math.abs(G.y-(o2.y-o2.h))<1) still=true; }
-      if(!still) G.onGround=false;
+// ---------- level layout (built once, finite, with a goal) ----------
+function gBuild(){
+  var gy=G.gy, x=-300, LEN=10500, rnd=Math.random;
+  function ground(len,y){ G.solids.push({x:x,y:y||gy,w:len,h:H+400-(y||gy),k:'ground'}); x+=len; }
+  function moths(x0,y,n,arc,sp){ sp=sp||34; for(var k=0;k<n;k++){ G.moths.push({x:x0+k*sp,y:y-(arc?Math.sin(k/(n-1||1)*Math.PI)*50:0),g:k===n-1&&rnd()<0.15}); if(!G.thumb) runMothsSpawned++; } }
+  ground(700); moths(380,gy-40,4,false);
+  var seq=['pit','beetle','crates','thorn','mush','vine','float','wasp','log','mover','pit','spider','beetle','sink','acorn','crates','vine','wasp','step','mover','thorn','spider','sink','beetle','float','acorn','crates','pit','wasp','vine','mover','log','pit'];
+  var i=0;
+  while(x<LEN){
+    var type=seq[i%seq.length], d=Math.min(1,x/LEN); i++;
+    if(type==='pit'){ ground(80); var w=90+d*70; moths(x+w*0.2,gy-120,3,true); x+=w; ground(220); }
+    else if(type==='beetle'){ ground(100); var bx=x; ground(320); var n=1+(d>0.4?1:0); for(var b=0;b<n;b++) G.obs.push({t:'beetle',x:bx+90+b*110,y:gy,vx:-40,alive:true,ph:rnd()*6}); moths(bx+60,gy-110,3,false); }
+    else if(type==='thorn'){ ground(120); G.obs.push({t:'thorn',x:x+30,w:40+rnd()*30,y:gy}); moths(x+20,gy-120,3,true); ground(240); }
+    else if(type==='log'){ ground(110); G.solids.push({x:x+40,y:gy-30,w:70+rnd()*30,h:30,k:'log'}); G.solids.push({x:x+220,y:gy-42,w:46,h:42,k:'rock'}); moths(x+40,gy-80,3,false); ground(340); }
+    else if(type==='mush'){ ground(80); G.obs.push({t:'mush',x:x+30,w:40,y:gy}); ground(160); G.solids.push({x:x,y:gy-150,w:260,h:H,k:'ledge'}); moths(x+40,gy-190,4,false); x+=260; ground(180); }
+    else if(type==='step'){ ground(80); G.solids.push({x:x,y:gy-55,w:200,h:H,k:'ledge'}); moths(x+30,gy-110,4,true); x+=200; ground(200); }
+    else if(type==='float'){ ground(80); var pw=300+d*60; G.oneway.push({x:x+pw*0.35,y:gy-80,w:90}); moths(x+pw*0.35+10,gy-120,3,false); x+=pw; ground(220); }
+    else if(type==='vine'){ // tall wall covered in vines — climb it
+      ground(140); var wh=200; G.solids.push({x:x,y:gy-wh,w:260,h:H,k:'wall'}); G.vines.push({x:x,y0:gy-wh,y1:gy});
+      moths(x+40,gy-wh-40,4,false); if(rnd()<0.5) G.obs.push({t:'beetle',x:x+200,y:gy-wh,vx:-30,alive:true,ph:0,minX:x+10,maxX:x+250});
+      x+=260; ground(60); x+=110; ground(220);
     }
-    // running into the front face of a ledge
-    for(i=0;i<G.plats.length;i++){ var p3=G.plats[i]; if(p3.y<G.gy&&wx+9>p3.x0&&wx<p3.x0+8&&G.y>p3.y+8){ if(gHurt()){ if(state!=='playing') return; G.y=p3.y; G.vy=0; G.onGround=true; } } }
-    if(G.y>H+60){ if(invincibleTimer>0&&!ghostActive){} var hurt=gHurt(); if(state!=='playing') return; gRespawn(); }
+    else if(type==='crates'){ ground(60); var cx=x+60; for(var c=0;c<3;c++) G.crates.push({x:cx+c*42,y:gy-125,w:40,h:40,hit:0,gift:(c===1&&rnd()<0.35)?'spider':'moths'}); G.solids.push({x:cx+160,y:gy-32,w:40,h:32,k:'rock'}); ground(320); }
+    else if(type==='wasp'){ ground(400); G.flyers.push({t:'wasp',x:x-200,y:gy-170,hx:x-200,hy:gy-170,ph:rnd()*6,st:'hover',alive:true}); if(d>0.4) G.flyers.push({t:'wasp',x:x-60,y:gy-210,hx:x-60,hy:gy-210,ph:rnd()*6,st:'hover',alive:true}); moths(x-300,gy-60,4,false); }
+    else if(type==='acorn'){ ground(420); G.flyers.push({t:'tree',x:x-260}); G.flyers.push({t:'tree',x:x-120}); moths(x-330,gy-50,5,false,40); }
+    else if(type==='mover'){ ground(80); var mw=340; G.movers.push({x:x+40,y:gy-60,w:84,ax:x+40,range:mw-170,sp:0.9,ph:0,k:'leaf'}); moths(x+mw*0.4,gy-110,3,false); x+=mw; ground(220); }
+    else if(type==='sink'){ ground(80); var sw=320; for(var s2=0;s2<2;s2++) G.movers.push({x:x+40+s2*140,y:gy-10,w:80,baseY:gy-10,sink:0,k:'sink'}); moths(x+60,gy-60,4,false,60); x+=sw; ground(220); }
+    else if(type==='spider'){ // eat the spider, then swing across a huge chasm on silk
+      ground(140); G.items.push({t:'spider',x:x-70,y:gy-80,got:false}); ground(60);
+      var cw=420; G.anchors.push({x:x+cw*0.33,y:gy-250}); G.anchors.push({x:x+cw*0.72,y:gy-250}); moths(x+cw*0.2,gy-150,6,true,50); x+=cw; ground(260);
+    }
   }
-  // enemies & hazards
-  for(i=0;i<G.obs.length;i++){
-    var ob=G.obs[i];
-    if(ob.t==='beetle'&&ob.alive){ ob.x+=ob.vx*dt; ob.ph+=dt*10;
-      var bx=ob.x-wx, by=G.y-ob.y;
-      if(Math.abs(bx)<20&&by>-34&&by<4){
-        if(G.vy>0&&G.y<ob.y-10){ ob.alive=false; G.squash.push({x:ob.x,y:ob.y,t:0}); G.vy=-470; G.onGround=false; f3Collect(2,true); G.pops.push({t:0,x:ob.x,y:ob.y-30,txt:'STOMP +2'}); try{ haptic(15); }catch(e){} }
-        else if(G.carry<=0){ if(gHurt()&&state!=='playing') return; }
-      }
-    } else if(ob.t==='thorn'){ if(wx+8>ob.x&&wx-8<ob.x+ob.w&&G.y>ob.y-26&&G.carry<=0){ if(gHurt()&&state!=='playing') return; } }
-    else if(ob.t==='log'||ob.t==='rock'){ if(wx+9>ob.x&&wx<ob.x+10&&G.y>ob.y-ob.h+6&&G.carry<=0){ if(gHurt()){ if(state!=='playing') return; G.y=ob.y-ob.h; G.vy=0; G.onGround=true; } } }
-    else if(ob.t==='mush'){ if(wx+10>ob.x&&wx-10<ob.x+ob.w&&G.vy>0&&G.y>=ob.y-22&&G.y<=ob.y-4){ G.vy=-930; G.onGround=false; G.flutter=true; ob.sq=0.25; try{ sfxTap(); }catch(e){} } if(ob.sq>0) ob.sq-=dt; }
-  }
-  // moths (magnet pulls them in)
-  var magR=magnetActive?60:22;
-  for(i=0;i<G.moths.length;i++){ var m=G.moths[i]; if(m.got) continue;
-    if(magnetActive&&Math.abs(m.x-wx)<140){ m.x+=(wx-m.x)*0.08; m.y+=((G.y-20)-m.y)*0.08; }
-    if(Math.abs(m.x-wx)<magR&&Math.abs(m.y-(G.y-20))<magR+6){ m.got=1; f3Collect(m.g?3:1,m.g); } }
-  // cleanup
-  var cut=G.cam-200;
-  G.plats=G.plats.filter(function(p){ return p.x1>cut; }); G.floats=G.floats.filter(function(f){ return f.x1>cut; });
-  G.obs=G.obs.filter(function(o){ return (o.x+(o.w||30))>cut; }); G.moths=G.moths.filter(function(m){ return !m.got&&m.x>cut; });
-  for(i=0;i<G.squash.length;i++) G.squash[i].t+=dt; G.squash=G.squash.filter(function(q){ return q.t<0.6; });
-  for(i=0;i<G.pops.length;i++) G.pops[i].t+=dt; G.pops=G.pops.filter(function(q){ return q.t<0.9; });
-  if(G.flash>0) G.flash-=dt;
-  // dragonfly companion follows above (dives down while lifting or carrying)
-  var tdy=(G.carry>0||G.lift>0)?G.y-46:G.y-120+Math.sin(G.t*2)*10, tdx=G.px+14+Math.sin(G.t*1.3)*14;
-  if(!G.dfx){ G.dfx=tdx; G.dfy=tdy; }
-  G.dfx+=(tdx-G.dfx)*0.12; G.dfy+=(tdy-G.dfy)*0.18;
+  ground(200); G.goal=x+40; ground(700); G.len=x;
 }
+// ---------- input ----------
+function gCanvasXY(cx,cy){ var c=document.getElementById('gameCanvas'), r=c?c.getBoundingClientRect():{left:0,top:0}; return [cx-r.left,cy-r.top]; }
+function gPress(){ if(!isGround()||state!=='playing'||G.done) return; G.hold=true; G.hint=Math.min(G.hint,60);
+  if(G.carry>0) return;
+  if(G.swing){ gLetGo(); return; }
+  if(G.climb){ G.climb=null; G.vy=-560; G.vx=-120; G.onGround=false; G.canCut=true; return; }
+  if(G.onGround){ G.vy=-660; G.onGround=false; G.holdT=0; G.flutter=true; G.canCut=true; try{ sfxTap(); }catch(e){} return; }
+  if(G.silk>0){ var a=gNearAnchor(); if(a){ gAttach(a); return; } }
+  if(G.flutter){ G.flutter=false; G.canCut=false; G.vy=Math.min(G.vy,-430); G.lift=0.45; }
+}
+function gRelease(){ if(G.hold&&G.canCut&&G.vy<-200){ G.vy*=0.42; } G.hold=false; G.canCut=false; }
+(function(){
+  function onStart(e){ if(!isGround()||state!=='playing') return; var tg=e.target, tag=tg?tg.tagName:''; if(tag==='BUTTON') return; var pb=document.getElementById('powerupBar'); if(pb&&pb.contains(tg)) return;
+    for(var i=0;i<e.changedTouches.length;i++){ var t=e.changedTouches[i], p=gCanvasXY(t.clientX,t.clientY); if(p[1]<70) continue;
+      if(p[0]<W*0.45&&G.stick.id===null){ G.stick.id=t.identifier; G.stick.ox=p[0]; G.stick.oy=p[1]; G.stick.x=p[0]; G.stick.y=p[1]; G.stick.ax=0; G.stick.ay=0; }
+      else if(G.jumpId===null){ G.jumpId=t.identifier; gPress(); } } }
+  function onMove(e){ if(!isGround()) return; for(var i=0;i<e.changedTouches.length;i++){ var t=e.changedTouches[i]; if(t.identifier===G.stick.id){ var p=gCanvasXY(t.clientX,t.clientY); var dx=p[0]-G.stick.ox, dy=p[1]-G.stick.oy, l=Math.hypot(dx,dy), R=46; if(l>R){ dx*=R/l; dy*=R/l; } G.stick.x=G.stick.ox+dx; G.stick.y=G.stick.oy+dy; G.stick.ax=dx/R; G.stick.ay=dy/R; } } }
+  function onEnd(e){ if(!G.stick) return; for(var i=0;i<e.changedTouches.length;i++){ var t=e.changedTouches[i]; if(t.identifier===G.stick.id){ G.stick.id=null; G.stick.ax=0; G.stick.ay=0; } if(t.identifier===G.jumpId){ G.jumpId=null; gRelease(); } } }
+  document.addEventListener('touchstart',onStart,{passive:true}); document.addEventListener('touchmove',onMove,{passive:true});
+  document.addEventListener('touchend',onEnd,{passive:true}); document.addEventListener('touchcancel',onEnd,{passive:true});
+  // keyboard for desktop: arrows/A-D to move, Up/W to climb, Space to jump
+  document.addEventListener('keydown',function(e){ if(!isGround()||state!=='playing') return; var k=e.key; if(G.keys[k]) return; G.keys[k]=true; if(k===' '||k==='z'||k==='Z') gPress(); });
+  document.addEventListener('keyup',function(e){ if(!G.keys) return; G.keys[e.key]=false; if(e.key===' '||e.key==='z'||e.key==='Z') gRelease(); });
+  // mouse: left side drags the stick, right side jumps
+  var md=false; document.addEventListener('mousedown',function(e){ if(!isGround()||state!=='playing') return; var p=gCanvasXY(e.clientX,e.clientY); if(p[1]<70) return; if(p[0]<W*0.45){ md=true; G.stick.id=-9; G.stick.ox=p[0]; G.stick.oy=p[1]; G.stick.x=p[0]; G.stick.y=p[1]; } else { gPress(); } });
+  document.addEventListener('mousemove',function(e){ if(!md||!isGround()) return; onMove({changedTouches:[{identifier:-9,clientX:e.clientX,clientY:e.clientY}]}); });
+  document.addEventListener('mouseup',function(){ if(md){ md=false; if(G.stick){ G.stick.id=null; G.stick.ax=0; G.stick.ay=0; } } else gRelease(); });
+})();
+function gAxis(){ var ax=G.stick.ax, ay=G.stick.ay, k=G.keys||{};
+  if(k.ArrowRight||k.d||k.D) ax=1; if(k.ArrowLeft||k.a||k.A) ax=-1; if(k.ArrowUp||k.w||k.W) ay=-1; if(k.ArrowDown||k.s||k.S) ay=1;
+  if(Math.abs(ax)<0.18) ax=0; return [ax,ay]; }
+// ---------- silk swing ----------
+function gNearAnchor(){ var best=null, bd=1e9; for(var i=0;i<G.anchors.length;i++){ var a=G.anchors[i], dx=a.x-G.x, dy=(G.y-40)-a.y, d=Math.hypot(dx,dy); if(dx>-60&&dx<240&&dy>40&&d<300&&d<bd){ bd=d; best=a; } } return best; }
+function gAttach(a){ var hx=G.x, hy=G.y-40, L=Math.hypot(hx-a.x,hy-a.y), th=Math.atan2(hx-a.x,hy-a.y);
+  var tx=Math.cos(th), ty=-Math.sin(th), w=(G.vx*tx+G.vy*ty)/L; G.swing={a:a,L:Math.max(110,Math.min(L,230)),th:th,w:Math.max(w,1.2)}; G.flutter=true; G.canCut=false; try{ sfxTap(); }catch(e){} }
+function gLetGo(){ var s=G.swing; if(!s) return; G.vx=s.L*s.w*Math.cos(s.th); G.vy=-s.L*s.w*Math.sin(s.th)-120; G.swing=null; G.onGround=false; }
+// ---------- physics helpers ----------
+function gAllSolids(){ var arr=G.solids.slice(); for(var i=0;i<G.crates.length;i++){ var c=G.crates[i]; if(!c.broken) arr.push({x:c.x,y:c.y,w:c.w,h:c.h,k:'crate',ref:c}); } return arr; }
+function gOverlap(x,y,s){ return x+GB.w/2>s.x&&x-GB.w/2<s.x+s.w&&y>s.y&&y-GB.h<s.y+s.h; }
+function gHurt(){ if(ghostActive||invincibleTimer>0||G.done) return false; G.flash=0.45; loseLife(); return true; }
+function gRespawn(){ G.carry=1.0; G.vy=0; G.vx=0; G.swing=null; G.climb=null; G.x=G.safeX; G.y=G.safeY-150; G.onGround=false; }
+function gUpdate(){
+  var dt=1/60, t0; G.t+=dt; if(G.hint>0) G.hint--;
+  var sm=slowMoActive?0.6:1, ax=gAxis(), solids=gAllSolids(), i, s;
+  if(G.silk>0) G.silk-=dt;
+  // moving platforms
+  for(i=0;i<G.movers.length;i++){ var m=G.movers[i]; m.px=m.x; m.py=m.y;
+    if(m.k==='leaf'){ m.ph+=dt*m.sp*sm; m.x=m.ax+(Math.sin(m.ph)*0.5+0.5)*m.range; }
+    else if(m.k==='sink'){ if(m.stood) m.sink=Math.min(70,m.sink+dt*38); else m.sink=Math.max(0,m.sink-dt*20); m.y=m.baseY+m.sink; m.stood=false; } }
+  if(G.carry>0){ G.carry-=dt; G.y+=((G.safeY-150)-G.y)*0.1; G.x+=(G.safeX-G.x)*0.2; if(G.carry<=0){ G.vy=40; } }
+  else if(G.swing){ var S=G.swing; S.age=(S.age||0)+dt; S.w+=(-(1750/S.L)*Math.sin(S.th)+(ax[0]>-0.2?2.2:0))*dt; S.th+=S.w*dt*sm;
+    if(S.age>2.4||G.silk<=0) { gLetGo(); }
+    G.x=S.a.x+Math.sin(S.th)*S.L; G.y=S.a.y+Math.cos(S.th)*S.L+40; G.vx=S.L*S.w*Math.cos(S.th); G.vy=-S.L*S.w*Math.sin(S.th);
+    if(G.swing&&S.th>0.62&&S.w>0) gLetGo(); }
+  else if(G.climb){ var v=G.climb; G.vx=0; G.vy=0; var up=(ax[1]<-0.3||ax[0]>0.3)?1:(ax[1]>0.3?-1:0); G.y-=up*150*dt*sm; G.x=v.x-GB.w/2-1;
+    if(G.y-GB.h*0.6<=v.y0){ G.climb=null; G.y=v.y0; G.x=v.x+16; G.onGround=true; G.vy=0; }
+    if(G.y>=v.y1){ G.y=v.y1; G.climb=null; } }
+  else {
+    // horizontal: run toward the stick direction
+    var target=ax[0]*230*sm, acc=G.onGround?1400:900;
+    if(G.vx<target) G.vx=Math.min(target,G.vx+acc*dt); else if(G.vx>target) G.vx=Math.max(target,G.vx-acc*dt);
+    if(ax[0]>0.1) G.face=1; else if(ax[0]<-0.1) G.face=-1;
+    G.x+=G.vx*dt;
+    if(G.x<G.cam+14){ G.x=G.cam+14; if(G.vx<0) G.vx=0; }
+    for(i=0;i<solids.length;i++){ s=solids[i]; if(gOverlap(G.x,G.y-2,s)){ if(G.vx>=0&&G.x<s.x+s.w/2) G.x=s.x-GB.w/2; else G.x=s.x+s.w+GB.w/2; G.vx=0; } }
+    // grab a vine wall when pushing into it
+    for(i=0;i<G.vines.length;i++){ var vn=G.vines[i]; if(Math.abs((G.x+GB.w/2)-vn.x)<4&&G.y>vn.y0+10&&G.y<=vn.y1+1&&(ax[0]>0.3||ax[1]<-0.3)){ G.climb=vn; G.swing=null; G.flutter=true; } }
+    // vertical
+    var grav=1750; if(G.hold&&G.vy<0&&G.holdT<0.24){ grav*=0.5; G.holdT+=dt; }
+    var prevY=G.y; G.vy+=grav*dt; if(G.vy>900) G.vy=900; G.y+=G.vy*dt*sm;
+    var landed=false;
+    for(i=0;i<solids.length;i++){ s=solids[i]; if(G.x+GB.w/2>s.x&&G.x-GB.w/2<s.x+s.w){
+        if(G.vy>=0&&prevY<=s.y+1&&G.y>=s.y){ G.y=s.y; G.vy=0; landed=true; }
+        else if(G.vy<0&&prevY-GB.h>=s.y+s.h-1&&G.y-GB.h<s.y+s.h){ G.y=s.y+s.h+GB.h; G.vy=60; if(s.k==='crate') gBreakCrate(s.ref); } } }
+    var ow=G.oneway.concat(G.movers.map(function(m){ return {x:m.x,y:m.y,w:m.w,m:m}; }));
+    for(i=0;i<ow.length;i++){ var o=ow[i]; if(G.x+GB.w/2>o.x&&G.x-GB.w/2<o.x+o.w&&G.vy>=0&&prevY<=o.y+2+(o.m?Math.abs((o.m.y-(o.m.py||o.m.y))):0)&&G.y>=o.y){ G.y=o.y; G.vy=0; landed=true; if(o.m){ G.x+=o.m.x-(o.m.px||o.m.x); if(o.m.k==='sink') o.m.stood=true; } } }
+    if(landed){ if(!G.onGround){ G.flutter=true; } G.onGround=true; var onMover=false; for(i=0;i<G.movers.length;i++){ var mm=G.movers[i]; if(Math.abs(G.y-mm.y)<1&&G.x>mm.x&&G.x<mm.x+mm.w) onMover=true; } if(!onMover){ G.safeX=G.x; G.safeY=G.y; } }
+    else G.onGround=false;
+    if(G.lift>0) G.lift-=dt;
+    if(G.y>H+80){ gHurt(); if(state!=='playing') return; gRespawn(); }
+  }
+  if(G.onGround||G.climb) G.run+=Math.abs(G.vx)*dt+(G.climb?40*dt:0);
+  // camera only moves forward (Mario style)
+  var cTarget=G.x-W*0.38; if(cTarget>G.cam) G.cam+=(cTarget-G.cam)*0.15; if(G.cam>G.len-W) G.cam=G.len-W;
+  // enemies and hazards
+  var hx0=G.x-GB.w/2, hx1=G.x+GB.w/2, hy0=G.y-GB.h, hy1=G.y;
+  for(i=0;i<G.obs.length;i++){ var ob=G.obs[i];
+    if(ob.t==='beetle'&&ob.alive){ ob.x+=ob.vx*dt*sm; ob.ph+=dt*10; if(ob.minX!==undefined){ if(ob.x<ob.minX||ob.x>ob.maxX) ob.vx*=-1; }
+      if(Math.abs(ob.x-G.x)<24&&hy1>ob.y-30&&hy0<ob.y){ if(G.vy>0&&prevY<=ob.y-18){ ob.alive=false; G.squash.push({x:ob.x,y:ob.y,t:0}); G.vy=-480; G.onGround=false; f3Collect(2,true); G.pops.push({t:0,x:ob.x,y:ob.y-30,txt:'STOMP +2'}); try{ haptic(15); }catch(e){} } else if(G.carry<=0){ if(gHurt()&&state!=='playing') return; } } }
+    else if(ob.t==='thorn'){ if(hx1>ob.x+4&&hx0<ob.x+ob.w-4&&hy1>ob.y-24&&G.carry<=0){ if(gHurt()&&state!=='playing') return; } }
+    else if(ob.t==='mush'){ if(hx1>ob.x&&hx0<ob.x+ob.w&&G.vy>0&&hy1>=ob.y-24&&hy1<=ob.y-2){ G.vy=-980; G.onGround=false; G.flutter=true; ob.sq=0.25; try{ sfxTap(); }catch(e){} } if(ob.sq>0) ob.sq-=dt; } }
+  for(i=0;i<G.flyers.length;i++){ var f=G.flyers[i];
+    if(f.t==='wasp'&&f.alive){ f.ph+=dt*3; var dx=G.x-f.x;
+      if(f.st==='hover'){ f.x=f.hx+Math.sin(f.ph)*40; f.y=f.hy+Math.cos(f.ph*1.7)*14; if(dx>-120&&dx<60&&G.carry<=0){ f.st='dive'; f.dvx=(G.x-f.x)*1.4; f.dvy=260; } }
+      else if(f.st==='dive'){ f.x+=f.dvx*dt*sm; f.y+=f.dvy*dt*sm; if(f.y>G.gy-20){ f.st='rise'; } }
+      else { f.y-=180*dt*sm; f.x+=(f.hx-f.x)*0.02; if(f.y<=f.hy){ f.st='hover'; f.hy=f.y; } }
+      if(Math.abs(f.x-G.x)<22&&f.y>hy0-6&&f.y<hy1){ if(G.vy>0&&prevY-GB.h<f.y-4&&G.y<f.y+12){ f.alive=false; G.vy=-480; f3Collect(3,true); G.pops.push({t:0,x:f.x,y:f.y-20,txt:'WASP +3'}); G.squash.push({x:f.x,y:f.y,t:0,c:'#f0c020'}); } else if(gHurt()&&state!=='playing') return; } }
+    else if(f.t==='tree'){ if(!f.dropped&&G.x>f.x-90){ f.dropped=true; G.flyers.push({t:'acorn',x:f.x+10,y:G.gy-260,vy:0}); } }
+    else if(f.t==='acorn'&&!f.gone){ f.vy+=900*dt; f.y+=f.vy*dt*sm; if(f.y>G.gy-8){ f.gone=true; G.debris.push({x:f.x,y:G.gy-8,t:0}); }
+      if(Math.abs(f.x-G.x)<18&&f.y>hy0&&f.y<hy1+4){ f.gone=true; if(gHurt()&&state!=='playing') return; } } }
+  // items: the spider gives silk
+  for(i=0;i<G.items.length;i++){ var it=G.items[i]; if(it.got) continue; if(it.vy!==undefined){ it.vy+=900*dt; it.y+=it.vy*dt; for(var q=0;q<solids.length;q++){ var sq=solids[q]; if(it.x>sq.x&&it.x<sq.x+sq.w&&it.y>=sq.y-10&&it.y-it.vy*dt<=sq.y-10){ it.y=sq.y-10; it.vy=0; } } }
+    if(Math.abs(it.x-G.x)<26&&it.y>hy0-10&&it.y<hy1+10){ it.got=true; G.silk=25; G.pops.push({t:0,x:it.x,y:it.y-30,txt:'🕷 SILK SWING!'}); showToast('🕷 Spider silk! Tap in the air near a glowing branch to swing'); try{ sfxPowerup&&sfxPowerup(); }catch(e){} } }
+  // moths
+  var magR=magnetActive?70:24;
+  for(i=0;i<G.moths.length;i++){ var mo=G.moths[i]; if(mo.got) continue;
+    if(magnetActive&&Math.abs(mo.x-G.x)<160){ mo.x+=(G.x-mo.x)*0.08; mo.y+=((G.y-30)-mo.y)*0.08; }
+    if(Math.abs(mo.x-G.x)<magR&&mo.y>hy0-magR*0.5&&mo.y<hy1+8){ mo.got=1; f3Collect(mo.g?3:1,mo.g); } }
+  // goal
+  if(!G.done&&G.x>=G.goal){ G.done=true; G.pops.push({t:0,x:G.goal,y:G.gy-120,txt:'GOAL!'}); try{ haptic(30); }catch(e){} }
+  var cut=G.cam-300;
+  G.moths=G.moths.filter(function(m){ return !m.got&&m.x>cut; });
+  for(i=0;i<G.squash.length;i++) G.squash[i].t+=dt; G.squash=G.squash.filter(function(q){ return q.t<0.6; });
+  for(i=0;i<G.debris.length;i++) G.debris[i].t+=dt; G.debris=G.debris.filter(function(q){ return q.t<0.6; });
+  for(i=0;i<G.pops.length;i++) G.pops[i].t+=dt; G.pops=G.pops.filter(function(q){ return q.t<1.1; });
+  if(G.flash>0) G.flash-=dt;
+  // dragonfly companion
+  var sx=G.x-G.cam, tdy=(G.carry>0||G.lift>0)?G.y-62:G.y-140+Math.sin(G.t*2)*10, tdx=sx+18*G.face+Math.sin(G.t*1.3)*14;
+  if(!G.dfx){ G.dfx=tdx; G.dfy=tdy; } G.dfx+=(tdx-G.dfx)*0.12; G.dfy+=(tdy-G.dfy)*0.18;
+}
+function gBreakCrate(c){ if(c.broken) return; c.broken=true; G.debris.push({x:c.x+c.w/2,y:c.y+c.h/2,t:0,c:'#a8743e',big:1});
+  if(c.gift==='spider'){ G.items.push({t:'spider',x:c.x+c.w/2,y:c.y-10,vy:-300,got:false}); }
+  else { for(var k=0;k<3;k++) f3Collect(1,false); G.pops.push({t:0,x:c.x+c.w/2,y:c.y-10,txt:'+3'}); }
+  try{ haptic(12); }catch(e){} }
 function gTick(){
   if(G.need||G.levelId!==currentWorldLevel.level.id) gInit();
   if(invincibleTimer>0) invincibleTimer--;
@@ -6194,23 +6243,22 @@ function gTick(){
   gUpdate(); if(state!=='playing') return;
   if(frameN%30===0) try{ updatePowerupBar(); }catch(e){}
   levelTimer++;
-  var total=(levelDuration||80)*60; colorP=Math.min(1,levelTimer/total);
-  var secsLeft=Math.max(0,Math.ceil((total-levelTimer)/60)), sc=Math.floor(score/10);
-  if(scoreEl&&scoreEl._v!==sc){ scoreEl._v=sc; scoreEl.textContent=sc; }
+  colorP=Math.min(1,Math.max(0,(G.x-120)/(G.goal-120)));
+  var sc=Math.floor(score/10); if(scoreEl&&scoreEl._v!==sc){ scoreEl._v=sc; scoreEl.textContent=sc; }
   if(timerFill) timerFill.style.width=(colorP*100)+'%';
-  if(timerTxt) timerTxt.textContent=secsLeft+'s';
-  if(colorP>=1&&!levelTransitioning&&levelClearSlowMo<=0){ levelClearSlowMo=36; levelTransitioning=true; }
+  if(timerTxt) timerTxt.textContent=Math.round(colorP*100)+'%';
+  if(G.done&&!levelTransitioning&&levelClearSlowMo<=0){ levelClearSlowMo=50; levelTransitioning=true; }
   if(levelClearSlowMo>0){ levelClearSlowMo--; if(levelClearSlowMo<=0){ triggerLevelClear(); return; } }
 }
-// ---------- drawing ----------
 function _gS(x,y,r,c){ _tSphere(x,y,r,c); }
 function gDrawVex(x,y,t){
-  var P=VEX_PAL, air=!G.onGround&&G.carry<=0, cyc=G.run*0.06, sw=air?0:Math.sin(cyc), sw2=air?0:Math.sin(cyc+Math.PI);
+  var P=VEX_PAL, air=!G.onGround&&G.carry<=0&&!G.climb, moving=Math.abs(G.vx)>20||G.climb, cyc=G.run*0.06, sw=(air||!moving)?0:Math.sin(cyc), sw2=(air||!moving)?0:Math.sin(cyc+Math.PI);
   if(invincibleTimer>0&&Math.floor(invincibleTimer/4)%2===0) return;
   ctx.save(); ctx.translate(x,y);
   // shadow
-  ctx.fillStyle='rgba(0,0,0,0.3)'; var gt=gTop(G.cam+G.px,true,y); if(gt!==null){ var hgt=Math.max(0,gt-y); ctx.beginPath(); ctx.ellipse(0,gt-y,14*(1-Math.min(0.6,hgt/200)),3.5,0,0,Math.PI*2); ctx.fill(); }
-  ctx.scale(1.45,1.45);
+  var gt=gSurface(G.x,G.y); if(gt!==null&&!G.climb){ var hgt=Math.max(0,gt-G.y); ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0,gt-G.y,14*(1-Math.min(0.6,hgt/220)),3.5,0,0,Math.PI*2); ctx.fill(); }
+  if(G.face<0) ctx.scale(-1,1);
+  ctx.scale(1.16,1.16);
   var bob=air?0:Math.abs(Math.sin(cyc))*-1.5; ctx.translate(0,bob);
   // back leg + back arm
   if(air){ _vcap(-2,-16,-6,-9,2.6,P.m[0],P.m[1],P.m[2]); _vcap(-6,-9,-3,-2,2.4,P.m[0],P.m[1],P.m[2]); _vs(-3,-1.5,3,P.g[0],P.g[1],P.g[2]); }
@@ -6254,93 +6302,135 @@ function gDrawDragonfly(x,y,t){ // side-view dragonfly companion (no rider)
   f3Wing(0,-7,50,10,-0.75+fl*0.6,w[0],w[1],0.95); f3Wing(-8,-6,43,9,-1.25+fl*0.55,w[0],w[1],0.9);
   ctx.restore();
 }
+function gSurface(x,y){ var best=null, all=gAllSolids().concat(G.oneway); for(var i=0;i<all.length;i++){ var s=all[i]; if(x>=s.x&&x<=s.x+s.w&&s.y>=y-2&&(best===null||s.y<best)) best=s.y; } for(i=0;i<G.movers.length;i++){ var m=G.movers[i]; if(x>=m.x&&x<=m.x+m.w&&m.y>=y-2&&(best===null||m.y<best)) best=m.y; } return best; }
 function gDraw(){
   if(G.need||G.levelId!==currentWorldLevel.level.id) gInit();
-  var t=G.t, cam=G.cam, gy=G.gy;
-  // sky + moon + rays
+  var t=G.t, cam=G.cam, gy=G.gy, i;
   var sk=ctx.createLinearGradient(0,0,0,H); sk.addColorStop(0,'#0a1a30'); sk.addColorStop(0.5,'#14362a'); sk.addColorStop(1,'#08180c'); ctx.fillStyle=sk; ctx.fillRect(0,0,W,H);
   var mx=W*0.8, my=H*0.1; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(mx,my,140,'190,230,255',0.25); ctx.restore(); f3Sphere(mx,my,26,'#ffffff','#dfe9f5','#8a9ab8');
   ctx.save(); ctx.globalCompositeOperation='lighter';
-  for(var i=0;i<5;i++){ var a=1.98+i*0.14+Math.sin(t*0.3+i)*0.03, len=H*1.2, w=0.04+_rnd3(i)*0.03, g=ctx.createLinearGradient(mx,my,mx+Math.cos(a)*len,my+Math.sin(a)*len); g.addColorStop(0,'rgba(210,240,255,0.12)'); g.addColorStop(1,'rgba(210,240,255,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(mx,my); ctx.lineTo(mx+Math.cos(a-w)*len,my+Math.sin(a-w)*len); ctx.lineTo(mx+Math.cos(a+w)*len,my+Math.sin(a+w)*len); ctx.fill(); }
+  for(i=0;i<5;i++){ var a=1.98+i*0.14+Math.sin(t*0.3+i)*0.03, len=H*1.2, w=0.04+_rnd3(i)*0.03, g=ctx.createLinearGradient(mx,my,mx+Math.cos(a)*len,my+Math.sin(a)*len); g.addColorStop(0,'rgba(210,240,255,0.12)'); g.addColorStop(1,'rgba(210,240,255,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(mx,my); ctx.lineTo(mx+Math.cos(a-w)*len,my+Math.sin(a-w)*len); ctx.lineTo(mx+Math.cos(a+w)*len,my+Math.sin(a+w)*len); ctx.fill(); }
   ctx.restore();
-  // parallax forest layers
   function layer(f,sp,fn){ var o=cam*f, i0=Math.floor(o/sp)-2; for(var k=i0;k<i0+W/sp+5;k++) fn(k*sp-o,k); }
   layer(0.15,64,function(x,k){ var h=gy-170-_rnd3(k)*70; ctx.fillStyle='rgba(20,46,40,0.9)'; ctx.fillRect(x-4,h,8,gy-h); _gS(x,h,26+_rnd3(k*2)*10,['#3e6e5a','#244a3c','#132a22']); });
   var mg=ctx.createLinearGradient(0,gy-200,0,gy); mg.addColorStop(0,'rgba(80,130,120,0)'); mg.addColorStop(0.6,'rgba(90,140,130,0.25)'); mg.addColorStop(1,'rgba(80,130,120,0.05)'); ctx.fillStyle=mg; ctx.fillRect(0,gy-200,W,200);
   layer(0.4,120,function(x,k){ if(_rnd3(k*5)<0.3) return; var h=gy-230-_rnd3(k)*80, tw=16; var tg=ctx.createLinearGradient(x-tw,0,x+tw,0); tg.addColorStop(0,'#1a0e06'); tg.addColorStop(0.4,'#5a3a20'); tg.addColorStop(1,'#140a04'); ctx.fillStyle=tg; ctx.fillRect(x-tw/2,h,tw,gy-h+40); _gS(x-18,h+8,30,['#6ab05a','#2e6a2a','#0e2a0e']); _gS(x+18,h+6,30,['#6ab05a','#2e6a2a','#0e2a0e']); _gS(x,h-12,34,['#7ac06a','#357a30','#0e2e0e']); });
-  // fireflies
   ctx.save(); ctx.globalCompositeOperation='lighter'; for(i=0;i<16;i++){ var fx=((_rnd3(i)*W*1.3-cam*(0.2+_rnd3(i*3)*0.4))%(W*1.3)+W*1.3)%(W*1.3), fy=H*0.2+_rnd3(i*7)*(gy-H*0.3)+Math.sin(t*1.3+i)*12; f3Glow(fx,fy,8,'200,255,120',0.5+0.4*Math.sin(t*3+i)); } ctx.restore();
-  // ground pieces: grassy dirt blocks with a rounded 3D lip
-  function block(x0,x1,y){ var sx0=x0-cam, sx1=x1-cam; if(sx1<-20||sx0>W+20) return;
-    var dg=ctx.createLinearGradient(0,y,0,H); dg.addColorStop(0,'#6a4426'); dg.addColorStop(0.3,'#4a2e18'); dg.addColorStop(1,'#1e1008'); ctx.fillStyle=dg; ctx.beginPath(); ctx.roundRect(sx0,y,sx1-sx0,H-y+20,[10,10,0,0]); ctx.fill();
-    ctx.fillStyle='rgba(0,0,0,0.25)'; ctx.fillRect(sx1-8,y+10,8,H-y);
-    ctx.fillStyle='rgba(255,220,170,0.12)'; ctx.fillRect(sx0,y+10,6,H-y);
-    ctx.fillStyle='rgba(30,16,6,0.5)'; for(var p=0;p<Math.floor((x1-x0)/30);p++){ var px=sx0+12+p*30+_rnd3(x0+p)*10, py=y+24+_rnd3(p*3+x0)*(H-y-40); ctx.beginPath(); ctx.ellipse(px,py,3.5,2.4,0,0,Math.PI*2); ctx.fill(); }
-    var gg=ctx.createLinearGradient(0,y-6,0,y+12); gg.addColorStop(0,'#9ef070'); gg.addColorStop(0.5,'#3ea030'); gg.addColorStop(1,'#1a5214'); ctx.fillStyle=gg; ctx.beginPath(); ctx.roundRect(sx0-3,y-5,sx1-sx0+6,16,8); ctx.fill();
-    ctx.strokeStyle='rgba(200,255,150,0.7)'; ctx.lineWidth=1.2; for(var b=sx0+4;b<sx1-4;b+=9){ var bh=4+_rnd3(Math.floor(b+x0))*5; ctx.beginPath(); ctx.moveTo(b,y-3); ctx.quadraticCurveTo(b+1.5,y-3-bh*0.5,b+2.5,y-3-bh); ctx.stroke(); } }
-  var pl=G.plats.slice().sort(function(a,b){ return b.y-a.y; });
-  for(i=0;i<pl.length;i++) block(pl[i].x0,pl[i].x1,pl[i].y);
-  // floating leaf platforms
-  for(i=0;i<G.floats.length;i++){ var f=G.floats[i], fx0=f.x0-cam, fw=f.x1-f.x0, fb=Math.sin(t*2+i)*2;
-    ctx.fillStyle='rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(fx0+fw/2+6,f.y+18,fw*0.5,6,0,0,Math.PI*2); ctx.fill();
-    var lg=ctx.createLinearGradient(0,f.y-4,0,f.y+14); lg.addColorStop(0,'#c0864a'); lg.addColorStop(0.5,'#7a4a22'); lg.addColorStop(1,'#3a200c'); ctx.fillStyle=lg; ctx.beginPath(); ctx.roundRect(fx0,f.y-2+fb,fw,14,7); ctx.fill();
-    ctx.fillStyle='#e0b080'; ctx.beginPath(); ctx.ellipse(fx0+fw,f.y+5+fb,4,7,0,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#8a5a30'; ctx.lineWidth=1; ctx.beginPath(); ctx.ellipse(fx0+fw,f.y+5+fb,2,4,0,0,Math.PI*2); ctx.stroke();
-    ctx.fillStyle='#4aa83a'; for(var lf=0;lf<4;lf++){ ctx.beginPath(); ctx.ellipse(fx0+10+lf*fw/4,f.y-3+fb,9,4,-0.3,0,Math.PI*2); ctx.fill(); } }
-  // obstacles
+  // acorn trees (background props that drop acorns)
+  for(i=0;i<G.flyers.length;i++){ var tr=G.flyers[i]; if(tr.t!=='tree') continue; var tx=tr.x-cam; if(tx<-120||tx>W+120) continue;
+    var tg2=ctx.createLinearGradient(tx-12,0,tx+12,0); tg2.addColorStop(0,'#1e0e04'); tg2.addColorStop(0.4,'#7a4a22'); tg2.addColorStop(1,'#1a0a02'); ctx.fillStyle=tg2; ctx.fillRect(tx-10,gy-300,20,300);
+    _gS(tx-34,gy-300,40,['#a0d070','#4a8a2a','#14320a']); _gS(tx+30,gy-296,38,['#a0d070','#4a8a2a','#14320a']); _gS(tx,gy-330,44,['#b0e080','#559a30','#16380c']);
+    if(!tr.dropped){ _gS(tx+10,gy-268,7,['#e0a060','#8a5020','#3a1a04']); ctx.fillStyle='#5a3a18'; ctx.beginPath(); ctx.ellipse(tx+10,gy-274,7.5,4,0,Math.PI,0); ctx.fill(); } }
+  // solid ground, ledges, walls, logs, rocks
+  function dirt(x0,y,w){ var sx0=x0-cam; if(sx0+w<-20||sx0>W+20) return;
+    var dg=ctx.createLinearGradient(0,y,0,H); dg.addColorStop(0,'#6a4426'); dg.addColorStop(0.3,'#4a2e18'); dg.addColorStop(1,'#1e1008'); ctx.fillStyle=dg; ctx.beginPath(); ctx.roundRect(sx0,y,w,H-y+20,[10,10,0,0]); ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,0.25)'; ctx.fillRect(sx0+w-8,y+10,8,H-y); ctx.fillStyle='rgba(255,220,170,0.12)'; ctx.fillRect(sx0,y+10,6,H-y);
+    ctx.fillStyle='rgba(30,16,6,0.5)'; for(var p=0;p<Math.floor(w/30);p++){ var px=sx0+12+p*30+_rnd3(x0+p)*10, py=y+24+_rnd3(p*3+x0)*(H-y-40); ctx.beginPath(); ctx.ellipse(px,py,3.5,2.4,0,0,Math.PI*2); ctx.fill(); }
+    var gg=ctx.createLinearGradient(0,y-6,0,y+12); gg.addColorStop(0,'#9ef070'); gg.addColorStop(0.5,'#3ea030'); gg.addColorStop(1,'#1a5214'); ctx.fillStyle=gg; ctx.beginPath(); ctx.roundRect(sx0-3,y-5,w+6,16,8); ctx.fill();
+    ctx.strokeStyle='rgba(200,255,150,0.7)'; ctx.lineWidth=1.2; for(var b=sx0+4;b<sx0+w-4;b+=9){ var bh=4+_rnd3(Math.floor(b+x0))*5; ctx.beginPath(); ctx.moveTo(b,y-3); ctx.quadraticCurveTo(b+1.5,y-3-bh*0.5,b+2.5,y-3-bh); ctx.stroke(); } }
+  var sol=G.solids.slice().sort(function(a,b){ return b.y-a.y; });
+  for(i=0;i<sol.length;i++){ var s=sol[i], sx=s.x-cam; if(sx>W+40||sx+s.w<-40) continue;
+    if(s.k==='ground'||s.k==='ledge'||s.k==='wall') dirt(s.x,s.y,s.w);
+    else if(s.k==='log'){ ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(sx+s.w/2+6,s.y+s.h,s.w*0.55,4,0,0,Math.PI*2); ctx.fill();
+      var lg=ctx.createLinearGradient(0,s.y,0,s.y+s.h); lg.addColorStop(0,'#b07a44'); lg.addColorStop(0.45,'#6a4020'); lg.addColorStop(1,'#2a1406'); ctx.fillStyle=lg; ctx.beginPath(); ctx.roundRect(sx,s.y,s.w,s.h,s.h/2); ctx.fill();
+      var eg=ctx.createRadialGradient(sx+4,s.y+s.h/2,1,sx+4,s.y+s.h/2,s.h/2); eg.addColorStop(0,'#f0c890'); eg.addColorStop(1,'#a06a38'); ctx.fillStyle=eg; ctx.beginPath(); ctx.ellipse(sx+4,s.y+s.h/2,s.h*0.32,s.h/2,0,0,Math.PI*2); ctx.fill(); }
+    else if(s.k==='rock'){ ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(sx+s.w/2+6,s.y+s.h,s.w*0.6,4,0,0,Math.PI*2); ctx.fill();
+      var rg=ctx.createRadialGradient(sx+s.w*0.35,s.y+s.h*0.25,3,sx+s.w/2,s.y+s.h/2,s.w*0.7); rg.addColorStop(0,'#c8d0d8'); rg.addColorStop(0.5,'#6a7480'); rg.addColorStop(1,'#20262e'); ctx.fillStyle=rg; ctx.beginPath(); ctx.roundRect(sx,s.y,s.w,s.h,[s.w*0.45,s.w*0.5,6,6]); ctx.fill();
+      ctx.fillStyle='rgba(90,160,70,0.8)'; ctx.beginPath(); ctx.ellipse(sx+s.w*0.4,s.y+3,s.w*0.3,4,0,0,Math.PI*2); ctx.fill(); } }
+  // vines on walls
+  for(i=0;i<G.vines.length;i++){ var vn=G.vines[i], vx=vn.x-cam; if(vx<-40||vx>W+40) continue;
+    for(var k2=0;k2<3;k2++){ var vxx=vx-3+k2*5; ctx.strokeStyle=['#2e7a22','#3e9a2a','#246a1a'][k2]; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(vxx,vn.y0-4); for(var yy=vn.y0;yy<=vn.y1;yy+=16) ctx.lineTo(vxx+Math.sin(yy*0.08+k2)*3,yy); ctx.stroke();
+      for(yy=vn.y0+8;yy<vn.y1;yy+=22){ ctx.fillStyle='#5ac040'; ctx.beginPath(); ctx.ellipse(vxx+Math.sin(yy*0.08+k2)*3-5,yy+k2*6,6,3,-0.5,0,Math.PI*2); ctx.fill(); } }
+    if(Math.abs(G.x-vn.x)<160&&!G.climb){ ctx.save(); ctx.globalAlpha=0.6+0.3*Math.sin(t*5); ctx.font='bold 18px sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#fff'; ctx.fillText('⬆',vx-14,vn.y1-60); ctx.restore(); } }
+  // floating log platforms (one-way)
+  for(i=0;i<G.oneway.length;i++){ var f=G.oneway[i], fx0=f.x-cam; if(fx0>W+40||fx0+f.w<-40) continue;
+    ctx.fillStyle='rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(fx0+f.w/2+6,f.y+18,f.w*0.5,6,0,0,Math.PI*2); ctx.fill();
+    var lg2=ctx.createLinearGradient(0,f.y-4,0,f.y+14); lg2.addColorStop(0,'#c0864a'); lg2.addColorStop(0.5,'#7a4a22'); lg2.addColorStop(1,'#3a200c'); ctx.fillStyle=lg2; ctx.beginPath(); ctx.roundRect(fx0,f.y-2,f.w,14,7); ctx.fill();
+    ctx.fillStyle='#4aa83a'; for(var lf=0;lf<4;lf++){ ctx.beginPath(); ctx.ellipse(fx0+10+lf*f.w/4,f.y-3,9,4,-0.3,0,Math.PI*2); ctx.fill(); } }
+  // moving leaves and sinking logs
+  for(i=0;i<G.movers.length;i++){ var m=G.movers[i], mx2=m.x-cam; if(mx2>W+60||mx2+m.w<-60) continue;
+    if(m.k==='leaf'){ ctx.save(); ctx.translate(mx2+m.w/2,m.y+4); var lgr=ctx.createLinearGradient(0,-10,0,10); lgr.addColorStop(0,'#b8f070'); lgr.addColorStop(1,'#2e7a1e'); ctx.fillStyle=lgr; ctx.beginPath(); ctx.ellipse(0,0,m.w/2+6,11,0,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='rgba(20,70,10,0.8)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(-m.w/2,0); ctx.lineTo(m.w/2,0); for(var v=-2;v<=2;v++){ ctx.moveTo(v*12,0); ctx.lineTo(v*12+8,-7); ctx.moveTo(v*12,0); ctx.lineTo(v*12+8,7); } ctx.stroke(); ctx.restore(); }
+    else { var wl=ctx.createLinearGradient(0,m.y,0,m.y+16); wl.addColorStop(0,'#b07a44'); wl.addColorStop(1,'#3a1a06'); ctx.fillStyle=wl; ctx.beginPath(); ctx.roundRect(mx2,m.y,m.w,16,8); ctx.fill(); if(m.sink>2){ ctx.fillStyle='rgba(150,200,255,0.35)'; ctx.beginPath(); ctx.ellipse(mx2+m.w/2,m.y+14,m.w*0.6,4,0,0,Math.PI*2); ctx.fill(); } } }
+  // swamp water under sinking logs
+  for(i=0;i<G.movers.length;i++){ var mw=G.movers[i]; if(mw.k!=='sink') continue; var wx2=mw.x-cam-20; ctx.fillStyle='rgba(40,90,80,0.55)'; ctx.fillRect(wx2,gy+30,mw.w+40,H-gy); }
+  // crates
+  for(i=0;i<G.crates.length;i++){ var c=G.crates[i]; if(c.broken) continue; var cx=c.x-cam; if(cx>W+40||cx+c.w<-40) continue;
+    var cg=ctx.createLinearGradient(cx,c.y,cx+c.w,c.y+c.h); cg.addColorStop(0,'#e0a860'); cg.addColorStop(0.5,'#a8703a'); cg.addColorStop(1,'#5a3414'); ctx.fillStyle=cg; ctx.beginPath(); ctx.roundRect(cx,c.y,c.w,c.h,6); ctx.fill();
+    ctx.strokeStyle='#4a2a0c'; ctx.lineWidth=2.5; ctx.strokeRect(cx+5,c.y+5,c.w-10,c.h-10); ctx.beginPath(); ctx.moveTo(cx+5,c.y+5); ctx.lineTo(cx+c.w-5,c.y+c.h-5); ctx.stroke();
+    ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(cx+c.w/2,c.y+c.h/2,22,'255,220,120',0.2+0.1*Math.sin(t*3+i)); ctx.restore();
+    ctx.fillStyle='#ffe08a'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.fillText('?',cx+c.w/2,c.y+c.h/2+6); }
+  // silk anchors (glow when you have silk)
+  for(i=0;i<G.anchors.length;i++){ var an=G.anchors[i], ax=an.x-cam; if(ax<-80||ax>W+80) continue;
+    var bg2=ctx.createLinearGradient(0,an.y-8,0,an.y+8); bg2.addColorStop(0,'#a07040'); bg2.addColorStop(1,'#3a1a06'); ctx.fillStyle=bg2; ctx.beginPath(); ctx.roundRect(ax-70,an.y-7,140,14,7); ctx.fill();
+    _gS(ax-60,an.y-12,18,['#a0d070','#4a8a2a','#14320a']); _gS(ax+60,an.y-10,18,['#a0d070','#4a8a2a','#14320a']);
+    if(G.silk>0){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(ax,an.y,34,'200,220,255',0.6+0.3*Math.sin(t*6)); ctx.restore(); }
+    f3Sphere(ax,an.y,6,'#ffffff','#c8d0e0','#5a6070'); }
+  // hazards and enemies
   for(i=0;i<G.obs.length;i++){ var o=G.obs[i], ox=o.x-cam; if(ox<-120||ox>W+120) continue;
-    if(o.t==='beetle'){ if(!o.alive) continue; var lw=Math.sin(o.ph)*3;
+    if(o.t==='beetle'){ if(!o.alive) continue; var lw=Math.sin(o.ph)*3, dir=o.vx<0?1:-1;
+      ctx.save(); ctx.translate(ox,0); ctx.scale(dir,1); ctx.translate(-ox,0);
       ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(ox,o.y,16,3.5,0,0,Math.PI*2); ctx.fill();
-      ctx.strokeStyle='#1a0a14'; ctx.lineWidth=2; for(var lg2=0;lg2<3;lg2++){ ctx.beginPath(); ctx.moveTo(ox-8+lg2*8,o.y-8); ctx.lineTo(ox-10+lg2*8+(lg2%2?lw:-lw),o.y); ctx.stroke(); }
-      _gS(ox,o.y-14,14,['#ff9a9a','#c0203a','#3a0410']); ctx.strokeStyle='rgba(0,0,0,0.5)'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(ox,o.y-27); ctx.lineTo(ox,o.y-2); ctx.stroke();
-      ctx.fillStyle='#1a0a14'; for(var dd=0;dd<3;dd++){ ctx.beginPath(); ctx.arc(ox+(dd%2?5:-5),o.y-18+dd*4,2.2,0,Math.PI*2); ctx.fill(); }
+      ctx.strokeStyle='#1a0a14'; ctx.lineWidth=2; for(var lg3=0;lg3<3;lg3++){ ctx.beginPath(); ctx.moveTo(ox-8+lg3*8,o.y-8); ctx.lineTo(ox-10+lg3*8+(lg3%2?lw:-lw),o.y); ctx.stroke(); }
+      _gS(ox,o.y-14,14,['#ff9a9a','#c0203a','#3a0410']); ctx.fillStyle='#1a0a14'; for(var dd=0;dd<3;dd++){ ctx.beginPath(); ctx.arc(ox+(dd%2?5:-5),o.y-18+dd*4,2.2,0,Math.PI*2); ctx.fill(); }
       _gS(ox-15,o.y-11,7,['#6a5a6a','#2a1a2a','#0a050a']); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(ox-18,o.y-13,2.6,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(ox-19,o.y-13,1.3,0,Math.PI*2); ctx.fill();
-      ctx.save(); ctx.translate(ox,o.y-14); ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(-4,-6,5,2.4,-0.4,0,Math.PI*2); ctx.fill(); ctx.restore();
-    } else if(o.t==='thorn'){ var n2=Math.max(3,Math.floor(o.w/10));
-      _gS(ox+o.w*0.3,o.y-10,14,['#7a5a8a','#3a2448','#120818']); _gS(ox+o.w*0.7,o.y-12,15,['#7a5a8a','#3a2448','#120818']);
-      ctx.fillStyle='#e8d0f0'; for(var sp2=0;sp2<n2+3;sp2++){ var sa=-Math.PI*(0.1+sp2/(n2+2)*0.8), sx2=ox+o.w/2+Math.cos(sa)*o.w*0.48, sy2=o.y-11+Math.sin(sa)*18; ctx.beginPath(); ctx.moveTo(sx2-3,sy2+2); ctx.lineTo(sx2+Math.cos(sa)*9,sy2+Math.sin(sa)*9); ctx.lineTo(sx2+3,sy2+2); ctx.fill(); }
-      ctx.fillStyle='#ff4a6a'; ctx.beginPath(); ctx.arc(ox+o.w*0.5,o.y-20,2.5,0,Math.PI*2); ctx.arc(ox+o.w*0.25,o.y-14,2,0,Math.PI*2); ctx.fill();
-    } else if(o.t==='log'){ var lgg=ctx.createLinearGradient(0,o.y-o.h,0,o.y); lgg.addColorStop(0,'#b07a44'); lgg.addColorStop(0.45,'#6a4020'); lgg.addColorStop(1,'#2a1406');
-      ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(ox+o.w/2+6,o.y,o.w*0.55,4,0,0,Math.PI*2); ctx.fill();
-      ctx.fillStyle=lgg; ctx.beginPath(); ctx.roundRect(ox,o.y-o.h,o.w,o.h,o.h/2); ctx.fill();
-      var eg=ctx.createRadialGradient(ox+4,o.y-o.h/2,1,ox+4,o.y-o.h/2,o.h/2); eg.addColorStop(0,'#f0c890'); eg.addColorStop(1,'#a06a38'); ctx.fillStyle=eg; ctx.beginPath(); ctx.ellipse(ox+4,o.y-o.h/2,o.h*0.32,o.h/2,0,0,Math.PI*2); ctx.fill();
-      ctx.strokeStyle='#7a4a20'; ctx.lineWidth=1; ctx.beginPath(); ctx.ellipse(ox+4,o.y-o.h/2,o.h*0.16,o.h*0.26,0,0,Math.PI*2); ctx.stroke();
-      ctx.fillStyle='#4aa83a'; ctx.beginPath(); ctx.ellipse(ox+o.w*0.6,o.y-o.h+1,10,4,0,0,Math.PI*2); ctx.fill();
-    } else if(o.t==='rock'){ ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(ox+o.w/2+6,o.y,o.w*0.6,4,0,0,Math.PI*2); ctx.fill();
-      var rg=ctx.createRadialGradient(ox+o.w*0.35,o.y-o.h*0.75,3,ox+o.w/2,o.y-o.h/2,o.w*0.7); rg.addColorStop(0,'#c8d0d8'); rg.addColorStop(0.5,'#6a7480'); rg.addColorStop(1,'#20262e'); ctx.fillStyle=rg; ctx.beginPath(); ctx.roundRect(ox,o.y-o.h,o.w,o.h,[o.w*0.45,o.w*0.5,6,6]); ctx.fill();
-      ctx.fillStyle='rgba(90,160,70,0.8)'; ctx.beginPath(); ctx.ellipse(ox+o.w*0.4,o.y-o.h+3,o.w*0.3,4,0,0,Math.PI*2); ctx.fill();
-    } else if(o.t==='mush'){ var sq=(o.sq>0)?Math.sin(o.sq/0.25*Math.PI)*0.35:0, cx=ox+o.w/2;
-      ctx.fillStyle='#f0e8d8'; ctx.beginPath(); ctx.roundRect(cx-6,o.y-16,12,16,4); ctx.fill();
-      ctx.save(); ctx.translate(cx,o.y-14); ctx.scale(1+sq,1-sq); var mg2=ctx.createRadialGradient(-6,-12,2,0,-4,24); mg2.addColorStop(0,'#ff9a8a'); mg2.addColorStop(0.5,'#e0302a'); mg2.addColorStop(1,'#6a0a08'); ctx.fillStyle=mg2; ctx.beginPath(); ctx.ellipse(0,0,24,17,0,Math.PI,0); ctx.closePath(); ctx.fill();
-      ctx.fillStyle='rgba(255,255,255,0.95)'; [[-10,-8,3.4],[2,-13,3],[11,-6,2.6],[-2,-4,2]].forEach(function(d){ ctx.beginPath(); ctx.arc(d[0],d[1],d[2],0,Math.PI*2); ctx.fill(); }); ctx.restore();
-      ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(cx,o.y-22,26,'255,120,100',0.25+0.1*Math.sin(t*4)); ctx.restore(); }
-  }
-  for(i=0;i<G.squash.length;i++){ var q=G.squash[i]; ctx.globalAlpha=1-q.t/0.6; ctx.fillStyle='#c0203a'; ctx.beginPath(); ctx.ellipse(q.x-cam,q.y-3,16,4,0,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; }
-  // moths
-  for(i=0;i<G.moths.length;i++){ var m=G.moths[i]; if(m.got) continue; var mxs=m.x-cam; if(mxs<-30||mxs>W+30) continue; f3Moth(mxs,m.y+Math.sin(t*3+i)*4,0.95,t+i,m.g); }
-  // the dragonfly companion, then Vex
-  var vx=G.px, vy=G.y;
-  if(G.carry>0||G.lift>0){ ctx.strokeStyle='rgba(255,255,255,0.0)'; }
+      ctx.restore(); }
+    else if(o.t==='thorn'){ var n2=Math.max(3,Math.floor(o.w/10)); _gS(ox+o.w*0.3,o.y-10,14,['#7a5a8a','#3a2448','#120818']); _gS(ox+o.w*0.7,o.y-12,15,['#7a5a8a','#3a2448','#120818']);
+      ctx.fillStyle='#e8d0f0'; for(var sp2=0;sp2<n2+3;sp2++){ var sa=-Math.PI*(0.1+sp2/(n2+2)*0.8), sx2=ox+o.w/2+Math.cos(sa)*o.w*0.48, sy2=o.y-11+Math.sin(sa)*18; ctx.beginPath(); ctx.moveTo(sx2-3,sy2+2); ctx.lineTo(sx2+Math.cos(sa)*9,sy2+Math.sin(sa)*9); ctx.lineTo(sx2+3,sy2+2); ctx.fill(); } }
+    else if(o.t==='mush'){ var sq=(o.sq>0)?Math.sin(o.sq/0.25*Math.PI)*0.35:0, mcx=ox+o.w/2;
+      ctx.fillStyle='#f0e8d8'; ctx.beginPath(); ctx.roundRect(mcx-6,o.y-16,12,16,4); ctx.fill();
+      ctx.save(); ctx.translate(mcx,o.y-14); ctx.scale(1+sq,1-sq); var mg2=ctx.createRadialGradient(-6,-12,2,0,-4,24); mg2.addColorStop(0,'#ff9a8a'); mg2.addColorStop(0.5,'#e0302a'); mg2.addColorStop(1,'#6a0a08'); ctx.fillStyle=mg2; ctx.beginPath(); ctx.ellipse(0,0,24,17,0,Math.PI,0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.95)'; [[-10,-8,3.4],[2,-13,3],[11,-6,2.6],[-2,-4,2]].forEach(function(d2){ ctx.beginPath(); ctx.arc(d2[0],d2[1],d2[2],0,Math.PI*2); ctx.fill(); }); ctx.restore(); } }
+  for(i=0;i<G.flyers.length;i++){ var fl=G.flyers[i];
+    if(fl.t==='wasp'&&fl.alive){ var wx=fl.x-cam; if(wx<-60||wx>W+60) continue; var wf=Math.sin(t*50);
+      ctx.save(); ctx.translate(wx,fl.y); ctx.fillStyle='rgba(230,240,255,0.55)'; ctx.beginPath(); ctx.ellipse(-2,-10-wf*2,6,10,-0.4,0,Math.PI*2); ctx.ellipse(5,-9-wf*2,5,9,0.4,0,Math.PI*2); ctx.fill();
+      _gS(0,0,8,['#fff0a0','#f0c020','#6a4a00']); ctx.fillStyle='#1a1408'; ctx.fillRect(-6,-2,12,3); ctx.fillRect(-5,3,10,2.5);
+      _gS(-9,-2,5,['#5a4a2a','#2a2010','#000']); ctx.fillStyle='#ff3030'; ctx.beginPath(); ctx.arc(-11,-3,1.6,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#1a1408'; ctx.beginPath(); ctx.moveTo(7,1); ctx.lineTo(14,4); ctx.lineTo(7,5); ctx.fill(); ctx.restore(); }
+    else if(fl.t==='acorn'&&!fl.gone){ var ax2=fl.x-cam; _gS(ax2,fl.y,7,['#e0a060','#8a5020','#3a1a04']); ctx.fillStyle='#5a3a18'; ctx.beginPath(); ctx.ellipse(ax2,fl.y-6,7.5,4,0,Math.PI,0); ctx.fill(); } }
+  // items
+  for(i=0;i<G.items.length;i++){ var it=G.items[i]; if(it.got) continue; var ix=it.x-cam, iy=it.y+Math.sin(t*3)*4;
+    ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(ix,iy,30,'200,180,255',0.5+0.2*Math.sin(t*5)); ctx.restore();
+    ctx.strokeStyle='rgba(255,255,255,0.6)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(ix,iy-8); ctx.lineTo(ix,iy-40); ctx.stroke();
+    ctx.strokeStyle='#2a1a3a'; ctx.lineWidth=1.6; for(var lgg=0;lgg<4;lgg++){ ctx.beginPath(); ctx.moveTo(ix,iy); ctx.lineTo(ix-12,iy-6+lgg*5); ctx.lineTo(ix-15,iy+2+lgg*4); ctx.moveTo(ix,iy); ctx.lineTo(ix+12,iy-6+lgg*5); ctx.lineTo(ix+15,iy+2+lgg*4); ctx.stroke(); }
+    _gS(ix,iy,7,['#d8b0ff','#7a3ac0','#2a0a50']); _gS(ix,iy-7,4.5,['#d8b0ff','#7a3ac0','#2a0a50']); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(ix-1.6,iy-8,1.2,0,Math.PI*2); ctx.arc(ix+1.6,iy-8,1.2,0,Math.PI*2); ctx.fill(); }
+  // goal: a glowing lantern flower
+  var gx=G.goal-cam; if(gx>-80&&gx<W+80){ ctx.fillStyle='#2e6a22'; ctx.fillRect(gx-3,gy-150,6,150);
+    ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(gx,gy-160,70,'255,230,140',0.55+0.2*Math.sin(t*3)); ctx.restore();
+    for(var pt=0;pt<6;pt++){ ctx.save(); ctx.translate(gx,gy-160); ctx.rotate(pt*Math.PI/3+t*0.3); _gS(0,-16,10,['#fff6d0','#ffc040','#a05a00']); ctx.restore(); }
+    f3Sphere(gx,gy-160,9,'#ffffff','#fff0a0','#e0a020'); ctx.font='bold 13px Cinzel,serif'; ctx.textAlign='center'; ctx.fillStyle='#ffe08a'; ctx.fillText('GOAL',gx,gy-196); }
+  for(i=0;i<G.squash.length;i++){ var q=G.squash[i]; ctx.globalAlpha=1-q.t/0.6; ctx.fillStyle=q.c||'#c0203a'; ctx.beginPath(); ctx.ellipse(q.x-cam,q.y-3,16,4,0,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; }
+  for(i=0;i<G.debris.length;i++){ var db=G.debris[i]; ctx.globalAlpha=1-db.t/0.6; ctx.fillStyle=db.c||'#8a5020'; for(var dp=0;dp<(db.big?8:4);dp++){ var da=dp*0.8+1, dr=db.t*(db.big?160:80); ctx.fillRect(db.x-cam+Math.cos(da)*dr,db.y-Math.sin(da)*dr+db.t*db.t*300,5,5); } ctx.globalAlpha=1; }
+  for(i=0;i<G.moths.length;i++){ var mo=G.moths[i]; if(mo.got) continue; var mxs=mo.x-cam; if(mxs<-30||mxs>W+30) continue; f3Moth(mxs,mo.y+Math.sin(t*3+i)*4,0.95,t+i,mo.g); }
+  // silk line, dragonfly, Vex
+  var vx=G.x-cam, vy=G.y;
+  if(G.swing){ ctx.strokeStyle='rgba(240,245,255,0.9)'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(G.swing.a.x-cam,G.swing.a.y); ctx.lineTo(vx+6*G.face,vy-46); ctx.stroke(); }
   gDrawDragonfly(G.dfx,G.dfy,t);
   if(shieldActive){ ctx.strokeStyle='rgba(150,230,255,0.7)'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(vx,vy-30,36,0,Math.PI*2); ctx.stroke(); }
+  if(G.silk>0){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(vx,vy-30,40,'200,200,255',0.25); ctx.restore(); }
   gDrawVex(vx,vy,t);
-  // foreground blur leaves + vignette
   layer(1.6,260,function(x,k){ if(_rnd3(k*3)<0.45) return; var y=H-10+_rnd3(k)*20; var g2=ctx.createRadialGradient(x,y,10,x,y,80); g2.addColorStop(0,'rgba(4,20,8,0.8)'); g2.addColorStop(1,'rgba(4,20,8,0)'); ctx.fillStyle=g2; ctx.beginPath(); ctx.arc(x,y,80,0,Math.PI*2); ctx.fill(); });
   if(G.flash>0){ ctx.fillStyle='rgba(255,80,80,'+(G.flash*0.6)+')'; ctx.fillRect(0,0,W,H); }
   ctx.textAlign='center';
-  for(i=0;i<G.pops.length;i++){ var pp=G.pops[i]; ctx.globalAlpha=1-pp.t/0.9; ctx.fillStyle='#ffe08a'; ctx.font='bold 16px Cinzel,serif'; ctx.fillText(pp.txt,pp.x-cam,pp.y-pp.t*30); }
+  for(i=0;i<G.pops.length;i++){ var pp=G.pops[i]; ctx.globalAlpha=Math.max(0,1-pp.t/1.1); ctx.fillStyle='#ffe08a'; ctx.font='bold 16px Cinzel,serif'; ctx.fillText(pp.txt,pp.x-cam,pp.y-pp.t*30); }
   ctx.globalAlpha=1;
+  if(G.silk>0&&state==='playing'){ ctx.font='bold 12px Cinzel,serif'; ctx.fillStyle='#d8d0ff'; ctx.fillText('🕷 SILK '+Math.ceil(G.silk)+'s',W/2,128); }
+  // joystick + jump zone
+  if(state==='playing'){ var st=G.stick, act=st.id!==null, bx=act?st.ox:70, by=act?st.oy:H-120;
+    ctx.globalAlpha=act?0.85:0.35; ctx.fillStyle='rgba(20,10,40,0.5)'; ctx.strokeStyle='rgba(255,255,255,0.6)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(bx,by,46,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    var kx=act?st.x:bx, ky=act?st.y:by; var kg=ctx.createRadialGradient(kx-6,ky-6,2,kx,ky,22); kg.addColorStop(0,'#ffffff'); kg.addColorStop(1,'#9a7ad0'); ctx.fillStyle=kg; ctx.beginPath(); ctx.arc(kx,ky,22,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=0.35; ctx.fillStyle='rgba(20,10,40,0.5)'; ctx.beginPath(); ctx.arc(W-70,H-120,38,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle='#fff'; ctx.font='bold 13px Cinzel,serif'; ctx.fillText('JUMP',W-70,H-115); ctx.globalAlpha=1; }
   if(G.hint>0&&state==='playing'){ var ha=Math.min(1,G.hint/40); ctx.globalAlpha=ha; ctx.shadowColor='#000'; ctx.shadowBlur=8;
-    ctx.font='bold 15px Cinzel,serif'; ctx.fillStyle='#fff'; ctx.fillText('TAP TO JUMP · HOLD TO JUMP HIGHER',W/2,H*0.42);
-    ctx.font='12px Cinzel,serif'; ctx.fillStyle='#ffe08a'; ctx.fillText('Tap again in the air — your dragonfly lifts you',W/2,H*0.42+22); ctx.fillText('Stomp beetles · bounce on mushrooms',W/2,H*0.42+40);
+    ctx.font='bold 15px Cinzel,serif'; ctx.fillStyle='#fff'; ctx.fillText('LEFT THUMB: RUN · RIGHT SIDE: JUMP',W/2,H*0.36);
+    ctx.font='12px Cinzel,serif'; ctx.fillStyle='#ffe08a'; ctx.fillText('Tap = hop · hold = high jump · tap in air = dragonfly lift',W/2,H*0.36+22); ctx.fillText('Stomp beetles & wasps · hit ? crates from below · reach the GOAL',W/2,H*0.36+40);
     ctx.shadowBlur=0; ctx.globalAlpha=1; }
   ctx.textAlign='left';
   var vg=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.78); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.42)'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
   if(state==='dying'){ ctx.fillStyle='rgba(0,0,0,'+((1-dyingTimer/75)*0.5)+')'; ctx.fillRect(0,0,W,H); }
-  if(levelClearSlowMo>0){ var cp=1-(levelClearSlowMo/36); ctx.globalAlpha=cp*cp*0.5; ctx.fillStyle='#fff8d0'; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1; }
+  if(levelClearSlowMo>0){ var cp=1-(levelClearSlowMo/50); ctx.globalAlpha=cp*cp*0.5; ctx.fillStyle='#fff8d0'; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1; }
 }
 function gThumb(){
   var sv=G, st=state, sm=runMothsSpawned;
-  try{ G={}; G.thumb=true; var cwl=currentWorldLevel; gInit(); G.thumb=true; G.cam=300; G.genX=W*1.4; for(var k=0;k<4;k++) gGen(0.3); G.hint=0; G.y=G.gy-60; G.onGround=false; G.dfx=G.px+20; G.dfy=G.y-90; state='menu'; gDraw(); }
+  try{ G={thumb:true}; gInit(); G.thumb=true; G.x=1450; G.cam=1300; G.y=G.gy-70; G.onGround=false; G.hint=0; G.dfx=170; G.dfy=G.y-110; state='menu'; gDraw(); }
   finally{ G=sv; state=st; runMothsSpawned=sm; }
 }
 function _mix3(a,b,t){ var A=[parseInt(a.slice(1,3),16),parseInt(a.slice(3,5),16),parseInt(a.slice(5,7),16)], B=[parseInt(b.slice(1,3),16),parseInt(b.slice(3,5),16),parseInt(b.slice(5,7),16)]; return 'rgb('+Math.round(A[0]+(B[0]-A[0])*t)+','+Math.round(A[1]+(B[1]-A[1])*t)+','+Math.round(A[2]+(B[2]-A[2])*t)+')'; }
@@ -12888,7 +12978,7 @@ function doTap(touchX, touchY){
       if(touchX>=(r.left-gr.left-10) && touchY<=(r.bottom-gr.top+10)) return;
     }
   }
-  if(isGround()){ if(Date.now()-gameStartTime>=300) gPress(); return; }
+  if(isGround()) return; // ground levels use their own joystick + jump controls
   if(TAP_COOLDOWN>0) return;
   if(Date.now()-gameStartTime < 300) return;
   fly.vy = Math.max(-8.0, fly.vy - 5.2);
