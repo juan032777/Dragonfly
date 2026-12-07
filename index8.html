@@ -4,8 +4,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Dragonfly's Flight</title>
-<meta name="apple-mobile-web-app-title" content="Dragonfly's Flight">
+<title>Flex &amp; Nyx: Wings of the Wild</title>
+<meta name="apple-mobile-web-app-title" content="Flex &amp; Nyx">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script>
@@ -42,7 +42,7 @@
     x.fillStyle='#ffee44';x.beginPath();x.arc(DX,DY-DS*.32,DS*.1,0,Math.PI*2);x.fill();
     x.fillStyle='#fff';x.beginPath();x.arc(DX-DS*.07,DY-DS*.35,DS*.045,0,Math.PI*2);x.fill();x.beginPath();x.arc(DX+DS*.07,DY-DS*.35,DS*.045,0,Math.PI*2);x.fill();
     x.shadowBlur=0;x.globalAlpha=1;x.restore();
-    x.save();x.font='bold 58px Georgia,serif';x.textAlign='center';x.shadowColor='rgba(255,80,0,.8)';x.shadowBlur=20;var tG=x.createLinearGradient(S*.2,0,S*.8,0);tG.addColorStop(0,'#ff6600');tG.addColorStop(.5,'#ffcc44');tG.addColorStop(1,'#ff6600');x.fillStyle=tG;x.fillText("DRAGONFLY'S",S*.5,S*.82);x.font='bold 66px Georgia,serif';x.fillText("FLIGHT",S*.5,S*.91);x.restore();
+    x.save();x.font='bold 58px Georgia,serif';x.textAlign='center';x.shadowColor='rgba(255,80,0,.8)';x.shadowBlur=20;var tG=x.createLinearGradient(S*.2,0,S*.8,0);tG.addColorStop(0,'#ff6600');tG.addColorStop(.5,'#ffcc44');tG.addColorStop(1,'#ff6600');x.fillStyle=tG;x.fillText("FLEX & NYX",S*.5,S*.82);x.font='bold 66px Georgia,serif';x.font='bold 40px Georgia,serif';x.fillText("WINGS OF THE WILD",S*.5,S*.91);x.restore();
     var fG=x.createLinearGradient(0,S*.88,0,S);fG.addColorStop(0,'rgba(255,40,0,0)');fG.addColorStop(1,'rgba(180,10,0,.5)');x.fillStyle=fG;x.fillRect(0,S*.88,S,S*.12);
     var vG=x.createRadialGradient(S*.5,S*.5,S*.35,S*.5,S*.5,S*.78);vG.addColorStop(0,'rgba(0,0,0,0)');vG.addColorStop(1,'rgba(0,0,0,.72)');x.fillStyle=vG;x.fillRect(0,0,S,S);
     var iconData=ic.toDataURL('image/png');
@@ -51,7 +51,7 @@
   }catch(e){}
 })();
 </script>
-<meta name="apple-mobile-web-app-title" content="Dragonfly">
+<meta name="apple-mobile-web-app-title" content="Flex &amp; Nyx">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#05020f">
 <meta name="description" content="Tap to soar and dive through ruined kingdoms, volcanoes, enchanted forests and more. Collect moths, unlock Infinite Dragonfly power, and survive every level!">
@@ -828,8 +828,8 @@ canvas { display:block; width:100%; height:100%; }
 
     <!-- Title top-left -->
     <div class="kh-title-zone">
-      <div class="kh-title-main" id="menuTitleTap">Dragonfly's<br>Flight</div>
-      <div class="kh-title-sub">soar through five realms</div>
+      <div class="kh-title-main" id="menuTitleTap">Flex &amp;<br>Nyx</div>
+      <div class="kh-title-sub">wings of the wild</div>
       <div class="kh-title-dec"></div>
     </div>
 
@@ -18117,8 +18117,8 @@ if(btnCoopJoin){
 var btnCoopShare=document.getElementById('btnCoopShare');
 if(btnCoopShare){
   btnCoopShare.addEventListener('click',function(){
-    var msg="Join my Dragonfly's Flight co-op! Room: "+coopRoomCode;
-    if(navigator.share) navigator.share({title:"Dragonfly Co-op",text:msg});
+    var msg="Join my Flex & Nyx co-op! Room: "+coopRoomCode;
+    if(navigator.share) navigator.share({title:"Flex & Nyx Co-op",text:msg});
     else navigator.clipboard&&navigator.clipboard.writeText(msg).then(function(){showToast('Room code copied!');});
   });
 }
