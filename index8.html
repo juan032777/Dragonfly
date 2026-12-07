@@ -1078,6 +1078,23 @@ canvas { display:block; width:100%; height:100%; }
         </button>
       </div>
 
+      <!-- MOTH PIGGY BANK -->
+      <div class="shop-card" id="piggyCard" style="border:1.5px solid #ff80c0;background:linear-gradient(135deg,rgba(80,10,50,0.6),rgba(40,5,40,0.5));">
+        <div class="shop-card-icon" style="font-size:30px;">🐷</div>
+        <div style="flex:1;min-width:0;">
+          <div class="shop-card-name" style="color:#ff9ad0;">Moth Piggy Bank</div>
+          <div class="shop-card-desc" id="piggyDesc">Half of every moth you catch drops in here</div>
+          <div style="position:relative;height:12px;margin-top:5px;border-radius:6px;background:rgba(0,0,0,0.55);border:1px solid rgba(255,140,200,0.5);">
+            <div id="piggyFill" style="position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:6px;background:linear-gradient(90deg,#ff5aa8,#ffc0e0);box-shadow:0 0 6px #ff80c0;"></div>
+            <div style="position:absolute;left:37.5%;top:-2px;bottom:-2px;width:2px;background:rgba(255,255,255,0.6);"></div>
+            <div id="piggyTxt" style="position:absolute;left:0;right:0;top:-1px;text-align:center;font-size:9px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;font-family:sans-serif;">0 / 4,000</div>
+          </div>
+        </div>
+        <button class="shop-buy iap-btn" id="piggyBtn" data-iap="piggy_bank_299" style="border-color:#ff80c0;background:linear-gradient(135deg,#5a0030,#c02070);">
+          <span class="bp" style="color:#ffd0e8;">$2.99</span><span class="bc">Break open</span>
+        </button>
+      </div>
+
       <!-- DAILY DEALS -->
       <div class="shop-section" style="color:#ff8040;">🔥 Daily Deals <span id="dealTimer" style="float:right;font-size:10px;color:#ffb080;letter-spacing:0.5px;"></span></div>
       <div id="dailyDeals"></div>
@@ -1659,6 +1676,8 @@ var magnetItems=[], magnetTimer=0, magnetInterval=2200, magnetActive=false, magn
 // Golden Feathers: rare pickups in levels; collect 4 = +1 life (count is saved between sessions)
 // Gems: rare currency, earned from bosses / 3-stars / day-7 streak / big achievements, or bought
 var gems=0, gemBossDone=[], ownedTrails=[], activeTrail='';
+// Moth Piggy Bank: half of every moth you catch also drops in; break it open for $2.99
+var piggyMoths=0, PIGGY_CAP=4000, PIGGY_MIN=1500, _piggyFullTold=false;
 var goldenFeathers=0, featherItems=[], featherPlan=[], featherFrame=0, FEATHERS_PER_LIFE=4;
 var MAGNET_DURATION=360;
 
@@ -4822,7 +4841,8 @@ function saveGame(){
       phoenixCharges:phoenixCharges, doubleMothsCharges:doubleMothsCharges, bossBusterCharges:bossBusterCharges,
       magnetCharges:magnetCharges, tinyCharges:tinyCharges, comboKeepCharges:comboKeepCharges,
       goldenFeathers:goldenFeathers,
-      gems:gems, gemBossDone:gemBossDone, ownedTrails:ownedTrails, activeTrail:activeTrail
+      gems:gems, gemBossDone:gemBossDone, ownedTrails:ownedTrails, activeTrail:activeTrail,
+      piggyMoths:piggyMoths
     };
     localStorage.setItem('dragonflySave',JSON.stringify(data));
   }catch(e){}
@@ -4879,6 +4899,7 @@ function loadGame(){
     if(data.gemBossDone) gemBossDone=data.gemBossDone;
     if(data.ownedTrails) ownedTrails=data.ownedTrails;
     if(data.activeTrail) activeTrail=data.activeTrail;
+    if(data.piggyMoths) piggyMoths=data.piggyMoths;
   }catch(e){}
 }
 
@@ -11071,7 +11092,7 @@ function updateMoths(){
       comboTimer=COMBO_WINDOW; comboCount++;
       comboMult=comboCount>=8?4:comboCount>=5?3:comboCount>=3?2:1;
       var earned=m.value*comboMult*(doubleMothsOn?2:1);
-      mothsTotal+=earned; lifetimeMoths+=earned; currentRunMoths+=earned; runMothsCaught++; sfxMothCollect(m.golden); festAddPoints(1); mileAdd('moths',1);
+      mothsTotal+=earned; lifetimeMoths+=earned; currentRunMoths+=earned; runMothsCaught++; sfxMothCollect(m.golden); festAddPoints(1); mileAdd('moths',1); piggyAdd(earned);
       // Moth counter bounce animation
       if(mothCount){mothCount.classList.remove('pop','pop-golden');void mothCount.offsetWidth;mothCount.classList.add(m.golden?'pop-golden':'pop');}
       if(tutActive) tutOnMothCollect();
@@ -13865,8 +13886,8 @@ document.getElementById('btnBackMenu').addEventListener('click',function(){
 });
 
 var btnShop=document.getElementById('btnShop');
-if(btnShop) btnShop.addEventListener('click',function(){sfxMenuTap();buildSkins();buildGemTrails();updateCurrencyUI();showScreen('screenShop');});
-if(btnShop) btnShop.addEventListener('touchstart',function(e){e.preventDefault();sfxMenuTap();buildSkins();buildGemTrails();updateCurrencyUI();showScreen('screenShop');},{passive:false});
+if(btnShop) btnShop.addEventListener('click',function(){sfxMenuTap();buildSkins();buildGemTrails();updateCurrencyUI();try{updatePiggyUI();}catch(e){}showScreen('screenShop');});
+if(btnShop) btnShop.addEventListener('touchstart',function(e){e.preventDefault();sfxMenuTap();buildSkins();buildGemTrails();updateCurrencyUI();try{updatePiggyUI();}catch(e2){}showScreen('screenShop');},{passive:false});
 var btnOptions=document.getElementById('btnOptions');
 if(btnOptions) btnOptions.addEventListener('click',function(){sfxMenuTap();buildLevelPicker();showScreen('screenOptions');});
 if(btnOptions) btnOptions.addEventListener('touchstart',function(e){e.preventDefault();sfxMenuTap();buildLevelPicker();showScreen('screenOptions');},{passive:false});
@@ -13888,6 +13909,7 @@ var IAP_PRODUCTS = {
   moths_ultra:   { moths:100000, price:'$99.99', label:'100,000 Moths' },
   starter_pack:  { moths:1000,  price:'$1.99', label:'Starter Pack', extras:function(){ shieldActive=true; bankedLives+=3; try{localStorage.setItem('df_starter','1');}catch(e){} updateStarterPackUI(); } },
   adventurer_pack:{ moths:5000, price:'$4.99', label:'Adventurer Pack', extras:function(){ shieldActive=true; bankedLives+=10; infiniteCharges+=3; try{localStorage.setItem('df_adventurer','1');}catch(e){} updateStarterPackUI(); } },
+  piggy_bank_299:{ moths:0, price:'$2.99', label:'Moth Piggy Bank', extras:function(){ piggyBreak(); } },
   golden_wings_pass:{ moths:0, price:'$4.99', label:'Golden Wings', extras:function(){ festBuyGold(); } },
   gems_40:   { moths:0, price:'$4.99',  label:'40 Gems',  extras:function(){ gems+=40;  updateCurrencyUI(); } },
   gems_90:   { moths:0, price:'$9.99',  label:'90 Gems',  extras:function(){ gems+=90;  updateCurrencyUI(); } },
@@ -13953,6 +13975,7 @@ function purchaseProduct(productId){
     var _t=DEAL_PRODUCTS.indexOf(productId);
     if(_t>=0 && dealBoughtToday(_t)){ showToast('Sold out today — new deal at midnight'); return; }
   }
+  if(productId==='piggy_bank_299' && piggyMoths<PIGGY_MIN){ showToast('\uD83D\uDC37 Fill it to '+PIGGY_MIN.toLocaleString()+' moths to break it open'); return; }
   if(productId==='golden_wings_pass' && festState().gold){ showToast('Golden Wings already unlocked for this Flight Pass!'); return; }
   try{
     if(productId==='royal_bundle' && localStorage.getItem('df_royal')==='1'){ showToast('Already owned!'); return; }
@@ -14034,6 +14057,28 @@ function grantUltimate(){
   activeTrail='golden';
   try{ buildGemTrails(); }catch(e){}
 }
+// ── MOTH PIGGY BANK ──
+function piggyAdd(earned){
+  if(piggyMoths>=PIGGY_CAP) return;
+  piggyMoths=Math.min(PIGGY_CAP, piggyMoths+Math.ceil(earned*0.5));
+  if(piggyMoths>=PIGGY_CAP && !_piggyFullTold){ _piggyFullTold=true; setTimeout(function(){ showToast('\uD83D\uDC37 Your Piggy Bank is full! Break it open in the Shop'); },800); }
+}
+function piggyBreak(){
+  var got=piggyMoths;
+  mothsTotal+=got; lifetimeMoths+=got; piggyMoths=0; _piggyFullTold=false;
+  updateCurrencyUI(); updateMothUI(); saveGame(); updatePiggyUI();
+  setTimeout(function(){ showToast('\uD83D\uDC37 CRASH! +'+got.toLocaleString()+' moths!'); },1800);
+}
+function updatePiggyUI(){
+  var f=document.getElementById('piggyFill'); if(!f) return;
+  f.style.width=Math.round(piggyMoths/PIGGY_CAP*100)+'%';
+  document.getElementById('piggyTxt').textContent=piggyMoths.toLocaleString()+' / '+PIGGY_CAP.toLocaleString();
+  var ready=piggyMoths>=PIGGY_MIN, full=piggyMoths>=PIGGY_CAP;
+  document.getElementById('piggyDesc').textContent=full?'FULL! Break it open before you waste moths':ready?'Ready to break \u2014 or keep filling to 4,000':'Half of every moth you catch drops in here \u00b7 breaks at 1,500';
+  var b=document.getElementById('piggyBtn'); b.style.opacity=ready?'':'0.5';
+  var card=document.getElementById('piggyCard'); if(card) card.style.boxShadow=full?'0 0 14px #ff80c0':'';
+}
+
 // ── MILESTONE BAR: free event, new goal every 48 hours, rewards pop automatically ──
 var MILE_HOURS=48;
 var MILE_TYPES=[
@@ -14507,6 +14552,7 @@ try{buildGemTrails();}catch(e){}
   if(tD){ tD.addEventListener('click',function(){openShop(true);}); }
 })();
 try{updatePremiumUI();}catch(e){}
+try{updatePiggyUI();}catch(e){}
 buildDailyDeals(); tickDealTimer(); setInterval(tickDealTimer,1000);
 
 // ── PHOENIX REVIVE (Game Over, real money) ──
