@@ -929,7 +929,7 @@ canvas { display:block; width:100%; height:100%; }
   </div>
 
   <!-- Infinite Mode Splash -->
-  <div id="infiniteSplash" style="display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(170deg,#001a00 0%,#002a08 30%,#003a10 60%,#001a08 100%);z-index:600;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;pointer-events:all;">
+  <div id="infiniteSplash" style="display:none;z-index:60;position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(170deg,#001a00 0%,#002a08 30%,#003a10 60%,#001a08 100%);z-index:600;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;pointer-events:all;">
     <!-- Decorative glow -->
     <div style="position:absolute;top:20%;left:50%;transform:translateX(-50%);width:250px;height:250px;background:radial-gradient(circle,rgba(68,204,68,0.15) 0%,rgba(0,100,0,0.05) 50%,transparent 70%);filter:blur(30px);pointer-events:none;"></div>
     <!-- Mode icon -->
@@ -1460,7 +1460,7 @@ canvas { display:block; width:100%; height:100%; }
       #wmTop .wm-btn{width:36px;height:36px;flex:none;border-radius:10px;border:1px solid rgba(255,255,255,0.35);background:rgba(20,10,40,0.75);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
       #wmTitle{flex:1;text-align:center;font-family:'Cinzel',serif;font-weight:700;font-size:14px;letter-spacing:2px;text-shadow:0 2px 6px #000;white-space:nowrap;}
       #wmTotals{font-family:'Cinzel',serif;font-size:11px;color:#ffe680;text-shadow:0 1px 3px #000;min-width:58px;text-align:right;}
-      #wmBanner{display:none;position:absolute;left:14px;right:14px;bottom:18px;z-index:6;background:linear-gradient(180deg,#2a1a06,#160c02);border:2px solid #e8b850;border-radius:16px;padding:14px 14px 12px;box-shadow:0 0 24px rgba(0,0,0,0.75),inset 0 0 18px rgba(255,200,80,0.12);color:#fff3d0;font-family:'Cinzel',serif;}
+      #wmBanner{display:none;position:absolute;left:14px;right:14px;bottom:18px;z-index:7;background:linear-gradient(180deg,#2a1a06,#160c02);border:2px solid #e8b850;border-radius:16px;padding:14px 14px 12px;box-shadow:0 0 24px rgba(0,0,0,0.75),inset 0 0 18px rgba(255,200,80,0.12);color:#fff3d0;font-family:'Cinzel',serif;}
       #wmRib{position:absolute;top:-14px;left:50%;transform:translateX(-50%);border:2px solid #c8ff90;color:#fff;font-size:11px;font-weight:700;letter-spacing:3px;padding:4px 16px;border-radius:12px;box-shadow:0 0 10px rgba(0,0,0,0.5);white-space:nowrap;}
       #wmName{text-align:center;font-size:17px;letter-spacing:1.5px;margin-top:4px;color:#ffe9a0;}
       #wmDesc{text-align:center;font-size:11px;font-style:italic;color:#d8c8a8;font-family:'Crimson Text',serif;margin-top:1px;}
@@ -1472,14 +1472,59 @@ canvas { display:block; width:100%; height:100%; }
       #wmGo:active{transform:scale(0.97);}
     </style>
     <canvas id="wmCanvas"></canvas>
-    <div id="wmTop">
-      <div class="wm-btn back-btn" id="worldMapBack">←</div>
-      <div class="wm-btn" id="wmPrev">◀</div>
-      <div id="wmTitle">WORLD 1 · EARTH</div>
-      <div class="wm-btn" id="wmNext">▶</div>
-      <div id="wmTotals"></div>
+    <style>
+      #wmHud{position:absolute;inset:0;z-index:5;pointer-events:none;font-family:'Cinzel',serif;}
+      #wmHud > *{pointer-events:auto;}
+      #wmHudTop{position:absolute;left:10px;right:10px;top:10px;display:flex;align-items:center;gap:8px;pointer-events:none;}
+      #wmHudTop > *{pointer-events:auto;}
+      #wmHudMile{flex:1;min-width:140px;display:flex;}
+      #wmHudPass{position:absolute;left:12px;right:12px;top:54px;}
+      #wmPill{position:absolute;left:50%;transform:translateX(-50%);top:108px;display:flex;align-items:center;gap:6px;background:rgba(8,6,22,0.8);border:1px solid rgba(255,255,255,0.3);border-radius:16px;padding:3px 5px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.4);}
+      #wmPill .wm-btn{width:26px;height:26px;border-radius:13px;border:none;background:rgba(255,255,255,0.12);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+      #wmTitle{font-weight:700;font-size:11px;letter-spacing:2px;text-shadow:0 1px 4px #000;}
+      #wmTotals{font-size:10px;color:#ffe680;}
+      #worldMapBack{position:absolute;top:108px;left:10px;width:auto!important;padding:0 10px;height:30px;border-radius:15px;background:rgba(10,30,70,0.9);border:1px solid #40a0ff;color:#bfe0ff;font-size:11px;letter-spacing:1px;display:none;align-items:center;cursor:pointer;}
+      .wm-side{position:absolute;top:170px;display:flex;flex-direction:column;gap:12px;transition:opacity 0.25s;}
+      .wm-bub{width:48px;height:48px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:19px;box-shadow:0 3px 10px rgba(0,0,0,0.5),inset 0 2px 6px rgba(255,255,255,0.3);position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;border:1.5px solid rgba(255,255,255,0.55);}
+      .wm-bub:active,.wm-ib:active{transform:scale(0.92);}
+      .wm-bub span{font-size:6.5px;letter-spacing:0.5px;color:#fff;margin-top:0;text-shadow:0 1px 2px #000;font-weight:700;}
+      .wm-bdg{position:absolute;top:-4px;right:-4px;background:#ff2a4a;color:#fff;font-family:sans-serif;font-size:10px;font-weight:800;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 6px #ff2a4a;}
+      #wmBottom{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 14px;background:linear-gradient(180deg,rgba(8,4,20,0),rgba(8,4,20,0.92) 40%);display:flex;align-items:flex-end;justify-content:space-around;transition:transform 0.25s,opacity 0.25s;}
+      .wm-ib{width:46px;height:46px;border-radius:15px;background:rgba(30,14,60,0.92);border:1px solid rgba(180,140,255,0.5);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+      .wm-ib span{font-size:6.5px;letter-spacing:0.5px;margin-top:1px;color:#d8c8ff;}
+      #wmPlayBtn{width:132px;height:60px;border-radius:20px;background:linear-gradient(135deg,#7a4a00,#f0b020);border:2.5px solid #ffe9a0;box-shadow:0 0 18px rgba(255,200,60,0.55);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:700;letter-spacing:2px;font-size:17px;cursor:pointer;font-family:'Cinzel',serif;-webkit-tap-highlight-color:transparent;}
+      #wmPlayBtn:active{transform:scale(0.95);}
+      #wmPlaySub{font-size:8.5px;letter-spacing:0.5px;color:#fff3c8;font-weight:400;max-width:122px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+      #wmBannerX{position:absolute;top:6px;right:8px;width:28px;height:28px;border-radius:14px;background:rgba(255,255,255,0.12);color:#e8d8b0;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;}
+      #wmSheet{display:none;position:absolute;inset:0;z-index:8;background:rgba(4,2,12,0.82);align-items:center;justify-content:center;}
+      #wmSheetBox{width:84%;max-width:330px;background:linear-gradient(180deg,#1c0a34,#0c0418);border:1.5px solid #9a70ff;border-radius:18px;padding:14px;}
+      .wm-wcard{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:7px 0;border-radius:12px;border:1.5px solid;cursor:pointer;color:#fff;}
+    </style>
+    <div id="wmHud">
+      <div id="wmHudTop"><div id="wmHudMile"></div><div id="wmHudCur"></div></div>
+      <div id="wmHudPass"></div>
+      <div id="wmPill"><div class="wm-btn" id="wmPrev">◀</div><div id="wmTitle">WORLD 1 · EARTH</div><div id="wmTotals"></div><div class="wm-btn" id="wmNext">▶</div></div>
+      <div class="back-btn" id="worldMapBack">← CO-OP</div>
+      <div class="wm-side" id="wmSideL" style="left:10px;">
+        <div class="wm-bub" id="wmBDeals" style="background:radial-gradient(circle at 35% 30%,#ffb080,#c03a00);">🎁<span>DEALS</span><div class="wm-bdg" id="wmDealsBadge">3</div></div>
+        <div class="wm-bub" id="wmBPiggy" style="background:radial-gradient(circle at 35% 30%,#ffc0e0,#c02070);">🐷<span>BANK</span></div>
+        <div class="wm-bub" id="wmBPass" style="background:radial-gradient(circle at 35% 30%,#ffe0a0,#c06a00);">🎟️<span>PASS</span></div>
+      </div>
+      <div class="wm-side" id="wmSideR" style="right:10px;">
+        <div class="wm-bub" id="wmBInf" style="background:radial-gradient(circle at 35% 30%,#a0ffd0,#108a50);">♾️<span>INFINITE</span></div>
+        <div class="wm-bub" id="wmBCoop" style="background:radial-gradient(circle at 35% 30%,#a0d0ff,#1050c0);">👥<span>CO-OP</span></div>
+        <div class="wm-bub" id="wmBWorlds" style="background:radial-gradient(circle at 35% 30%,#e0c0ff,#5020a0);">🗺️<span>WORLDS</span></div>
+      </div>
+      <div id="wmBottom">
+        <div class="wm-ib" id="wmIAwards">🏅<span>AWARDS</span></div>
+        <div class="wm-ib" id="wmIRanks">🏆<span>RANKS</span></div>
+        <div id="wmPlayBtn">▶ PLAY<div id="wmPlaySub"></div></div>
+        <div class="wm-ib" id="wmIStats">📊<span>STATS</span></div>
+        <div class="wm-ib" id="wmISettings">⚙️<span>SETTINGS</span></div>
+      </div>
     </div>
-    <div id="wmBanner"><div id="wmRib">CLEARED</div><div id="wmName"></div><div id="wmDesc"></div><div id="wmStars"></div><div id="wmStats"></div><div id="wmGoals"></div><button id="wmGo">▶ PLAY</button></div>
+    <div id="wmBanner"><div id="wmRib">CLEARED</div><div id="wmBannerX">✕</div><div id="wmName"></div><div id="wmDesc"></div><div id="wmStars"></div><div id="wmStats"></div><div id="wmGoals"></div><button id="wmGo">▶ PLAY</button></div>
+    <div id="wmSheet"><div id="wmSheetBox"><div style="text-align:center;color:#d8c8ff;letter-spacing:3px;font-size:13px;margin-bottom:4px;">CHOOSE A WORLD</div><div id="wmSheetList"></div></div></div>
     <div id="worldMapBody" style="display:none;"></div>
   </div>
 
@@ -5188,7 +5233,10 @@ function showMothPop(x,y,val,golden,mult){
 }
 
 function showScreen(id){
-  if(id==='screenMain'){ try{ updateFestBar(); updateMileBars(); }catch(e){} }
+  // The world map is the home screen now: anything that goes "home" lands on the map
+  var _toMap=false;
+  if(id==='screenMain'){ id='screenWorldMap'; _toMap=true; try{ coopWorldMapMode=false; var _cb=document.getElementById('coopWorldBanner'); if(_cb) _cb.style.display='none'; }catch(e){} }
+  if(id==='screenWorldMap'){ try{ updateFestBar(); updateMileBars(); }catch(e){} }
   var screens=['screenMain','screenOptions','screenShop','screenStory','screenLeaderboard','screenWorldMap','screenAchievements','screenCoop','screenStats'];
   for(var i=0;i<screens.length;i++){
     var el=document.getElementById(screens[i]);
@@ -5203,6 +5251,7 @@ function showScreen(id){
   var pb=document.getElementById('pauseBtn');
   if(pb) pb.style.display = id ? 'none' : 'block';
   if(id) showBannerAd(); else hideBannerAd();
+  if(_toMap){ try{ wmOpen(); }catch(e){} }
 }
 
 function drawSky(){
@@ -14250,7 +14299,7 @@ function updateMileBars(){
   var mg=document.getElementById('mileGame'); if(mg) mg.style.display=(state==='playing')?'flex':'none';
   // keep the Home bar clear of the moth/gem counter, whatever its width
   var mh=document.getElementById('mileHome'), pill=document.getElementById('menuMoths');
-  if(mh&&pill&&pill.parentElement&&pill.parentElement.offsetWidth) mh.style.right=(pill.parentElement.offsetWidth+24)+'px';
+  if(mh&&pill&&pill.parentElement&&pill.parentElement.offsetWidth&&mh.parentElement&&mh.parentElement.id!=='wmHudMile') mh.style.right=(pill.parentElement.offsetWidth+24)+'px';
   var lb=document.getElementById('mhLb'); if(lb) lb.textContent=mt.name+' \u00b7 '+Math.min(st.got+1,10)+'/10 \u00b7 '+mileTimeLeft();
 }
 (function(){ try{ updateMileBars(); }catch(e){} setInterval(function(){ try{ if(state!=='playing') updateMileBars(); }catch(e){} },30000); })();
@@ -14620,6 +14669,7 @@ function tickDealTimer(){
   el.textContent='New deals in '+h+'h '+(mi<10?'0':'')+mi+'m '+(se<10?'0':'')+se+'s';
   var left=0; for(var t=0;t<3;t++) if(!dealBoughtToday(t)) left++;
   var dpt=document.getElementById('dpTimer'); if(dpt) dpt.textContent='Ends in '+h+'h '+(mi<10?'0':'')+mi+'m '+(se<10?'0':'')+se+'s';
+  var wdb=document.getElementById('wmDealsBadge'); if(wdb){ wdb.textContent=left; wdb.style.display=left>0?'flex':'none'; }
   var tb=document.getElementById('tileDealsBadge'); if(tb){ tb.textContent=left; tb.style.display=left>0?'flex':'none'; }
   var ts=document.getElementById('tileDealsSub'); if(ts) ts.textContent=left>0?('Ends in '+h+'h '+mi+'m'):('New deals in '+h+'h '+mi+'m');
   if(dealDayKey()!==_dealDay){ _dealDay=dealDayKey(); buildDailyDeals(); try{updateFeatherButton();updateReviveButton();}catch(e){} }
@@ -14917,8 +14967,9 @@ if(restoreBtn){
 var storyBack=document.getElementById('storyBack');
 if(storyBack) storyBack.addEventListener('click',function(){sfxMenuBack();showScreen('screenMain');});
 var worldMapBack=document.getElementById('worldMapBack');
-if(worldMapBack) worldMapBack.addEventListener('click',function(){sfxMenuBack();showScreen('screenMain');});
-if(worldMapBack) worldMapBack.addEventListener('touchstart',function(e){e.preventDefault();sfxMenuBack();showScreen('screenMain');},{passive:false});
+function wmBackToCoop(){ sfxMenuBack(); coopWorldMapMode=false; var cb=document.getElementById('coopWorldBanner'); if(cb) cb.style.display='none'; showScreen('screenCoop'); }
+if(worldMapBack) worldMapBack.addEventListener('click',wmBackToCoop);
+if(worldMapBack) worldMapBack.addEventListener('touchstart',function(e){e.preventDefault();wmBackToCoop();},{passive:false});
 var btnAchievements=document.getElementById('btnAchievements');
 if(btnAchievements) btnAchievements.addEventListener('click',function(){sfxMenuTap();buildAchievements();showScreen('screenAchievements');});
 if(btnAchievements) btnAchievements.addEventListener('touchstart',function(e){e.preventDefault();sfxMenuTap();buildAchievements();showScreen('screenAchievements');},{passive:false});
@@ -15327,10 +15378,14 @@ function wmLevelsFor(wid){
   var w=getWorldById(wid), list=[];
   if(wid==='earth'){ var aw=getWorldById('awakening'); if(aw&&aw.id==='awakening') aw.levels.forEach(function(L,i){ list.push({world:aw,level:L,li:i}); }); }
   w.levels.forEach(function(L,i){ list.push({world:w,level:L,li:i}); });
+  // the Moth Market (shop) sits on the path after the second level of every world
+  var reg=0, at=list.length;
+  for(var k=0;k<list.length;k++){ if(!list[k].level.isTutorial&&!list[k].level.isBoss){ reg++; if(reg===2){ at=k+1; break; } } }
+  list.splice(at,0,{world:w,li:-1,shop:true,level:{id:'shop_'+wid,name:'Moth Market',icon:'\uD83C\uDFEA',desc:'Skins \u00b7 Gems \u00b7 Power-ups \u00b7 Deals'}});
   return list;
 }
 function wmDone(L){ return levelProgress[L.id]!==undefined; }
-function wmUnlocked(n){ return worldUnlocked(n.world) && levelUnlocked(n.world.id,n.li); }
+function wmUnlocked(n){ if(n.shop) return true; return worldUnlocked(n.world) && levelUnlocked(n.world.id,n.li); }
 
 // ── level pictures, made from the game's own background + obstacle art ──
 function wmThumb(world,li){
@@ -15363,8 +15418,8 @@ function wmThumb(world,li){
 // ── layout: snake rows of 3 (right along a row, up, left along the next…) ──
 function wmLayout(){
   var cw=WM.cw, list=wmLevelsFor(WM.world);
-  var T=Math.min(88,Math.round(cw*0.225)), rowGap=Math.round(T*1.95), cols=[cw*0.17,cw*0.5,cw*0.83];
-  var topArea=440, bottomPad=300, rows=Math.ceil(list.length/3);
+  var T=Math.min(64,Math.round(cw*0.165)), rowGap=Math.round(T*3.0), cols=[cw*0.26,cw*0.5,cw*0.74];
+  var topArea=470, bottomPad=340, rows=Math.ceil(list.length/3);
   WM.T=T; WM.mapH=topArea+rows*rowGap+bottomPad-rowGap*0.35;
   WM.nodes=[];
   for(var i=0;i<list.length;i++){
@@ -15517,6 +15572,28 @@ function wmDrawGate(x,t){
 function wmNextWorld(){ var i=wmWorldIdx(WM.world); return i>=0&&i<WM_ORDER.length-1?getWorldById(WM_ORDER[i+1]):null; }
 function wmGateOpen(){ var nw=wmNextWorld(); return !!(nw&&worldUnlocked(nw)); }
 
+// ── Moth Market tile: a little striped market stall ──
+function wmShopTile(x,n,s){
+  var cx=n.x, Lx=cx-s/2, Ty=n.y-s/2, w=WM.world;
+  var sky={earth:['#3a6a2a','#8ac860'],fire:['#3a1206','#a04a14'],water:['#0a3a6a','#5aa0d8'],ice:['#4a8ac8','#cde8fa'],galaxy:['#100430','#4a2a80']}[w];
+  var g=x.createLinearGradient(0,Ty,0,Ty+s); g.addColorStop(0,sky[0]); g.addColorStop(1,sky[1]); x.fillStyle=g; x.fillRect(Lx,Ty,s,s);
+  var gl=x.createRadialGradient(cx,Ty+s*0.55,2,cx,Ty+s*0.55,s*0.6); gl.addColorStop(0,'rgba(255,220,120,0.55)'); gl.addColorStop(1,'rgba(255,200,80,0)'); x.fillStyle=gl; x.fillRect(Lx,Ty,s,s);
+  // counter
+  x.fillStyle='#7a4a20'; x.beginPath(); x.roundRect(Lx+s*0.16,Ty+s*0.58,s*0.68,s*0.3,s*0.05); x.fill();
+  x.fillStyle='#a8682c'; x.beginPath(); x.roundRect(Lx+s*0.12,Ty+s*0.55,s*0.76,s*0.07,s*0.035); x.fill();
+  // posts
+  x.fillStyle='#5a3414'; x.beginPath(); x.roundRect(Lx+s*0.17,Ty+s*0.3,s*0.05,s*0.3,2); x.fill(); x.beginPath(); x.roundRect(Lx+s*0.78,Ty+s*0.3,s*0.05,s*0.3,2); x.fill();
+  // striped scalloped awning
+  var aw=Ty+s*0.2, ah=s*0.14;
+  for(var k=0;k<6;k++){ x.fillStyle=k%2?'#fff4e0':'#e83a3a'; x.beginPath(); x.roundRect(Lx+s*0.1+k*s*0.135,aw,s*0.135+0.5,ah,1); x.fill(); x.beginPath(); x.arc(Lx+s*0.1+k*s*0.135+s*0.0675,aw+ah,s*0.0675,0,Math.PI); x.fill(); }
+  x.fillStyle='rgba(0,0,0,0.15)'; x.fillRect(Lx+s*0.1,aw+ah*0.85,s*0.81,2);
+  // goods on the counter
+  x.font=Math.round(s*0.2)+'px serif'; x.textAlign='center';
+  x.fillText('\uD83D\uDC8E',cx-s*0.2,Ty+s*0.56); x.fillText('\uD83E\uDD8B',cx+s*0.02,Ty+s*0.55); x.fillText('\uD83C\uDF81',cx+s*0.22,Ty+s*0.56);
+  // hanging lantern
+  var lt=x.createRadialGradient(cx,Ty+s*0.11,1,cx,Ty+s*0.11,s*0.1); lt.addColorStop(0,'#fff6c0'); lt.addColorStop(0.5,'#ffb030'); lt.addColorStop(1,'rgba(255,150,30,0)'); x.fillStyle=lt; x.beginPath(); x.arc(cx,Ty+s*0.11,s*0.1,0,7); x.fill();
+}
+
 // ── boss tiles: rounded towers with domes ──
 function wmBossTile(x,n,L,s){
   var w=WM.world, cx=n.x, cy=n.y, Lx=cx-s/2, Ty=cy-s/2;
@@ -15577,7 +15654,7 @@ function wmDraw(){
   WM.nodes.forEach(function(n,i){
     var L=n.level, done=wmDone(L), un=wmUnlocked(n), sel=i===WM.sel, boss=!!L.isBoss, isNext=i===nextIdx;
     var s=(sel?T+8:T)+(isNext?Math.sin(t*0.08)*1.5:0), r=RAD+(sel?2:0);
-    if(!L.isTutorial&&!boss) wnum++;
+    if(!L.isTutorial&&!boss&&!n.shop) wnum++;
     x.save();
     // soft drop shadow
     x.save(); x.shadowColor='rgba(0,0,0,0.55)'; x.shadowBlur=14; x.shadowOffsetY=6; x.fillStyle='rgba(0,0,0,0.35)'; x.beginPath(); x.roundRect(n.x-s/2,n.y-s/2,s,s,r); x.fill(); x.restore();
@@ -15585,7 +15662,8 @@ function wmDraw(){
     if(isNext){ x.save(); x.shadowColor='rgba(255,210,80,'+(0.5+0.5*pulse)+')'; x.shadowBlur=22; x.strokeStyle='rgba(255,220,100,0.9)'; x.lineWidth=3; x.beginPath(); x.roundRect(n.x-s/2-5,n.y-s/2-5,s+10,s+10,r+5); x.stroke(); x.restore(); }
     // picture
     x.save(); x.beginPath(); x.roundRect(n.x-s/2,n.y-s/2,s,s,r); x.clip();
-    if(boss) wmBossTile(x,n,L,s);
+    if(n.shop) wmShopTile(x,n,s);
+    else if(boss) wmBossTile(x,n,L,s);
     else { var th=wmThumb(n.world,n.li); x.drawImage(th,n.x-s/2,n.y-s/2,s,s); }
     // glossy highlight
     var gl=x.createLinearGradient(0,n.y-s/2,0,n.y); gl.addColorStop(0,'rgba(255,255,255,0.28)'); gl.addColorStop(1,'rgba(255,255,255,0)');
@@ -15594,19 +15672,20 @@ function wmDraw(){
       x.fillStyle='rgba(0,0,0,0.45)'; x.beginPath(); x.arc(n.x,n.y,15,0,7); x.fill(); x.font='17px serif'; x.textAlign='center'; x.fillText('🔒',n.x,n.y+6); }
     x.restore();
     // frame
-    var fc=sel?['#ffffff','#d8d8ff']:isNext?['#fff0a0','#e0a020']:done?['#d8ffb0','#3a9a2a']:boss?['#ffb0a0','#b03020']:['rgba(255,255,255,0.55)','rgba(140,140,170,0.55)'];
+    var fc=sel?['#ffffff','#d8d8ff']:n.shop?['#ffe6a8','#c07018']:isNext?['#fff0a0','#e0a020']:done?['#d8ffb0','#3a9a2a']:boss?['#ffb0a0','#b03020']:['rgba(255,255,255,0.55)','rgba(140,140,170,0.55)'];
     wmTileFrame(x,n.x,n.y,s,r,fc,sel?4.5:3.5);
     // round badge with gloss
-    var bx=n.x-s/2+7, by=n.y-s/2+7, bc=boss?['#ff6050','#8a1010']:done?['#70e050','#1a6a10']:isNext?['#ffd060','#b06a00']:['#8a7aba','#3a2a5a'];
+    var bx=n.x-s/2+7, by=n.y-s/2+7, bc=n.shop?['#ffe080','#a05800']:boss?['#ff6050','#8a1010']:done?['#70e050','#1a6a10']:isNext?['#ffd060','#b06a00']:['#8a7aba','#3a2a5a'];
     x.save(); x.shadowColor='rgba(0,0,0,0.5)'; x.shadowBlur=4; x.shadowOffsetY=2;
     var bgr=x.createRadialGradient(bx-3,by-4,1,bx,by,13); bgr.addColorStop(0,bc[0]); bgr.addColorStop(1,bc[1]);
     x.fillStyle=bgr; x.beginPath(); x.arc(bx,by,12.5,0,7); x.fill(); x.restore();
     x.strokeStyle='rgba(255,255,255,0.9)'; x.lineWidth=2; x.beginPath(); x.arc(bx,by,12.5,0,7); x.stroke();
-    var bl=L.isTutorial?'?':boss?'⚔':String(wnum);
+    var bl=n.shop?'\uD83D\uDECD':L.isTutorial?'?':boss?'⚔':String(wnum);
     x.font='bold 12px Cinzel,Georgia,serif'; x.fillStyle='#fff'; x.textAlign='center'; x.fillText(bl,bx,by+4.5);
     // label pill under the tile
     var lab=null, lc='#fff';
-    if(done&&!boss){ var st=getStars(L.id); lab=''; for(var q=0;q<3;q++) lab+=q<st?'★':'☆'; lc='#ffd840'; }
+    if(n.shop){ lab='SHOP'; lc='#ffd890'; }
+    else     if(done&&!boss){ var st=getStars(L.id); lab=''; for(var q=0;q<3;q++) lab+=q<st?'★':'☆'; lc='#ffd840'; }
     else if(done&&boss){ lab='DEFEATED ✓'; lc='#b8ff90'; }
     else if(isNext){ lab=boss?'BOSS!':'NEXT'; lc='#ffe680'; }
     else if(boss){ lab=L.name.toUpperCase(); lc='#ffc0b0'; }
@@ -15653,11 +15732,21 @@ function wmDrawDragonfly(x,cx,cy,t){
   x.fillStyle='rgba(255,255,255,0.85)'; x.beginPath(); x.arc(9.3,-3.2,0.9,0,7); x.arc(9.3,0.8,0.9,0,7); x.fill();
   x.restore();
 }
-function wmNextIdx(){ for(var i=0;i<WM.nodes.length;i++){ var n=WM.nodes[i]; if(wmUnlocked(n)&&!wmDone(n.level)) return i; } return -1; }
+function wmNextIdx(){ for(var i=0;i<WM.nodes.length;i++){ var n=WM.nodes[i]; if(!n.shop&&wmUnlocked(n)&&!wmDone(n.level)) return i; } return -1; }
 
 // ── banner ──
 function wmBanner(){
   var n=WM.nodes[WM.sel]; if(!n) return;
+  if(n.shop){
+    var rb=document.getElementById('wmRib'); rb.textContent='SHOP'; rb.style.background='linear-gradient(135deg,#a05800,#f0b020)'; rb.style.borderColor='#ffe9a0';
+    document.getElementById('wmName').textContent='\uD83C\uDFEA Moth Market';
+    document.getElementById('wmDesc').textContent='Skins, gems, power-ups, lives and today\u2019s deals';
+    document.getElementById('wmStars').innerHTML='';
+    document.getElementById('wmStats').innerHTML='<div>Your moths<b>\uD83E\uDD8B '+mothsTotal.toLocaleString()+'</b></div><div>Your gems<b>\uD83D\uDC8E '+gems.toLocaleString()+'</b></div>';
+    document.getElementById('wmGoals').textContent='Open in every world';
+    var g2=document.getElementById('wmGo'); g2.textContent=coopWorldMapMode?'\uD83D\uDC65 PICK A LEVEL FOR CO-OP':'\uD83D\uDECD\ufe0f ENTER SHOP'; g2.style.opacity=coopWorldMapMode?'0.6':'';
+    wmShowBanner(); return;
+  }
   var L=n.level, done=wmDone(L), un=wmUnlocked(n), boss=!!L.isBoss, pr=levelProgress[L.id];
   var rib=document.getElementById('wmRib'), b=document.getElementById('wmBanner');
   if(!un){ rib.textContent='LOCKED'; rib.style.background='linear-gradient(135deg,#3a3a4a,#6a6a7a)'; rib.style.borderColor='#c0c0d0'; }
@@ -15677,11 +15766,11 @@ function wmBanner(){
   var go=document.getElementById('wmGo');
   if(!un){ go.textContent='🔒 LOCKED'; go.style.opacity='0.6'; }
   else { go.textContent=coopWorldMapMode?'👥 SELECT FOR CO-OP':(done?'▶ PLAY AGAIN':'▶ PLAY'); go.style.opacity=''; }
-  b.style.display='block';
+  wmShowBanner();
 }
 function wmHeader(){
   var inf=WM_INFO[WM.world], list=WM.nodes, st=0, mx=0;
-  list.forEach(function(n){ if(n.level.isBoss||n.level.isTutorial) return; st+=getStars(n.level.id); mx+=3; });
+  list.forEach(function(n){ if(n.shop||n.level.isBoss||n.level.isTutorial) return; st+=getStars(n.level.id); mx+=3; });
   document.getElementById('wmTitle').textContent=inf.ic+' WORLD '+inf.num+' · '+inf.name;
   document.getElementById('wmTitle').style.color=inf.col;
   document.getElementById('wmTotals').textContent='⭐ '+st+'/'+mx;
@@ -15720,13 +15809,14 @@ function wmApplyOpen(){
   if(start<0) start=nextIdx>=0?nextIdx:WM.nodes.length-1;
   WM.flyIdx=start; WM.sel=start;
   WM.scroll=wmScrollFor(WM.nodes[start].y);
-  wmHeader(); wmBanner();
-  // just cleared a level? fly on to the newly opened one
-  if(nextIdx>=0 && nextIdx!==start && wmDone(WM.nodes[start].level) && nextIdx===start+1){
+  wmHeader(); wmCloseBanner(); wmUpdatePlay(); try{ updateFestBar(); updateMileBars(); updateCurrencyUI(); }catch(e){}
+  // just cleared a level? fly on to the newly opened one (hopping past the shop if it's in between)
+  var onlyShopBetween=nextIdx>start; for(var q=start+1;q<nextIdx;q++) if(!WM.nodes[q].shop) onlyShopBetween=false;
+  if(nextIdx>=0 && nextIdx!==start && wmDone(WM.nodes[start].level) && onlyShopBetween){
     var _w=WM.world; setTimeout(function(){ if(WM.world===_w&&!WM.anim) wmSelect(nextIdx,true); },650);
   }
 }
-function wmScrollFor(y){ return Math.max(0,Math.min(WM.mapH-WM.ch, y-WM.ch*0.42)); }
+function wmScrollFor(y){ return Math.max(0,Math.min(WM.mapH-WM.ch, y-WM.ch*0.52)); }
 function wmSwitch(dir){
   var i=wmWorldIdx(WM.world)+dir; if(i<0||i>=WM_ORDER.length) return;
   var nw=getWorldById(WM_ORDER[i]);
@@ -15770,6 +15860,7 @@ function wmTapGate(){
 }
 function wmPlay(){
   var n=WM.nodes[WM.sel]; if(!n) return;
+  if(n.shop){ if(coopWorldMapMode){ showToast('Pick a level to play together'); return; } wmCloseBanner(); document.getElementById('btnShop').click(); return; }
   if(!wmUnlocked(n)){ showToast('🔒 Clear the previous level first'); return; }
   try{ localStorage.setItem('df_wm_last',n.level.id); localStorage.setItem('df_wm_world',WM.world); }catch(e){}
   if(coopWorldMapMode){ if(n.level.isTutorial){ showToast('Pick a level to play together'); return; } wmCoopPick(n.world,n.level); return; }
@@ -15789,6 +15880,7 @@ function wmCoopPick(world,level){
 }
 
 // ── loop, sizing, input ──
+function wmSyncMode(){ var b=document.getElementById('worldMapBack'), hud=document.getElementById('wmHud'); var co=!!coopWorldMapMode; if(b) b.style.display=co?'flex':'none'; ['wmSideL','wmSideR','wmBottom','wmHudPass'].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.visibility=co?'hidden':''; }); }
 function wmVisible(){ var s=document.getElementById('screenWorldMap'); return s&&s.style.display!=='none'&&!s.classList.contains('hidden'); }
 function wmStartLoop(){ if(WM.raf) return; WM.raf=requestAnimationFrame(wmFrame); }
 function wmFrame(){
@@ -15799,6 +15891,7 @@ function wmFrame(){
   if(cw<10||ch<10){ WM.raf=requestAnimationFrame(wmFrame); return; }
   if(cw!==WM.cw||ch!==WM.ch||d!==WM.dpr){ WM.cw=cw; WM.ch=ch; WM.dpr=d; cv.width=Math.round(cw*d); cv.height=Math.round(ch*d); cv.style.width=cw+'px'; cv.style.height=ch+'px'; WM.needsLayout=true; WM.bgKey=''; }
   if(WM.needsLayout){ WM.needsLayout=false; wmApplyOpen(); }
+  if(WM.t%15===0) wmSyncMode();
   WM.t++;
   wmStep();
   if(!WM.drag){
@@ -15813,6 +15906,70 @@ function wmFrame(){
   wmDraw();
   WM.raf=requestAnimationFrame(wmFrame);
 }
+function wmShowBanner(){
+  document.getElementById('wmBanner').style.display='block';
+  var b=document.getElementById('wmBottom'); b.style.opacity='0'; b.style.pointerEvents='none';
+  ['wmSideL','wmSideR'].forEach(function(id){ document.getElementById(id).style.opacity='0.3'; });
+}
+function wmCloseBanner(){
+  var bn=document.getElementById('wmBanner'); if(bn) bn.style.display='none';
+  var b=document.getElementById('wmBottom'); if(b){ b.style.opacity=''; b.style.pointerEvents=''; }
+  ['wmSideL','wmSideR'].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.opacity=''; });
+}
+function wmUpdatePlay(){
+  var sub=document.getElementById('wmPlaySub'); if(!sub) return;
+  var ni=wmNextIdx(), n=ni>=0?WM.nodes[ni]:null, num=0;
+  if(n){ for(var i=0;i<=ni;i++){ var L=WM.nodes[i].level; if(!WM.nodes[i].shop&&!L.isTutorial&&!L.isBoss) num++; }
+    sub.textContent=n.level.isTutorial?'Tutorial':n.level.isBoss?('Boss \u00b7 '+n.level.name):('Level '+num+' \u00b7 '+n.level.name); }
+  else { var nw=wmNextWorld(); sub.textContent=(nw&&worldUnlocked(nw))?('On to World '+WM_INFO[nw.id].num+'!'):'World complete \u2713'; }
+}
+function wmQuickPlay(){
+  var ni=wmNextIdx();
+  if(ni<0){ var nw=wmNextWorld(); if(nw&&worldUnlocked(nw)) wmTapGate(); else { WM.sel=WM.flyIdx; wmBanner(); } return; }
+  try{sfxMenuSelect();}catch(e){}
+  WM.sel=ni;
+  var from=WM.nodes[WM.flyIdx].pi, to=WM.nodes[ni].pi;
+  if(from===to){ wmPlay(); return; }
+  WM.anim={pts:wmPathBetween(from,to),seg:0,u:0,endIdx:ni,onDone:function(){ wmPlay(); }};
+}
+function wmOpenWorldSheet(){
+  var list=document.getElementById('wmSheetList'), html='';
+  WM_ORDER.forEach(function(id){
+    var w=getWorldById(id), un=worldUnlocked(w), inf=WM_INFO[id], st=0, mx=0;
+    w.levels.forEach(function(L){ if(L.isBoss||L.isTutorial) return; st+=getStars(L.id); mx+=3; });
+    html+='<div class="wm-wcard" data-w="'+id+'" style="border-color:'+(un?inf.col:'#3a3050')+';background:'+(un?'linear-gradient(135deg,'+w.color+',rgba(0,0,0,0.6))':'rgba(20,14,30,0.7)')+';opacity:'+(un?1:0.6)+';">'+
+      '<div style="font-size:24px;">'+(un?inf.ic:'\uD83D\uDD12')+'</div><div style="flex:1;"><div style="font-size:12px;letter-spacing:2px;color:'+(un?inf.col:'#8a80a0')+';">WORLD '+inf.num+' \u00b7 '+inf.name+'</div>'+
+      '<div style="font-size:10px;color:#c8c0d8;font-family:\'Crimson Text\',serif;">'+(un?('\u2B50 '+st+'/'+mx):('Defeat '+(WM_INFO[WM_ORDER[Math.max(0,WM_ORDER.indexOf(id)-1)]].gate.boss)))+'</div></div>'+(id===WM.world?'<div style="font-size:10px;color:#ffe680;">HERE</div>':'')+'</div>';
+  });
+  list.innerHTML=html; document.getElementById('wmSheet').style.display='flex';
+}
+(function(){
+  // move the existing home-screen bars into the map HUD (same elements, so they keep updating)
+  var mh=document.getElementById('mileHome'), fb=document.getElementById('festBar'), mm=document.getElementById('menuMoths');
+  if(mh){ document.getElementById('wmHudMile').appendChild(mh); mh.style.position='relative'; mh.style.top='auto'; mh.style.left='0'; mh.style.right='0'; mh.style.width='100%'; mh.style.flex='1'; mh.style.marginTop='10px'; }
+  if(fb){ document.getElementById('wmHudPass').appendChild(fb); fb.style.position='relative'; fb.style.top='auto'; fb.style.left='auto'; fb.style.right='auto'; fb.style.padding='6px 10px 7px'; }
+  if(mm&&mm.parentElement){ var pill=mm.parentElement; document.getElementById('wmHudCur').appendChild(pill); pill.style.position='relative'; pill.style.top='auto'; pill.style.right='auto'; pill.style.background='rgba(20,8,40,0.85)'; }
+  function on(id,fn){ var e=document.getElementById(id); if(e) e.addEventListener('click',function(ev){ ev.stopPropagation(); try{sfxMenuTap();}catch(e2){} fn(); }); }
+  function click(id){ var e=document.getElementById(id); if(e) e.click(); }
+  on('wmBDeals',function(){ click('tileDeals'); });
+  on('wmBPiggy',function(){ click('btnShop'); setTimeout(function(){ var c=document.getElementById('piggyCard'); if(c) c.scrollIntoView({block:'center',behavior:'smooth'}); },120); });
+  on('wmBPass',function(){ try{ openFestPanel(); }catch(e){} });
+  on('wmBInf',function(){ click('btnPlayInfinite'); });
+  on('wmBCoop',function(){ click('btnCoop'); });
+  on('wmBWorlds',wmOpenWorldSheet);
+  on('wmIAwards',function(){ click('btnAchievements'); });
+  on('wmIRanks',function(){ click('btnLeaderboard'); });
+  on('wmIStats',function(){ click('btnStats'); });
+  on('wmISettings',function(){ click('btnOptions'); });
+  on('wmPlayBtn',wmQuickPlay);
+  on('wmBannerX',wmCloseBanner);
+  var sh=document.getElementById('wmSheet');
+  if(sh) sh.addEventListener('click',function(e){
+    var c=e.target.closest('[data-w]');
+    if(c){ var id=c.dataset.w; if(!worldUnlocked(getWorldById(id))){ showToast('\uD83D\uDD12 Not unlocked yet'); return; } sh.style.display='none'; if(id!==WM.world){ WM.fade=0.01; WM.fadeTo=function(){ try{localStorage.removeItem('df_wm_last');}catch(e2){} wmOpen(id); }; } return; }
+    if(e.target===sh) sh.style.display='none';
+  });
+})();
 function wmHit(px,py){
   var my=py+WM.scroll, T=WM.T;
   for(var i=0;i<WM.nodes.length;i++){ var n=WM.nodes[i]; if(Math.abs(px-n.x)<T/2+8&&Math.abs(my-n.y)<T/2+8) return i; }
@@ -15824,7 +15981,7 @@ function wmHit(px,py){
   function pt(e){ var r=cv.getBoundingClientRect(), t=e.touches?e.touches[0]||e.changedTouches[0]:e; return {x:t.clientX-r.left,y:t.clientY-r.top}; }
   function down(e){ var p=pt(e); WM.drag={y0:p.y,x0:p.x,s0:WM.scroll,ly:p.y,lt:Date.now(),moved:false}; WM.vel=0; WM.targetScroll=null; if(e.cancelable) e.preventDefault(); }
   function move(e){ if(!WM.drag) return; var p=pt(e), dy=p.y-WM.drag.y0; if(Math.abs(dy)>8) WM.drag.moved=true; WM.scroll=WM.drag.s0-dy; var now=Date.now(); WM.vel=-(p.y-WM.drag.ly)*(16/Math.max(1,now-WM.drag.lt)); WM.drag.ly=p.y; WM.drag.lt=now; if(e.cancelable) e.preventDefault(); }
-  function up(e){ if(!WM.drag) return; var dr=WM.drag; WM.drag=null; if(dr.moved) return; WM.vel=0; var h=wmHit(dr.x0,dr.y0); if(h==='gate') wmTapGate(); else if(h!==null) wmSelect(h); }
+  function up(e){ if(!WM.drag) return; var dr=WM.drag; WM.drag=null; if(dr.moved) return; WM.vel=0; var h=wmHit(dr.x0,dr.y0); if(h==='gate') wmTapGate(); else if(h!==null) wmSelect(h); else wmCloseBanner(); }
   cv.addEventListener('touchstart',down,{passive:false}); cv.addEventListener('touchmove',move,{passive:false}); cv.addEventListener('touchend',up);
   cv.addEventListener('mousedown',down); window.addEventListener('mousemove',move); window.addEventListener('mouseup',up);
   function tapBtn(id,fn){ var el=document.getElementById(id); if(!el) return; el.addEventListener('click',fn); }
