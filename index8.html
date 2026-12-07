@@ -6316,6 +6316,7 @@ function gInit(){
      squash:[],stick:{id:null,ox:0,oy:0,x:0,y:0,ax:0,ay:0},jumpId:null,keys:{},climb:null,swing:null,silk:0,safeX:120,safeY:gy,goal:0,len:0,done:false,debris:[],splash:[],
      theme:(currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.groundTheme)||'trail'};
   gBuild();
+  G.snacks=[]; G.feed=0; G.dive=null; G.hurry=0; G.timeLeft=(currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.timeLimit)||(G.theme==='bog'?300:240);
 }
 // ---------- level layout (built once, finite, with a goal) ----------
 function gBuild(){
@@ -6485,14 +6486,14 @@ function gUpdate(){
   var hx0=G.x-GB.w/2, hx1=G.x+GB.w/2, hy0=G.y-GB.h, hy1=G.y;
   for(i=0;i<G.obs.length;i++){ var ob=G.obs[i];
     if(ob.t==='beetle'&&ob.alive){ ob.x+=ob.vx*dt*sm; ob.ph+=dt*10; if(ob.minX!==undefined){ if(ob.x<ob.minX||ob.x>ob.maxX) ob.vx*=-1; }
-      if(Math.abs(ob.x-G.x)<24&&hy1>ob.y-30&&hy0<ob.y){ if(G.vy>0&&prevY<=ob.y-18){ ob.alive=false; G.squash.push({x:ob.x,y:ob.y,t:0}); G.vy=-480; G.onGround=false; f3Collect(2,true); G.pops.push({t:0,x:ob.x,y:ob.y-30,txt:'STOMP +2'}); try{ haptic(15); }catch(e){} } else if(G.carry<=0){ if(gHurt()&&state!=='playing') return; } } }
+      if(Math.abs(ob.x-G.x)<24&&hy1>ob.y-30&&hy0<ob.y){ if(G.vy>0&&prevY<=ob.y-18){ ob.alive=false; G.squash.push({x:ob.x,y:ob.y,t:0}); G.vy=-480; G.onGround=false; f3Collect(2,true); gSnack(ob.x,ob.y-26); G.pops.push({t:0,x:ob.x,y:ob.y-30,txt:'STOMP +2'}); try{ haptic(15); }catch(e){} } else if(G.carry<=0){ if(gHurt()&&state!=='playing') return; } } }
     else if(ob.t==='stalac'){
       if(ob.state==='hang'&&ob.x-G.x<95&&ob.x-G.x>-20){ ob.state='shake'; ob.shake=0.45; }
       else if(ob.state==='shake'){ ob.shake-=dt*sm; if(ob.shake<=0) ob.state='fall'; }
       else if(ob.state==='fall'){ ob.vy+=1400*dt; ob.y+=ob.vy*dt*sm; var gs=gSurface(ob.x,ob.y-40); if(gs!==null&&ob.y>=gs){ ob.state='broken'; G.debris.push({x:ob.x,y:gs-6,t:0,c:'#8aa0b8',big:1}); try{ haptic(8); }catch(e){} } if(ob.y>H+60) ob.state='broken';
         if(Math.abs(ob.x-G.x)<16&&ob.y>hy0&&ob.y-34<hy1&&G.carry<=0){ ob.state='broken'; if(gHurt()&&state!=='playing') return; } } }
     else if(ob.t==='crab'&&ob.alive){ ob.ph+=dt*8; ob.x+=ob.vx*dt*sm; if(ob.x<ob.minX||ob.x>ob.maxX) ob.vx*=-1;
-      if(Math.abs(ob.x-G.x)<26&&hy1>ob.y-24&&hy0<ob.y){ if(G.vy>0&&prevY<=ob.y-14){ ob.alive=false; G.squash.push({x:ob.x,y:ob.y,t:0,c:'#e05a3a'}); G.vy=-480; G.onGround=false; f3Collect(2,true); G.pops.push({t:0,x:ob.x,y:ob.y-30,txt:'STOMP +2'}); try{ haptic(15); }catch(e){} } else if(G.carry<=0){ if(gHurt()&&state!=='playing') return; } } }
+      if(Math.abs(ob.x-G.x)<26&&hy1>ob.y-24&&hy0<ob.y){ if(G.vy>0&&prevY<=ob.y-14){ ob.alive=false; G.squash.push({x:ob.x,y:ob.y,t:0,c:'#e05a3a'}); G.vy=-480; G.onGround=false; f3Collect(2,true); gSnack(ob.x,ob.y-26); G.pops.push({t:0,x:ob.x,y:ob.y-30,txt:'STOMP +2'}); try{ haptic(15); }catch(e){} } else if(G.carry<=0){ if(gHurt()&&state!=='playing') return; } } }
     else if(ob.t==='cocoTree'){ if(ob.n>0&&ob.x-G.x<380&&ob.x>G.x+60){ ob.timer-=dt; if(ob.timer<=0){ ob.timer=1.1; ob.n--; G.obs.push({t:'coco',x:ob.x-10,y:ob.y-150,vx:-150,vy:0,alive:true,rot:0}); } } }
     else if(ob.t==='coco'&&ob.alive){ ob.vy+=1500*dt; ob.x+=ob.vx*dt*sm; ob.y+=ob.vy*dt*sm; ob.rot-=dt*8; var cs=gSurface(ob.x,ob.y-30); if(cs!==null&&ob.y>=cs-9&&ob.vy>0){ ob.y=cs-9; ob.vy=ob.vy>300?-ob.vy*0.3:0; } if(ob.y>H+40) ob.alive=false;
       if(Math.abs(ob.x-G.x)<20&&ob.y>hy0&&ob.y<hy1+4){ if(G.vy>0&&prevY<=ob.y-8){ ob.alive=false; G.vy=-420; G.debris.push({x:ob.x,y:ob.y,t:0,c:'#6a4020'}); f3Collect(1,true); } else if(G.carry<=0){ ob.alive=false; if(gHurt()&&state!=='playing') return; } } }
@@ -6502,7 +6503,7 @@ function gUpdate(){
     else if(ob.t==='frog'&&ob.alive){
       if(!ob.air){ ob.cool-=dt*sm; if(ob.cool<=0&&Math.abs(G.x-ob.x)<320){ ob.air=true; ob.vy=-520; var dir=G.x<ob.x?-1:1; ob.vx=dir*90; ob.cool=1.3+Math.random()*0.6; } }
       else { ob.vy+=1500*dt; ob.x+=ob.vx*dt*sm; ob.y+=ob.vy*dt*sm; if(ob.x<ob.homeX-80||ob.x>ob.homeX+80) ob.vx*=-1; if(ob.y>=ob.baseY){ ob.y=ob.baseY; ob.air=false; ob.vy=0; } }
-      if(Math.abs(ob.x-G.x)<24&&hy1>ob.y-28&&hy0<ob.y){ if(G.vy>0&&prevY<=ob.y-16){ ob.alive=false; G.squash.push({x:ob.x,y:ob.y,t:0,c:'#3a9a3a'}); G.vy=-500; G.onGround=false; f3Collect(3,true); G.pops.push({t:0,x:ob.x,y:ob.y-30,txt:'STOMP +3'}); try{ haptic(15); }catch(e){} } else if(G.carry<=0){ if(gHurt()&&state!=='playing') return; } } }
+      if(Math.abs(ob.x-G.x)<24&&hy1>ob.y-28&&hy0<ob.y){ if(G.vy>0&&prevY<=ob.y-16){ ob.alive=false; G.squash.push({x:ob.x,y:ob.y,t:0,c:'#3a9a3a'}); G.vy=-500; G.onGround=false; f3Collect(3,true); gSnack(ob.x,ob.y-26); G.pops.push({t:0,x:ob.x,y:ob.y-30,txt:'STOMP +3'}); try{ haptic(15); }catch(e){} } else if(G.carry<=0){ if(gHurt()&&state!=='playing') return; } } }
     else if(ob.t==='thorn'){ if(hx1>ob.x+4&&hx0<ob.x+ob.w-4&&hy1>ob.y-24&&G.carry<=0){ if(gHurt()&&state!=='playing') return; } }
     else if(ob.t==='mush'){ if(hx1>ob.x&&hx0<ob.x+ob.w&&G.vy>0&&hy1>=ob.y-24&&hy1<=ob.y-2){ G.vy=-980; G.onGround=false; G.flutter=true; ob.sq=0.25; try{ sfxTap(); }catch(e){} } if(ob.sq>0) ob.sq-=dt; } }
   for(i=0;i<G.flyers.length;i++){ var f=G.flyers[i];
@@ -6510,14 +6511,17 @@ function gUpdate(){
       if(f.st==='hover'){ f.x=f.hx+Math.sin(f.ph)*40; f.y=f.hy+Math.cos(f.ph*1.7)*14; if(dx>-120&&dx<60&&G.carry<=0){ f.st='dive'; f.dvx=(G.x-f.x)*1.4; f.dvy=260; } }
       else if(f.st==='dive'){ f.x+=f.dvx*dt*sm; f.y+=f.dvy*dt*sm; if(f.y>G.gy-20){ f.st='rise'; } }
       else { f.y-=180*dt*sm; f.x+=(f.hx-f.x)*0.02; if(f.y<=f.hy){ f.st='hover'; f.hy=f.y; } }
-      if(Math.abs(f.x-G.x)<22&&f.y>hy0-6&&f.y<hy1){ if(G.vy>0&&prevY-GB.h<f.y-4&&G.y<f.y+12){ f.alive=false; G.vy=-480; f3Collect(3,true); G.pops.push({t:0,x:f.x,y:f.y-20,txt:'WASP +3'}); G.squash.push({x:f.x,y:f.y,t:0,c:'#f0c020'}); } else if(gHurt()&&state!=='playing') return; } }
+      if(Math.abs(f.x-G.x)<22&&f.y>hy0-6&&f.y<hy1){ if(G.vy>0&&prevY-GB.h<f.y-4&&G.y<f.y+12){ f.alive=false; G.vy=-480; f3Collect(3,true); gSnack(f.x,f.y); G.pops.push({t:0,x:f.x,y:f.y-20,txt:'WASP +3'}); G.squash.push({x:f.x,y:f.y,t:0,c:'#f0c020'}); } else if(gHurt()&&state!=='playing') return; } }
     else if(f.t==='skim'&&f.alive){ f.ph+=dt*9; if(!f.go&&G.x>f.trig&&G.carry<=0) f.go=true; if(f.go){ f.x-=175*dt*sm; } f.y=f.hy+Math.sin(f.ph)*3; if(f.x<G.cam-120) f.alive=false;
-      if(Math.abs(f.x-G.x)<22&&f.y>hy0-6&&f.y<hy1){ if(G.vy>0&&prevY-GB.h<f.y-4&&G.y<f.y+12){ f.alive=false; G.vy=-480; f3Collect(3,true); G.pops.push({t:0,x:f.x,y:f.y-20,txt:'BUG +3'}); G.squash.push({x:f.x,y:f.y,t:0,c:'#c06a20'}); } else if(G.carry<=0&&gHurt()&&state!=='playing') return; } }
+      if(Math.abs(f.x-G.x)<22&&f.y>hy0-6&&f.y<hy1){ if(G.vy>0&&prevY-GB.h<f.y-4&&G.y<f.y+12){ f.alive=false; G.vy=-480; f3Collect(3,true); gSnack(f.x,f.y); G.pops.push({t:0,x:f.x,y:f.y-20,txt:'BUG +3'}); G.squash.push({x:f.x,y:f.y,t:0,c:'#c06a20'}); } else if(G.carry<=0&&gHurt()&&state!=='playing') return; } }
     else if(f.t==='tree'){ if(!f.dropped&&G.x>f.x-90){ f.dropped=true; G.flyers.push({t:'acorn',x:f.x+10,y:G.gy-260,vy:0}); } }
     else if(f.t==='acorn'&&!f.gone){ f.vy+=900*dt; f.y+=f.vy*dt*sm; if(f.y>G.gy-8){ f.gone=true; G.debris.push({x:f.x,y:G.gy-8,t:0}); }
       if(Math.abs(f.x-G.x)<18&&f.y>hy0&&f.y<hy1+4){ f.gone=true; if(gHurt()&&state!=='playing') return; } } }
   // items: the spider gives silk
-  for(i=0;i<G.items.length;i++){ var it=G.items[i]; if(it.got) continue; if(it.vy!==undefined){ it.vy+=900*dt; it.y+=it.vy*dt; for(var q=0;q<solids.length;q++){ var sq=solids[q]; if(it.x>sq.x&&it.x<sq.x+sq.w&&it.y>=sq.y-10&&it.y-it.vy*dt<=sq.y-10){ it.y=sq.y-10; it.vy=0; } } }
+  for(i=0;i<G.items.length;i++){ var it=G.items[i]; if(it.got) continue; if(it.vy!==undefined&&!it.float){ it.vy+=900*dt; it.y+=it.vy*dt; for(var q=0;q<solids.length;q++){ var sq=solids[q]; if(it.x>sq.x&&it.x<sq.x+sq.w&&it.y>=sq.y-10&&it.y-it.vy*dt<=sq.y-10){ it.y=sq.y-10; it.vy=0; } } }
+    if(it.t==='life'){ if(it.float){ it.vy*=0.9; it.y+=it.vy*dt; } it.x+=(G.x+40-it.x)*0.004;
+      if(Math.abs(it.x-G.x)<30&&it.y>hy0-16&&it.y<hy1+12){ it.got=true; lives++; try{ updateLivesUI(); saveGame(); }catch(e){} G.pops.push({t:0,x:it.x,y:it.y-24,txt:'1-UP!'}); showToast('💗 Nyx made you a 1-UP! +1 Life'); try{ sfxPowerup&&sfxPowerup(); haptic(30); }catch(e){} }
+      continue; }
     if(Math.abs(it.x-G.x)<26&&it.y>hy0-10&&it.y<hy1+10){ it.got=true; G.silk=25; G.pops.push({t:0,x:it.x,y:it.y-30,txt:'🕷 SILK SWING!'}); showToast('🕷 Spider silk! Tap in the air near a glowing branch to swing'); try{ sfxPowerup&&sfxPowerup(); }catch(e){} } }
   // moths
   var magR=magnetActive?70:24;
@@ -6525,7 +6529,7 @@ function gUpdate(){
     if(magnetActive&&Math.abs(mo.x-G.x)<160){ mo.x+=(G.x-mo.x)*0.08; mo.y+=((G.y-30)-mo.y)*0.08; }
     if(Math.abs(mo.x-G.x)<magR&&mo.y>hy0-magR*0.5&&mo.y<hy1+8){ mo.got=1; f3Collect(mo.g?3:1,mo.g); } }
   // goal
-  if(!G.done&&G.x>=G.goal){ G.done=true; G.pops.push({t:0,x:G.goal,y:G.gy-120,txt:'GOAL!'}); try{ haptic(30); }catch(e){} }
+  if(!G.done&&G.x>=G.goal){ G.done=true; G.pops.push({t:0,x:G.goal,y:G.gy-120,txt:'GOAL!'}); var tb=Math.floor(G.timeLeft||0); if(tb>0){ score+=tb*50; G.pops.push({t:0,x:G.goal,y:G.gy-150,txt:'TIME BONUS +'+(tb*5)}); } try{ haptic(30); }catch(e){} }
   var cut=G.cam-300;
   G.moths=G.moths.filter(function(m){ return !m.got&&m.x>cut; });
   for(i=0;i<G.squash.length;i++) G.squash[i].t+=dt; G.squash=G.squash.filter(function(q){ return q.t<0.6; });
@@ -6535,8 +6539,17 @@ function gUpdate(){
   if(G.flash>0) G.flash-=dt;
   // dragonfly companion
   var sx=G.x-G.cam, tdy=(G.carry>0||G.lift>0)?G.y-62:G.y-140+Math.sin(G.t*2)*10, tdx=sx+18*G.face+Math.sin(G.t*1.3)*14;
-  if(!G.dfx){ G.dfx=tdx; G.dfy=tdy; } G.dfx+=(tdx-G.dfx)*0.12; G.dfy+=(tdy-G.dfy)*0.18;
+  // Nyx swoops down and eats the snacks that stomped enemies drop
+  for(i=0;i<G.snacks.length;i++){ var sn=G.snacks[i]; sn.t+=dt; sn.vy*=0.9; sn.y+=sn.vy*dt; }
+  if(!G.dive&&G.snacks.length&&G.carry<=0&&G.lift<=0) G.dive=G.snacks[0];
+  var dv=G.dive, lerpX=0.12, lerpY=0.18;
+  if(dv){ tdx=dv.x-G.cam; tdy=dv.y+Math.sin(dv.t*6)*2; lerpX=0.22; lerpY=0.22;
+    if(G.dfx&&(Math.hypot(G.dfx-tdx,G.dfy-tdy)<16||dv.t>2.6)){ G.snacks.splice(G.snacks.indexOf(dv),1); G.dive=null; G.feed++; G.chomp=0.3;
+      G.pops.push({t:0,x:dv.x,y:dv.y-14,txt:'CHOMP!'}); try{ sfxMothCollect(false); haptic(8); }catch(e){}
+      if(G.feed>=8){ G.feed=0; G.items.push({t:'life',x:Math.max(G.x+70,dv.x),y:G.y-62,vy:-120,float:true,got:false}); G.pops.push({t:0,x:G.x,y:G.y-120,txt:'Nyx is full!'}); } } }
+  if(!G.dfx){ G.dfx=tdx; G.dfy=tdy; } G.dfx+=(tdx-G.dfx)*lerpX; G.dfy+=(tdy-G.dfy)*lerpY; if(G.chomp>0) G.chomp-=dt;
 }
+function gSnack(x,y){ if(G.thumb||!G.snacks) return; G.snacks.push({x:x,y:y,vy:-160,t:0}); }
 function gBreakCrate(c){ if(c.broken) return; c.broken=true; G.debris.push({x:c.x+c.w/2,y:c.y+c.h/2,t:0,c:'#a8743e',big:1});
   if(c.gift==='spider'){ G.items.push({t:'spider',x:c.x+c.w/2,y:c.y-10,vy:-300,got:false}); }
   else { for(var k=0;k<3;k++) f3Collect(1,false); G.pops.push({t:0,x:c.x+c.w/2,y:c.y-10,txt:'+3'}); }
@@ -6548,6 +6561,9 @@ function gTick(){
   if(shakeFrames>0) shakeFrames--;
   frameN++; score++;
   gUpdate(); if(state!=='playing') return;
+  if(!G.done&&G.timeLeft>0&&G.carry<=0){ G.timeLeft-=1/60;
+    if(G.timeLeft<=30&&!G.hurry){ G.hurry=1; showToast('⏱ Hurry up! 30 seconds left'); }
+    if(G.timeLeft<=0){ G.timeLeft=0; showToast("⏱ Time's up!"); invincibleTimer=0; try{ loseLife(); }catch(e){} if(state==='playing') G.need=true; return; } }
   if(frameN%30===0) try{ updatePowerupBar(); }catch(e){}
   levelTimer++;
   colorP=Math.min(1,Math.max(0,(G.x-120)/(G.goal-120)));
@@ -6794,6 +6810,7 @@ function gDraw(){
     else if(fl.t==='acorn'&&!fl.gone){ var ax2=fl.x-cam; _gS(ax2,fl.y,7,['#e0a060','#8a5020','#3a1a04']); ctx.fillStyle='#5a3a18'; ctx.beginPath(); ctx.ellipse(ax2,fl.y-6,7.5,4,0,Math.PI,0); ctx.fill(); } }
   // items
   for(i=0;i<G.items.length;i++){ var it=G.items[i]; if(it.got) continue; var ix=it.x-cam, iy=it.y+Math.sin(t*3)*4;
+    if(it.t==='life'){ try{ stHeart(ix,iy,9,t,'255,110,170'); }catch(e){ _gS(ix,iy,10,['#ffe0f0','#ff5a9a','#8a1040']); } ctx.textAlign='center'; ctx.font='bold 11px Cinzel,serif'; ctx.fillStyle='#fff'; ctx.shadowColor='#000'; ctx.shadowBlur=5; ctx.fillText('1-UP',ix,iy-22); ctx.shadowBlur=0; ctx.textAlign='left'; continue; }
     ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(ix,iy,30,'200,180,255',0.5+0.2*Math.sin(t*5)); ctx.restore();
     ctx.strokeStyle='rgba(255,255,255,0.6)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(ix,iy-8); ctx.lineTo(ix,iy-40); ctx.stroke();
     ctx.strokeStyle='#2a1a3a'; ctx.lineWidth=1.6; for(var lgg=0;lgg<4;lgg++){ ctx.beginPath(); ctx.moveTo(ix,iy); ctx.lineTo(ix-12,iy-6+lgg*5); ctx.lineTo(ix-15,iy+2+lgg*4); ctx.moveTo(ix,iy); ctx.lineTo(ix+12,iy-6+lgg*5); ctx.lineTo(ix+15,iy+2+lgg*4); ctx.stroke(); }
@@ -6811,7 +6828,9 @@ function gDraw(){
   // silk line, dragonfly, Vex
   var vx=G.x-cam, vy=G.y;
   if(G.swing){ ctx.strokeStyle='rgba(240,245,255,0.9)'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(G.swing.a.x-cam,G.swing.a.y); ctx.lineTo(vx+6*G.face,vy-46); ctx.stroke(); }
+  for(i=0;i<(G.snacks||[]).length;i++){ var sk=G.snacks[i], skx=sk.x-cam, sky=sk.y+Math.sin(t*5+i)*3; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(skx,sky,16,'255,220,120',0.6); ctx.restore(); _gS(skx,sky,5,['#fff6c0','#ffb030','#8a4a00']); }
   gDrawDragonfly(G.dfx,G.dfy,t);
+  if(G.chomp>0){ ctx.save(); ctx.globalAlpha=G.chomp/0.3; ctx.strokeStyle='#ffe08a'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(G.dfx,G.dfy,14+(0.3-G.chomp)*60,0,6.28); ctx.stroke(); ctx.restore(); }
   if(shieldActive){ ctx.strokeStyle='rgba(150,230,255,0.7)'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(vx,vy-30,36,0,Math.PI*2); ctx.stroke(); }
   if(G.silk>0){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(vx,vy-30,40,'200,200,255',0.25); ctx.restore(); }
   gDrawVex(vx,vy,t);
@@ -6834,6 +6853,12 @@ function gDraw(){
   var vg=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.78); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.42)'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
   if(G.theme==='cave'){ var lx2=G.x-cam, ly2=G.y-30, dk=ctx.createRadialGradient(lx2,ly2,90,lx2,ly2,W*0.95); dk.addColorStop(0,'rgba(0,2,10,0)'); dk.addColorStop(1,'rgba(0,2,10,0.55)'); ctx.fillStyle=dk; ctx.fillRect(0,0,W,H); }
   if(state==='dying'){ ctx.fillStyle='rgba(0,0,0,'+((1-dyingTimer/75)*0.5)+')'; ctx.fillRect(0,0,W,H); }
+  if((state==='playing'||state==='dying')&&!G.thumb){ // countdown clock + Nyx's hunger meter
+    var tl=Math.max(0,Math.ceil(G.timeLeft||0)), low=tl<=30, mm=Math.floor(tl/60), ss=tl%60;
+    ctx.textAlign='right'; ctx.font='bold 17px Cinzel,serif'; ctx.shadowColor='#000'; ctx.shadowBlur=6; ctx.fillStyle=low?(Math.floor(G.t*4)%2?'#ff5a4a':'#ffd0c0'):'#fff4d0'; ctx.fillText('⏱ '+mm+':'+(ss<10?'0':'')+ss,W-18,150);
+    ctx.font='bold 10px Cinzel,serif'; ctx.fillStyle='#d8c0ff'; ctx.fillText('NYX',W-18-8*13-6,171); ctx.shadowBlur=0;
+    for(var fp=0;fp<8;fp++){ var fx2=W-18-(7-fp)*13-5, on=fp<(G.feed||0); if(on){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(fx2,167,9,'255,200,100',0.5); ctx.restore(); } ctx.fillStyle=on?'#ffc040':'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.arc(fx2,167,4.2,0,6.28); ctx.fill(); }
+    ctx.textAlign='left'; }
   if(levelClearSlowMo>0){ var cp=1-(levelClearSlowMo/50); ctx.globalAlpha=cp*cp*0.5; ctx.fillStyle='#fff8d0'; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1; }
 }
 function gThumb(){
