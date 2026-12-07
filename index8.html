@@ -6108,10 +6108,10 @@ function gGen(prog){
 }
 function gPress(){ if(!isGround()||state!=='playing') return; G.hold=true; G.hint=Math.min(G.hint,40);
   if(G.carry>0) return;
-  if(G.onGround){ G.vy=-640; G.onGround=false; G.holdT=0; G.flutter=true; try{ sfxTap(); }catch(e){} }
-  else if(G.flutter){ G.flutter=false; G.vy=Math.min(G.vy,-430); G.lift=0.45; F3.pops&&0; }
+  if(G.onGround){ G.vy=-660; G.onGround=false; G.holdT=0; G.flutter=true; G.canCut=true; try{ sfxTap(); }catch(e){} }
+  else if(G.flutter){ G.flutter=false; G.canCut=false; G.vy=Math.min(G.vy,-430); G.lift=0.45; }
 }
-function gRelease(){ G.hold=false; }
+function gRelease(){ if(G.hold&&G.canCut&&G.vy<-200){ G.vy*=0.42; } G.hold=false; G.canCut=false; } // let go early = short hop
 (function(){
   document.addEventListener('touchend',function(e){ if(e.touches.length===0) gRelease(); },{passive:true});
   document.addEventListener('mouseup',gRelease);
