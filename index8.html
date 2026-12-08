@@ -4120,8 +4120,8 @@ var TUT_STEPS = [
 
   // 10 — Infinite dragonfly — spawn obstacles so player can smash through them
   { icon:'⚡', title:'INFINITE DRAGONFLY',
-    lines:['Your ULTIMATE power! Grab the golden','moth to become INVINCIBLE — smash','through everything in your path!'],
-    hint:'⚡ Grab the golden moth and DESTROY!',
+    lines:['Your ULTIMATE power! Grab the Infinite','Lightning Jar to become INVINCIBLE —','smash through everything in your path!'],
+    hint:'⚡ Grab the Infinite Lightning Jar and DESTROY!',
     action:'time', need:600, spawn:'infMothDemo' },
 
   // 11 — Boss info
@@ -5256,7 +5256,7 @@ function updateMothUI(){
   if(!infiniteOwned&&mothsTotal>=2000){
     infiniteOwned=true;
     var b=document.getElementById('buyInfiniteBtn');
-    showToast('\u26A1 Golden moths unlocked! Catch one to become the Infinite Dragonfly.');
+    showToast('\u26A1 Infinite Lightning Jars unlocked! Catch one to become the Infinite Dragonfly.');
   }
   saveGame();
 }
@@ -20851,7 +20851,7 @@ hookPre('gDrawVex',function(){ try{ if(G&&!G.thumb&&state==='playing'&&isGround(
 
 <script>
 // ===================== INFINITE DRAGONFLY in 3D levels =====================
-// golden moth drifts across the screen (tap it to catch it), charges work from the ⚡ badge, Nyx is invincible with a golden aura until the level ends
+// Infinite Lightning Jar drifts across the screen (tap it to catch it), charges work from the ⚡ badge, Nyx is invincible with a golden aura until the level ends
 var INF3={m:null,spawned:false,timer:0,lvl:null,popT:0};
 function inf3Reset(){ var lid=currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.id; if(INF3.lvl!==lid||levelTimer<5){ INF3.lvl=lid; INF3.m=null; INF3.spawned=false; INF3.timer=0; } }
 function inf3Tick(){ var dt=1/60; inf3Reset();
@@ -20864,7 +20864,7 @@ function inf3Tick(){ var dt=1/60; inf3Reset();
     else if(INF3.timer>=iv) INF3.timer=Math.floor(iv*0.6); }
   if(INF3.m){ var m=INF3.m; m.t+=dt; m.x=m.x0+m.dir*m.t*(W+60)/6.5; m.y=m.y0+Math.sin(m.t*2.2)*H*0.08; if(m.t>6.5) INF3.m=null; } }
 (function(){ var _t=f3Tick; f3Tick=function(){ var r=_t.apply(this,arguments); try{ if(state==='playing'&&is3DFlight()) inf3Tick(); }catch(e){} return r; }; })();
-// tap the golden moth
+// tap the Infinite Lightning Jar
 function inf3TryCatch(cx,cy){ if(!INF3.m||state!=='playing'||!is3DFlight()) return false; var rc=canvas.getBoundingClientRect(), x=(cx-rc.left)*W/rc.width, y=(cy-rc.top)*H/rc.height;
   if(Math.hypot(x-INF3.m.x,y-INF3.m.y)<64){ INF3.m=null; try{ f3Collect(5,true); }catch(e){} activateInfinite(); return true; } return false; }
 document.addEventListener('touchstart',function(e){ var t=e.touches&&e.touches[0]; if(t) inf3TryCatch(t.clientX,t.clientY); },{capture:true,passive:true});
@@ -20873,11 +20873,11 @@ document.addEventListener('mousedown',function(e){ inf3TryCatch(e.clientX,e.clie
 (function(){ var _ll=loseLife; loseLife=function(){ if(infiniteActive&&is3DFlight()&&state==='playing'){ if(INF3.popT<=0){ INF3.popT=0.8; try{ F3.pops.push({t:0,txt:'⚡ UNSTOPPABLE!'}); }catch(e){} } try{ F3.flash=0; }catch(e){} return; } return _ll.apply(this,arguments); }; })();
 // magnet pull while golden
 (function(){ var _u=f3Update; f3Update=function(){ var had=magnetActive; if(infiniteActive) magnetActive=true; try{ return _u.apply(this,arguments); } finally { magnetActive=had; } }; })();
-// draw: golden moth + golden aura
+// draw: Infinite Lightning Jar + golden aura
 (function(){ var _o=f3Overlays; f3Overlays=function(){ var t=(F3&&F3.t)||0;
   if(infiniteActive){ ctx.save(); var g=ctx.createRadialGradient(W/2,H/2,H*0.22,W/2,H/2,H*0.7); g.addColorStop(0,'rgba(255,200,40,0)'); g.addColorStop(0.7,'rgba(255,190,40,0.12)'); g.addColorStop(1,'rgba(255,170,20,'+(0.5+0.1*Math.sin(t*5))+')'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); ctx.globalCompositeOperation='lighter'; ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
     for(var i=0;i<18;i++){ var a=i/18*6.283+t*0.6, r=H*0.42+Math.sin(t*3+i)*20; f3Glow(W/2+Math.cos(a)*r*0.6,H/2+Math.sin(a)*r,8,'255,230,120',0.6); } ctx.restore(); }
   if(INF3.m){ var m=INF3.m; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(m.x,m.y,60,'255,210,60',0.6+0.2*Math.sin(t*10)); for(var k=1;k<6;k++) f3Glow(m.x-m.dir*k*12,m.y-Math.sin((m.t-k*0.05)*2.2)*6,10-k,'255,230,120',0.4); ctx.restore();
-    try{ f3Moth(m.x,m.y,2.2,t,true); }catch(e){} ctx.save(); ctx.fillStyle='#fff4c0'; ctx.font='bold 13px Cinzel,serif'; ctx.textAlign='center'; ctx.shadowColor='#000'; ctx.shadowBlur=6; ctx.fillText('TAP!',m.x,m.y-34+Math.sin(t*8)*3); ctx.restore(); }
+    try{ var _im=infMoth; infMoth={x:0,y:0,phase:t*3,collected:false,collectAnim:0}; ctx.save(); ctx.translate(m.x,m.y); ctx.scale(1.7,1.7); drawInfMoth(); ctx.restore(); infMoth=_im; }catch(e){} ctx.save(); ctx.fillStyle='#fff4c0'; ctx.font='bold 13px Cinzel,serif'; ctx.textAlign='center'; ctx.shadowColor='#000'; ctx.shadowBlur=6; ctx.fillText('TAP!',m.x,m.y-34+Math.sin(t*8)*3); ctx.restore(); }
   return _o.apply(this,arguments); }; })();
 </script>
