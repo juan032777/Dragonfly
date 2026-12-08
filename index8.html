@@ -19709,3 +19709,32 @@ function f3StartDrake(){ owl3D=true; owl3DDone=true; f3Init('drakechase'); F3.le
   var vg=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.8); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(40,6,0,0.45)'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
   }catch(e){} return r; }; })();
 </script>
+<script>
+// ---------- World 2 story: hatchlings, the Drake stirs ----------
+STORY.mid_f7={title:'Hatchlings',panels:[
+  {art:'hatch',w:'fire',tx:'Tiny dragons tumble out of the ash, sneezing sparks.'},
+  {art:'hatch',w:'fire',sp:'NYX',tx:'Drake hatchlings! The Inferno Drake\'s brood... and the big ones are their older siblings.'},
+  {art:'hatch2',w:'fire',sp:'FLEX',tx:'Same as the owlets. Stomp the little ones, and stay out of the big ones\' fire!'}]};
+STORY.mid_f5={title:'The Drake Stirs',panels:[
+  {art:'drakestir',w:'fire',tx:'The volcano rumbles. High above, a huge winged shadow circles the glowing summit.'},
+  {art:'drakestir',w:'fire',sp:'NYX',tx:'The Drake knows we\'re here. It\'s waking up the whole mountain.'},
+  {art:'far',w:'fire',sp:'FLEX',tx:'Then let\'s climb it.'}]};
+(function(){ var i=STORY_ORDER.indexOf('world_fire'); STORY_ORDER.splice(i+1,0,'mid_f7','mid_f5'); })();
+(function(){ var _sa=stArt; stArt=function(p,pw,ph,t,u){ var s=Math.min(pw/360,ph/420);
+  if(p.art==='hatch'||p.art==='hatch2'){ stBg('fire',pw,ph,t,0.2); var ly=ph*0.62; ctx.fillStyle='#2a1a1a'; ctx.beginPath(); ctx.ellipse(pw*0.62,ly+30*s,pw*0.42,40*s,0,0,6.28); ctx.fill();
+    ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(pw*0.62,ly+10*s,120*s,'255,120,40',0.3); ctx.restore();
+    for(var i=0;i<3;i++) drawDragon(pw*(0.48+i*0.13),ly+Math.min(0,Math.sin(t*4+i*2))*12*s,1.9*s,t+i,'baby',i===1?-1:1,0);
+    drawDragon(pw*0.86,ly+6*s,1.5*s,t,'old',1,Math.sin(t*2)>0.6?1:0);
+    for(var k=0;k<6;k++){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(pw*(0.45+((k*37)%40)/100),ly-20*s-((t*40+k*30)%90)*s,4*s,'255,200,80',0.8); ctx.restore(); }
+    if(p.art==='hatch2'){ stFlex(pw*0.16,ph*0.9,1.7*s,t); stNyx(pw*0.25,ph*0.4+Math.sin(t*2)*5,1.1*s,t); } else stNyx(pw*0.2,ph*0.4+Math.sin(t*2)*5,1.1*s,t);
+    return; }
+  if(p.art==='drakestir'){ stBg('fire',pw,ph,t,0.1); ctx.fillStyle='rgba(20,4,0,0.35)'; ctx.fillRect(0,0,pw,ph);
+    var vx=pw*0.5, vy=ph*0.42; var vg=ctx.createLinearGradient(0,vy,0,ph); vg.addColorStop(0,'#3a1a14'); vg.addColorStop(1,'#120604'); ctx.fillStyle=vg; ctx.beginPath(); ctx.moveTo(pw*0.05,ph); ctx.lineTo(vx-40*s,vy); ctx.lineTo(vx+40*s,vy); ctx.lineTo(pw*0.95,ph); ctx.fill();
+    ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(vx,vy,140*s,'255,110,30',0.55+0.15*Math.sin(t*3)); for(var e=0;e<14;e++){ var eu=(t*0.5+e/14)%1; f3Glow(vx+Math.sin(e*2.4)*80*s*eu,vy-eu*ph*0.35,6*s*(1-eu)+2,'255,'+(160-e*5)+',40',0.8*(1-eu)); } ctx.restore();
+    stHeart(vx,vy-6*s,7*s,t,'255,150,60');
+    var a=t*0.7, ox=vx+Math.cos(a)*pw*0.3, oy=ph*0.18+Math.sin(a)*ph*0.06; ctx.fillStyle='rgba(6,2,2,0.92)'; ctx.beginPath(); ctx.ellipse(ox,oy,22*s,10*s,0,0,6.28); ctx.fill();
+    var wf=Math.sin(t*4)*0.3; [-1,1].forEach(function(d){ ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(ox+d*60*s,oy-(26+wf*30)*s); ctx.lineTo(ox+d*44*s,oy+4*s); ctx.lineTo(ox+d*30*s,oy-4*s); ctx.closePath(); ctx.fill(); });
+    ctx.beginPath(); ctx.moveTo(ox-20*s,oy); ctx.quadraticCurveTo(ox-34*s,oy-12*s,ox-40*s,oy-4*s); ctx.lineWidth=5*s; ctx.strokeStyle='rgba(6,2,2,0.92)'; ctx.stroke(); ctx.beginPath(); ctx.moveTo(ox+20*s,oy); ctx.quadraticCurveTo(ox+40*s,oy+8*s,ox+52*s,oy+2*s); ctx.stroke();
+    stFlex(pw*0.18,ph*0.93,1.6*s,t); return; }
+  return _sa.apply(this,arguments); }; })();
+</script>
