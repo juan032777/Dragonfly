@@ -1020,7 +1020,7 @@ canvas { display:block; width:100%; height:100%; }
       <div class="opt-row">
         <div class="opt-left"><span class="opt-icon">🗴️</span><div class="opt-label">Game Speed</div></div>
         <div class="diff-btns">
-          <button class="diff-btn active" data-diff="easy">Easy</button>
+          <button class="diff-btn" data-diff="easy">Easy</button>
           <button class="diff-btn" data-diff="normal">Normal</button>
           <button class="diff-btn" data-diff="hard">Hard</button>
         </div>
@@ -1773,6 +1773,11 @@ function updateLifeTimerDisplay(){
 }
 var levelTimer=0, levelDuration=45, levelTransitioning=false, colorP=0;
 var diffMult=1.0;
+// difficulty: saved choice drives flying speed, ramp, obstacle spacing, Nyx's hitbox, post-hit invincibility, and on-foot rules
+var DIFF_SET={easy:{speed:0.82,ramp:0.6,gap:1.3,hb:[18,10],inv:120,falls:false,extra:0},normal:{speed:0.95,ramp:0.85,gap:1.08,hb:[22,12],inv:75,falls:true,extra:1},hard:{speed:1.15,ramp:1.15,gap:0.88,hb:[26,14],inv:45,falls:true,extra:1.4}};
+function diffName(){ try{ var d=localStorage.getItem('fn_difficulty'); return DIFF_SET[d]?d:'normal'; }catch(e){ return 'normal'; } }
+function DIFF_P(){ return DIFF_SET[diffName()]; }
+diffMult=DIFF_P().speed;
 
 var fly = {x:0,y:0,vy:0,trail:[]};
 var TAP_COOLDOWN=0;
@@ -13155,7 +13160,7 @@ var _lastObstStyle=null, isLakePost=false;
 function resolveObstStyle(os){ return os; }
 function checkCollision(){
   var gameH=H-20;
-  var hx=fly.x-14,hy=fly.y-8,hw=28,hh=16;
+  var _hb=DIFF_P().hb, hx=fly.x-_hb[0]/2,hy=fly.y-_hb[1]/2,hw=_hb[0],hh=_hb[1];
   if(tinyOn){ hx=fly.x-9; hy=fly.y-5; hw=18; hh=10; }
   var showHit=document.getElementById('optHitbox')&&document.getElementById('optHitbox').checked;
   if(showHit){ctx.strokeStyle='rgba(255,0,0,0.6)';ctx.lineWidth=1;ctx.strokeRect(hx,hy,hw,hh);}
@@ -13357,7 +13362,7 @@ function loseLife(){
   magnetItems=[]; featherItems=[]; if(!magnetLvlOn) magnetActive=false;
   if(!comboKeepOn){ comboCount=0; comboTimer=0; comboMult=1; }
   starlightParticles=[];
-  invincibleTimer=45; // brief invincibility to reorient
+  invincibleTimer=DIFF_P().inv; // brief invincibility to reorient (longer on Easy)
   if(lives<=0 && phoenixCharges>0 && !coopActive){
     phoenixCharges--; lives=3; updateLivesUI(); invincibleTimer=180;
     try{saveGame();}catch(e){}
@@ -13805,7 +13810,7 @@ function update(){
     var worldSpeeds={earth:2.0,fire:2.4,water:2.2,ice:2.3,galaxy:2.6,grove:2.4,caldera:2.7,grotto:2.7};
     var baseSpd=worldSpeeds[currentWorldLevel.worldId]||2.0;
     // how much a level speeds up from start to finish: gentle in the first worlds, full in later ones
-    var worldRamp={earth:1.2,fire:1.6,grove:1.4,caldera:1.6,grotto:1.7}[currentWorldLevel.worldId]||2.0;
+    var worldRamp=({earth:1.2,fire:1.6,grove:1.4,caldera:1.6,grotto:1.7}[currentWorldLevel.worldId]||2.0)*DIFF_P().ramp;
     speed=baseSpd+Math.pow(prog,1.5)*worldRamp;
     var baseInterval=lid2==='f5'||lid2==='i5'||lid2==='g5'?160:
                      lid2==='f4'||lid2==='i4'||lid2==='g4'?170:
@@ -13813,6 +13818,7 @@ function update(){
     var obstFloor=currentWorldLevel.worldId==='earth'?(lid2==='e6'?80:110):(lid2==='e6'?55:80); // Earth: never closer than ~1.8s
     obstInterval=Math.max(obstFloor, Math.floor(baseInterval-prog*80));
     if(currentWorldLevel.level.hard) obstInterval=Math.max(90,Math.floor(obstInterval*0.78));
+    obstInterval=Math.round(obstInterval*DIFF_P().gap);
     var _rl=lvRule(); if(_rl) speed*=({mothrush:1.12,mist:1.04,night:1.1,storm:1.14}[_rl]||1);
     if(prog>0.44&&prog<0.46&&windItems.length===0&&!windActive) spawnWind();
   } else if(!currentWorldLevel){
@@ -15123,8 +15129,8 @@ for(var di=0;di<diffBtns.length;di++){
     for(var j=0;j<diffBtns.length;j++) diffBtns[j].classList.remove('active');
     this.classList.add('active');
     var d=this.getAttribute('data-diff');
-    diffMult=d==='easy'?0.8:d==='hard'?1.3:1.0;
-    sfxMenuTick();showToast('Difficulty: '+d);
+    try{ localStorage.setItem('fn_difficulty',d); }catch(e){} diffMult=DIFF_P().speed;
+    sfxMenuTick();showToast('Difficulty: '+d.charAt(0).toUpperCase()+d.slice(1));
   });
 }
 
@@ -20353,7 +20359,7 @@ hookChunk(function(type,c){ var L=currentWorldLevel&&currentWorldLevel.level; re
 // ---------- difficulty ramp: extra native enemies right after hazards (World 2 some, World 3 more) ----------
 function levelWorldId(){ try{ var id=currentWorldLevel.level.id; var w=WORLDS.filter(function(w){ return w.levels.some(function(l){ return l.id===id; }); })[0]; return w&&w.id; }catch(e){ return null; } }
 hookPost('gBuild',function(r){ try{ if(G.thumb) return r; var wid=levelWorldId(), L=currentWorldLevel.level; if(!L.groundSeq||(wid!=='fire'&&wid!=='water')) return r;
-  var chance=wid==='water'?0.6:0.35, gy=G.gy, R=Math.random, busy=[];
+  var chance=(wid==='water'?0.6:0.35)*DIFF_P().extra, gy=G.gy, R=Math.random, busy=[];
   (G.puz||[]).forEach(function(p){ busy.push([p.gate.x-500,p.gate.x+300]); }); (G.carts||[]).forEach(function(ct){ busy.push([ct.x-100,ct.end+100]); }); G.items.forEach(function(it){ if(it.t==='perch'||it.t==='key') busy.push([it.x-200,it.x+800]); });
   function free(x){ if(x<900||x>G.goal-300) return false; return !busy.some(function(b){ return x>b[0]&&x<b[1]; }); }
   function onGround(x){ return G.solids.some(function(s){ return s.k==='ground'&&x>s.x+30&&x<s.x+s.w-30; }); }
@@ -20376,7 +20382,7 @@ function ckDraw(){ if(!G||!G.flags) return; var cam=G.cam, t=G.t; G.flags.forEac
   if(q.on){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(x+20,q.y-95,26+q.wave*60,'255,120,140',0.35+q.wave*0.4); ctx.restore(); } }); }
 
 // ---------- falling costs a life (Nyx still carries Flex back) ----------
-(function(){ var _gr=gRespawn; gRespawn=function(){ var r=_gr.apply(this,arguments); try{ if(!G.thumb&&state==='playing'){ G.pops.push({t:0,x:G.safeX,y:G.safeY-120,txt:'-1 ❤'}); gHurt(); } }catch(e){} return r; }; })();
+(function(){ var _gr=gRespawn; gRespawn=function(){ var r=_gr.apply(this,arguments); try{ if(!G.thumb&&state==='playing'&&DIFF_P().falls){ G.pops.push({t:0,x:G.safeX,y:G.safeY-120,txt:'-1 ❤'}); gHurt(); } }catch(e){} return r; }; })();
 
 // ---------- World 3 puzzles: ring the ship's bell with a kicked shell; flood the temple chamber ----------
 function w3Tick(){ if(!G||G.thumb||state!=='playing') return; var dt=1/60, gy=G.gy;
@@ -20587,4 +20593,40 @@ achievements.push(
 // ===================== HOOK SYSTEM: outer dispatchers (installed last) =====================
 hkInstall('gDrawVex'); // world objects drawn just before Flex, outside the lava / strider palette swaps
 (function(){ var o=gDraw; gDraw=function(){ var r=o.apply(this,arguments); for(var i=0;i<HK.screen.length;i++) hkRun(HK.screen[i],this,[]); return r; }; })();
+</script>
+
+<script>
+// ---------- difficulty: first-time picker before the world map, and "Try Easy?" after 3 game overs on one level ----------
+(function(){
+  function picked(){ try{ return !!localStorage.getItem('fn_diff_picked'); }catch(e){ return true; } }
+  var open=false, queue=[];
+  function sync(){ var d=diffName(); document.querySelectorAll('.diff-btn').forEach(function(b){ b.classList.toggle('active',b.getAttribute('data-diff')===d); }); }
+  function setDiff(d){ try{ localStorage.setItem('fn_difficulty',d); localStorage.setItem('fn_diff_picked','1'); }catch(e){} diffMult=DIFF_P().speed; sync(); }
+  function flush(){ var q=queue; queue=[]; q.forEach(function(f){ try{ f(); }catch(e){} }); }
+  window.diffPick=function(after){ if(after) queue.push(after); if(open) return true; if(picked()){ flush(); return false; }
+    open=true; var m=document.createElement('div'); m.id='diffPicker';
+    m.style.cssText='position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(60,20,120,0.93),rgba(6,2,16,0.97));font-family:inherit;';
+    var opts=[['easy','🌱','Easy','Slower flights, more room, gentler hits. Falling on foot doesn\'t cost a life.','#3aa860'],
+              ['normal','🐉','Normal','The adventure as intended.','#7a4ad0'],
+              ['hard','🔥','Hard','Faster, busier skies and more enemies. For seasoned riders.','#d04a3a']];
+    var h='<div style="width:min(88vw,380px);text-align:center;color:#f2e8ff;"><div style="font-size:22px;font-weight:800;letter-spacing:1px;margin-bottom:4px;">Choose Your Path</div><div style="font-size:12px;opacity:0.75;margin-bottom:16px;">You can change this anytime in Settings.</div>';
+    opts.forEach(function(o){ h+='<button data-d="'+o[0]+'" style="display:flex;align-items:center;gap:12px;width:100%;margin:0 0 10px;padding:14px;border-radius:14px;border:2px solid '+o[4]+';background:rgba(255,255,255,0.06);color:#fff;text-align:left;font-family:inherit;cursor:pointer;"><span style="font-size:30px;">'+o[1]+'</span><span><b style="font-size:16px;">'+o[2]+(o[0]==='normal'?' <span style="font-size:10px;opacity:0.7;font-weight:400;">(recommended)</span>':'')+'</b><br><span style="font-size:11px;opacity:0.8;">'+o[3]+'</span></span></button>'; });
+    m.innerHTML=h+'</div>'; document.body.appendChild(m);
+    m.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('button[data-d]'); if(!b) return; e.stopPropagation(); setDiff(b.getAttribute('data-d')); try{ sfxMenuTick(); }catch(x){} m.remove(); open=false; flush(); });
+    return true; };
+  // the intro story waits for the pick
+  var _si=storyIntroIfNew; storyIntroIfNew=function(after){ var self=this,args=arguments; if(!picked()){ diffPick(function(){ _si.apply(self,args); }); return true; } return _si.apply(this,arguments); };
+  // players who already saw the intro still get asked once
+  var _ss=showScreen; showScreen=function(id){ var r=_ss.apply(this,arguments); if(id==='screenMain'&&!picked()) setTimeout(function(){ try{ if(state!=='playing'&&!picked()) diffPick(); }catch(e){} },380); return r; };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',sync); else sync();
+  // 3 game overs on the same level -> offer Easy
+  var fails={};
+  function lvlKey(){ try{ return currentWorldLevel&&currentWorldLevel.level?(currentWorldLevel.level.id||currentWorldLevel.level.name):null; }catch(e){ return null; } }
+  var _die=die; die=function(){ var k=lvlKey(); var r=_die.apply(this,arguments);
+    try{ if(k&&diffName()!=='easy'){ fails[k]=(fails[k]||0)+1; if(fails[k]===3) setTimeout(suggest,1200); } }catch(e){} return r; };
+  function suggest(){ if(document.getElementById('diffSuggest')) return; var b=document.createElement('div'); b.id='diffSuggest';
+    b.style.cssText='position:fixed;left:50%;bottom:14%;transform:translateX(-50%);z-index:99980;background:rgba(20,8,40,0.96);border:2px solid #3aa860;border-radius:14px;padding:12px 14px;color:#fff;text-align:center;width:min(84vw,320px);font-family:inherit;';
+    b.innerHTML='<div style="font-size:13px;margin-bottom:8px;">Tough one! Want to try <b>Easy</b> mode?</div><button data-y style="padding:8px 14px;margin:0 5px;border-radius:10px;border:0;background:#3aa860;color:#fff;font-weight:700;font-family:inherit;">Switch to Easy</button><button data-n style="padding:8px 14px;margin:0 5px;border-radius:10px;border:1px solid #888;background:transparent;color:#ddd;font-family:inherit;">No thanks</button>';
+    document.body.appendChild(b); b.addEventListener('click',function(e){ var t=e.target.closest('button'); if(!t) return; e.stopPropagation(); if(t.hasAttribute('data-y')){ setDiff('easy'); try{ showToast('Difficulty: Easy'); }catch(x){} } b.remove(); }); }
+})();
 </script>
