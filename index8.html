@@ -6865,7 +6865,7 @@ function gDraw(){
     ctx.globalAlpha=0.35; ctx.fillStyle='rgba(20,10,40,0.5)'; ctx.beginPath(); ctx.arc(W-70,H-120,38,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle='#fff'; ctx.font='bold 13px Cinzel,serif'; ctx.fillText('JUMP',W-70,H-115); ctx.globalAlpha=1; }
   if(G.hint>0&&state==='playing'){ var ha=Math.min(1,G.hint/40); ctx.globalAlpha=ha; ctx.shadowColor='#000'; ctx.shadowBlur=8;
     ctx.font='bold 15px Cinzel,serif'; ctx.fillStyle='#fff'; ctx.fillText('LEFT THUMB: RUN · RIGHT SIDE: JUMP',W/2,H*0.36);
-    ctx.font='12px Cinzel,serif'; ctx.fillStyle='#ffe08a'; ctx.fillText('Tap = jump · hold = double jump · FIRE button = weapon',W/2,H*0.36+22); ctx.fillText('Stomp beetles & wasps · hit ? crates from below · reach the GOAL',W/2,H*0.36+40);
+    ctx.font='12px Cinzel,serif'; ctx.fillStyle='#ffe08a'; ctx.fillText('Tap = jump · tap again (or hold) = double jump · FIRE button = weapon',W/2,H*0.36+22); ctx.fillText('Stomp beetles & wasps · hit ? crates from below · reach the GOAL',W/2,H*0.36+40);
     ctx.shadowBlur=0; ctx.globalAlpha=1; }
   ctx.textAlign='left';
   var vg=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.78); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.42)'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
@@ -18935,7 +18935,8 @@ flexApplySkin(activeFlexSkin);
     if(!isGround()||state!=='playing'||!G||G.done||G.carry>0) return _press.apply(this,arguments);
     var now=performance.now(), quick=G._lastPress&&now-G._lastPress<280; G._lastPress=now; G.pressT=0;
     if(false&&quick&&!G.swing&&!G.climb){ var k=flexSkin(); if(k.weapon){ G.hold=true; G.canCut=false; flexFire(k.weapon); G._lastPress=0; return; } }
-    if(!G.onGround&&!G.swing&&!G.climb){ G.hold=true; G.canCut=false; var a=(G.silk>0)?gNearAnchor():null; if(a) gAttach(a); return; } // holding in the air = double jump (see tick)
+    if(!G.onGround&&!G.swing&&!G.climb){ G.hold=true; G.canCut=false; var a=(G.silk>0)?gNearAnchor():null; if(a){ gAttach(a); return; }
+      if(G.flutter&&!(G.ride>0)){ G.flutter=false; G.vy=Math.min(G.vy,-560); G.lift=0.45; G.pops.push({t:0,x:G.x,y:G.y-70,txt:'⤊'}); try{ sfxTap(); }catch(e){} } return; } // second tap in the air = double jump (holding still works too)
     return _press.apply(this,arguments); };
   var _gu=gUpdate;
   gUpdate=function(){ if(G&&!G.thumb) flexPreTick(); var r=_gu.apply(this,arguments); if(G&&!G.thumb&&state==='playing') flexTick(); return r; };
