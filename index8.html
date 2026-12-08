@@ -13967,10 +13967,10 @@ function update(){
     var prog=levelTimer/((levelDuration||80)*60);
     var lid2=currentWorldLevel.level.spawnAs||currentWorldLevel.level.id;
     // Speed and difficulty scale by world and level within world
-    var worldSpeeds={earth:2.0,fire:2.4,water:2.2,ice:2.3,galaxy:2.6,grove:2.4,caldera:2.7};
+    var worldSpeeds={earth:2.0,fire:2.4,water:2.2,ice:2.3,galaxy:2.6,grove:2.4,caldera:2.7,grotto:2.7};
     var baseSpd=worldSpeeds[currentWorldLevel.worldId]||2.0;
     // how much a level speeds up from start to finish: gentle in the first worlds, full in later ones
-    var worldRamp={earth:1.2,fire:1.6,grove:1.4,caldera:1.6}[currentWorldLevel.worldId]||2.0;
+    var worldRamp={earth:1.2,fire:1.6,grove:1.4,caldera:1.6,grotto:1.7}[currentWorldLevel.worldId]||2.0;
     speed=baseSpd+Math.pow(prog,1.5)*worldRamp;
     var baseInterval=lid2==='f5'||lid2==='i5'||lid2==='g5'?160:
                      lid2==='f4'||lid2==='i4'||lid2==='g4'?170:
@@ -20783,4 +20783,203 @@ function f3StartLev(){ owl3D=true; owl3DDone=true; f3Init('levchase'); F3.levelI
 (function(){ var _fd=f3Draw; f3Draw=function(){ var r=_fd.apply(this,arguments); try{ if(F3&&F3.theme&&F3.theme.name==='levchase'&&!F3.thumb){ var t=F3.t||0; ctx.save(); ctx.globalCompositeOperation='lighter';
   for(var i=0;i<24;i++){ var bx=((i*83+Math.sin(t+i)*30)%W+W)%W, by=H-((i*57+t*(70+i%4*20))%H); ctx.strokeStyle='rgba(170,220,255,0.45)'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.arc(bx,by,2+i%3*1.5,0,6.28); ctx.stroke(); } ctx.restore();
   var vg=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.8); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,10,40,0.5)'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H); } }catch(e){} return r; }; })();
+</script>
+<script>
+// ===================== WORLD 3 SECRET: the Gale set + the Sunken Grotto =====================
+// ---------- Gale skins: Flex gets wind powers, Nyx flies through ice-world hazards ----------
+FLEX_SKINS.push(
+  {id:'gust',name:'Gust',set:'Gale',weapon:'gust',ic:'🌬️',wdesc:'Wind blast: blows away everything in front of you',pal:{g:['#e8fbff','#8ad8f0','#1a5a7a'],m:['#f0f6fa','#a8c0d0','#3a5060'],t:['#ffffff','#b0f0ff','#3a8ab0'],v:'200,245,255'}},
+  {id:'twister',name:'Twister',set:'Gale',weapon:'twister',ic:'🌪️',wdesc:'Sends a tornado rolling along the ground',pal:{g:['#d8e4ec','#6a8a9e','#1a2a36'],m:['#a8f0e0','#30b090','#0a4a3a'],t:['#ffffff','#c8e8f0','#5a7a8a'],v:'190,230,230'}},
+  {id:'frostwind',name:'Frostwind',set:'Gale',weapon:'frost',ic:'❄️',wdesc:'Icy wind freezes enemies solid and puts out fire',pal:{g:['#ffffff','#c0e4ff','#4a7ab0'],m:['#e0f4ff','#80b8e8','#1a3a6a'],t:['#e8ffff','#60e0ff','#0a5a8a'],v:'220,245,255'}},
+  {id:'cyclone',name:'Cyclone',set:'Gale',weapon:'cyclone',ic:'🌀',wdesc:'A spinning wind ring flings away anything that touches you',pal:{g:['#c8f0e8','#4ab0a0','#0a3a34'],m:['#e8f8f4','#9ad0c8','#2a5a54'],t:['#fff8c0','#e0d070','#6a5a10'],v:'180,255,235'}},
+  {id:'jetstream',name:'Jetstream',set:'Gale',weapon:'dash',ic:'💨',wdesc:'Dash forward on a jet of wind, plowing through enemies',pal:{g:['#ffffff','#d0e0ff','#4a5aa0'],m:['#f4f6ff','#b0b8e0','#3a4070'],t:['#c0f8ff','#50d0ff','#0a4a80'],v:'210,230,255'}});
+[ {id:'nyx_gust',name:'Gust',body:['#e8fbff','#8ad8f0','#1a5a7a'],wing:['#ffffff','#e0f8ff','#80c0e0'],eye:'#ffffff',leg:'#1a5a7a',thorax:['#f0fcff','#a0e0f4','#1a5a7a'],fx:'glow'},
+  {id:'nyx_twister',name:'Twister',body:['#d0dce4','#5a7a8e','#141e28'],wing:['#f0faff','#b0d0e0','#5a7a90'],eye:'#a8f0e0',leg:'#141e28',thorax:['#e0eaf0','#6a8a9e','#141e28'],fx:'glow'},
+  {id:'nyx_frostwind',name:'Frostwind',body:['#ffffff','#b0dcff','#3a6aa0'],wing:['#ffffff','#e0f4ff','#90c8f0'],eye:'#60e0ff',leg:'#3a6aa0',thorax:['#ffffff','#c0e4ff','#3a6aa0'],fx:'glow'},
+  {id:'nyx_cyclone',name:'Cyclone',body:['#b8f0e4','#3aa090','#08302a'],wing:['#e8fff8','#a8e8d8','#40a090'],eye:'#fff0a0',leg:'#08302a',thorax:['#c8f4ea','#4ab0a0','#08302a'],fx:'glow'},
+  {id:'nyx_jetstream',name:'Jetstream',body:['#ffffff','#c0d0ff','#3a4a90'],wing:['#ffffff','#e0eaff','#8090e0'],eye:'#80e0ff',leg:'#3a4a90',thorax:['#ffffff','#d0dcff','#3a4a90'],fx:'glow'}
+].forEach(function(k){ k.moths=0; k.galeset=true; k.iceproof=true; if(!SKINS.some(function(s){ return s.id===k.id; })) SKINS.push(k); });
+NYX_PREVIEW.push('nyx_gust','nyx_twister','nyx_frostwind','nyx_cyclone','nyx_jetstream');
+function nyxIceproof(){ try{ return !!getSkin().iceproof; }catch(e){ return false; } }
+// Ice world hazards don't hurt a Gale-skinned Nyx
+(function(){ var _sm=spawnMovingObstacle; spawnMovingObstacle=function(){ var n=movingObst.length; var r=_sm.apply(this,arguments); try{ if(currentWorldLevel&&currentWorldLevel.worldId==='ice') for(var i=n;i<movingObst.length;i++) movingObst[i].ice=true; }catch(e){} return r; }; })();
+(function(){ var _cc=checkCollision; checkCollision=function(){ if(!nyxIceproof()) return _cc.apply(this,arguments);
+  var held=[]; for(var i=movingObst.length-1;i>=0;i--){ if(movingObst[i].ice) held.push(movingObst.splice(i,1)[0]); }
+  var r; try{ r=_cc.apply(this,arguments); } finally { for(var j=held.length-1;j>=0;j--) movingObst.push(held[j]); } return r; }; })();
+// shop labels
+(function(){ var _bs=buildSkins; buildSkins=function(){ var r=_bs.apply(this,arguments); try{ var row=document.getElementById('skinRow'); if(!row) return r; var cards=[].slice.call(row.children);
+    SKINS.filter(function(k){ return k.galeset; }).forEach(function(k){ var c=cards.filter(function(el){ var n=el.querySelector('.skin-name'); return n&&n.textContent===k.name&&!el.dataset.storm; })[0]; if(!c) return; c.dataset.gale=1;
+      var lab=c.querySelector('.skin-name').nextElementSibling; if(lab){ lab.textContent='🌪️ GALE · ICE-PROOF'; lab.style.color='#a0f0ff'; } var pr=c.querySelector('.skin-price'); if(pr&&ownedSkins.indexOf(k.id)<0) pr.textContent='Sunken Grotto / $0.99'; }); }catch(e){} return r; }; })();
+document.addEventListener('click',function(e){ var c=e.target&&e.target.closest&&e.target.closest('#skinRow .skin-card'); if(!c||!c.dataset.gale) return; var n=c.querySelector('.skin-name');
+  var k=SKINS.filter(function(s){ return s.galeset&&n&&s.name===n.textContent; })[0]; if(k&&!twOwned(k.id.replace('nyx_',''))){ e.stopImmediatePropagation(); showToast('🐚 Unlock it in the Sunken Grotto, or buy it for $0.99'); } },true);
+(function(){ var _fr=flexRenderShop; flexRenderShop=function(){ var r=_fr.apply(this,arguments); try{ var grid=document.getElementById('flexSkinGrid'); [].slice.call(grid.children).forEach(function(card,i){ var k=FLEX_SKINS[i]; if(!k||k.set!=='Gale'||twOwned(k.id)) return; var b=card.querySelector('button'); if(b) b.textContent='🐚 GROTTO / $0.99'; }); }catch(e){} return r; };
+  var h=document.querySelector('#flexSkinShop > div'); if(h) h.textContent='FLEX SKINS · TIDEWING, STORM & GALE SETS'; })();
+
+// ---------- Gale weapons ----------
+(function(){ var _ff=flexFire; flexFire=function(w){ if(['gust','twister','frost','cyclone','dash'].indexOf(w)<0) return _ff.apply(this,arguments); galeFire(w); }; })();
+function galeTargets(){ return flexTargets().filter(function(t){ return t.o.alive!==false; }); }
+function galeFire(w){ var f=G.face||1, ox=G.x+f*16, oy=G.y-36, T=galeTargets();
+  if(w==='gust'){ G.gusts=G.gusts||[]; G.gusts.push({x:ox,y:oy,f:f,t:0}); T.forEach(function(t){ var dx=(t.x-G.x)*f, dy=Math.abs(t.y-oy); if(dx>-10&&dx<220&&dy<50+dx*0.35) flexDefeat(t,'WHOOSH +2'); }); }
+  else if(w==='twister'){ G.twisters=G.twisters||[]; G.twisters.push({k:'twister',x:ox,y:G.y,vx:230*f,life:2.4,ph:0}); }
+  else if(w==='frost'){ G.frosts=G.frosts||[]; G.frosts.push({x:ox,y:oy,f:f,t:0}); T.forEach(function(t){ var dx=(t.x-G.x)*f; if(dx>-10&&dx<260&&Math.abs(t.y-oy)<46){ G.ices=(G.ices||[]); G.ices.push({x:t.x,y:t.y,t:0}); flexDefeat(t,'FROZEN +2'); } });
+    (G.fz||[]).forEach(function(z){ if((z.k==='vent'||z.k==='wall'||z.k==='lfall'||z.k==='spout')&&(z.x-G.x)*f>-10&&(z.x-G.x)*f<260) z.out=4; }); }
+  else if(w==='cyclone'){ G.cyclone=5; G.pops.push({t:0,x:G.x,y:G.y-80,txt:'🌀 CYCLONE'}); }
+  else if(w==='dash'){ G.dash=0.28; G.dashF=f; G.vy=Math.min(G.vy,-60); G.pops.push({t:0,x:G.x,y:G.y-80,txt:'💨'}); }
+  try{ sfxTap(); haptic(8); }catch(e){} }
+(function(){ var _gh=gHurt; gHurt=function(){ if(G&&(G.cyclone>0||G.dash>0)){ var near=null, bd=70; galeTargets().forEach(function(t){ var d=Math.hypot(t.x-G.x,t.y-(G.y-28)); if(d<bd){ bd=d; near=t; } }); if(near) flexDefeat(near,'BLOWN AWAY +2'); return false; } return _gh.apply(this,arguments); }; })();
+(function(){ var _gu=gUpdate; gUpdate=function(){ var r=_gu.apply(this,arguments); try{ if(!G||G.thumb||state!=='playing') return r; var dt=1/60;
+    if(G.cyclone>0){ G.cyclone-=dt; galeTargets().forEach(function(t){ if(Math.hypot(t.x-G.x,t.y-(G.y-28))<48) flexDefeat(t,'BLOWN AWAY +2'); }); }
+    if(G.dash>0){ G.dash-=dt; G.x+=G.dashF*820*dt; galeTargets().forEach(function(t){ if(Math.abs(t.x-G.x)<34&&Math.abs(t.y-(G.y-28))<44) flexDefeat(t,'DASH +2'); }); G.dtrail=(G.dtrail||[]); G.dtrail.push({x:G.x,y:G.y-30,t:0}); }
+    (G.twisters||[]).forEach(function(p){ p.life-=dt; p.ph+=dt*14; p.x+=p.vx*dt; var s=gSurface(p.x,p.y-30); if(s!==null&&s<p.y+40) p.y=s; galeTargets().forEach(function(t){ if(Math.abs(t.x-p.x)<30&&t.y>p.y-110&&t.y<p.y+10) flexDefeat(t,'TWISTER +2'); }); });
+    G.twisters=(G.twisters||[]).filter(function(p){ return p.life>0; });
+    ['gusts','frosts','ices','dtrail'].forEach(function(k){ (G[k]||[]).forEach(function(z){ z.t+=dt; }); G[k]=(G[k]||[]).filter(function(z){ return z.t<0.5; }); });
+  }catch(e){} return r; }; })();
+(function(){ var _gd=gDraw; gDraw=function(){ var r=_gd.apply(this,arguments); try{ if(!G||G.thumb) return r; var cam=G.cam, t=G.t; ctx.save(); ctx.translate(0,G.camY||0);
+    (G.gusts||[]).forEach(function(z){ var u=z.t/0.5, x=z.x-cam; ctx.save(); ctx.globalAlpha=1-u; ctx.strokeStyle='rgba(230,250,255,0.9)'; ctx.lineWidth=3; for(var a=0;a<4;a++){ ctx.beginPath(); ctx.arc(x+z.f*(30+u*170),z.y-30+a*20,14+a*3+u*20,z.f>0?-1.2:1.9,z.f>0?1.2:4.3); ctx.stroke(); } ctx.restore(); });
+    (G.frosts||[]).forEach(function(z){ var u=z.t/0.5, x=z.x-cam; ctx.save(); ctx.globalCompositeOperation='lighter'; for(var k=0;k<14;k++){ var d=k/14*260*Math.min(1,u*3); f3Glow(x+z.f*d,z.y+Math.sin(k*2.3+t*8)*12,8,'190,240,255',0.6*(1-u)); } ctx.restore(); });
+    (G.ices||[]).forEach(function(z){ var x=z.x-cam, u=z.t/0.5; ctx.save(); ctx.globalAlpha=1-u; ctx.fillStyle='rgba(200,240,255,0.8)'; ctx.strokeStyle='#ffffff'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x,z.y-34); ctx.lineTo(x+20,z.y-12); ctx.lineTo(x+12,z.y+12); ctx.lineTo(x-14,z.y+12); ctx.lineTo(x-20,z.y-10); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); });
+    (G.dtrail||[]).forEach(function(z){ var u=z.t/0.5; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(z.x-cam,z.y,22*(1-u)+4,'200,230,255',0.5*(1-u)); ctx.restore(); });
+    (G.twisters||[]).forEach(function(p){ var x=p.x-cam; ctx.save(); for(var k=0;k<9;k++){ var yy=p.y-k*12, rw=6+k*3.2, sw=Math.sin(p.ph+k*0.7)*6; ctx.strokeStyle='rgba('+(200-k*6)+',235,245,'+(0.85-k*0.05)+')'; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(x+sw,yy,rw,3.5,0,0,6.28); ctx.stroke(); } ctx.restore(); });
+    if(G.cyclone>0){ var vx=G.x-cam, vy=G.y-30; ctx.save(); ctx.globalAlpha=Math.min(1,G.cyclone); ctx.strokeStyle='rgba(200,255,240,0.8)'; ctx.lineWidth=2.5; for(var c=0;c<3;c++){ var a0=t*9+c*2.1; ctx.beginPath(); ctx.arc(vx,vy,40+c*4,a0,a0+2.2); ctx.stroke(); } ctx.globalCompositeOperation='lighter'; for(var l=0;l<6;l++){ var a2=-t*7+l; f3Glow(vx+Math.cos(a2)*42,vy+Math.sin(a2)*42,5,'220,255,245',0.8); } ctx.restore(); }
+    ctx.restore(); }catch(e){} return r; }; })();
+
+// ---------- the Sunken Grotto world ----------
+var GROTTO_KEYS=[{lvl:'w7',name:'Tide Pools'},{lvl:'w9',name:'The Sunken Ship'},{lvl:'w11',name:'Glacier Shelf'}];
+var GROTTO_CLUES={w7:'One key hides above the high rock at the top of the tide stairs in Tide Pools.',w9:'One key hides high in the rigging of the second mast on The Sunken Ship.',w11:'One key hides on the polar bear\'s icy ledge, high in Glacier Shelf.'};
+GROVE_SENSE.w7='Nyx senses something up on the high rocks…'; GROVE_SENSE.w9='Nyx senses something high in the rigging…'; GROVE_SENSE.w11='Nyx senses something up on the ice ledges…';
+WORLDS.push({ id:'grotto', name:'SUNKEN GROTTO', element:'Hidden', icon:'🐚', color:'#04202a', border:'#60e0d0', hidden:true, skinReq:null, skinReqName:'Find the 3 hidden keys in World 3',
+  levels:[
+    { id:'r1', name:'Coral Labyrinth', icon:'🪸', ground:true, groundTheme:'tidepool', biomeIdx:16, reward:'gust', desc:'ON FOOT · Tides, crabs and serpents, all at once',
+      groundSeq:['hcrab2','sleap2','tide','gull2','urchin2','tidesteps','puff2','wave','scoil','sleap2','current','hcrab2','tidestairs','jelly2','wave','urchin2','sleap','step'] },
+    { id:'r2', name:'Riptide Rush', icon:'🌊', biomeIdx:16, duration:70, hard:true, reward:'twister', desc:'FLYING · Spouts and serpents, faster than ever' },
+    { id:'r3', name:'Shipwreck Graveyard', icon:'⚓', ground:true, groundTheme:'wreck', biomeIdx:17, reward:'frostwind', desc:'ON FOOT · Masts, whirlpools and diving gulls',
+      groundSeq:['mast','rigging','whirl2','jelly2','current2','hcrab2','spout','scoil','whirl2','puff2','mast','rigging','gull2','current','urchin2','wave','crates'] },
+    { id:'r4', name:'Abyss Lights', icon:'🪼', biomeIdx:29, duration:70, hard:true, reward:'cyclone', desc:'FLYING · A trench full of glowing jellies' },
+    { id:'r5', name:'The Maelstrom', icon:'🌀', is3D:true, theme:'maelstrom', biomeIdx:29, duration:72, reward:'jetstream', desc:'3D · The Grotto\'s final test, at full speed' } ]});
+(function(){ var gw=WORLDS.filter(function(w){ return w.id==='grotto'; })[0]; gw.levels.forEach(function(l){ if(l.groundSeq) W3_SEQ[l.id]=l.groundSeq; }); })();
+F3_THEMES.maelstrom=Object.assign({},F3_THEMES.levchase||F3_THEMES.deepdive,{name:'maelstrom',spd:350,gap:420});
+WATER_FLY.r2={spout:200,serp:180,gull:0,jelly:0}; WATER_FLY.r4={spout:0,serp:200,gull:0,jelly:120};
+(function(){ var _wfo=waterFlyOn; waterFlyOn=function(){ try{ var L=currentWorldLevel&&currentWorldLevel.level; if(L&&(L.id==='r2'||L.id==='r4')&&state==='playing'&&!isGround()&&!is3DFlight()) return true; }catch(e){} return _wfo.apply(this,arguments); }; })();
+function grottoKeys(){ try{ return JSON.parse(localStorage.getItem('fn_grot_keys')||'[]'); }catch(e){ return []; } }
+function grottoOpen(){ return grottoKeys().length>=3; }
+function grottoHunt(){ try{ return defeatedBosses.indexOf('leviathan')>=0; }catch(e){ return false; } }
+(function(){ var _wu=worldUnlocked; worldUnlocked=function(w){ if(w&&w.id==='grotto') return grottoOpen(); return _wu.apply(this,arguments); }; })();
+(function(){ var _kg=groveKeyGot; groveKeyGot=function(id){ if(!GROTTO_CLUES[id]) return _kg.apply(this,arguments);
+  var k=grottoKeys(); if(k.indexOf(id)<0){ k.push(id); try{ localStorage.setItem('fn_grot_keys',JSON.stringify(k)); }catch(e){} } var n=k.length;
+  G.pops.push({t:0,x:G.x,y:G.y-110,txt:'🗝️ KEY '+n+'/3'}); try{ sfxPowerup&&sfxPowerup(); haptic([30,20,30]); }catch(e){}
+  showToast(n>=3?'🗝️ All 3 keys! The coral wall on the World 3 map has opened...':'🗝️ Secret key found! ('+n+'/3)'); setTimeout(function(){ try{ checkAchievements(); }catch(e){} },1800); }; })();
+(function(){ var _gb=gBuild; gBuild=function(){ var r=_gb.apply(this,arguments); if(G.thumb) return r;
+  try{ var lid=currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.id; if(!GROTTO_CLUES[lid]||!grottoHunt()||grottoKeys().indexOf(lid)>=0) return r; var spot=null, gy=G.gy;
+    if(lid==='w7'){ var u=G.obs.filter(function(o){ return o.t==='urchin'&&o.y<gy-300; })[0]; if(u) spot={x:u.x-110,y:u.y}; }
+    else if(lid==='w9'){ var m=G.solids.filter(function(s){ return s.k==='mast'; })[1]; if(m) spot={x:m.x+20,y:m.y}; }
+    else if(lid==='w11'){ var b=G.obs.filter(function(o){ return o.t==='pbear'&&o.y<gy-300; }); var bb=b[1]||b[0]; if(bb) spot={x:bb.maxX-30,y:bb.y}; }
+    if(spot){ var it={t:'key',keyId:lid,x:spot.x,y:spot.y-40,got:false,float:true,hid:true}; G.items.push(it); G.qblocks=G.qblocks||[]; G.qblocks.push({x:it.x,y:it.y-72,it:it,shown:false,bump:0}); }
+  }catch(e){} return r; }; })();
+// water map: a coral wall on the right edge, key slots and clues
+function grottoMapY(){ var n=WM.nodes&&WM.nodes.filter(function(n){ return n.level&&n.level.id==='w9'; })[0]; return n?n.y:WM.mapH*0.6; }
+(function(){ var _wd=wmDraw; wmDraw=function(){ var r=_wd.apply(this,arguments); try{ if(WM.world!=='water'||!WM.nodes) return r;
+    var cv=document.getElementById('wmCanvas'), x=cv.getContext('2d'), d=WM.dpr, cw=WM.cw, t=WM.t, gy0=grottoMapY(), open=grottoOpen(), nk=grottoKeys().length, T=WM.T;
+    x.setTransform(d,0,0,d,0,0); x.save(); x.translate(0,-WM.scroll);
+    var R=wmRand(9191), top=WM.scroll-80, bot=WM.scroll+WM.ch+80, cols=['#ff7a9a','#ff9a60','#c060e0','#60d0c0','#ffb0c0'];
+    for(var yy=360;yy<WM.mapH-40;yy+=26){ var rx=R(), rs=R(), rc=R(); if(yy<top||yy>bot) continue; if(open&&Math.abs(yy-gy0)<36) continue;
+      var tx=cw-14-rx*22, h=26+rs*22, col=cols[Math.floor(rc*cols.length)]; x.strokeStyle=col; x.lineWidth=5; x.lineCap='round';
+      x.beginPath(); x.moveTo(tx,yy+16); x.lineTo(tx,yy+16-h); x.moveTo(tx,yy+4-h*0.4); x.lineTo(tx-10,yy-6-h*0.6); x.moveTo(tx,yy+6-h*0.6); x.lineTo(tx+9,yy-4-h*0.8); x.stroke();
+      x.fillStyle='rgba(255,255,255,'+(0.25+0.2*Math.sin(t*0.05+yy))+')'; x.beginPath(); x.arc(tx+4,yy-h-4-((t*0.6+yy)%30),2,0,6.28); x.fill(); }
+    if(open){ x.strokeStyle='#40a0b0'; x.lineWidth=10; x.lineCap='round'; x.setLineDash([2,10]); x.beginPath(); x.moveTo(cw-70,gy0); x.lineTo(cw+10,gy0); x.stroke(); x.setLineDash([]);
+      var gl=x.createRadialGradient(cw-30,gy0,4,cw-30,gy0,60); gl.addColorStop(0,'rgba(120,240,230,'+(0.5+0.2*Math.sin(t*0.08))+')'); gl.addColorStop(1,'rgba(60,200,200,0)'); x.fillStyle=gl; x.beginPath(); x.arc(cw-30,gy0,60,0,6.28); x.fill();
+      x.fillStyle='#1a4a5a'; x.fillRect(cw-58,gy0-34,4,26); x.fillStyle='#1a6a7a'; x.beginPath(); x.roundRect(cw-96,gy0-50,80,20,5); x.fill(); x.fillStyle='#e0fff8'; x.font='bold 9px Cinzel,serif'; x.textAlign='center'; x.fillText('SUNKEN GROTTO ▸',cw-56,gy0-36); }
+    else if(grottoHunt()){ x.fillStyle='rgba(140,255,240,'+(0.3+0.3*Math.abs(Math.sin(t*0.05)))+')'; x.beginPath(); x.arc(cw-26,gy0-6,3+nk,0,6.28); x.fill(); if(nk>0){ x.fillStyle='rgba(220,255,250,0.85)'; x.font='bold 9px Cinzel,serif'; x.textAlign='center'; x.fillText('🗝️ '+nk+'/3',cw-30,gy0+18); } }
+    if(grottoHunt()){ var have=grottoKeys(); WM.nodes.forEach(function(n){ if(!n.level||!GROTTO_CLUES[n.level.id]) return; var got=have.indexOf(n.level.id)>=0, kx=n.x+T*0.5-4, ky=n.y-T*0.5+4;
+      x.fillStyle=got?'rgba(0,50,60,0.85)':'rgba(2,20,30,0.8)'; x.beginPath(); x.arc(kx,ky,11,0,6.28); x.fill(); x.lineWidth=1.5; x.strokeStyle=got?'#ffd060':'rgba(160,255,240,0.75)'; x.stroke();
+      x.strokeStyle=got?'#ffd060':'rgba(220,255,250,0.8)'; x.lineWidth=2.2; x.lineCap='round'; x.beginPath(); x.arc(kx,ky-3.5,3,0,6.28); x.moveTo(kx,ky-0.5); x.lineTo(kx,ky+6); x.moveTo(kx,ky+3); x.lineTo(kx+3,ky+3); x.stroke(); }); }
+    x.restore(); }catch(e){} return r; }; })();
+(function(){ var _wh=wmHit; wmHit=function(px,py){ var r=_wh.apply(this,arguments); try{ if(r===null&&WM.world==='water'&&px>WM.cw-100&&Math.abs(py+WM.scroll-grottoMapY())<50) return 'grotto'; }catch(e){} return r; };
+  var _ws=wmSelect; wmSelect=function(i){ if(i==='grotto'){ grottoTapWall(); return; } return _ws.apply(this,arguments); }; })();
+function grottoTapWall(){ try{ sfxMenuTap(); }catch(e){} var n=grottoKeys().length;
+  if(grottoOpen()) grottoShow(); else if(!grottoHunt()) showToast('🪸 A wall of living coral. Bubbles rise from somewhere behind it...');
+  else { var miss=GROTTO_KEYS.filter(function(k){ return grottoKeys().indexOf(k.lvl)<0; })[0]; showToast('🗝️ '+n+'/3 keys. '+(miss?GROTTO_CLUES[miss.lvl]:'')); } }
+(function(){ var _wb=wmBanner; wmBanner=function(){ var r=_wb.apply(this,arguments); try{ var n=WM.nodes[WM.sel]; if(n&&n.level&&GROTTO_CLUES[n.level.id]&&grottoHunt()){ var got=grottoKeys().indexOf(n.level.id)>=0, g=document.getElementById('wmGoals'); if(g) g.textContent=(g.textContent?g.textContent+'  ·  ':'')+(got?'🗝️ Secret key found':'🗝️ A secret key is hidden here'); } }catch(e){} return r; }; })();
+function grottoHeadsUp(){ try{ if(!grottoHunt()||localStorage.getItem('fn_grot_hint')||ST||document.getElementById('w2Pop')||document.getElementById('groveHint')||document.getElementById('caldHint')) return; localStorage.setItem('fn_grot_hint','1'); }catch(e){ return; }
+  var d=document.createElement('div'); d.id='grotHint'; d.style.cssText='position:fixed;inset:0;z-index:99000;background:rgba(0,8,14,0.84);display:flex;align-items:center;justify-content:center;padding:18px;';
+  d.innerHTML='<div style="max-width:370px;width:100%;background:linear-gradient(180deg,#06343e,#021418);border:2px solid #60e0d0;border-radius:18px;padding:18px;text-align:center;font-family:\'Crimson Text\',serif;color:#e0fff8;box-shadow:0 0 30px rgba(80,220,210,0.4);">'
+   +'<div style="font-size:34px;">🗝️</div><div style="font-family:\'Cinzel\',serif;font-weight:700;color:#80f0e0;font-size:15px;letter-spacing:2px;margin:4px 0 8px;">A SECRET BENEATH THE WAVES</div>'
+   +'<div style="font-size:15px;line-height:1.45;">With the Leviathan beaten, the sea is calm... but bubbles keep rising behind the coral. <b style="color:#ffd060">3 secret keys</b> are hidden in <b>Tide Pools</b>, <b>The Sunken Ship</b> and <b>Glacier Shelf</b>.</div>'
+   +'<div style="font-size:14px;line-height:1.4;color:#b0e0e0;margin:10px 0 14px;">Find all 3 to open the coral wall on the right of the map, into the <b>Sunken Grotto</b> and its Gale skins, made for the Ice world.</div>'
+   +'<button class="mbtn mbtn-primary" style="width:100%;margin:0;">GOT IT</button></div>';
+  document.body.appendChild(d); d.querySelector('button').onclick=function(){ try{ sfxMenuSelect(); }catch(e){} d.remove(); }; }
+(function(){ var _wo=wmOpen; wmOpen=function(){ var r=_wo.apply(this,arguments); try{ setTimeout(function(){ if(WM.world==='water'&&state!=='playing') grottoHeadsUp(); },900);
+  if(localStorage.getItem('fn_grot_return')==='1'&&state!=='playing'){ localStorage.removeItem('fn_grot_return'); setTimeout(grottoShow,300); } }catch(e){} return r; }; })();
+(function(){ var _tlc=triggerLevelClear; triggerLevelClear=function(){ var r=_tlc.apply(this,arguments); try{ if(currentWorldLevel&&currentWorldLevel.worldId==='grotto'){ localStorage.setItem('fn_grot_return','1'); try{ localStorage.removeItem('fn_grove_return'); localStorage.removeItem('fn_cald_return'); }catch(e){} } }catch(e){} return r; }; })();
+// the Grotto scene: a sea cave with a glowing pool, light falling from a crack above
+var GV=null;
+function grottoShow(){ if(!storySeen('grotto_enter')&&!ST){ storyPlay(['grotto_enter'],function(){ grottoShow(); try{ checkAchievements(); }catch(e){} }); return; }
+  var cv=document.getElementById('grotCanvas'); if(!cv){ cv=document.createElement('canvas'); cv.id='grotCanvas'; cv.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:8500;touch-action:none;'; document.body.appendChild(cv); }
+  var dpr=Math.min(2,window.devicePixelRatio||1), vw=window.innerWidth, vh=window.innerHeight; cv.width=vw*dpr; cv.height=vh*dpr; cv.style.display='block';
+  GV={cv:cv,c:cv.getContext('2d'),dpr:dpr,vw:vw,vh:vh,t:0,sel:-1,last:performance.now(),msg:'',msgT:0}; var W5=WORLDS.filter(function(w){ return w.id==='grotto'; })[0];
+  for(var i=0;i<W5.levels.length;i++) if(!levelProgress[W5.levels[i].id]&&levelUnlocked('grotto',i)){ GV.sel=i; break; }
+  cv.onpointerdown=function(e){ e.preventDefault(); e.stopPropagation(); grottoTap(e.clientX,e.clientY); };
+  try{ checkAchievements(); }catch(e){} requestAnimationFrame(grottoFrame); }
+function grottoHide(){ if(!GV) return; GV.cv.style.display='none'; GV=null; }
+function grottoNodes(){ var vw=GV.vw, vh=GV.vh, cx=vw/2, cy=vh*0.5, rx=vw*0.36, ry=vh*0.2; return [{x:cx-rx*0.95,y:cy+ry*0.6},{x:cx-rx*0.85,y:cy-ry*0.6},{x:cx,y:cy-ry*1.1},{x:cx+rx*0.85,y:cy-ry*0.6},{x:cx+rx*0.95,y:cy+ry*0.6}]; }
+function grottoTap(x,y){ var g=GV; if(!g) return; if(x<110&&y<70){ try{ sfxMenuBack(); }catch(e){} grottoHide(); return; }
+  var W5=WORLDS.filter(function(w){ return w.id==='grotto'; })[0], N=grottoNodes();
+  if(g.sel>=0&&y>g.vh-150&&Math.abs(x-g.vw/2)<90&&Math.abs(y-(g.vh-52))<26){ var L=W5.levels[g.sel], i0=g.sel; grottoHide(); try{ sfxMenuSelect(); localStorage.setItem('fn_grot_return','1'); }catch(e){} showLevelDetail(W5,L,i0); var sld=document.getElementById('screenLevelDetail'); if(sld){ sld.classList.add('hidden'); sld.style.display='none'; } document.getElementById('ldPlayBtn').click(); return; }
+  for(var i=0;i<N.length;i++){ if(Math.hypot(x-N[i].x,y-N[i].y)<40){ if(!levelUnlocked('grotto',i)){ g.msg='🔒 Clear the level before it first'; g.msgT=2.5; } else { g.sel=i; try{ sfxMenuTap(); }catch(e){} } return; } } }
+function grottoFrame(now){ var g=GV; if(!g) return; var dt=Math.min(0.05,(now-g.last)/1000); g.last=now; g.t+=dt; if(g.msgT>0) g.msgT-=dt;
+  var c=g.c, vw=g.vw, vh=g.vh, t=g.t, sv=ctx; c.setTransform(g.dpr,0,0,g.dpr,0,0); ctx=c;
+  try{ var sk=c.createLinearGradient(0,0,0,vh); sk.addColorStop(0,'#020a10'); sk.addColorStop(0.4,'#06303a'); sk.addColorStop(1,'#010608'); c.fillStyle=sk; c.fillRect(0,0,vw,vh);
+    // light falling through a crack in the cave roof
+    c.save(); c.globalCompositeOperation='lighter'; for(var r=0;r<4;r++){ var lx=vw*(0.42+r*0.05), lg=c.createLinearGradient(0,0,0,vh*0.7); lg.addColorStop(0,'rgba(150,255,240,0.22)'); lg.addColorStop(1,'rgba(150,255,240,0)'); c.fillStyle=lg; c.beginPath(); c.moveTo(lx,0); c.lineTo(lx+16,0); c.lineTo(lx+60+Math.sin(t+r)*10,vh*0.7); c.lineTo(lx-20,vh*0.7); c.fill(); } c.restore();
+    // the glowing pool
+    var cx=vw/2, cy=vh*0.52; c.fillStyle='#0a2a30'; c.beginPath(); c.ellipse(cx,cy,vw*0.62,vh*0.3,0,0,6.28); c.fill();
+    var pg=c.createRadialGradient(cx,cy,10,cx,cy,vw*0.3); pg.addColorStop(0,'#e0fff8'); pg.addColorStop(0.3,'#40e0d0'); pg.addColorStop(0.75,'#0a6a7a'); pg.addColorStop(1,'#02181e'); c.fillStyle=pg; c.beginPath(); c.ellipse(cx,cy,vw*0.3,vh*0.1,0,0,6.28); c.fill();
+    c.save(); c.globalCompositeOperation='lighter'; f3Glow(cx,cy,vw*0.4,'60,220,210',0.3); c.strokeStyle='rgba(220,255,250,0.35)'; c.lineWidth=1.5; for(var rp=0;rp<3;rp++){ var ru=(t*0.4+rp/3)%1; c.beginPath(); c.ellipse(cx,cy,vw*0.05+ru*vw*0.25,vh*0.02+ru*vh*0.08,0,0,6.28); c.globalAlpha=1-ru; c.stroke(); } c.globalAlpha=1; c.restore();
+    // a wind spiralling up out of the pool (the Gale)
+    c.save(); c.strokeStyle='rgba(220,250,255,0.35)'; c.lineWidth=2; for(var w=0;w<5;w++){ var wy=cy-((t*40+w*60)%(vh*0.45)); c.beginPath(); c.ellipse(cx+Math.sin(t*2+w)*10,wy,30+w*6,6,0,0,6.28); c.stroke(); } c.restore();
+    // coral and rock on both sides
+    for(var side=0;side<2;side++) for(var r2=0;r2<9;r2++){ var bx=side?vw-_stR(r2+side*20)*vw*0.18:_stR(r2+side*20)*vw*0.18, bh=vh*(0.4+_stR(r2+5)*0.45), bw=22+_stR(r2+3)*28;
+      var rg=c.createLinearGradient(bx-bw,0,bx+bw,0); rg.addColorStop(0,'#020c10'); rg.addColorStop(0.5,'#14343a'); rg.addColorStop(1,'#01080a'); c.fillStyle=rg; c.beginPath(); c.moveTo(bx-bw,vh); c.lineTo(bx-bw*0.3,vh-bh); c.lineTo(bx+bw*0.2,vh-bh-16); c.lineTo(bx+bw,vh); c.fill();
+      var cc=['#ff7a9a','#ff9a60','#c060e0','#60d0c0'][r2%4]; c.strokeStyle=cc; c.lineWidth=4; c.lineCap='round'; c.beginPath(); c.moveTo(bx,vh-bh+10); c.lineTo(bx,vh-bh-24); c.moveTo(bx,vh-bh-6); c.lineTo(bx-9,vh-bh-18); c.moveTo(bx,vh-bh-12); c.lineTo(bx+8,vh-bh-26); c.stroke(); }
+    c.save(); for(var e=0;e<22;e++){ var ex=((_stR(e)*vw+Math.sin(t+e)*14)%vw+vw)%vw, ey=vh-((t*30*(0.5+_stR(e+3))+_stR(e+9)*vh)%vh); c.strokeStyle='rgba(190,250,255,0.5)'; c.lineWidth=1; c.beginPath(); c.arc(ex,ey,2+_stR(e)*3,0,6.28); c.stroke(); } c.restore();
+    var N=grottoNodes(), W5=WORLDS.filter(function(w){ return w.id==='grotto'; })[0];
+    c.strokeStyle='rgba(140,240,230,0.5)'; c.lineWidth=7; c.lineCap='round'; c.setLineDash([3,9]); c.beginPath(); c.moveTo(N[0].x,N[0].y); for(var k=1;k<N.length;k++) c.lineTo(N[k].x,N[k].y); c.stroke(); c.setLineDash([]);
+    for(var i=0;i<N.length;i++){ var L=W5.levels[i], un=levelUnlocked('grotto',i), done=!!levelProgress[L.id], fk=FLEX_SKINS.filter(function(f){ return f.id===L.reward; })[0], P=N[i], sel=g.sel===i;
+      if(sel){ c.save(); c.globalCompositeOperation='lighter'; f3Glow(P.x,P.y,56,'140,255,240',0.5+0.2*Math.sin(t*4)); c.restore(); }
+      var tg=c.createLinearGradient(0,P.y-30,0,P.y+30); tg.addColorStop(0,un?'#0a5a6a':'#3a3a40'); tg.addColorStop(1,un?'#021e26':'#16161a'); c.fillStyle=tg; c.strokeStyle=done?'#ffd060':un?'#60e0d0':'#5a5a60'; c.lineWidth=sel?3.5:2;
+      c.beginPath(); c.roundRect(P.x-30,P.y-30,60,60,14); c.fill(); c.stroke(); c.font='26px serif'; c.textAlign='center'; c.fillText(un?L.icon:'🔒',P.x,P.y+9);
+      c.fillStyle='#ffd060'; c.beginPath(); c.arc(P.x-26,P.y-26,10,0,6.28); c.fill(); c.fillStyle='#2a1400'; c.font='bold 11px Cinzel,serif'; c.fillText(String(i+1),P.x-26,P.y-22);
+      if(fk&&fk.pal){ _tSphere(P.x+24,P.y+24,9,[fk.pal.g[0],fk.pal.g[1],fk.pal.g[2]]); if(done){ c.fillStyle='#fff'; c.font='bold 10px sans-serif'; c.fillText('✓',P.x+24,P.y+28); } }
+      c.font='bold 10px Cinzel,serif'; c.fillStyle='#e0fff8'; c.shadowColor='#000'; c.shadowBlur=5; c.fillText(L.name.toUpperCase(),P.x,P.y+46); c.shadowBlur=0;
+      if(done){ var stn=getStars(L.id)||0; c.font='11px sans-serif'; c.fillStyle='#ffd060'; c.fillText('★'.repeat(stn)+'☆'.repeat(3-stn),P.x,P.y+60); } }
+    c.fillStyle='rgba(2,14,18,0.75)'; c.fillRect(0,0,vw,64); c.fillStyle='#80f0e0'; c.font='bold 13px Cinzel,serif'; c.textAlign='left'; c.fillText('← WORLD 3',14,40);
+    c.textAlign='center'; c.font='bold 17px Cinzel,serif'; c.fillStyle='#e0fff8'; c.fillText('🐚 SUNKEN GROTTO',vw/2+30,40);
+    if(g.sel>=0){ var SL=W5.levels[g.sel], fk2=FLEX_SKINS.filter(function(f){ return f.id===SL.reward; })[0], owned=JSON.parse(localStorage.getItem('fn_tw_owned')||'[]').indexOf(SL.reward)>=0;
+      c.fillStyle='rgba(2,30,36,0.92)'; c.strokeStyle='#60e0d0'; c.lineWidth=1.5; c.beginPath(); c.roundRect(12,vh-158,vw-24,146,16); c.fill(); c.stroke();
+      c.fillStyle='#e0fff8'; c.font='bold 15px Cinzel,serif'; c.fillText(SL.icon+' '+SL.name.toUpperCase(),vw/2,vh-132); c.fillStyle='#a0d8d8'; c.font='italic 14px "Crimson Text",serif'; c.fillText(SL.desc,vw/2,vh-112);
+      c.fillStyle=owned?'#9ef070':'#a0f0ff'; c.font='bold 12px Cinzel,serif'; c.fillText((owned?'✓ EARNED: ':'🌪️ REWARD: ')+(fk2?fk2.name:'')+' skins for Nyx & Flex',vw/2,vh-90);
+      var pgb=c.createLinearGradient(vw/2-90,0,vw/2+90,0); pgb.addColorStop(0,'#0a4a5a'); pgb.addColorStop(1,'#30c0c0'); c.fillStyle=pgb; c.beginPath(); c.roundRect(vw/2-90,vh-78,180,50,16); c.fill(); c.strokeStyle='#c0fff8'; c.lineWidth=2; c.stroke(); c.fillStyle='#fff'; c.font='bold 17px Cinzel,serif'; c.fillText('▶ PLAY',vw/2,vh-46); }
+    if(g.msgT>0){ c.globalAlpha=Math.min(1,g.msgT); c.fillStyle='rgba(10,70,80,0.94)'; c.beginPath(); c.roundRect(20,78,vw-40,44,14); c.fill(); c.fillStyle='#fff'; c.font='13px "Crimson Text",serif'; c.fillText(g.msg,vw/2,104); c.globalAlpha=1; }
+  }catch(e){} finally{ ctx=sv; }
+  requestAnimationFrame(grottoFrame); }
+// story: entering the Grotto
+STORY.grotto_enter={title:'The Wind Beneath the Sea',panels:[
+  {art:'grotto',w:'water',tx:'Behind the coral lies a hidden sea cave. Light falls through a crack in its roof onto a glowing pool.'},
+  {art:'grotto',w:'water',sp:'NYX',tx:'Flex, feel that? There\'s wind down here... coming up out of the water.'},
+  {art:'grotto2',w:'water',sp:'FLEX',tx:'Wind armor. That\'s exactly what we\'ll need in the frozen skies where the Tempest is waiting.'}]};
+(function(){ var j=STORY_ORDER.indexOf('after_w6'); STORY_ORDER.splice(j+1,0,'grotto_enter'); })();
+(function(){ var _sa=stArt; stArt=function(p,pw,ph,t,u){ var s=Math.min(pw/360,ph/420);
+  if(p.art==='grotto'||p.art==='grotto2'){ var bg=ctx.createLinearGradient(0,0,0,ph); bg.addColorStop(0,'#020a10'); bg.addColorStop(0.45,'#06303a'); bg.addColorStop(1,'#010608'); ctx.fillStyle=bg; ctx.fillRect(0,0,pw,ph);
+    ctx.save(); ctx.globalCompositeOperation='lighter'; for(var r=0;r<3;r++){ var lx=pw*(0.4+r*0.07), lg=ctx.createLinearGradient(0,0,0,ph*0.7); lg.addColorStop(0,'rgba(150,255,240,0.25)'); lg.addColorStop(1,'rgba(150,255,240,0)'); ctx.fillStyle=lg; ctx.beginPath(); ctx.moveTo(lx,0); ctx.lineTo(lx+14,0); ctx.lineTo(lx+50,ph*0.7); ctx.lineTo(lx-16,ph*0.7); ctx.fill(); } ctx.restore();
+    ctx.fillStyle='#0a2a30'; ctx.beginPath(); ctx.ellipse(pw/2,ph*0.68,pw*0.6,ph*0.15,0,0,6.28); ctx.fill();
+    var pg=ctx.createRadialGradient(pw/2,ph*0.68,6,pw/2,ph*0.68,pw*0.36); pg.addColorStop(0,'#e0fff8'); pg.addColorStop(0.35,'#40e0d0'); pg.addColorStop(1,'#04303a'); ctx.fillStyle=pg; ctx.beginPath(); ctx.ellipse(pw/2,ph*0.68,pw*0.38,ph*0.08,0,0,6.28); ctx.fill();
+    ctx.save(); ctx.strokeStyle='rgba(220,250,255,0.45)'; ctx.lineWidth=2*s; for(var w=0;w<5;w++){ var wy=ph*0.66-((t*40*s+w*50*s)%(ph*0.5)); ctx.beginPath(); ctx.ellipse(pw/2+Math.sin(t*2+w)*8*s,wy,(24+w*6)*s,5*s,0,0,6.28); ctx.stroke(); } ctx.restore();
+    ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(pw/2,ph*0.68,pw*0.5,'60,220,210',0.3); ctx.restore();
+    if(p.art==='grotto2'){ stFlex(pw*0.24,ph*0.95,1.7*s,t); stNyx(pw*0.36,ph*0.42+Math.sin(t*2)*5,1.1*s,t); } else stNyx(pw*0.25,ph*0.45+Math.sin(t*2)*5,1.1*s,t);
+    return; }
+  return _sa.apply(this,arguments); }; })();
+// achievements
+achievements.push(
+  {id:'grot_key3', icon:'🗝️', name:'Pearl Diver', desc:'Find all 3 secret keys in World 3', reqKey:'grotKey3', reward:900},
+  {id:'grot_all',  icon:'🌪️', name:'Gale Champion', desc:'Clear all 5 Sunken Grotto levels', reqKey:'grotAll',  reward:2500});
+(function(){ var _cr=checkAchReq; checkAchReq=function(k){ if(k==='grotKey3') return grottoKeys().length>=3; if(k==='grotAll') return ['r1','r2','r3','r4','r5'].every(function(id){ return levelProgress[id]!==undefined; }); return _cr.apply(this,arguments); }; })();
 </script>
