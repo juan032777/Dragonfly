@@ -1092,7 +1092,7 @@ canvas { display:block; width:100%; height:100%; }
     <div class="shop-body">
       <div id="flexSkinShop" style="width:100%;margin:26px 0 14px;">
         <div style="font-family:'Cinzel',serif;color:#ffd060;font-size:12px;letter-spacing:2px;text-align:center;margin:4px 0 2px;">FLEX SKINS · TIDEWING SET</div>
-        <div style="font-family:'Crimson Text',serif;font-style:italic;color:#c8b0ff;font-size:12px;text-align:center;margin-bottom:8px;">Each skin has its own weapon. Double-tap in on-foot levels to use it.</div>
+        <div style="font-family:'Crimson Text',serif;font-style:italic;color:#c8b0ff;font-size:12px;text-align:center;margin-bottom:8px;">Each skin has its own weapon. Tap the FIRE button in on-foot levels to use it.</div>
         <div id="flexSkinGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;"></div>
         <div style="font-family:'Crimson Text',serif;color:#9a80d0;font-size:11px;text-align:center;margin-top:6px;">Secret World rewards · $0.99 each · all unlocked for testing</div>
       </div>
@@ -6865,7 +6865,7 @@ function gDraw(){
     ctx.globalAlpha=0.35; ctx.fillStyle='rgba(20,10,40,0.5)'; ctx.beginPath(); ctx.arc(W-70,H-120,38,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle='#fff'; ctx.font='bold 13px Cinzel,serif'; ctx.fillText('JUMP',W-70,H-115); ctx.globalAlpha=1; }
   if(G.hint>0&&state==='playing'){ var ha=Math.min(1,G.hint/40); ctx.globalAlpha=ha; ctx.shadowColor='#000'; ctx.shadowBlur=8;
     ctx.font='bold 15px Cinzel,serif'; ctx.fillStyle='#fff'; ctx.fillText('LEFT THUMB: RUN · RIGHT SIDE: JUMP',W/2,H*0.36);
-    ctx.font='12px Cinzel,serif'; ctx.fillStyle='#ffe08a'; ctx.fillText('Tap = jump · hold = double jump · double-tap = weapon',W/2,H*0.36+22); ctx.fillText('Stomp beetles & wasps · hit ? crates from below · reach the GOAL',W/2,H*0.36+40);
+    ctx.font='12px Cinzel,serif'; ctx.fillStyle='#ffe08a'; ctx.fillText('Tap = jump · hold = double jump · FIRE button = weapon',W/2,H*0.36+22); ctx.fillText('Stomp beetles & wasps · hit ? crates from below · reach the GOAL',W/2,H*0.36+40);
     ctx.shadowBlur=0; ctx.globalAlpha=1; }
   ctx.textAlign='left';
   var vg=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.78); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.42)'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
@@ -18934,7 +18934,7 @@ flexApplySkin(activeFlexSkin);
   gPress=function(){
     if(!isGround()||state!=='playing'||!G||G.done||G.carry>0) return _press.apply(this,arguments);
     var now=performance.now(), quick=G._lastPress&&now-G._lastPress<280; G._lastPress=now; G.pressT=0;
-    if(quick&&!G.swing&&!G.climb){ var k=flexSkin(); if(k.weapon){ G.hold=true; G.canCut=false; flexFire(k.weapon); G._lastPress=0; return; } }
+    if(false&&quick&&!G.swing&&!G.climb){ var k=flexSkin(); if(k.weapon){ G.hold=true; G.canCut=false; flexFire(k.weapon); G._lastPress=0; return; } }
     if(!G.onGround&&!G.swing&&!G.climb){ G.hold=true; G.canCut=false; var a=(G.silk>0)?gNearAnchor():null; if(a) gAttach(a); return; } // holding in the air = double jump (see tick)
     return _press.apply(this,arguments); };
   var _gu=gUpdate;
@@ -19003,7 +19003,7 @@ function flexDraw(){ var cam=G.cam, t=G.t, i, p;
   for(i=0;i<(G.splashFx||[]).length;i++){ var s=G.splashFx[i], sx=s.x-cam, u=s.t/0.6, R=(s.big?95:22)*Math.min(1,u*2); ctx.save(); ctx.globalAlpha=1-u; ctx.strokeStyle='#bff0ff'; ctx.lineWidth=s.big?4:2; ctx.beginPath(); ctx.arc(sx,s.y,R,0,6.28); ctx.stroke();
     ctx.fillStyle='#8ad8ff'; for(var d=0;d<(s.big?14:6);d++){ var an=d/(s.big?14:6)*6.28; ctx.beginPath(); ctx.arc(sx+Math.cos(an)*R*1.1,s.y+Math.sin(an)*R*0.7-u*20,s.big?4:2,0,6.28); ctx.fill(); } ctx.restore(); }
   // weapon reminder
-  var k=flexSkin(); if(k.weapon&&state==='playing'){ ctx.save(); ctx.translate(0,-(G.camY||0)); ctx.textAlign='right'; ctx.font='bold 10px Cinzel,serif'; ctx.fillStyle='rgba(220,240,255,0.85)'; ctx.shadowColor='#000'; ctx.shadowBlur=5; ctx.fillText(k.ic+' DOUBLE-TAP: '+k.name.toUpperCase(),W-18,190); ctx.restore(); } }
+  var k=flexSkin(); if(k.weapon&&state==='playing'){ ctx.save(); ctx.translate(0,-(G.camY||0)); ctx.textAlign='right'; ctx.font='bold 10px Cinzel,serif'; ctx.fillStyle='rgba(220,240,255,0.85)'; ctx.shadowColor='#000'; ctx.shadowBlur=5; ctx.fillText(k.ic+' FIRE: '+k.name.toUpperCase(),W-18,190); ctx.restore(); } }
 
 // ---------- shop: Flex skins ----------
 function flexRenderShop(){ var grid=document.getElementById('flexSkinGrid'); if(!grid) return; grid.innerHTML='';
@@ -19050,7 +19050,7 @@ function w2PopupShow(){ if(document.getElementById('w2Pop')) return; var d=docum
    +'<div style="font-size:15px;line-height:1.4;margin:10px 0 8px;text-align:center;">Fireballs, flame breath and burning ground ahead. The <b style="color:#60e0ff">Tidewing skins</b> are made for this realm:</div>'
    +'<div style="background:rgba(0,0,0,0.3);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;">'
    +'<div>🐉 <b style="color:#c8a8ff">Nyx skins</b>: fly straight through fire unharmed</div>'
-   +'<div>🛡️ <b style="color:#9ef070">Flex skins</b>: double-tap to fire water, ice, bubbles, grenades or a rain cloud. Unlimited.</div></div>'
+   +'<div>🛡️ <b style="color:#9ef070">Flex skins</b>: tap the FIRE button to shoot water, ice, bubbles, grenades or a rain cloud. Unlimited.</div></div>'
    +'<div style="font-family:\'Cinzel\',serif;color:#ffc070;font-size:11px;letter-spacing:2px;text-align:center;margin:12px 0 6px;">TWO WAYS TO GET THEM</div>'
    +'<div style="display:flex;gap:8px;">'
    +'<div style="flex:1;background:rgba(80,40,160,0.35);border:1px solid #8a5ad0;border-radius:12px;padding:8px;text-align:center;font-size:13px;line-height:1.3;"><div style="font-size:20px;">🗝️</div><b>FREE</b><br>Find World 1\'s hidden Secret World. Every secret level unlocks a skin.</div>'
@@ -20505,4 +20505,26 @@ function w1Draw(){ if(!G||G.thumb) return; var cam=G.cam, t=G.t, gy=G.gy;
 (function(){ var _gv=gDrawVex; gDrawVex=function(){ try{ if(G&&!G.thumb&&state==='playing'&&isGround()) w1Draw(); }catch(e){} return _gv.apply(this,arguments); }; })();
 // the world shift for the vertical camera is undone after every other on-foot overlay has drawn
 (function(){ var _gd=gDraw; gDraw=function(){ ctx.save(); try{ return _gd.apply(this,arguments); } finally { ctx.restore(); } }; })();
+</script>
+<script>
+
+// ===================== FIRE button: Flex shoots without jumping (JUMP stays tap = jump, hold = double jump) =====================
+var FIRE_BTN={r:32};
+function fireBtnPos(){ return {x:W-70,y:H-214}; }
+function fireBtnOn(){ try{ return isGround()&&state==='playing'&&G&&!G.thumb&&!!flexSkin().weapon; }catch(e){ return false; } }
+function fireRate(w){ return /^(grenade|rain|strike|shield|slam)$/.test(w)?0.6:0.22; }
+function fireNow(){ if(!fireBtnOn()||G.done||G.carry>0) return; var w=flexSkin().weapon; G.fireCd=fireRate(w); G.fireFlash=0.15; try{ flexFire(w); }catch(e){} }
+document.addEventListener('touchstart',function(e){ if(!fireBtnOn()) return; var b=fireBtnPos(), hit=false;
+  for(var i=0;i<e.changedTouches.length;i++){ var t=e.changedTouches[i], p=gCanvasXY(t.clientX,t.clientY); if(Math.hypot(p[0]-b.x,p[1]-b.y)<FIRE_BTN.r+12&&G.fireId==null){ G.fireId=t.identifier; G._fireTouchT=performance.now(); hit=true; fireNow(); } }
+  if(hit&&e.changedTouches.length===1) e.stopPropagation(); },{capture:true,passive:true});
+function fireEnd(e){ if(!G) return; for(var i=0;i<e.changedTouches.length;i++){ if(e.changedTouches[i].identifier===G.fireId){ G.fireId=null; if(e.changedTouches.length===1) e.stopPropagation(); } } }
+document.addEventListener('mousedown',function(e){ if(!fireBtnOn()) return; var b=fireBtnPos(), p=gCanvasXY(e.clientX,e.clientY); if(Math.hypot(p[0]-b.x,p[1]-b.y)>=FIRE_BTN.r+12) return; e.stopPropagation(); if(performance.now()-(G._fireTouchT||0)>900&&!G.fireCd) fireNow(); },true);
+document.addEventListener('mouseup',function(e){ if(!fireBtnOn()) return; var b=fireBtnPos(), p=gCanvasXY(e.clientX,e.clientY); if(Math.hypot(p[0]-b.x,p[1]-b.y)<FIRE_BTN.r+12) e.stopPropagation(); },true);
+document.addEventListener('touchend',fireEnd,{capture:true,passive:true}); document.addEventListener('touchcancel',fireEnd,{capture:true,passive:true});
+document.addEventListener('keydown',function(e){ if((e.key==='f'||e.key==='F'||e.key==='x'||e.key==='X')&&fireBtnOn()&&!G.fireCd) fireNow(); });
+(function(){ var _gu=gUpdate; gUpdate=function(){ var r=_gu.apply(this,arguments); try{ if(G&&!G.thumb){ if(G.fireCd>0){ G.fireCd-=1/60; if(G.fireCd<0) G.fireCd=0; } if(G.fireFlash>0) G.fireFlash-=1/60; if(G.fireId!=null&&!G.fireCd) fireNow(); if(state!=='playing') G.fireId=null; } }catch(e){} return r; }; })();
+(function(){ var _gd=gDraw; gDraw=function(){ var r=_gd.apply(this,arguments); try{ if(fireBtnOn()){ var b=fireBtnPos(), k=flexSkin(), down=G.fireId!=null; ctx.save();
+  if(down||G.fireFlash>0){ ctx.globalCompositeOperation='lighter'; f3Glow(b.x,b.y,58,'120,200,255',0.5); ctx.globalCompositeOperation='source-over'; }
+  ctx.globalAlpha=down?0.75:0.45; ctx.fillStyle=down?'rgba(40,90,160,0.75)':'rgba(20,10,40,0.55)'; ctx.strokeStyle='rgba(170,220,255,0.9)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(b.x,b.y,FIRE_BTN.r,0,6.28); ctx.fill(); ctx.stroke();
+  ctx.globalAlpha=0.95; ctx.textAlign='center'; ctx.font='18px sans-serif'; ctx.fillText(k.ic||'💧',b.x,b.y+2); ctx.font='bold 10px Cinzel,serif'; ctx.fillStyle='#e8f4ff'; ctx.fillText('FIRE',b.x,b.y+18); ctx.restore(); } }catch(e){} return r; }; })();
 </script>
