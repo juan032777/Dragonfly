@@ -17099,21 +17099,14 @@ function wmLayout(){
     P.push({x:p.x,y:p.y});
   }
   WM.path=P;
-  // Moth Market: a side trail branching off to the RIGHT from the first left-side climb
+  // Moth Market: a short side trail at the very start of the map (World 1: right after the Awakening), easy to see every time
   WM.spur=null;
-  for(var a2=0;a2<P.length-1;a2++){
-    var u0=P[a2], u1=P[a2+1];
-    if(Math.abs(u0.x-u1.x)<0.5 && u0.x<cw*0.5 && Math.abs(u0.y-u1.y)>T*2.6){ // long enough left-side climb
-      var my=(u0.y+u1.y)/2;
-      P.splice(a2+1,0,{x:u0.x,y:my});
-      WM.nodes.forEach(function(nn){ if(nn.pi>a2) nn.pi++; }); if(WM.gate.pi>a2) WM.gate.pi++;
-      var sx=cw*0.5, sy=my;
-      WM.spur={ai:a2+1,pts:[{x:u0.x,y:my},{x:sx,y:sy}]};
-      var w=getWorldById(WM.world);
-      WM.nodes.push({world:w,li:-1,shop:true,x:sx,y:sy,pi:-1,idx:WM.nodes.length,level:{id:'shop_'+WM.world,name:'Moth Market',icon:'\uD83C\uDFEA',desc:'Skins \u00b7 Gems \u00b7 Power-ups \u00b7 Deals'}});
-      break;
-    }
-  }
+  var anc=0; for(var an=0;an<WM.nodes.length;an++){ if(WM.nodes[an].world&&WM.nodes[an].world.id==='awakening') anc=an; }
+  var A=WM.nodes[anc];
+  if(A){ var right=A.x<cw*0.5, sx=right?Math.min(cw*0.74,A.x+cw*0.34):Math.max(cw*0.26,A.x-cw*0.34), sy=Math.min(WM.mapH-90,A.y+T*1.7);
+    WM.spur={ai:A.pi,pts:[{x:A.x,y:A.y},{x:A.x,y:sy},{x:sx,y:sy}]};
+    var w=getWorldById(WM.world);
+    WM.nodes.push({world:w,li:-1,shop:true,x:sx,y:sy,pi:-1,idx:WM.nodes.length,level:{id:'shop_'+WM.world,name:'Moth Market',icon:'\uD83C\uDFEA',desc:'Skins \u00b7 Gems \u00b7 Power-ups \u00b7 Deals'}}); }
 }
 function wmNodePos(n){ return n.shop?{x:n.x,y:n.y}:WM.path[n.pi]; }
 // route between two nodes (or a node and the passage), going through the shop's side trail when needed
@@ -19021,7 +19014,7 @@ function flexRenderShop(){ var grid=document.getElementById('flexSkinGrid'); if(
 // ===================== NYX TIDEWING SKINS (fire-proof) + WORLD 2 WELCOME =====================
 [
   {id:'nyx_riptide',name:'Riptide',body:['#8ae8ff','#1a7ac0','#04203a'],wing:['#e0fbff','#60d0f0','#1a6a9a'],eye:'#c0ffff',leg:'#0a3050',thorax:['#a0f0ff','#2a8ad0','#04203a'],fx:'glow'},
-  {id:'nyx_frostbite',name:'Frostbite',body:['#ffffff','#a8d8f0','#3a6a90'],wing:['#ffffff','#d0f0ff','#7ab0d8'],eye:'#e8ffff',leg:'#4a7aa0',thorax:['#ffffff','#b8e0f8','#3a6a90'],fx:'aurora'},
+  {id:'nyx_frostbite',name:'Frostbite',body:['#ffffff','#a8d8f0','#3a6a90'],wing:['#ffffff','#d0f0ff','#7ab0d8'],eye:'#e8ffff',leg:'#4a7aa0',thorax:['#ffffff','#b8e0f8','#3a6a90'],fx:'glow'},
   {id:'nyx_fizzwing',name:'Fizzwing',body:['#ffe0ff','#c090e8','#4a2a7a'],wing:['#fff0ff','#b0fff0','#c0a0ff'],eye:'#a0fff0',leg:'#5a3a8a',thorax:['#ffe8ff','#d0a0f0','#4a2a7a'],fx:'rainbow'},
   {id:'nyx_depthcharge',name:'Depth Charge',body:['#6a8ad0','#1a3a7a','#06102a'],wing:['#c0d8ff','#ff9a40','#a04000'],eye:'#ffb060',leg:'#06102a',thorax:['#7a9ad8','#1a3a7a','#06102a'],fx:'glow'},
   {id:'nyx_nimbus',name:'Nimbus',body:['#e8eef4','#8090a0','#2a323c'],wing:['#ffffff','#c0c8d8','#6a7488'],eye:'#e0f0ff',leg:'#2a323c',thorax:['#f0f4f8','#9aa4b0','#2a323c'],fx:'electric'}
@@ -19432,4 +19425,17 @@ achievements.push(
 // the World 2 popup's "SEE SKINS" goes straight to Flex's skins
 (function(){ var _w2=w2PopupShow; w2PopupShow=function(){ var r=_w2.apply(this,arguments); try{ var b=document.getElementById('w2Skins'); if(b) b.onclick=function(){ var d=document.getElementById('w2Pop'); if(d) d.remove(); try{ localStorage.setItem('fn_w2_popup','1'); }catch(e){} shopOpenPage('flex'); }; }catch(e){} return r; }; })();
 
+</script>
+<script>
+// ---------- Nyx skin previews: the real dragonfly (with Flex riding) instead of a color dot ----------
+var NYX_PREVIEW=['nyx_riptide','nyx_frostbite','nyx_fizzwing','nyx_depthcharge','nyx_nimbus']; // add skins 5 at a time
+function nyxPreviewCanvas(id,w,h){ var cv=document.createElement('canvas'), d=2; cv.width=w*d; cv.height=h*d; cv.style.cssText='width:'+w+'px;height:'+h+'px;display:block;margin:0 auto 2px;';
+  var c=cv.getContext('2d'), sv=ctx, sa=activeSkin; ctx=c;
+  try{ c.scale(d,d); var bg=c.createRadialGradient(w/2,h/2,4,w/2,h/2,w*0.6); bg.addColorStop(0,'rgba(120,90,200,0.35)'); bg.addColorStop(1,'rgba(20,10,40,0)'); c.fillStyle=bg; c.fillRect(0,0,w,h);
+    activeSkin=id; stNyx(w*0.47,h*0.6,w/98,0.4); } catch(e){} finally{ activeSkin=sa; ctx=sv; }
+  return cv; }
+(function(){ var _bs2=buildSkins; buildSkins=function(){ var r=_bs2.apply(this,arguments); try{ var row=document.getElementById('skinRow'); if(!row) return r;
+    [].slice.call(row.children).forEach(function(card){ var n=card.querySelector('.skin-name'); if(!n) return;
+      var k=SKINS.filter(function(s){ return NYX_PREVIEW.indexOf(s.id)>=0&&s.name===n.textContent&&card.innerHTML.indexOf(s.body[0])>=0; })[0]; if(!k) return;
+      var sw=card.firstElementChild; if(sw&&sw.tagName!=='CANVAS'){ card.replaceChild(nyxPreviewCanvas(k.id,78,58),sw); } }); }catch(e){} return r; }; })();
 </script>
