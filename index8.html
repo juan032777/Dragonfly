@@ -20252,3 +20252,41 @@ function waterAuraFront(x,y,t,ending){ var a=ending?0.55:1; ctx.save(); ctx.glob
   G.flyers.forEach(function(f){ if(f.alive&&/^(puff|jelly|gull)$/.test(f.t)) T.push({o:f,x:f.x,y:f.y,fly:true}); }); }catch(e){} return T; }; })();
 FLEX_COL.hcrab='#e0a070'; FLEX_COL.pbear='#e8f0f8'; FLEX_COL.scoil='#1aa0b0'; FLEX_COL.sleap='#1aa0b0'; FLEX_COL.puff='#ffc040'; FLEX_COL.jelly='#ff80d0'; FLEX_COL.gull='#ffffff';
 </script>
+<script>
+// ===================== WORLD 3 STORY: entry tweak, Little Serpents, The Deep Stirs =====================
+(function(){ try{ var w=STORY.world_water; w.panels[2]={art:'far',w:'water',sp:'FLEX',tx:'Something\'s glowing far out past the reef. Let\'s go.'}; }catch(e){} })();
+STORY.mid_w7={title:'Little Serpents',panels:[
+  {art:'serpents',w:'water',tx:'Little sea serpents leap and splash between the rock pools.'},
+  {art:'serpents',w:'water',sp:'NYX',tx:'Aww, look at them! They\'re so cu— hey! That one just snapped at you!'},
+  {art:'serpents2',w:'water',sp:'FLEX',tx:'Baby serpents this close to shore? They belong in the deep. Something drove them up here.'}]};
+STORY.mid_w4={title:'The Deep Stirs',panels:[
+  {art:'deepstir',w:'water',tx:'A huge shadow glides beneath them. The water turns dark as ink.'},
+  {art:'deepstir',w:'water',tx:'One by one, the baby serpents turn and dive down toward it.'},
+  {art:'deepstir2',w:'water',sp:'NYX',tx:'Flex... their mother\'s waking up.'}]};
+(function(){ var i=STORY_ORDER.indexOf('world_water'); STORY_ORDER.splice(i+1,0,'mid_w7','mid_w4'); })();
+(function(){ var _sa=stArt; stArt=function(p,pw,ph,t,u){ var s=Math.min(pw/360,ph/420);
+  if(p.art==='serpents'||p.art==='serpents2'){ stBg('water',pw,ph,t,0.2); var ly=ph*0.66;
+    var wg=ctx.createLinearGradient(0,ly,0,ph); wg.addColorStop(0,'#3ad0e0'); wg.addColorStop(1,'#0a3a5a'); ctx.fillStyle=wg; ctx.fillRect(0,ly,pw,ph-ly);
+    ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=2*s; for(var r=0;r<5;r++){ ctx.beginPath(); ctx.ellipse(pw*(0.15+r*0.2),ly+10*s+(r%2)*14*s,26*s,3*s,0,0,6.28); ctx.stroke(); }
+    var rg=ctx.createLinearGradient(0,ly-50*s,0,ly+20*s); rg.addColorStop(0,'#7a7a84'); rg.addColorStop(1,'#2a2a34'); ctx.fillStyle=rg; ctx.beginPath(); ctx.ellipse(pw*0.82,ly+10*s,70*s,48*s,0,Math.PI,0); ctx.fill(); ctx.fillStyle='rgba(60,150,70,0.8)'; ctx.fillRect(pw*0.82-60*s,ly-6*s,120*s,7*s);
+    for(var i=0;i<3;i++){ var ph2=(t*0.9+i*0.33)%1, ax=pw*(0.3+i*0.16), arc=Math.sin(ph2*Math.PI); var sx=ax+(ph2-0.5)*60*s, sy=ly-arc*110*s; ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.fillStyle='rgba(220,250,255,0.35)'; ctx.beginPath(); ctx.arc(ax-30*s,ly+2*s,6*s*(1-ph2),0,6.28); ctx.fill(); ctx.restore();
+      drawSerpent(sx,sy,1.5*s,t+i,-1,'leap',0,60,-Math.cos(ph2*Math.PI)*400); }
+    drawSerpent(pw*0.84,ly-42*s,1.4*s,t,1,'coil',p.art==='serpents2'?0:Math.max(0,Math.sin(t*2))*30);
+    if(p.art==='serpents2'){ stFlex(pw*0.13,ph*0.93,1.7*s,t); stNyx(pw*0.2,ph*0.34+Math.sin(t*2)*5,1.1*s,t); } else stNyx(pw*0.16,ph*0.38+Math.sin(t*2)*5,1.1*s,t);
+    return; }
+  if(p.art==='deepstir'||p.art==='deepstir2'){ var dg=ctx.createLinearGradient(0,0,0,ph); dg.addColorStop(0,'#0a3a5a'); dg.addColorStop(0.4,'#04182c'); dg.addColorStop(1,'#000408'); ctx.fillStyle=dg; ctx.fillRect(0,0,pw,ph);
+    ctx.save(); ctx.globalCompositeOperation='lighter'; for(var b=0;b<4;b++){ var g=ctx.createLinearGradient(0,0,0,ph*0.6); g.addColorStop(0,'rgba(120,220,255,0.14)'); g.addColorStop(1,'rgba(120,220,255,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(pw*(0.1+b*0.25),0); ctx.lineTo(pw*(0.18+b*0.25),0); ctx.lineTo(pw*(0.24+b*0.25),ph*0.6); ctx.lineTo(pw*(0.12+b*0.25),ph*0.6); ctx.fill(); }
+      f3Glow(pw*0.5,ph*0.97,160*s,'60,160,255',0.45+0.15*Math.sin(t*2)); ctx.restore(); stHeart(pw*0.5,ph*0.95,7*s,t,'90,180,255');
+    // the Leviathan's shadow sweeping under them, lit faintly from below by the Heartglow
+    var hx=pw*0.5+Math.sin(t*0.3)*pw*0.32, dir=Math.cos(t*0.3)>=0?1:-1, sy0=ph*0.66; ctx.lineCap='round';
+    function sp(k){ return {x:hx-dir*k*16*s, y:sy0+Math.sin(t*1.6-k*0.45)*18*s}; }
+    for(var pass=0;pass<2;pass++){ for(var k=0;k<28;k++){ var a=sp(k), b2=sp(k+1), kw=Math.max(5*s,(34-k*1.1)*s); ctx.strokeStyle=pass?'rgba(4,12,22,0.96)':'rgba(70,170,230,0.35)'; ctx.lineWidth=kw+(pass?0:5*s); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b2.x,b2.y); ctx.stroke(); }
+      ctx.fillStyle=pass?'rgba(4,12,22,0.96)':'rgba(70,170,230,0.35)'; var h0=sp(0); ctx.beginPath(); ctx.ellipse(h0.x+dir*26*s,h0.y,(48+(pass?0:3))*s,(24+(pass?0:3))*s,0,0,6.28); ctx.fill(); }
+    for(var fn=2;fn<22;fn+=4){ var fp=sp(fn); ctx.fillStyle='rgba(4,12,22,0.96)'; ctx.beginPath(); ctx.moveTo(fp.x-8*s,fp.y-14*s); ctx.lineTo(fp.x-dir*6*s,fp.y-(34-fn)*s); ctx.lineTo(fp.x+8*s,fp.y-14*s); ctx.fill(); }
+    var h1=sp(0); ctx.fillStyle='rgba(255,220,80,'+(0.7+0.3*Math.sin(t*3))+')'; ctx.beginPath(); ctx.arc(h1.x+dir*46*s,h1.y-7*s,4*s,0,6.28); ctx.fill(); ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(h1.x+dir*46*s,h1.y-7*s,14*s,'255,210,80',0.6); ctx.restore();
+    for(var j=0;j<4;j++){ var du=(t*0.25+j/4)%1; drawSerpent(pw*(0.25+j*0.17)+Math.sin(j)*10*s,ph*(0.3+du*0.4),1.1*s,t+j,1,'leap',0,-20,400); }
+    for(var bb=0;bb<10;bb++){ ctx.strokeStyle='rgba(180,230,255,0.5)'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(pw*((bb*0.37)%1),ph-((t*40+bb*60)%ph),2+(bb%3),0,6.28); ctx.stroke(); }
+    stNyx(pw*0.24,ph*0.18+Math.sin(t*2)*5,(p.art==='deepstir2'?1.35:1.0)*s,t);
+    return; }
+  return _sa.apply(this,arguments); }; })();
+</script>
