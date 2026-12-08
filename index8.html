@@ -5253,11 +5253,6 @@ function updateMothUI(){
   var pct=mothsTotal%100; if(pct===0&&mothsTotal>0) pct=100;
   if(mothBar) mothBar.style.width=pct+'%';
   updateCurrencyUI();
-  if(!infiniteOwned&&mothsTotal>=2000){
-    infiniteOwned=true;
-    var b=document.getElementById('buyInfiniteBtn');
-    showToast('\u26A1 Infinite Lightning Jars unlocked! Catch one to become the Infinite Dragonfly.');
-  }
   saveGame();
 }
 var toastTimer=null;
@@ -12953,26 +12948,11 @@ function drawMoth(m){
 
 function updateInfinite(){
   if(tutActive) return; // no infinite moth during tutorial
-  if(infiniteOwned && !infiniteActive && !infiniteMothSpawned && !infMoth){
+  if(!infiniteActive && !infiniteMothSpawned && !infMoth && gameMode!=='infinite'){
     infMothSpawnTimer++;
-
-    // Mercy spawn — died 5+ times on same level: spawn after 90 frames (1.5s)
-    var curLid=currentWorldLevel&&currentWorldLevel.level?currentWorldLevel.level.id:null;
-    var mercySpawn=curLid&&curLid===lastDeathLevelId&&deathStreakOnLevel>=5;
-    if(mercySpawn&&infMothSpawnTimer>=90){
-      infMoth=spawnInfMoth();infiniteMothSpawned=true;return;
-    }
-
-    // Natural spawn — ONLY in World 1 (earth levels e1-e7, currentLevel 1-7)
-    var wid=currentWorldLevel&&currentWorldLevel.worldId, early=wid==='earth'; if(gameMode==='infinite') return;
-    var baseInterval=early?780+Math.min(6,(currentWorldLevel.levelIdx||0))*180:1500; // World 1: 13-31s; later worlds: 25s
-    if(infMothSpawnTimer>=baseInterval){
-      if(Math.random()<(early?0.30:0.15)){
-        infMoth=spawnInfMoth();infiniteMothSpawned=true;
-      } else {
-        infMothSpawnTimer=Math.floor(baseInterval*0.6);
-      }
-    }
+    var plan=jarPlan();
+    if(plan.mercy&&infMothSpawnTimer>=90){ infMoth=spawnInfMoth();infiniteMothSpawned=true;jarSeen(plan);return; }
+    if(plan.will&&infMothSpawnTimer>=plan.at){ infMoth=spawnInfMoth();infiniteMothSpawned=true;jarSeen(plan); }
   }
   if(!infiniteActive) return;
   infiniteTimer--;
@@ -13227,7 +13207,7 @@ function checkCollision(){
     }
     var _hitC2=c2&&hx<c2.x+c2.w&&hx+hw>c2.x&&hy<c2.y+c2.h&&hy+hh>c2.y;
     if((hx<ox+ow&&hx+hw>ox&&hy<oy+oh&&hy+hh>oy)||_hitC2){
-      if(infiniteActive){spawnDebris(o);obstacles.splice(i,1);return null;}
+      if(infiniteActive){spawnDebris(o);jarSmash(ox+ow/2,oy+oh/2);obstacles.splice(i,1);return null;}
       if(ghostActive){ghostActive=false;sfxGhostPassthrough();obstacles.splice(i,1);showToast('👻 Ghost mode used!');tutOnGhostUsed();return null;}
       return 'rock';
     }
@@ -13250,7 +13230,7 @@ function checkCollision(){
     var m=movingObst[i];
     var dx=fly.x-m.x,dy=fly.y-m.y;
     if(dx*dx+dy*dy<(m.w*0.5+10)*(m.w*0.5+10)){
-      if(infiniteActive){movingObst.splice(i,1);return null;}
+      if(infiniteActive){jarSmash(m.x,m.y);movingObst.splice(i,1);return null;}
       return 'rock';
     }
   }
@@ -20857,11 +20837,8 @@ function inf3Reset(){ var lid=currentWorldLevel&&currentWorldLevel.level&&curren
 function inf3Tick(){ var dt=1/60; inf3Reset();
   if(infiniteActive){ infiniteTimer--; var fill=document.getElementById('infTimerFill'); if(fill) fill.style.width=(Math.max(0,infiniteTimer/(INFINITE_DURATION||1))*100)+'%';
     if(infiniteTimer<=0) deactivateInfinite(); INF3.popT=Math.max(0,INF3.popT-dt); }
-  else if(infiniteOwned&&!INF3.spawned&&!INF3.m&&!owl3D&&!isBossLevel()){ INF3.timer++;
-    var lid=currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.id, mercy=lid&&lid===lastDeathLevelId&&deathStreakOnLevel>=5;
-    var early=currentWorldLevel&&currentWorldLevel.worldId==='earth', iv=early?900:1500;
-    if((mercy&&INF3.timer>=90)||(INF3.timer>=iv&&Math.random()<(early?0.3:0.15))){ INF3.spawned=true; var L=Math.random()<0.5; INF3.m={t:0,x0:L?-30:W+30,dir:L?1:-1,y0:H*(0.28+Math.random()*0.2)}; }
-    else if(INF3.timer>=iv) INF3.timer=Math.floor(iv*0.6); }
+  else if(!INF3.spawned&&!INF3.m&&!owl3D){ INF3.timer++; var plan=jarPlan();
+    if((plan.mercy&&INF3.timer>=90)||(plan.will&&INF3.timer>=plan.at)){ INF3.spawned=true; jarSeen(plan); var L=Math.random()<0.5; INF3.m={t:0,x0:L?-30:W+30,dir:L?1:-1,y0:H*(0.28+Math.random()*0.2)}; } }
   if(INF3.m){ var m=INF3.m; m.t+=dt; m.x=m.x0+m.dir*m.t*(W+60)/6.5; m.y=m.y0+Math.sin(m.t*2.2)*H*0.08; if(m.t>6.5) INF3.m=null; } }
 (function(){ var _t=f3Tick; f3Tick=function(){ var r=_t.apply(this,arguments); try{ if(state==='playing'&&is3DFlight()) inf3Tick(); }catch(e){} return r; }; })();
 // tap the Infinite Lightning Jar
@@ -20870,7 +20847,7 @@ function inf3TryCatch(cx,cy){ if(!INF3.m||state!=='playing'||!is3DFlight()) retu
 document.addEventListener('touchstart',function(e){ var t=e.touches&&e.touches[0]; if(t) inf3TryCatch(t.clientX,t.clientY); },{capture:true,passive:true});
 document.addEventListener('mousedown',function(e){ inf3TryCatch(e.clientX,e.clientY); },true);
 // invincible while golden
-(function(){ var _ll=loseLife; loseLife=function(){ if(infiniteActive&&is3DFlight()&&state==='playing'){ if(INF3.popT<=0){ INF3.popT=0.8; try{ F3.pops.push({t:0,txt:'⚡ UNSTOPPABLE!'}); }catch(e){} } try{ F3.flash=0; }catch(e){} return; } return _ll.apply(this,arguments); }; })();
+(function(){ var _ll=loseLife; loseLife=function(){ if(infiniteActive&&is3DFlight()&&state==='playing'){ if(INF3.popT<=0){ INF3.popT=0.8; jarSmash(null,null); try{ F3.pops.push({t:0,txt:'⚡ SMASH +1🦋'}); }catch(e){} } try{ F3.flash=0; }catch(e){} return; } return _ll.apply(this,arguments); }; })();
 // magnet pull while golden
 (function(){ var _u=f3Update; f3Update=function(){ var had=magnetActive; if(infiniteActive) magnetActive=true; try{ return _u.apply(this,arguments); } finally { magnetActive=had; } }; })();
 // draw: Infinite Lightning Jar + golden aura
@@ -20880,4 +20857,32 @@ document.addEventListener('mousedown',function(e){ inf3TryCatch(e.clientX,e.clie
   if(INF3.m){ var m=INF3.m; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(m.x,m.y,60,'255,210,60',0.6+0.2*Math.sin(t*10)); for(var k=1;k<6;k++) f3Glow(m.x-m.dir*k*12,m.y-Math.sin((m.t-k*0.05)*2.2)*6,10-k,'255,230,120',0.4); ctx.restore();
     try{ var _im=infMoth; infMoth={x:0,y:0,phase:t*3,collected:false,collectAnim:0}; ctx.save(); ctx.translate(m.x,m.y); ctx.scale(1.7,1.7); drawInfMoth(); ctx.restore(); infMoth=_im; }catch(e){} ctx.save(); ctx.fillStyle='#fff4c0'; ctx.font='bold 13px Cinzel,serif'; ctx.textAlign='center'; ctx.shadowColor='#000'; ctx.shadowBlur=6; ctx.fillText('TAP!',m.x,m.y-34+Math.sin(t*8)*3); ctx.restore(); }
   return _o.apply(this,arguments); }; })();
+</script>
+
+<script>
+// ===================== Infinite Lightning Jar: when it appears =====================
+// intro: the first flying level after Ancient Forest always has one (Nyx explains it). After that, one roll per flying level:
+// World 1 ~1 in 3 ... World 5 ~1 in 8. Pity: 6 flying levels in a row without a jar -> the next one is guaranteed. Bosses never roll.
+var JAR={lid:null,lastT:0,plan:null,fx:[]};
+var JAR_CHANCE={earth:0.33,grove:0.3,fire:0.25,caldera:0.22,water:0.2,grotto:0.18,ice:0.15,galaxy:0.125};
+function jarPity(v){ try{ if(v===undefined) return +(localStorage.getItem('fn_jar_pity')||0); localStorage.setItem('fn_jar_pity',String(v)); }catch(e){ return 0; } }
+function jarPlan(){ var L=currentWorldLevel&&currentWorldLevel.level, lid=L&&L.id;
+  if(JAR.plan&&JAR.lid===lid&&levelTimer>=JAR.lastT){ JAR.lastT=levelTimer; return JAR.plan; }
+  JAR.lid=lid; JAR.lastT=levelTimer; var P={will:false,at:99999,mercy:false,intro:false};
+  var boss=false; try{ boss=isBossLevel()||(L&&L.boss); }catch(e){}
+  if(!lid||boss||(typeof isTutorialLevel==='function'&&isTutorialLevel())){ return JAR.plan=P; }
+  if(!infiniteOwned){ if(lid!=='e1'&&!is3DFlight()){ P.will=true; P.intro=true; P.at=18*60; } return JAR.plan=P; }
+  P.mercy=lid===lastDeathLevelId&&deathStreakOnLevel>=5;
+  var wid=currentWorldLevel.worldId, ch=JAR_CHANCE[wid]||0.15, pity=jarPity();
+  P.will=pity>=6||Math.random()<ch; jarPity(P.will?0:pity+1);
+  var dur=(levelDuration||80); P.at=Math.round((12+Math.random()*Math.max(4,dur*0.45-12))*60);
+  return JAR.plan=P; }
+function jarSeen(plan){ if(plan&&plan.intro&&!infiniteOwned){ infiniteOwned=true; try{ saveGame(); }catch(e){}
+    showToast('🪽 NYX: A Lightning Jar! Catch it, Flex!'); }
+  else showToast('⚡ An Infinite Lightning Jar! Catch it!'); }
+function jarSmash(x,y){ mothsTotal+=1; lifetimeMoths+=1; currentRunMoths+=1; try{ updateMothUI(); }catch(e){} if(x!==null&&x!==undefined) JAR.fx.push({x:x,y:y,t:0}); }
+(function(){ var _d=drawInfiniteLayer; drawInfiniteLayer=function(){ var r=_d.apply(this,arguments); try{ if(JAR.fx.length){ ctx.save(); ctx.textAlign='center';
+  JAR.fx.forEach(function(f){ f.t+=1/60; var u=f.t/0.8; ctx.globalAlpha=Math.max(0,1-u); ctx.strokeStyle='#ffe070'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(f.x,f.y,10+u*40,0,6.283); ctx.stroke();
+    ctx.fillStyle='#fff4b0'; ctx.font='bold 16px Cinzel,serif'; ctx.shadowColor='#a06000'; ctx.shadowBlur=6; ctx.fillText('+1 🦋',f.x,f.y-20-u*30); ctx.shadowBlur=0; });
+  ctx.restore(); JAR.fx=JAR.fx.filter(function(f){ return f.t<0.8; }); } }catch(e){} return r; }; })();
 </script>
