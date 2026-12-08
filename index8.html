@@ -5923,7 +5923,7 @@ function f3Overlays(){
   ctx.globalAlpha=1;
   if(F3.hint>0&&state==='playing'){
     var ha=Math.min(1,F3.hint/40); ctx.globalAlpha=ha; ctx.font='bold 15px Cinzel,serif'; ctx.fillStyle='#fff'; ctx.shadowColor='#000'; ctx.shadowBlur=8;
-    ctx.fillText('☝️ DRAG TO STEER',W/2,H*0.8); ctx.font='12px Cinzel,serif'; ctx.fillStyle='#ffe08a'; ctx.fillText(owl3D?'Every golden ring strikes the Owl!':(F3.theme&&F3.theme.name==='river')?'Fly over logs, under branches, through the waterfalls':(F3.theme&&F3.theme.name==='sky')?'Race through the gates · dodge trees, birds and seed pods':(F3.theme&&F3.theme.name==='climb')?'Climb to the Owl\'s nest · dodge branches & webs':'Fly through the golden rings · dodge the roots',W/2,H*0.8+22);
+    ctx.fillText('☝️ DRAG TO STEER',W/2,H*0.8); ctx.font='12px Cinzel,serif'; ctx.fillStyle='#ffe08a'; ctx.fillText(owl3D?(F3.boss&&F3.boss.drake?'Every golden ring strikes the Drake!':'Every golden ring strikes the Owl!'):(F3.theme&&F3.theme.name==='river')?'Fly over logs, under branches, through the waterfalls':(F3.theme&&F3.theme.name==='sky')?'Race through the gates · dodge trees, birds and seed pods':(F3.theme&&F3.theme.name==='climb')?'Climb to the Owl\'s nest · dodge branches & webs':'Fly through the golden rings · dodge the roots',W/2,H*0.8+22);
     var hx=W/2+Math.sin(F3.t*3)*40; ctx.fillStyle='rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(hx,H*0.8+52,9,0,6.2832); ctx.fill();
     ctx.shadowBlur=0; ctx.globalAlpha=1;
   }
@@ -19620,4 +19620,92 @@ function fireDraw(){ if(!G||G.thumb||!G.solids) return; var cam=G.cam, t=G.t, gy
 FLEX_COL.sala='#ff5a1a'; FLEX_COL.bigsala='#c0300c'; FLEX_COL.slug='#3a1a10'; FLEX_COL.gdrag='#ff8a3a'; FLEX_COL.odrag='#9a1a10'; FLEX_COL.bdrag='#ffb060'; FLEX_COL.spark='#ffd060'; FLEX_COL.ebat='#2a0e08';
 function drawFlameCol(x,by,h,t,w){ ctx.save(); ctx.globalCompositeOperation='lighter'; for(var i=0;i<9;i++){ var u=i/9, fy=by-h*u, fw=w*(1-u*0.6)+Math.sin(t*20+i)*3; f3Glow(x+Math.sin(t*15+i*1.7)*w*0.25,fy,fw*1.7,'255,'+Math.round(220-u*150)+','+Math.round(80-u*60),0.6); } ctx.restore(); }
 
+</script>
+<script>
+// ===================== WORLD 2 PHASE 2: 3D fire levels, flying fire hazards, the Drake's 3D chase =====================
+// ---------- 3D themes ----------
+F3_THEMES.lavatube={name:'lavatube',wall:'#3a2626',moss:'#ff5a10',mossP:0.3,fog:[30,8,4],endIn:'#fff6c0',endMid:'#ffb040',endOut:'#8a2008',endLight:[200,90,30],spot:'255,140,40',fly:'255,180,80',bg0:'#1a0604',bg1:'#0a0202',spd:280,gap:500,ringOff:26,rootW:10};
+F3_THEMES.drakechase=Object.assign({},F3_THEMES.lavatube,{name:'drakechase',spd:290,gap:470});
+F3_THEMES.magmariver=Object.assign({},F3_THEMES.river,{lava:'lava'});
+F3_THEMES.ashsky=Object.assign({},F3_THEMES.sky,{lava:'ash'});
+F3_THEMES.volcanoclimb=Object.assign({},F3_THEMES.climb,{lava:'lava'});
+// recolor the forest versions of the river / sky race / climb into fire versions
+function fireRecolor(r,g,b,mode){ r/=255; g/=255; b/=255; var mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2, s=0, h=0, d=mx-mn;
+  if(d>0){ s=l>0.5?d/(2-mx-mn):d/(mx+mn); h=mx===r?((g-b)/d+(g<b?6:0)):mx===g?((b-r)/d+2):((r-g)/d+4); h*=60; }
+  if(s<0.15){ if(l>0.72){ if(mode==='ash'){ h=20; s=0.08; l=l*0.62; } else { h=42; s=0.7; } } else { h=10; s=0.15; l=l*0.6; } }
+  else if(h>=60&&h<170){ h=12; s=0.4; l=l*0.45; }
+  else if(h>=170&&h<265){ if(l<0.3){ h=4; s=0.8; } else { h=mode==='ash'?14:22+(l>0.65?12:0); s=Math.max(0.85,s); } }
+  else if(h<60||h>=330){ if(l<0.45&&h>12&&h<55){ h=8; s=s*0.35; l=l*0.7; } }
+  function f(n){ var k=(n+h/30)%12, a=s*Math.min(l,1-l); return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))); }
+  return [f(0),f(8),f(4)]; }
+function fireRecolorSrc(src,mode){
+  src=src.replace(/#([0-9a-fA-F]{6})\b/g,function(m,hx){ var c=fireRecolor(parseInt(hx.substr(0,2),16),parseInt(hx.substr(2,2),16),parseInt(hx.substr(4,2),16),mode); return '#'+c.map(function(v){ return ('0'+Math.max(0,Math.min(255,v)).toString(16)).slice(-2); }).join(''); });
+  src=src.replace(/rgba?\((\d+),\s*(\d+),\s*(\d+)/g,function(m,a,b,c){ var o=fireRecolor(+a,+b,+c,mode); return (m.indexOf('rgba')===0?'rgba(':'rgb(')+o.join(','); });
+  src=src.replace(/'(\d{1,3}),(\d{1,3}),(\d{1,3})'/g,function(m,a,b,c){ return "'"+fireRecolor(+a,+b,+c,mode).join(',')+"'"; });
+  return src; }
+var FIRE3D={lava:{},ash:{}};
+['rvDraw','skDraw','clDraw','clDrawBranch','clDrawWeb','clDrawFly'].forEach(function(n){ var orig=window[n]; if(typeof orig!=='function') return;
+  ['lava','ash'].forEach(function(mode){ try{ FIRE3D[mode][n]=(0,eval)('('+fireRecolorSrc(orig.toString(),mode)+')'); }catch(e){} });
+  window[n]=function(){ var m=F3&&F3.theme&&F3.theme.lava; var fn=(m&&FIRE3D[m][n])||orig; return fn.apply(this,arguments); }; });
+// clDrawFly draws Nyx herself in the climb: keep her real colors
+(function(){ if(FIRE3D.lava.clDrawFly) delete FIRE3D.lava.clDrawFly; if(FIRE3D.ash.clDrawFly) delete FIRE3D.ash.clDrawFly; })();
+
+// ---------- World 2 level order: flying, on foot, 3D ----------
+(function(){ var fw=WORLDS.filter(function(w){ return w.id==='fire'; })[0]; if(!fw) return; var by={}; fw.levels.forEach(function(l){ by[l.id]=l; });
+  function d3(id,name,icon,theme,desc,dur){ return {id:id,name:name,icon:icon,is3D:true,theme:theme,biomeIdx:2,duration:dur||72,desc:desc}; }
+  var L=[by.f1,by.f7,d3('f8','Lava Tube Run','🔥','lavatube','3D FLIGHT · Race through a glowing magma tunnel',70),
+         by.f2,by.f9,d3('f10','Magma River','🌋','magmariver','3D FLIGHT · Skim a winding river of lava'),
+         by.f4,by.f11,d3('f12','Ashstorm Canyon','☄️','ashsky','3D FLIGHT · Race through gates in a burning sky'),
+         by.f5,by.f13,d3('f14','The Volcano Climb','⛰️','volcanoclimb','3D CLIMB · Spiral up the volcano to the Drake\'s lair',75),
+         by.f6].filter(Boolean);
+  fw.levels.length=0; L.forEach(function(l){ fw.levels.push(l); }); })();
+
+// ---------- flying levels: flame jets, fireballs, baby dragons ----------
+var FIRE_FLY={f1:{jet:330,drag:0},f2:{jet:300,drag:300},f4:{jet:260,drag:280},f5:{jet:210,drag:240}}, _ffT={jet:0,drag:0,lvl:null};
+function fireFlyOn(){ try{ var L=currentWorldLevel&&currentWorldLevel.level; return L&&gameMode==='story'&&FIRE_FLY[L.id]&&state==='playing'&&!isGround()&&!is3DFlight()&&!isBossLevel(); }catch(e){ return false; } }
+(function(){ var _um=updateMovingObstacles; updateMovingObstacles=function(){
+  try{ if(fireFlyOn()){ var L=currentWorldLevel.level, cfg=FIRE_FLY[L.id], gameH=H-20; if(_ffT.lvl!==L.id||levelTimer<5){ _ffT={jet:0,drag:0,lvl:L.id}; }
+      _ffT.jet++; _ffT.drag++;
+      if(cfg.jet&&_ffT.jet>=cfg.jet&&levelTimer>140){ _ffT.jet=0; var top=Math.random()<0.5; movingObst.push({x:W+30,y:top?0:gameH,w:28,kind:'flamejet',top:top,len:gameH*(0.3+Math.random()*0.12),ph:Math.random()*2.6,phase:0,speed:1}); }
+      if(cfg.drag&&_ffT.drag>=cfg.drag&&levelTimer>200){ _ffT.drag=0; movingObst.push({x:W+30,y:H*0.4,w:24,kind:'bdragon',phase:Math.random()*6.28,speed:1}); } } }catch(e){}
+  var r=_um.apply(this,arguments);
+  try{ var gH=H-20; movingObst.forEach(function(m){ if(m.kind==='flamejet') m.y=m.top?0:gH; }); }catch(e){} return r; }; })();
+function fireJetOn(m){ var c=((levelTimer/60)+m.ph)%2.6; m.warn=c>2.0; return c<1.15; }
+(function(){ var _dm=drawMovingObstacle; drawMovingObstacle=function(m){
+  if(m&&m.kind==='flamejet'){ try{ var gH=H-20, on=fireJetOn(m); ctx.fillStyle='#2a1a1a'; ctx.beginPath(); ctx.roundRect(m.x-18,m.top?-4:gH-12,36,16,6); ctx.fill();
+      if(on){ ctx.save(); ctx.globalCompositeOperation='lighter'; for(var i=0;i<10;i++){ var u=i/10, fy=m.top?u*m.len:gH-u*m.len; f3Glow(m.x+Math.sin(frameN*0.3+i*1.7)*5,fy,(22-u*10)+Math.sin(frameN*0.4+i)*3,'255,'+Math.round(220-u*150)+','+Math.round(80-u*60),0.65); } ctx.restore(); }
+      else if(m.warn){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(m.x,m.top?10:gH-8,26,'255,140,40',0.5); ctx.restore(); } }catch(e){} return; }
+  if(m&&m.kind==='bdragon'){ try{ drawDragon(m.x,m.y+12,1.3,frameN/60,'fly',1,0); }catch(e){} return; }
+  if(m&&m.fire&&(m.kind==='boulder'||m.kind==='comet')){ try{ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(m.x,m.y,m.w*1.3,'255,130,40',0.7); for(var t2=1;t2<6;t2++) f3Glow(m.x+t2*9,m.y-t2*2,m.w*0.6*(1-t2/6),'255,'+(180-t2*20)+',40',0.5); ctx.restore(); _gS(m.x,m.y,m.w*0.5,['#fff0a0','#ff6a1a','#8a1a04']); }catch(e){} return; }
+  return _dm.apply(this,arguments); }; })();
+(function(){ var _cc=checkCollision; checkCollision=function(){
+  var jets=[]; for(var i=movingObst.length-1;i>=0;i--){ if(movingObst[i].kind==='flamejet') jets.push(movingObst.splice(i,1)[0]); }
+  var r; try{ r=_cc.apply(this,arguments); } finally { for(var j=jets.length-1;j>=0;j--) movingObst.push(jets[j]); }
+  if(r) return r;
+  try{ if(!infiniteActive&&!ghostActive&&!nyxFireproof()){ var gH=H-20; for(var k=0;k<jets.length;k++){ var m=jets[k]; if(!fireJetOn(m)) continue; if(Math.abs(fly.x-m.x)<18&&(m.top?fly.y-8<m.len:fly.y+8>gH-m.len)) return 'rock'; } }
+    else if(nyxFireproof()) jets.forEach(function(m){ if(fireJetOn(m)&&Math.abs(fly.x-m.x)<18&&!m._sz){ m._sz=1; showToast('💧 Fire-proof! Nyx flew right through'); } }); }catch(e){}
+  return r; }; })();
+
+// ---------- the Inferno Drake's 3D chase, like the Owl's ----------
+function f3StartDrake(){ owl3D=true; owl3DDone=true; f3Init('drakechase'); F3.levelId=currentWorldLevel.level.id; F3.hint=150; F3.boss={z:F3.camZ+F3_DIST+330,drake:true};
+  obstacles=[]; movingObst=[]; frogs=[]; shakeFrames=18; shakeIntensity=8;
+  var sf=document.getElementById('screenFlash'); if(sf){ sf.classList.add('flash'); setTimeout(function(){ sf.classList.remove('flash'); },300); }
+  showToast('🐉 The Drake dives into the lava tubes! Chase it!'); var bt=document.getElementById('bossHpText'); if(bt) bt.textContent='FLY THROUGH THE RINGS TO STRIKE'; }
+(function(){ var _hb=hitBoss; hitBoss=function(){ var r=_hb.apply(this,arguments);
+  try{ if(!owl3D&&!owl3DDone&&getBossType()==='dragon'&&currentWorldLevel&&currentWorldLevel.worldId==='fire'&&gameMode!=='infinite'&&!coopActive&&bossHP>0&&bossHP<=bossMaxHP*0.3){ setTimeout(function(){ if(bossActive&&!bossDefeated&&state==='playing') f3StartDrake(); },0); } }catch(e){}
+  return r; }; })();
+(function(){ var _do=f3DrawOwl; f3DrawOwl=function(){ if(F3.boss&&F3.boss.drake){ try{ var bz=F3.boss.z, bx=f3cx(bz)+Math.sin(F3.t*1.3)*16, by=f3cy(bz)-6+Math.cos(F3.t*1.7)*8, p=f3P(bx,by,bz); if(!p) return;
+      var s=p[2]*0.36, hurt=boss&&boss.hurtTimer>0; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(p[0],p[1],140*s,hurt?'255,80,60':'255,150,60',0.3); ctx.restore(); ctx.save(); ctx.translate(p[0],p[1]); ctx.scale(-1,1); stBoss('drake',0,0,s,F3.t,'angry'); ctx.restore(); }catch(e){} return; }
+  return _do.apply(this,arguments); }; })();
+(function(){ var _eo=f3EndOwl; f3EndOwl=function(){ var dr=F3.boss&&F3.boss.drake; var r=_eo.apply(this,arguments); if(dr){ var bt=document.getElementById('bossHpText'); if(bt) bt.textContent='TAP NEAR THE DRAKE TO ATTACK'; } return r; }; })();
+
+</script>
+<script>
+// fiery tint + embers over the recolored 3D levels
+(function(){ var _fd=f3Draw; f3Draw=function(){ var r=_fd.apply(this,arguments); try{ var th=F3&&F3.theme; if(!th||!th.lava||F3.thumb) return r; var t=F3.t||0;
+  ctx.save(); ctx.globalCompositeOperation='multiply'; ctx.fillStyle=th.lava==='ash'?'rgba(190,110,90,0.55)':'rgba(255,120,70,0.42)'; ctx.fillRect(0,0,W,H); ctx.restore();
+  if(th.name==='climb'){ ctx.save(); ctx.globalCompositeOperation='lighter'; for(var c=0;c<7;c++){ var cx=W*0.5+Math.sin(c*2.3)*W*0.12, cy=((c*137+t*60)%(H+200))-100; ctx.strokeStyle='rgba(255,110,30,0.55)'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+8,cy+30); ctx.lineTo(cx-4,cy+58); ctx.lineTo(cx+6,cy+90); ctx.stroke(); f3Glow(cx+2,cy+45,30,'255,120,40',0.25); } ctx.restore(); }
+  ctx.save(); ctx.globalCompositeOperation='lighter'; for(var i=0;i<26;i++){ var ex=((i*97+Math.sin(t+i)*40)%W+W)%W, ey=th.lava==='ash'?((i*61+t*70)%H):H-((i*61+t*(60+i%5*15))%H); f3Glow(ex,ey,th.lava==='ash'?4:5,th.lava==='ash'?'200,190,180':'255,'+(130+i%4*25)+',40',th.lava==='ash'?0.5:0.75); } ctx.restore();
+  var vg=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.8); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(40,6,0,0.45)'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+  }catch(e){} return r; }; })();
 </script>
