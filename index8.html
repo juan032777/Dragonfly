@@ -1243,10 +1243,10 @@ canvas { display:block; width:100%; height:100%; }
         <div class="shop-card-icon" style="font-size:32px;filter:drop-shadow(0 0 10px #ffd700)">⚡</div>
         <div style="flex:1">
           <div class="shop-card-name" style="color:#ffd700;font-size:13px;">Infinite Dragonfly</div>
-          <div class="shop-card-desc">Become golden &amp; invincible for the level. Tap ⚡ icon to activate!</div>
+          <div class="shop-card-desc">Become golden &amp; invincible for the rest of a flying level (2D or 3D). Each buy = 1 charge · tap ⚡ in a level to use.</div>
         </div>
         <button class="shop-buy" id="buyInfiniteBtn" data-action="moths-infinite" style="border-color:#ffd700;background:linear-gradient(135deg,#5a3a00,#c08000);">
-          <span class="bp" style="color:#ffd700;">🦋 500</span>
+          <span class="bp" style="color:#ffd700;">🦋 500 · +1⚡</span>
         </button>
       </div>
 
@@ -5256,8 +5256,7 @@ function updateMothUI(){
   if(!infiniteOwned&&mothsTotal>=2000){
     infiniteOwned=true;
     var b=document.getElementById('buyInfiniteBtn');
-    if(b){b.innerHTML='<span class="bp" style="color:#ffd700;">\u2713 OWNED</span>';b.classList.add('owned');}
-    showToast('\u26A1 Infinite Dragonfly unlocked at 2,000 moths!');
+    showToast('\u26A1 Golden moths unlocked! Catch one to become the Infinite Dragonfly.');
   }
   saveGame();
 }
@@ -12965,11 +12964,10 @@ function updateInfinite(){
     }
 
     // Natural spawn — ONLY in World 1 (earth levels e1-e7, currentLevel 1-7)
-    var lvl=currentLevel||1;
-    if(lvl>7) return; // worlds 2+ never spawn naturally
-    var baseInterval=600+lvl*180; // lvl1=780, lvl7=1860
+    var wid=currentWorldLevel&&currentWorldLevel.worldId, early=wid==='earth'; if(gameMode==='infinite') return;
+    var baseInterval=early?780+Math.min(6,(currentWorldLevel.levelIdx||0))*180:1500; // World 1: 13-31s; later worlds: 25s
     if(infMothSpawnTimer>=baseInterval){
-      if(Math.random()<0.30){
+      if(Math.random()<(early?0.30:0.15)){
         infMoth=spawnInfMoth();infiniteMothSpawned=true;
       } else {
         infMothSpawnTimer=Math.floor(baseInterval*0.6);
@@ -15027,7 +15025,7 @@ function buyWithMoths(itemId,cost){
 function buyItem(id){
   if(id==='noads'){if(noAds){showToast('Already purchased!');return;}noAds=true;var b=document.getElementById('buyNoAdsBtn');if(b){b.innerHTML='<span class="bp">\u2713 Owned</span>';b.classList.add('owned');}showToast('Ads removed!');}
   else if(id==='bundle'){noAds=true;for(var i=0;i<SKINS.length;i++)if(!SKINS[i].gems&&ownedSkins.indexOf(SKINS[i].id)<0)ownedSkins.push(SKINS[i].id);var b2=document.getElementById('buyBundleBtn');if(b2){b2.innerHTML='<span class="bp">\u2713 Owned</span>';b2.classList.add('owned');}buildSkins();showToast('\ud83d\udc51 Royal Bundle unlocked!');}
-  else if(id==='infinite'){if(infiniteOwned){showToast('\u26a1 Already unlocked!');return;}infiniteOwned=true;var b3=document.getElementById('buyInfiniteBtn');if(b3){b3.innerHTML='<span class="bp" style="color:#ffd700;">\u2713 OWNED</span>';b3.classList.add('owned');}showToast('\u26a1 Infinite Dragonfly unlocked!');}
+  else if(id==='infinite'){if(infiniteOwned){showToast('\u26a1 Already unlocked!');return;}infiniteOwned=true;showToast('\u26a1 Infinite Dragonfly unlocked!');}
 }
 
 document.getElementById('screenShop').addEventListener('click',function(e){
@@ -15812,6 +15810,7 @@ function festRewards(i){
   var gemsR=arr.filter(function(x){return x.k==='g';}), rest=arr.filter(function(x){return x.k!=='g';}).slice(0,11-gemsR.length);
   var mid=rest.slice(0,5).concat([gemsR[0]]).concat(rest.slice(5)).concat([gemsR[1]]);
   // first three are always quick, friendly rewards
+  mid[4]={k:'inf',v:1}; // every pass has an Infinite Dragonfly charge (2 on Golden)
   var out=[{k:'m',v:150},{k:'l',v:2},{k:'mg',v:1}].concat(mid);
   var th=festTheme(i);
   out.push({k:'skin',v:th.skin,gold:{k:'g',v:25}});   // reward 15: festival skin (free) / 25 gems (Golden)
@@ -15830,7 +15829,7 @@ function festState(){
 function festSave(st){ try{ localStorage.setItem('df_fest',JSON.stringify(st)); }catch(e){} }
 function festLevelReached(st){ var n=0; while(n<FEST_GOALS.length&&st.pts>=FEST_GOALS[n]) n++; return n; }
 function festRewardLabel(r){
-  var m={m:'\uD83E\uDD8B ',l:'\u2764\ufe0f ',mg:'\uD83E\uDDF2 Magnet',tr:'\u2728 Trail \u00d7',g:'\uD83D\uDC8E ',dm:'\uD83E\uDD8B 2X Moths',ph:'\uD83E\uDEB6 Phoenix',bb:'\uD83D\uDCA5 Boss Buster',tw:'\uD83D\uDD39 Tiny Wings',ck:'\uD83D\uDD25 Combo Keeper'};
+  var m={m:'\uD83E\uDD8B ',l:'\u2764\ufe0f ',mg:'\uD83E\uDDF2 Magnet',tr:'\u2728 Trail \u00d7',g:'\uD83D\uDC8E ',dm:'\uD83E\uDD8B 2X Moths',ph:'\uD83E\uDEB6 Phoenix',bb:'\uD83D\uDCA5 Boss Buster',tw:'\uD83D\uDD39 Tiny Wings',ck:'\uD83D\uDD25 Combo Keeper',inf:'\u26A1 Infinite Dragonfly'};
   if(r.k==='skin'){ var sk=SKINS.filter(function(x){return x.id===r.v;})[0]; return '\uD83C\uDFC6 '+(sk?sk.name:'Festival skin'); }
   if(r.k==='m') return m.m+r.v.toLocaleString();
   if(r.k==='l') return m.l+r.v+' lives';
@@ -15850,6 +15849,7 @@ function festGrant(r){
   else if(r.k==='bb') bossBusterCharges+=r.v;
   else if(r.k==='tw') tinyCharges+=r.v;
   else if(r.k==='ck') comboKeepCharges+=r.v;
+  else if(r.k==='inf'){ infiniteCharges+=r.v; try{ updatePowerupBar(); }catch(e){} }
   else if(r.k==='skin'){ if(ownedSkins.indexOf(r.v)<0) ownedSkins.push(r.v); else { gems+=10; } }
 }
 function festPayOut(st){
@@ -17588,7 +17588,6 @@ try{
     });
 
     var b=document.getElementById('buyInfiniteBtn');
-    if(b&&infiniteOwned){b.innerHTML='<span class="bp" style="color:#ffd700;">\u2713 OWNED</span>';b.classList.add('owned');}
     loadGame();
     loadLivesFromStorage();
     if(lives < MAX_LIVES_CAP && !lifeTimerStart) startLifeTimer();
@@ -20848,4 +20847,37 @@ function stormDraw(){ if(!stormOn()||!G.storm) return; var S=G.storm, cam=G.cam,
       for(var s2=1;s2<=10;s2++){ ctx.lineTo(x+(s2<10?(_rnd3(b.x+s2)-0.5)*50:0),yy+(gy-yy)*s2/10); } ctx.stroke(); f3Glow(x,gy,70,'200,230,255',a*0.8); ctx.restore(); } });
 }
 hookPre('gDrawVex',function(){ try{ if(G&&!G.thumb&&state==='playing'&&isGround()) stormDraw(); }catch(e){} });
+</script>
+
+<script>
+// ===================== INFINITE DRAGONFLY in 3D levels =====================
+// golden moth drifts across the screen (tap it to catch it), charges work from the ⚡ badge, Nyx is invincible with a golden aura until the level ends
+var INF3={m:null,spawned:false,timer:0,lvl:null,popT:0};
+function inf3Reset(){ var lid=currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.id; if(INF3.lvl!==lid||levelTimer<5){ INF3.lvl=lid; INF3.m=null; INF3.spawned=false; INF3.timer=0; } }
+function inf3Tick(){ var dt=1/60; inf3Reset();
+  if(infiniteActive){ infiniteTimer--; var fill=document.getElementById('infTimerFill'); if(fill) fill.style.width=(Math.max(0,infiniteTimer/(INFINITE_DURATION||1))*100)+'%';
+    if(infiniteTimer<=0) deactivateInfinite(); INF3.popT=Math.max(0,INF3.popT-dt); }
+  else if(infiniteOwned&&!INF3.spawned&&!INF3.m&&!owl3D&&!isBossLevel()){ INF3.timer++;
+    var lid=currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.id, mercy=lid&&lid===lastDeathLevelId&&deathStreakOnLevel>=5;
+    var early=currentWorldLevel&&currentWorldLevel.worldId==='earth', iv=early?900:1500;
+    if((mercy&&INF3.timer>=90)||(INF3.timer>=iv&&Math.random()<(early?0.3:0.15))){ INF3.spawned=true; var L=Math.random()<0.5; INF3.m={t:0,x0:L?-30:W+30,dir:L?1:-1,y0:H*(0.28+Math.random()*0.2)}; }
+    else if(INF3.timer>=iv) INF3.timer=Math.floor(iv*0.6); }
+  if(INF3.m){ var m=INF3.m; m.t+=dt; m.x=m.x0+m.dir*m.t*(W+60)/6.5; m.y=m.y0+Math.sin(m.t*2.2)*H*0.08; if(m.t>6.5) INF3.m=null; } }
+(function(){ var _t=f3Tick; f3Tick=function(){ var r=_t.apply(this,arguments); try{ if(state==='playing'&&is3DFlight()) inf3Tick(); }catch(e){} return r; }; })();
+// tap the golden moth
+function inf3TryCatch(cx,cy){ if(!INF3.m||state!=='playing'||!is3DFlight()) return false; var rc=canvas.getBoundingClientRect(), x=(cx-rc.left)*W/rc.width, y=(cy-rc.top)*H/rc.height;
+  if(Math.hypot(x-INF3.m.x,y-INF3.m.y)<64){ INF3.m=null; try{ f3Collect(5,true); }catch(e){} activateInfinite(); return true; } return false; }
+document.addEventListener('touchstart',function(e){ var t=e.touches&&e.touches[0]; if(t) inf3TryCatch(t.clientX,t.clientY); },{capture:true,passive:true});
+document.addEventListener('mousedown',function(e){ inf3TryCatch(e.clientX,e.clientY); },true);
+// invincible while golden
+(function(){ var _ll=loseLife; loseLife=function(){ if(infiniteActive&&is3DFlight()&&state==='playing'){ if(INF3.popT<=0){ INF3.popT=0.8; try{ F3.pops.push({t:0,txt:'⚡ UNSTOPPABLE!'}); }catch(e){} } try{ F3.flash=0; }catch(e){} return; } return _ll.apply(this,arguments); }; })();
+// magnet pull while golden
+(function(){ var _u=f3Update; f3Update=function(){ var had=magnetActive; if(infiniteActive) magnetActive=true; try{ return _u.apply(this,arguments); } finally { magnetActive=had; } }; })();
+// draw: golden moth + golden aura
+(function(){ var _o=f3Overlays; f3Overlays=function(){ var t=(F3&&F3.t)||0;
+  if(infiniteActive){ ctx.save(); var g=ctx.createRadialGradient(W/2,H/2,H*0.22,W/2,H/2,H*0.7); g.addColorStop(0,'rgba(255,200,40,0)'); g.addColorStop(0.7,'rgba(255,190,40,0.12)'); g.addColorStop(1,'rgba(255,170,20,'+(0.5+0.1*Math.sin(t*5))+')'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); ctx.globalCompositeOperation='lighter'; ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    for(var i=0;i<18;i++){ var a=i/18*6.283+t*0.6, r=H*0.42+Math.sin(t*3+i)*20; f3Glow(W/2+Math.cos(a)*r*0.6,H/2+Math.sin(a)*r,8,'255,230,120',0.6); } ctx.restore(); }
+  if(INF3.m){ var m=INF3.m; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(m.x,m.y,60,'255,210,60',0.6+0.2*Math.sin(t*10)); for(var k=1;k<6;k++) f3Glow(m.x-m.dir*k*12,m.y-Math.sin((m.t-k*0.05)*2.2)*6,10-k,'255,230,120',0.4); ctx.restore();
+    try{ f3Moth(m.x,m.y,2.2,t,true); }catch(e){} ctx.save(); ctx.fillStyle='#fff4c0'; ctx.font='bold 13px Cinzel,serif'; ctx.textAlign='center'; ctx.shadowColor='#000'; ctx.shadowBlur=6; ctx.fillText('TAP!',m.x,m.y-34+Math.sin(t*8)*3); ctx.restore(); }
+  return _o.apply(this,arguments); }; })();
 </script>
