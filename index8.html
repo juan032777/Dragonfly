@@ -19534,9 +19534,9 @@ function fireTick(){ if(!G||G.thumb||state!=='playing') return; var dt=1/60, sm=
       else if(f.st==='dive'){ f.x+=f.dvx*dt*sm; f.y+=f.dvy*dt*sm; if(f.y>gy-24) f.st='rise'; } else { f.y-=170*dt*sm; if(f.y<=f.hy){ f.st='hang'; f.hx=f.x; } }
       if(touch(f,f.x,f.y+8,16,16,'#ff7020','STOMP +2')==='dead') return; } }
   // Fire Beetle: Lava Dash
-  G.items.forEach(function(it){ if(it.t!=='firebeetle'||it.got) return; if(Math.abs(it.x-G.x)<28&&it.y>hy0-16&&it.y<hy1+14){ it.got=true; G.lavaDash=10;
+  G.items.forEach(function(it){ if(it.t!=='firebeetle'||it.got) return; if(Math.abs(it.x-G.x)<28&&it.y>hy0-16&&it.y<hy1+14){ it.got=true; G.lavaDash=18; G.lavaBurst=0.6;
       if(!G.lavaFloor){ G.lavaFloor={x:-1000,y:gy+28,w:1e6,h:60,k:'lavafloor'}; G.solids.push(G.lavaFloor); }
-      G.pops.push({t:0,x:it.x,y:it.y-30,txt:'🪲 LAVA DASH!'}); showToast('🪲 Lava Dash! 10s to run on lava & smash through fire'); try{ sfxPowerup&&sfxPowerup(); haptic(30); }catch(e){} } }); }
+      G.pops.push({t:0,x:it.x,y:it.y-30,txt:'🪲 LAVA DASH!'}); showToast('🪲 LAVA DASH! Run on lava & smash through fire'); try{ sfxPowerup&&sfxPowerup(); haptic(30); }catch(e){} } }); }
 
 // ---------- drawing ----------
 function fireBg(layer,gy,t,cam){ var M=G.theme==='mines';
@@ -19609,10 +19609,30 @@ function fireDraw(){ if(!G||G.thumb||!G.solids) return; var cam=G.cam, t=G.t, gy
     else if(f.t==='spark'){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(fx,f.y,14,'255,210,80',0.9); for(var sp=0;sp<4;sp++){ var a=t*8+sp*1.57; f3Glow(fx+Math.cos(a)*6,f.y+Math.sin(a)*6,3,'255,240,180',0.9); } ctx.restore(); }
     else if(f.t==='ebat'){ var bw=Math.sin(t*16+f.ph)*0.7; ctx.save(); ctx.translate(fx,f.y); ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(0,0,30,'255,110,30',0.45); ctx.restore(); ctx.scale(1.6,1.6); ctx.fillStyle='#3a1208'; ctx.beginPath(); ctx.ellipse(0,0,7,6,0,0,6.28); ctx.fill(); [-1,1].forEach(function(sd){ ctx.beginPath(); ctx.moveTo(0,-1); ctx.quadraticCurveTo(sd*12,-12*bw-4,sd*22,-2*bw); ctx.lineTo(sd*16,2); ctx.lineTo(sd*11,-1); ctx.lineTo(sd*7,3); ctx.closePath(); ctx.fill(); });
       ctx.globalCompositeOperation='lighter'; ctx.strokeStyle='rgba(255,120,40,0.7)'; ctx.lineWidth=1.2; [-1,1].forEach(function(sd){ ctx.beginPath(); ctx.moveTo(sd*4,-2); ctx.quadraticCurveTo(sd*12,-12*bw-4,sd*22,-2*bw); ctx.stroke(); }); ctx.fillStyle='#ffd040'; ctx.beginPath(); ctx.arc(-2.5,-1.5,1.4,0,6.28); ctx.arc(2.5,-1.5,1.4,0,6.28); ctx.fill(); ctx.restore(); } });
-  if(G.lavaDash>0){ var vx=G.x-cam, vy=G.y; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(vx,vy-30,46,'255,120,30',0.4+0.15*Math.sin(t*10)); for(var tr=0;tr<6;tr++) f3Glow(vx-(G.face||1)*tr*8,vy-4-Math.random()*10,6,'255,180,60',0.6*(1-tr/6)); ctx.restore(); } }
+  // Lava Dash glow is drawn in lavaFormBack/lavaFormFront
+}
 // hook into the on-foot engine
 (function(){ var _gu=gUpdate; gUpdate=function(){ var r=_gu.apply(this,arguments); try{ if(isFireTheme()||(G.items||[]).some(function(i){ return i.t==='firebeetle'; })) fireTick(); }catch(e){} return r; }; })();
-(function(){ var _gv=gDrawVex; gDrawVex=function(x,y,t){ try{ if(G&&G.solids&&state==='playing'&&isGround()&&(isFireTheme()||G.lavaDash>0)) fireDraw(); }catch(e){} return _gv.apply(this,arguments); }; })();
+(function(){ var _gv=gDrawVex; gDrawVex=function(x,y,t){ try{ if(G&&G.solids&&state==='playing'&&isGround()&&(isFireTheme()||G.lavaDash>0)) fireDraw(); }catch(e){}
+  var lava=G&&G.lavaDash>0&&state==='playing'&&isGround(); if(!lava) return _gv.apply(this,arguments);
+  // molten Flex: red-hot armor, aura and embers, like Nyx's transformation
+  var sv={g:VEX_PAL.g,m:VEX_PAL.m,t:VEX_PAL.t,v:VEX_PAL.v}, ending=G.lavaDash<3, flick=ending&&Math.floor(G.lavaDash*8)%2===0;
+  try{ lavaFormBack(x,y,t,ending); if(!flick){ VEX_PAL.g=['#ffd080','#ff3a10','#6a0800']; VEX_PAL.m=['#ffb070','#c0300c','#3a0604']; VEX_PAL.t=['#fff6c0','#ffb020','#a03000']; VEX_PAL.v='255,240,150'; }
+    var r=_gv.apply(this,arguments); VEX_PAL.g=sv.g; VEX_PAL.m=sv.m; VEX_PAL.t=sv.t; VEX_PAL.v=sv.v; lavaFormFront(x,y,t,ending); return r; }
+  finally{ VEX_PAL.g=sv.g; VEX_PAL.m=sv.m; VEX_PAL.t=sv.t; VEX_PAL.v=sv.v; } }; })();
+function lavaFormBack(x,y,t,ending){ var cy=y-32, pulse=0.5+0.5*Math.sin(t*6), a=ending?0.6:1;
+  ctx.save(); ctx.globalCompositeOperation='lighter';
+  f3Glow(x,cy,70+pulse*20,'255,'+Math.round(70+pulse*40)+',20',0.35*a); f3Glow(x,cy,40,'255,180,60',0.45*a);
+  for(var i=0;i<10;i++){ var u=((t*0.9+i/10)%1), ex=x+Math.sin(i*2.7+t*2)*20*(1-u)+(-(G.face||1))*u*24, ey=y-6-u*90; f3Glow(ex,ey,7*(1-u)+2,'255,'+Math.round(200-u*140)+',40',0.8*(1-u)*a); }
+  for(var tr=0;tr<7;tr++){ var tx=x-(G.face||1)*(10+tr*10), ty=y-20-Math.sin(t*20+tr)*6; f3Glow(tx,ty,14-tr*1.6,'255,'+(150-tr*12)+',30',0.5*(1-tr/7)*a); }
+  ctx.restore(); }
+function lavaFormFront(x,y,t,ending){ var cy=y-32, a=ending?0.6:1; ctx.save(); ctx.globalCompositeOperation='lighter';
+  for(var k=0;k<6;k++){ var ang=t*4+k*1.047, rx=x+Math.cos(ang)*30, ry=cy+Math.sin(ang)*42*0.5; f3Glow(rx,ry,6,'255,220,120',0.9*a); }
+  ctx.strokeStyle='rgba(255,150,60,'+(0.45*a)+')'; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(x,cy,30,21,0,0,6.28); ctx.stroke();
+  if(G.lavaBurst>0){ var u=1-G.lavaBurst/0.6; f3Glow(x,cy,40+u*160,'255,200,90',0.8*(1-u)); ctx.strokeStyle='rgba(255,230,160,'+(1-u)+')'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(x,cy,20+u*120,0,6.28); ctx.stroke(); }
+  ctx.restore();
+  if(state==='playing'){ ctx.save(); ctx.textAlign='center'; ctx.font='bold 11px Cinzel,serif'; ctx.fillStyle=ending?'#ffd0a0':'#ffe8c0'; ctx.shadowColor='#ff4010'; ctx.shadowBlur=8; ctx.fillText('🪲 '+Math.ceil(G.lavaDash)+'s',x,y-78); ctx.restore(); } }
+(function(){ var _gu=gUpdate; gUpdate=function(){ var r=_gu.apply(this,arguments); try{ if(G&&G.lavaBurst>0) G.lavaBurst-=1/60; if(G&&G.lavaDash>0&&G.lavaDash<0.05) G.lavaBurst=0.6; }catch(e){} return r; }; })();
 (function(){ var _gd=gDraw; gDraw=function(){ var r=_gd.apply(this,arguments); try{ if(G&&G.theme==='mines'&&!G.thumb){ var lx=G.x-G.cam, ly=G.y-30, dk=ctx.createRadialGradient(lx,ly,110,lx,ly,W); dk.addColorStop(0,'rgba(8,4,2,0)'); dk.addColorStop(1,'rgba(8,4,2,0.6)'); ctx.fillStyle=dk; ctx.fillRect(0,0,W,H); } }catch(e){} return r; }; })();
 (function(){ var _ft=flexTargets; flexTargets=function(){ var T=_ft.apply(this,arguments); try{
   G.obs.forEach(function(o){ if(o.alive&&/^(sala|bigsala|slug|gdrag|odrag)$/.test(o.t)) T.push({o:o,x:o.x,y:o.y-14,fly:false}); });
