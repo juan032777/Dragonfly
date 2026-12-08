@@ -20757,3 +20757,30 @@ function w3Draw(){ if(!G||G.thumb) return; var cam=G.cam, t=G.t, gy=G.gy;
   ckDraw(); swoopDraw(); }
 (function(){ var _gv=gDrawVex; gDrawVex=function(){ try{ if(G&&!G.thumb&&state==='playing'&&isGround()) w3Draw(); }catch(e){} return _gv.apply(this,arguments); }; })();
 </script>
+<script>
+// ===================== The Leviathan's 3D chase through the trench (like the Owl's and the Drake's) =====================
+F3_THEMES.levchase=Object.assign({},F3_THEMES.deepdive||{},{name:'levchase',wall:'#0a1838',moss:'#30a0ff',mossP:0.35,fog:[2,8,24],spot:'80,160,255',fly:'150,200,255',spd:300,gap:470});
+STORY.chase_w6={title:'Into the Trench',panels:[
+  {art:'deepstir2',w:'water',tx:'The Leviathan roars and plunges down into the black trench, the Heartglow shining in its coils.'},
+  {art:'deepstir2',w:'water',sp:'FLEX',tx:'It\'s getting away! Fly, Nyx! Through the rings, every one hits it!'}]};
+(function(){ var i=STORY_ORDER.indexOf('after_w6'); if(i<0) i=STORY_ORDER.indexOf('before_w6')+1; if(STORY_ORDER.indexOf('chase_w6')<0) STORY_ORDER.splice(Math.max(0,i),0,'chase_w6'); })();
+function f3StartLev(){ owl3D=true; owl3DDone=true; f3Init('levchase'); F3.levelId=currentWorldLevel.level.id; F3.hint=150; F3.boss={z:F3.camZ+F3_DIST+330,lev:true};
+  obstacles=[]; movingObst=[]; frogs=[]; shakeFrames=18; shakeIntensity=8;
+  var sf=document.getElementById('screenFlash'); if(sf){ sf.classList.add('flash'); setTimeout(function(){ sf.classList.remove('flash'); },300); }
+  showToast('🐍 The Leviathan dives into the trench! Chase it!'); var bt=document.getElementById('bossHpText'); if(bt) bt.textContent='FLY THROUGH THE RINGS TO STRIKE'; }
+(function(){ var _hb=hitBoss; hitBoss=function(){ var r=_hb.apply(this,arguments);
+  try{ if(!owl3D&&!owl3DDone&&!window._levChasing&&getBossType()==='leviathan'&&currentWorldLevel&&currentWorldLevel.worldId==='water'&&gameMode!=='infinite'&&!coopActive&&bossHP>0&&bossHP<=bossMaxHP*0.3){ window._levChasing=true;
+      setTimeout(function(){ if(!(bossActive&&!bossDefeated&&state==='playing')){ window._levChasing=false; return; }
+        var go=function(){ window._levChasing=false; if(state==='levpause') state='playing'; f3StartLev(); };
+        var seen=false; try{ seen=storySeen('chase_w6'); }catch(e){}
+        if(!seen&&typeof storyPlay==='function'){ state='levpause'; try{ storyMark&&storyMark('chase_w6'); }catch(e){} storyPlay(['chase_w6'],go); } else go(); },0); } }catch(e){}
+  return r; }; })();
+(function(){ var _do=f3DrawOwl; f3DrawOwl=function(){ if(F3.boss&&F3.boss.lev){ try{ var bz=F3.boss.z, bx=f3cx(bz)+Math.sin(F3.t*1.1)*22, by=f3cy(bz)+Math.cos(F3.t*1.4)*10, p=f3P(bx,by,bz); if(!p) return;
+      var s=p[2]*0.34, hurt=boss&&boss.hurtTimer>0; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(p[0],p[1],150*s,hurt?'255,90,90':'60,160,255',0.32); ctx.restore(); ctx.save(); ctx.translate(p[0],p[1]); stBoss('leviathan',0,0,s,F3.t,'angry'); ctx.restore(); }catch(e){} return; }
+  return _do.apply(this,arguments); }; })();
+(function(){ var _eo=f3EndOwl; f3EndOwl=function(){ var lv=F3.boss&&F3.boss.lev; var r=_eo.apply(this,arguments); if(lv){ var bt=document.getElementById('bossHpText'); if(bt) bt.textContent='TAP NEAR THE LEVIATHAN TO ATTACK'; } return r; }; })();
+// deep-sea look over the chase: bubbles and a blue tint
+(function(){ var _fd=f3Draw; f3Draw=function(){ var r=_fd.apply(this,arguments); try{ if(F3&&F3.theme&&F3.theme.name==='levchase'&&!F3.thumb){ var t=F3.t||0; ctx.save(); ctx.globalCompositeOperation='lighter';
+  for(var i=0;i<24;i++){ var bx=((i*83+Math.sin(t+i)*30)%W+W)%W, by=H-((i*57+t*(70+i%4*20))%H); ctx.strokeStyle='rgba(170,220,255,0.45)'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.arc(bx,by,2+i%3*1.5,0,6.28); ctx.stroke(); } ctx.restore();
+  var vg=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.8); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,10,40,0.5)'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H); } }catch(e){} return r; }; })();
+</script>
