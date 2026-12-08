@@ -6322,7 +6322,7 @@ function gInit(){
      squash:[],stick:{id:null,ox:0,oy:0,x:0,y:0,ax:0,ay:0},jumpId:null,keys:{},climb:null,swing:null,silk:0,safeX:120,safeY:gy,goal:0,len:0,done:false,debris:[],splash:[],
      theme:(currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.groundTheme)||'trail'};
   gBuild();
-  G.snacks=[]; G.feed=0; G.dive=null; G.hurry=0; G.timeLeft=(currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.timeLimit)||180;
+  G.snacks=[]; G.feed=0; G.dive=null; G.hurry=0; G.timeLeft=(currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.timeLimit)||300;
 }
 // ---------- level layout (built once, finite, with a goal) ----------
 function gBuild(){
@@ -6361,7 +6361,7 @@ function gBuild(){
       moths(x+40,gy-wh-40,4,false); if(rnd()<0.5) G.obs.push({t:'beetle',x:x+200,y:gy-wh,vx:-30,alive:true,ph:0,minX:x+10,maxX:x+250});
       x+=260; ground(60); x+=110; ground(220);
     }
-    else if(type==='crates'){ ground(60); var cx=x+60; for(var c=0;c<3;c++) G.crates.push({x:cx+c*42,y:gy-125,w:40,h:40,hit:0,gift:(c===1&&!bog&&rnd()<0.35)?'spider':'moths'}); G.solids.push({x:cx+160,y:gy-32,w:40,h:32,k:'rock'}); ground(320); }
+    else if(type==='crates'){ ground(60); var cx=x+60; for(var c=0;c<3;c++) G.crates.push({x:cx+c*42,y:gy-125,w:40,h:40,hit:0,gift:'moths'}); G.solids.push({x:cx+160,y:gy-32,w:40,h:32,k:'rock'}); ground(320); }
     else if(type==='wasp'){ ground(400); G.flyers.push({t:'wasp',x:x-200,y:gy-170,hx:x-200,hy:gy-170,ph:rnd()*6,st:'hover',alive:true}); if(d>0.4) G.flyers.push({t:'wasp',x:x-60,y:gy-210,hx:x-60,hy:gy-210,ph:rnd()*6,st:'hover',alive:true}); moths(x-300,gy-60,4,false); }
     else if(type==='acorn'){ ground(420); G.flyers.push({t:'tree',x:x-260}); G.flyers.push({t:'tree',x:x-120}); moths(x-330,gy-50,5,false,40); }
     else if(type==='mover'){ ground(80); var mw=340; G.movers.push({x:x+40,y:gy-60,w:84,ax:x+40,range:mw-170,sp:0.9,ph:0,k:'leaf'}); moths(x+mw*0.4,gy-110,3,false); x+=mw; ground(220); }
@@ -6468,7 +6468,7 @@ function gUpdate(){
     if(G.vx<target) G.vx=Math.min(target,G.vx+acc*dt); else if(G.vx>target) G.vx=Math.max(target,G.vx-acc*dt);
     if(ax[0]>0.1) G.face=1; else if(ax[0]<-0.1) G.face=-1;
     G.x+=G.vx*dt;
-    if(G.x<G.cam+14){ G.x=G.cam+14; if(G.vx<0) G.vx=0; }
+    if(G.x<14){ G.x=14; if(G.vx<0) G.vx=0; }
     for(i=0;i<solids.length;i++){ s=solids[i]; if(gOverlap(G.x,G.y-2,s)){ if(G.vx>=0&&G.x<s.x+s.w/2) G.x=s.x-GB.w/2; else G.x=s.x+s.w+GB.w/2; G.vx=0; } }
     // grab a vine wall when pushing into it
     for(i=0;i<G.vines.length;i++){ var vn=G.vines[i]; if(Math.abs((G.x+GB.w/2)-vn.x)<4&&G.y>vn.y0+10&&G.y<=vn.y1+1&&(ax[0]>0.3||ax[1]<-0.3)){ G.climb=vn; G.swing=null; G.flutter=true; } }
@@ -6490,7 +6490,7 @@ function gUpdate(){
   }
   if(G.onGround||G.climb) G.run+=Math.abs(G.vx)*dt+(G.climb?40*dt:0);
   // camera only moves forward (Mario style)
-  var cTarget=G.x-W*0.38; if(cTarget>G.cam) G.cam+=(cTarget-G.cam)*0.15; if(G.cam>G.len-W) G.cam=G.len-W;
+  var cTarget=G.x-W*0.38; if(cTarget>G.cam) G.cam+=(cTarget-G.cam)*0.15; else if(G.x<G.cam+W*0.28) G.cam+=((G.x-W*0.28)-G.cam)*0.15; if(G.cam>G.len-W) G.cam=G.len-W; if(G.cam<0) G.cam=0;
   // enemies and hazards
   var hx0=G.x-GB.w/2, hx1=G.x+GB.w/2, hy0=G.y-GB.h, hy1=G.y;
   for(i=0;i<G.obs.length;i++){ var ob=G.obs[i];
@@ -6529,6 +6529,7 @@ function gUpdate(){
   // items: the spider gives silk
   for(i=0;i<G.items.length;i++){ var it=G.items[i]; if(it.got) continue; if(it.vy!==undefined&&!it.float){ it.vy+=900*dt; it.y+=it.vy*dt; for(var q=0;q<solids.length;q++){ var sq=solids[q]; if(it.x>sq.x&&it.x<sq.x+sq.w&&it.y>=sq.y-10&&it.y-it.vy*dt<=sq.y-10){ it.y=sq.y-10; it.vy=0; } } }
     if(it.t==='firebeetle'||it.t==='strider') continue;
+    if(it.t==='key'&&it.hid) continue;
     if(it.t==='key'){ if(it.float){ it.y+=Math.sin(G.t*3+i)*0.15; } if(Math.abs(it.x-G.x)<30&&it.y>hy0-18&&it.y<hy1+12){ it.got=true; try{ groveKeyGot(it.keyId); }catch(e){} } continue; }
     if(it.t==='life'){ if(it.float){ it.vy*=0.9; it.y+=it.vy*dt; } it.x+=(G.x+40-it.x)*0.004;
       if(Math.abs(it.x-G.x)<30&&it.y>hy0-16&&it.y<hy1+12){ it.got=true; lives++; try{ updateLivesUI(); saveGame(); }catch(e){} G.pops.push({t:0,x:it.x,y:it.y-24,txt:'1-UP!'}); showToast('💗 Nyx made you a 1-UP! +1 Life'); try{ sfxPowerup&&sfxPowerup(); haptic(30); }catch(e){} }
@@ -6542,7 +6543,7 @@ function gUpdate(){
   // goal
   if(!G.done&&G.x>=G.goal){ G.done=true; G.pops.push({t:0,x:G.goal,y:G.gy-120,txt:'GOAL!'}); var tb=Math.floor(G.timeLeft||0); if(tb>0){ score+=tb*50; G.pops.push({t:0,x:G.goal,y:G.gy-150,txt:'TIME BONUS +'+(tb*5)}); } try{ haptic(30); }catch(e){} }
   var cut=G.cam-300;
-  G.moths=G.moths.filter(function(m){ return !m.got&&m.x>cut; });
+  G.moths=G.moths.filter(function(m){ return !m.got; });
   for(i=0;i<G.squash.length;i++) G.squash[i].t+=dt; G.squash=G.squash.filter(function(q){ return q.t<0.6; });
   for(i=0;i<G.splash.length;i++) G.splash[i].t+=dt; G.splash=G.splash.filter(function(q){ return q.t<0.8; });
   for(i=0;i<G.debris.length;i++) G.debris[i].t+=dt; G.debris=G.debris.filter(function(q){ return q.t<0.6; });
@@ -6825,7 +6826,7 @@ function gDraw(){
   // items
   for(i=0;i<G.items.length;i++){ var it=G.items[i]; if(it.got) continue; var ix=it.x-cam, iy=it.y+Math.sin(t*3)*4;
     if(it.t==='firebeetle'||it.t==='strider') continue;
-    if(it.t==='key'){ try{ groveDrawKey(ix,iy,t); }catch(e){} continue; }
+    if(it.t==='key'){ if(!it.hid){ try{ groveDrawKey(ix,iy,t); }catch(e){} } continue; }
     if(it.t==='life'){ try{ stHeart(ix,iy,9,t,'255,110,170'); }catch(e){ _gS(ix,iy,10,['#ffe0f0','#ff5a9a','#8a1040']); } ctx.textAlign='center'; ctx.font='bold 11px Cinzel,serif'; ctx.fillStyle='#fff'; ctx.shadowColor='#000'; ctx.shadowBlur=5; ctx.fillText('1-UP',ix,iy-22); ctx.shadowBlur=0; ctx.textAlign='left'; continue; }
     ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(ix,iy,30,'200,180,255',0.5+0.2*Math.sin(t*5)); ctx.restore();
     ctx.strokeStyle='rgba(255,255,255,0.6)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(ix,iy-8); ctx.lineTo(ix,iy-40); ctx.stroke();
@@ -17486,7 +17487,7 @@ function wmApplyOpen(){
   // just cleared a level? fly on to the newly opened one (hopping past the shop if it's in between)
   var onlyShopBetween=nextIdx>start; for(var q=start+1;q<nextIdx;q++) if(!WM.nodes[q].shop) onlyShopBetween=false;
   if(nextIdx>=0 && nextIdx!==start && wmDone(WM.nodes[start].level) && onlyShopBetween){
-    var _w=WM.world; setTimeout(function(){ if(WM.world===_w&&!WM.anim) wmSelect(nextIdx,true); },650);
+    var _w=WM.world; setTimeout(function(){ if(WM.world===_w&&!WM.anim) wmSelect(nextIdx,true); },150);
   }
 }
 function wmScrollFor(y){ return Math.max(0,Math.min(WM.mapH-WM.ch, y-WM.ch*0.52)); }
@@ -17511,12 +17512,12 @@ function wmSelect(i,auto){
 function wmPathBetween(a,b){ var P=WM.path, out=[]; if(a<b){ for(var i=a;i<=b;i++) out.push(P[i]); } else { for(var j=a;j>=b;j--) out.push(P[j]); } return out; }
 function wmStep(){
   var A=WM.anim; if(!A) return;
-  var sp=7;
+  var sp=1e9; // instant: the dragonfly appears right on the chosen level
   while(sp>0&&A.seg<A.pts.length-1){
     var a=A.pts[A.seg], b=A.pts[A.seg+1], len=Math.hypot(b.x-a.x,b.y-a.y)||1, rem=(1-A.u)*len;
     if(sp>=rem){ sp-=rem; A.seg++; A.u=0; } else { A.u+=sp/len; sp=0; }
   }
-  if(A.seg>=A.pts.length-1){ var e=A.pts[A.pts.length-1]; WM.flyPos={x:e.x,y:e.y}; if(A.endIdx>=0) WM.flyIdx=A.endIdx; WM.flyPos=null; var done=A.onDone; WM.anim=null; if(done) done(); return; }
+  if(A.seg>=A.pts.length-1){ var e=A.pts[A.pts.length-1]; WM.targetScroll=wmScrollFor(e.y); WM.flyPos={x:e.x,y:e.y}; if(A.endIdx>=0) WM.flyIdx=A.endIdx; WM.flyPos=null; var done=A.onDone; WM.anim=null; if(done) done(); return; }
   var p=A.pts[A.seg], q=A.pts[A.seg+1];
   WM.flyPos={x:p.x+(q.x-p.x)*A.u,y:p.y+(q.y-p.y)*A.u};
   WM.targetScroll=wmScrollFor(WM.flyPos.y);
@@ -20360,4 +20361,23 @@ function waterSpoutOn(m){ var c=((levelTimer/60)+m.ph)%2.8; m.warn=c>2.2; m.h=c<
   try{ var gH=H-20; for(var k=0;k<sp.length;k++){ var m=sp[k]; if(!waterSpoutOn(m)||Math.abs(fly.x-m.x)>18||fly.y+8<gH-m.len*m.h) continue;
       if(nyxWaterproof()||infiniteActive||ghostActive){ if(!m._sz&&nyxWaterproof()){ m._sz=1; showToast('⚡ Waterproof! Nyx flew right through'); } continue; } return 'rock'; } }catch(e){}
   return r; }; })();
+</script>
+<script>
+
+// ===================== Secret keys hide inside invisible "?" blocks: jump up under them to make them appear =====================
+(function(){ var _gb=gBuild; gBuild=function(){ var r=_gb.apply(this,arguments); try{ if(G&&!G.thumb){ G.qblocks=[];
+  G.items.forEach(function(it){ if(it.t!=='key'||it.fromCrate||it.hid) return; it.hid=true; G.qblocks.push({x:it.x,y:it.y-72,it:it,shown:false,bump:0}); }); } }catch(e){} return r; }; })();
+function qblockTick(){ if(!G||!G.qblocks||!G.qblocks.length||state!=='playing') return; var dt=1/60;
+  G.qblocks.forEach(function(q){ if(q.bump>0) q.bump-=dt; if(q.shown) return;
+    var head=G.y-GB.h; if(G.vy<0&&Math.abs(G.x-q.x)<26&&head<=q.y+38&&head>=q.y+18){
+      q.shown=true; q.bump=0.25; G.vy=60; G.y=q.y+38+GB.h+1; G.solids.push({x:q.x-18,y:q.y,w:36,h:36,k:'qblock'});
+      q.it.hid=false; q.it.x=q.x; q.it.y=q.y-30; q.it.float=true; G.pops.push({t:0,x:q.x,y:q.y-40,txt:'🗝️ SECRET!'}); showToast('🗝️ A hidden block! Grab the key!'); try{ sfxPowerup&&sfxPowerup(); haptic(25); }catch(e){} } }); }
+function qblockDraw(){ if(!G||!G.qblocks) return; var cam=G.cam, t=G.t;
+  G.qblocks.forEach(function(q){ var sx=q.x-cam; if(sx<-60||sx>W+60) return;
+    if(!q.shown){ var tw=(t*0.6+q.x*0.001)%4; if(tw<0.35){ ctx.save(); ctx.globalCompositeOperation='lighter'; var a=Math.sin(tw/0.35*Math.PI); f3Glow(sx+8,q.y+12,10,'255,240,180',0.5*a); ctx.fillStyle='rgba(255,255,255,'+(0.8*a)+')'; ctx.fillRect(sx+4,q.y+11.4,8,1.2); ctx.fillRect(sx+7.4,q.y+8,1.2,8); ctx.restore(); } return; }
+    var by=q.y-(q.bump>0?Math.sin(q.bump/0.25*Math.PI)*8:0), g=ctx.createLinearGradient(0,by,0,by+36); g.addColorStop(0,'#ffe08a'); g.addColorStop(0.5,'#d89a30'); g.addColorStop(1,'#8a5a14');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.roundRect(sx-18,by,36,36,6); ctx.fill(); ctx.strokeStyle='#5a3a0a'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.4)'; ctx.fillRect(sx-14,by+3,28,4); ctx.fillStyle='#5a3a0a'; [[-12,6],[10,6],[-12,28],[10,28]].forEach(function(b){ ctx.beginPath(); ctx.arc(sx+b[0]+1,by+b[1]+1,1.8,0,6.28); ctx.fill(); }); }); }
+(function(){ var _gu=gUpdate; gUpdate=function(){ var r=_gu.apply(this,arguments); try{ qblockTick(); }catch(e){} return r; }; })();
+(function(){ var _gv=gDrawVex; gDrawVex=function(){ try{ if(G&&!G.thumb&&state==='playing'&&isGround()) qblockDraw(); }catch(e){} return _gv.apply(this,arguments); }; })();
 </script>
