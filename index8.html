@@ -19356,3 +19356,80 @@ achievements.push(
 (function(){ var _kg=groveKeyGot; groveKeyGot=function(){ var r=_kg.apply(this,arguments); try{ setTimeout(checkAchievements,1800); }catch(e){} return r; }; })();
 
 </script>
+<script>
+// ===================== SHOP AS A MENU + DEALS / MOTH BANK POPUPS =====================
+(function(){
+  var body=document.querySelector('#screenShop .shop-body'); if(!body) return;
+  var PAGES=[
+    {k:'flex', ic:'🛡️', t:'Flex Skins',   s:'Armor with weapons',        col:'#9ef070'},
+    {k:'nyx',  ic:'🦋', t:'Nyx Skins',    s:'Colors, bosses & Tidewing', col:'#d0a8ff'},
+    {k:'moths',ic:'💰', t:'Moths',        s:'Moth packs',                col:'#ffd700'},
+    {k:'gems', ic:'💎', t:'Gems',         s:'For legendary items',       col:'#66e0ff'},
+    {k:'packs',ic:'🎁', t:'Bundles',      s:'Starter & premium packs',   col:'#60ffb0'},
+    {k:'power',ic:'✨', t:'Power-ups',    s:'Shields, slow-mo & more',   col:'#ffb0ff'},
+    {k:'lives',ic:'❤️', t:'Lives',        s:'Extra lives',               col:'#ff8080'},
+    {k:'trails',ic:'🌈',t:'Wing Trails',  s:'Trails behind Nyx',         col:'#a0e0ff'}];
+  var SECTION={'Daily Deals':'deals','Buy Moths':'moths','Buy Gems':'gems','Wing Trails':'trails','Premium':'packs','Infinite Dragonfly':'power','Dragonfly Skins':'nyx','Powerups':'power','Extra Lives':'lives'};
+  var pageEl={}; PAGES.concat([{k:'deals'},{k:'bank'},{k:'foot'}]).forEach(function(p){ var d=document.createElement('div'); d.className='shop-page'; d.dataset.page=p.k; d.style.cssText='display:none;width:100%;flex-direction:column;gap:inherit;'; pageEl[p.k]=d; });
+  var cur=null, kids=[].slice.call(body.children);
+  kids.forEach(function(el){
+    if(el.id==='flexSkinShop') cur='flex'; else if(el.id==='starterPackCard') cur='packs'; else if(el.id==='piggyCard') { pageEl.bank.appendChild(el); cur=null; return; }
+    else if(el.classList&&el.classList.contains('shop-section')){ var tx=el.textContent; for(var key in SECTION) if(tx.indexOf(key)>=0){ cur=SECTION[key]; break; } if(cur==='nyx') el.textContent='🦋 Nyx Skins'; }
+    else if(el.querySelector&&el.querySelector('#restorePurchasesBtn')) cur='foot';
+    if(cur) pageEl[cur].appendChild(el); });
+  // menu
+  var menu=document.createElement('div'); menu.id='shopMenu'; menu.style.cssText='width:100%;margin-top:26px;';
+  menu.innerHTML='<div style="font-family:\'Crimson Text\',serif;font-style:italic;color:#c8b0ff;font-size:13px;text-align:center;margin-bottom:10px;">What are you looking for?</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">'
+    +'<div class="shop-tile" data-pop="deals" style="--c:#ff9a50;background:linear-gradient(135deg,rgba(120,30,0,0.8),rgba(200,80,0,0.5));"><div class="st-ic">🔥</div><div class="st-t">Daily Deals</div><div class="st-s" id="shopDealsSub">New every 24h</div></div>'
+    +'<div class="shop-tile" data-pop="bank" style="--c:#ff80c0;background:linear-gradient(135deg,rgba(100,10,60,0.8),rgba(180,40,120,0.45));"><div class="st-ic">🏦</div><div class="st-t">Moth Bank</div><div class="st-s" id="shopBankSub">Break it open</div></div></div>'
+    +'<div id="shopTiles" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>';
+  var tiles=menu.querySelector('#shopTiles');
+  PAGES.forEach(function(p){ var d=document.createElement('div'); d.className='shop-tile'; d.dataset.page=p.k; d.style.setProperty('--c',p.col);
+    d.innerHTML='<div class="st-ic">'+p.ic+'</div><div class="st-t">'+p.t+'</div><div class="st-s">'+p.s+'</div>'; tiles.appendChild(d); });
+  var head=document.createElement('div'); head.id='shopPageHead'; head.style.cssText='display:none;width:100%;margin-top:26px;align-items:center;gap:10px;';
+  head.innerHTML='<div id="shopPageBack" style="font-family:\'Cinzel\',serif;font-size:12px;color:#ffd060;padding:8px 12px;border:1px solid #6a4ab0;border-radius:12px;background:rgba(40,20,80,0.6);cursor:pointer;">← SHOP</div><div id="shopPageTitle" style="font-family:\'Cinzel\',serif;font-weight:700;letter-spacing:2px;color:#f0e4ff;font-size:15px;"></div>';
+  body.insertBefore(menu,body.firstChild); body.insertBefore(head,menu.nextSibling);
+  PAGES.forEach(function(p){ body.appendChild(pageEl[p.k]); }); body.appendChild(pageEl.foot); pageEl.foot.style.display='flex';
+  var css=document.createElement('style'); css.textContent='.shop-tile{border:1.5px solid var(--c);border-radius:16px;padding:12px 8px;text-align:center;cursor:pointer;background:rgba(40,20,80,0.55);box-shadow:0 0 12px rgba(0,0,0,0.35);-webkit-tap-highlight-color:transparent;}'
+    +'.shop-tile:active{transform:scale(0.96);} .st-ic{font-size:30px;line-height:1.2;} .st-t{font-family:Cinzel,serif;font-weight:700;color:var(--c);font-size:13px;letter-spacing:1px;margin-top:2px;} .st-s{font-family:"Crimson Text",serif;color:#d8c8f0;font-size:12px;margin-top:1px;}'
+    +'#wmBPiggy span{white-space:nowrap;}'+'.shop-page[data-page=nyx] .skin-row{flex-wrap:wrap;overflow:visible;justify-content:center;row-gap:10px;}'+'.shop-page[data-page=nyx] > .shop-section,.shop-page[data-page=moths] > .shop-section,.shop-page[data-page=gems] > .shop-section,.shop-page[data-page=lives] > .shop-section,.shop-page[data-page=trails] > .shop-section{display:none;}';
+  document.head.appendChild(css);
+  window.shopShowMenu=function(){ menu.style.display='block'; head.style.display='none'; PAGES.forEach(function(p){ pageEl[p.k].style.display='none'; }); pageEl.foot.style.display='flex'; try{ body.scrollTop=0; var sc=document.getElementById('screenShop'); sc.scrollTop=0; }catch(e){} };
+  window.shopOpenPage=function(k){ var P=PAGES.filter(function(p){ return p.k===k; })[0]; if(!P) return;
+    if(document.getElementById('screenShop').style.display!=='flex') showScreen('screenShop');
+    menu.style.display='none'; head.style.display='flex'; document.getElementById('shopPageTitle').textContent=P.ic+' '+P.t.toUpperCase(); document.getElementById('shopPageTitle').style.color=P.col;
+    PAGES.forEach(function(p){ pageEl[p.k].style.display=p.k===k?'flex':'none'; }); pageEl.foot.style.display='none';
+    try{ if(k==='nyx') buildSkins(); if(k==='flex') flexRenderShop(); }catch(e){} try{ document.getElementById('screenShop').scrollTop=0; body.scrollTop=0; }catch(e){} };
+  menu.addEventListener('click',function(e){ var t=e.target.closest('.shop-tile'); if(!t) return; try{ sfxMenuTap(); }catch(x){} if(t.dataset.page) shopOpenPage(t.dataset.page); else if(t.dataset.pop==='deals') dealsModalOpen(); else if(t.dataset.pop==='bank') bankModalOpen(); });
+  head.querySelector('#shopPageBack').addEventListener('click',function(){ try{ sfxMenuBack(); }catch(x){} shopShowMenu(); });
+  // the shop's own back arrow returns to the menu first when a page is open
+  document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#shopBack')&&head.style.display==='flex'){ e.stopImmediatePropagation(); e.preventDefault(); try{ sfxMenuBack(); }catch(x){} shopShowMenu(); } },true);
+  var _ss=showScreen; showScreen=function(id){ var r=_ss.apply(this,arguments); if(id==='screenShop') try{ shopShowMenu(); }catch(e){} return r; };
+  // anything that scrolls to an item inside a page (e.g. "buy lives") opens that page first
+  var _siv=Element.prototype.scrollIntoView; Element.prototype.scrollIntoView=function(){ try{ var pg=this.closest&&this.closest('.shop-page'); if(pg&&pg.style.display==='none'){ var k=pg.dataset.page; if(k==='deals') { dealsModalOpen(); return; } if(k==='bank'){ bankModalOpen(); return; } shopOpenPage(k); } }catch(e){} return _siv.apply(this,arguments); };
+
+  // ---------- popups ----------
+  function modal(id,title,border,bg){ var w=document.createElement('div'); w.id=id; w.style.cssText='display:none;position:fixed;inset:0;z-index:9200;background:rgba(4,0,12,0.85);align-items:center;justify-content:center;padding:16px;';
+    w.innerHTML='<div class="mbox" style="width:100%;max-width:380px;max-height:86vh;overflow-y:auto;background:'+bg+';border:2px solid '+border+';border-radius:18px;padding:14px 12px 12px;box-shadow:0 0 30px rgba(0,0,0,0.6);">'
+      +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><div style="font-family:Cinzel,serif;font-weight:700;letter-spacing:2px;color:'+border+';font-size:15px;">'+title+'</div><div class="mx" style="font-size:20px;color:#c8b0ff;padding:2px 8px;cursor:pointer;">✕</div></div>'
+      +'<div class="mbody" style="display:flex;flex-direction:column;gap:8px;"></div></div>';
+    document.body.appendChild(w); w.querySelector('.mx').onclick=function(){ try{ sfxMenuBack(); }catch(e){} w.style.display='none'; }; w.addEventListener('click',function(e){ if(e.target===w) w.style.display='none'; }); return w; }
+  var dm=modal('dealsModal','🔥 DAILY DEALS','#ff9a50','linear-gradient(180deg,#2a0a06,#14040a)');
+  [].slice.call(pageEl.deals.children).forEach(function(el){ dm.querySelector('.mbody').appendChild(el); });
+  var bm=modal('bankModal','🏦 MOTH BANK','#ff80c0','linear-gradient(180deg,#2a0620,#14020e)');
+  [].slice.call(pageEl.bank.children).forEach(function(el){ bm.querySelector('.mbody').appendChild(el); });
+  var bn=document.createElement('div'); bn.style.cssText='font-family:"Crimson Text",serif;font-style:italic;color:#e8c0d8;font-size:13px;text-align:center;'; bn.textContent='Every moth you collect also drops into the bank. Break it open to keep them all.'; bm.querySelector('.mbody').appendChild(bn);
+  window.dealsModalOpen=function(){ try{ buildDailyDeals(); tickDealTimer(); }catch(e){} dm.style.display='flex'; };
+  window.bankModalOpen=function(){ try{ updatePiggyUI(); }catch(e){} bm.style.display='flex'; };
+  // map bubbles + home tile open the popups directly
+  document.addEventListener('click',function(e){ var t=e.target; if(!t||!t.closest) return;
+    if(t.closest('#wmBDeals')||t.closest('#tileDeals')){ e.stopImmediatePropagation(); e.preventDefault(); try{ sfxMenuTap(); }catch(x){} dealsModalOpen(); }
+    else if(t.closest('#wmBPiggy')){ e.stopImmediatePropagation(); e.preventDefault(); try{ sfxMenuTap(); }catch(x){} bankModalOpen(); } },true);
+  var lab=document.querySelector('#wmBPiggy span'); if(lab) lab.textContent='BANK';
+  shopShowMenu();
+})();
+// the World 2 popup's "SEE SKINS" goes straight to Flex's skins
+(function(){ var _w2=w2PopupShow; w2PopupShow=function(){ var r=_w2.apply(this,arguments); try{ var b=document.getElementById('w2Skins'); if(b) b.onclick=function(){ var d=document.getElementById('w2Pop'); if(d) d.remove(); try{ localStorage.setItem('fn_w2_popup','1'); }catch(e){} shopOpenPage('flex'); }; }catch(e){} return r; }; })();
+
+</script>
