@@ -5881,6 +5881,7 @@ function f3Draw(){
         ctx.strokeStyle=o.done?'rgba(140,90,0,0.5)':'#9a6000'; ctx.lineWidth=rr2*0.26; ctx.beginPath(); ctx.arc(p[0],p[1],rr2,0,6.2832); ctx.stroke();
         ctx.strokeStyle='#ffd84a'; ctx.lineWidth=rr2*0.15; ctx.beginPath(); ctx.arc(p[0],p[1],rr2,0,6.2832); ctx.stroke();
         ctx.strokeStyle='rgba(255,255,230,0.9)'; ctx.lineWidth=rr2*0.06; ctx.beginPath(); ctx.arc(p[0]-rr2*0.03,p[1]-rr2*0.05,rr2,3.6,5.6); ctx.stroke();
+      } else if(window.F3X&&F3X[o.t]){ try{ F3X[o.t](o); }catch(e){}
       } else if(o.t==='moth'){
         if(o.got) continue; p=f3P(o.x,o.y,o.z); if(p) f3Moth(p[0],p[1],Math.min(4,p[2]*0.28),F3.t+o.z,o.g);
       } else if(o.t==='root'){
@@ -21313,4 +21314,84 @@ function stCloudPuff(x,y,w,a){ ctx.save(); ctx.globalAlpha=a; ctx.fillStyle='#f4
   if(p.art==='tempchase'){ stBg('ice',pw,ph,t,0.55); ctx.save(); ctx.translate(pw*0.5,ph*0.4); for(var rr=0;rr<5;rr++){ ctx.strokeStyle='rgba(120,130,200,'+(0.55-rr*0.08)+')'; ctx.lineWidth=10*s; ctx.beginPath(); ctx.arc(0,0,(40+rr*34)*s,t*0.8+rr,t*0.8+rr+4); ctx.stroke(); } ctx.restore();
     ctx.save(); ctx.translate(pw*0.5,ph*0.36); stBoss('tempest',0,0,0.7*s,t,'angry'); ctx.restore(); ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(pw*0.56,ph*0.42,40*s,'255,240,170',0.7); ctx.restore(); stNyx(pw*0.25,ph*0.78,1.1*s,t); return; }
   return _sa.apply(this,arguments); }; })();
+</script>
+
+<script>
+// ===================== 3D LEVEL STYLES (beyond flying through rings) =====================
+// Each 3D tunnel level can have a mode: 'shoot' (Flex fires from Nyx's back), 'outrun' (something chases you), 'current' (ride wind streams),
+// 'fork' (paths split, one hides a secret), 'rescue' (free trapped creatures), 'deliver' (carry glowing orbs to lanterns).
+var F3X={};
+function f3Mode(){ return F3&&!owl3D&&F3.mode; }
+(function(){ var _in=f3Init; f3Init=function(name){ var r=_in.apply(this,arguments); try{ var L=currentWorldLevel&&currentWorldLevel.level; F3.mode=(!owl3D&&L&&L.mode)||null; F3.baseSpd=F3.theme.spd; F3.M={hits:0,combo:0,comboT:0,shots:[],sparks:[],cool:0,boost:0,slow:0,chaseD:360,inS:false,inT:0,score:0,stream:[],warn:0}; F3.theme=Object.assign({},F3.theme); }catch(e){} return r; }; })();
+// convert the rings the builder lays down (always on the safe path) into each mode's objects
+(function(){ var _b=f3Build; f3Build=function(){ var n0=F3.objs.length, r=_b.apply(this,arguments); var m=f3Mode(); if(!m) return r;
+  for(var i=n0;i<F3.objs.length;i++){ var o=F3.objs[i]; if(o.t!=='ring') continue;
+    if(m==='shoot'){ for(var e=0;e<2;e++){ var ez=o.z+F3.theme.gap*(0.22+e*0.45), ea=Math.random()*6.283, er=8+Math.random()*22; var tx=f3cx(ez)+Math.cos(ea)*er, ty=f3cy(ez)+Math.sin(ea)*er; F3.objs.push({t:'tgt',z:ez,x:tx,y:ty,x0:tx,y0:ty,kind:Math.random()<0.55?'stormling':'hailpuff',alive:true,cool:1+Math.random()*1.5,ph:Math.random()*6}); }
+      o.t=Math.random()<0.6?'tgt':'ring'; if(o.t==='tgt'){ o.kind=Math.random()<0.55?'stormling':'hailpuff'; o.alive=true; o.cool=1+Math.random()*1.5; o.ph=Math.random()*6; o.x0=o.x; o.y0=o.y; } }
+    else if(m==='outrun'){ if(Math.random()<0.5) o.t='boost'; }
+    else if(m==='current'){ o.t='node'; F3.M.stream.push(o); }
+  } return r; }; })();
+// speed control, mode logic
+(function(){ var _u=f3Update; f3Update=function(){ var m=f3Mode(); if(!m||F3.theme.name==='river'||F3.theme.name==='sky'||F3.theme.name==='climb') return _u.apply(this,arguments);
+  var M=F3.M, dt=1/60, pz=F3.camZ+F3_DIST;
+  var mul=1; if(m==='outrun'){ if(M.boost>0) mul*=1.5; if(M.slow>0) mul*=0.55; } if(m==='current'&&M.inS) mul*=1.3; F3.theme.spd=F3.baseSpd*mul;
+  var r=_u.apply(this,arguments); if(state!=='playing') return r;
+  M.boost=Math.max(0,M.boost-dt); M.slow=Math.max(0,M.slow-dt); M.comboT=Math.max(0,M.comboT-dt); if(M.comboT<=0) M.combo=0;
+  F3.objs.forEach(function(o){ if(o.mdone||o.z>pz) return; if(o.z<pz-40){ o.mdone=1; return; } o.mdone=1; var d=Math.hypot(F3.px-o.x,F3.py-o.y);
+    if(o.t==='boost'&&d<16){ M.boost=1.3; F3.pops.push({t:0,txt:'💨 BOOST!'}); try{ haptic(10); }catch(e){} }
+    if(o.t==='tgt'&&o.alive&&d<12){ F3.flash=0.45; loseLife(); } });
+  if(m==='shoot') f3ShootTick(pz,dt);
+  if(m==='outrun') f3OutrunTick(dt);
+  if(m==='current') f3CurrentTick(pz,dt);
+  return r; }; })();
+// ---- SHOOT: Flex auto-fires at whatever is in his sights; stormlings fire sparks back ----
+function f3ShootTick(pz,dt){ var M=F3.M; M.cool-=dt;
+  var best=null, bd=1e9; F3.objs.forEach(function(o){ if(o.t!=='tgt'||!o.alive) return; var dz=o.z-pz; if(dz<40||dz>620) return; var lat=Math.hypot(o.x-F3.px,o.y-F3.py); if(lat>34+dz*0.08) return; if(dz<bd){ bd=dz; best=o; } }); M.lock=best;
+  if(best&&M.cool<=0){ M.cool=0.28; M.shots.push({x:F3.px,y:F3.py-3,z:pz+4,o:best,t:0}); try{ sfxTap&&sfxTap(); }catch(e){} }
+  M.shots.forEach(function(s){ s.t+=dt; var k=Math.min(1,s.t/0.22); s.cx=s.x+(s.o.x-s.x)*k; s.cy=s.y+(s.o.y-s.y)*k; s.cz=s.z+(s.o.z-s.z)*k; if(k>=1&&!s.hit){ s.hit=1; if(s.o.alive){ s.o.alive=false; M.hits++; M.combo++; M.comboT=1.6; var e=f3Collect(1+Math.min(4,Math.floor(M.combo/3)),true); F3.pops.push({t:0,txt:(M.combo>2?M.combo+'x COMBO +':'HIT +')+e}); s.o.boom=F3.t; } } });
+  M.shots=M.shots.filter(function(s){ return !s.hit; });
+  F3.objs.forEach(function(o){ if(o.t!=='tgt'||!o.alive) return; o.ph+=dt*2; o.x=o.x0+Math.sin(o.ph)*10; o.y=o.y0+Math.cos(o.ph*1.3)*6; if(o.kind==='stormling'&&o.z-pz<700&&o.z-pz>150){ o.cool-=dt*DIFF_P().speed; if(o.cool<=0){ o.cool=2.4; M.sparks.push({x:o.x,y:o.y,z:o.z,tx:F3.px,ty:F3.py}); } } });
+  M.sparks.forEach(function(s){ s.z-=260*dt; var k=0.025; s.x+=(s.tx-s.x)*k; s.y+=(s.ty-s.y)*k; if(!s.hit&&s.z<=pz){ s.hit=1; if(Math.hypot(F3.px-s.x,F3.py-s.y)<9){ F3.flash=0.45; loseLife(); } } });
+  M.sparks=M.sparks.filter(function(s){ return !s.hit&&s.z>F3.camZ; }); }
+F3X.tgt=function(o){ var p=f3P(o.x,o.y,o.z); if(!p) return; var s=Math.min(7,p[2]*0.62);
+  if(!o.alive){ var u=(F3.t-(o.boom||0)); if(u<0.4){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(p[0],p[1],40*s*(1+u*3),'255,230,150',0.8*(1-u/0.4)); ctx.restore(); } return; }
+  if(o.kind==='stormling'){ try{ stStormling(p[0],p[1],s*0.9,F3.t+o.ph,-1); }catch(e){} }
+  else { ctx.save(); ctx.translate(p[0],p[1]); ctx.scale(s*0.8,s*0.8); ctx.fillStyle='#b8c8dc'; ctx.beginPath(); ctx.arc(-14,4,13,0,6.283); ctx.arc(14,4,13,0,6.283); ctx.arc(0,-4,17,0,6.283); ctx.fill(); ctx.fillStyle='#2a3448'; ctx.beginPath(); ctx.arc(-6,2,2.6,0,6.283); ctx.arc(6,2,2.6,0,6.283); ctx.fill(); ctx.restore(); }
+  if(F3.M.lock===o){ ctx.save(); ctx.strokeStyle='rgba(255,90,90,0.9)'; ctx.lineWidth=2; var rr=22*s; ctx.beginPath(); ctx.arc(p[0],p[1],rr,0,6.283); ctx.moveTo(p[0]-rr-6,p[1]); ctx.lineTo(p[0]-rr+4,p[1]); ctx.moveTo(p[0]+rr+6,p[1]); ctx.lineTo(p[0]+rr-4,p[1]); ctx.stroke(); ctx.restore(); } };
+// ---- OUTRUN: an avalanche (or wave / lava) rolls up behind; hits slow you, boosts save you ----
+function f3OutrunTick(dt){ var M=F3.M, prog=Math.min(1,colorP||0), chaser=F3.baseSpd*(0.985+prog*0.1)*DIFF_P().speed; M.chaseD+=(F3.theme.spd-chaser)*dt; M.chaseD=Math.min(440,M.chaseD);
+  if(M.chaseD<=0){ M.chaseD=300; F3._avHit=true; F3.flash=0.6; loseLife(); F3._avHit=false; F3.pops.push({t:0,txt:(F3.theme.chaseName||'THE AVALANCHE')+' CAUGHT YOU!'}); } }
+(function(){ var _ll=loseLife; loseLife=function(){ if(state==='playing'&&is3DFlight()&&f3Mode()==='outrun'&&!F3._avHit&&!(infiniteActive)){ if(F3.M.slow<=0){ F3.M.slow=1.1; F3.flash=0.3; F3.pops.push({t:0,txt:'💥 SLOWED!'}); try{ haptic(20); }catch(e){} } return; } return _ll.apply(this,arguments); }; })();
+F3X.boost=function(o){ if(o.mdone) return; var p=f3P(o.x,o.y,o.z); if(!p) return; var r=13*p[2]; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(p[0],p[1],r*1.6,'120,220,255',0.5); ctx.strokeStyle='rgba(160,240,255,0.95)'; ctx.lineWidth=r*0.16; ctx.beginPath(); ctx.arc(p[0],p[1],r,0,6.283); ctx.stroke();
+  ctx.lineWidth=r*0.14; for(var k=0;k<3;k++){ var yy=p[1]+r*0.35-k*r*0.35; ctx.beginPath(); ctx.moveTo(p[0]-r*0.35,yy); ctx.lineTo(p[0],yy-r*0.3); ctx.lineTo(p[0]+r*0.35,yy); ctx.stroke(); } ctx.restore(); };
+// ---- CURRENT: ride the glowing wind stream (it runs through the safe gaps); inside it you go faster and earn moths ----
+function f3CurrentTick(pz,dt){ var M=F3.M; M.stream=M.stream.filter(function(o){ return o.z>F3.camZ-60; }); var a=null,b=null; M.stream.forEach(function(o){ if(o.z<=pz&&(!a||o.z>a.z)) a=o; if(o.z>pz&&(!b||o.z<b.z)) b=o; });
+  var cx,cy; if(a&&b){ var k=(pz-a.z)/(b.z-a.z); cx=a.x+(b.x-a.x)*k; cy=a.y+(b.y-a.y)*k; } else if(b){ cx=b.x; cy=b.y; } else { M.inS=false; return; }
+  var was=M.inS; M.inS=Math.hypot(F3.px-cx,F3.py-cy)<18; if(M.inS){ M.inT+=dt; if(M.inT>=0.3){ M.inT=0; f3Collect(1,false); } if(!was) F3.pops.push({t:0,txt:'🌬️ IN THE WIND'}); } }
+F3X.node=function(o){};
+(function(){ var _fd=f3Draw; f3Draw=function(){ var r=_fd.apply(this,arguments); try{ var m=f3Mode(); if(!m||state!=='playing') return r; var M=F3.M, t=F3.t;
+  if(m==='current'){ var pts=M.stream.filter(function(o){ return o.z>F3.camZ+F3_DIST-60; }).sort(function(a,b){ return a.z-b.z; }).slice(0,8).map(function(o){ return f3P(o.x,o.y,o.z); }).filter(Boolean);
+    var pp=f3P(F3.px,F3.py,F3.camZ+F3_DIST); if(pp&&pts.length){ pts.unshift(pp); ctx.save(); ctx.globalCompositeOperation='lighter'; for(var pass=0;pass<2;pass++){ ctx.strokeStyle=pass?'rgba(240,252,255,0.9)':'rgba(40,180,255,0.55)'; ctx.lineCap='round';
+      for(var i=pts.length-1;i>0;i--){ ctx.lineWidth=(pass?4:18)*Math.min(5,pts[i][2]*0.9)+(pass?1:6); ctx.beginPath(); ctx.moveTo(pts[i][0],pts[i][1]); ctx.lineTo(pts[i-1][0],pts[i-1][1]); ctx.stroke(); } }
+      for(var q=1;q<pts.length;q++){ var u=(t*2+q*0.3)%1; f3Glow(pts[q][0]+(pts[q-1][0]-pts[q][0])*u,pts[q][1]+(pts[q-1][1]-pts[q][1])*u,6*Math.min(4,pts[q][2]*0.5),'255,255,255',0.8); } ctx.restore(); }
+    if(M.inS){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.strokeStyle='rgba(200,240,255,0.35)'; ctx.lineWidth=2; for(var s=0;s<14;s++){ var a=s/14*6.283, r0=W*0.3+((t*500+s*70)%(W*0.4)); ctx.beginPath(); ctx.moveTo(W/2+Math.cos(a)*r0,H*0.5+Math.sin(a)*r0); ctx.lineTo(W/2+Math.cos(a)*(r0+30),H*0.5+Math.sin(a)*(r0+30)); ctx.stroke(); } ctx.restore(); } }
+  if(m==='shoot'){ var fp=f3P(F3.px,F3.py,F3.camZ+F3_DIST); M.shots.forEach(function(s){ var p=f3P(s.cx||s.x,s.cy||s.y,s.cz||s.z); if(!p||!fp) return; ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.strokeStyle='rgba(255,240,150,0.9)'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(p[0],p[1]); var b=f3P(s.x,s.y,Math.max(s.z,(s.cz||s.z)-40)); if(b) ctx.lineTo(b[0],b[1]); ctx.stroke(); f3Glow(p[0],p[1],10,'255,230,120',0.9); ctx.restore(); });
+    if(fp&&M.cool>0.2){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(fp[0],fp[1]-fp[2]*0.17*14,14,'255,230,140',0.9); ctx.restore(); }
+    M.sparks.forEach(function(s){ var p=f3P(s.x,s.y,s.z); if(!p) return; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(p[0],p[1],Math.min(40,6*p[2]*0.5),'170,190,255',0.9); ctx.restore(); });
+    ctx.save(); ctx.textAlign='center'; ctx.font='bold 13px Cinzel,serif'; ctx.fillStyle='#ffe8a0'; ctx.shadowColor='#000'; ctx.shadowBlur=6; ctx.fillText('🎯 '+M.hits+(M.combo>2?'   '+M.combo+'x':''),W/2,H-40); ctx.restore(); }
+  if(m==='outrun'){ var dng=Math.max(0,Math.min(1,1-M.chaseD/420)); var col=F3.theme.chaseCol||'240,248,255'; var g=ctx.createLinearGradient(0,H,0,H*(0.55-dng*0.25)); g.addColorStop(0,'rgba('+col+','+(0.35+dng*0.6)+')'); g.addColorStop(1,'rgba('+col+',0)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba('+col+','+(0.5+dng*0.5)+')'; for(var c=0;c<16;c++){ var cx=(c*W/15+Math.sin(t*3+c)*12), cy=H-dng*H*0.22+Math.sin(t*6+c*1.7)*10; ctx.beginPath(); ctx.arc(cx,cy,26+dng*30,0,6.283); ctx.fill(); }
+    ctx.save(); ctx.textAlign='center'; ctx.font='bold 12px Cinzel,serif'; ctx.fillStyle=dng>0.6?'#ff6060':'#2a3a5a'; ctx.fillText((dng>0.6?'⚠️ ':'')+(F3.theme.chaseName||'AVALANCHE')+' '+Math.round(M.chaseD/10)+'m',W/2,H-56); ctx.restore();
+    if(dng>0.6){ shakeFrames=Math.max(shakeFrames,2); shakeIntensity=3; } if(M.boost>0){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.strokeStyle='rgba(180,240,255,0.4)'; for(var z=0;z<16;z++){ var aa=z/16*6.283, rr=W*0.25+((t*700+z*60)%(W*0.5)); ctx.beginPath(); ctx.moveTo(W/2+Math.cos(aa)*rr,H*0.48+Math.sin(aa)*rr); ctx.lineTo(W/2+Math.cos(aa)*(rr+50),H*0.48+Math.sin(aa)*(rr+50)); ctx.stroke(); } ctx.restore(); } }
+}catch(e){} return r; }; })();
+// hints the first time each style shows up
+(function(){ var _in=f3Init; f3Init=function(){ var r=_in.apply(this,arguments); try{ var m=f3Mode(); var msg={shoot:'🎯 Flex fires on his own at anything in his sights. Steer to line up targets!',outrun:'🏔️ The avalanche is coming! Hit the blue boost rings, dodge the beams. Hits slow you down!',current:'🌬️ Ride the glowing wind stream: faster, safer, and it pays in moths!'}[m]; if(msg) setTimeout(function(){ try{ showToast(msg); }catch(e){} },600); }catch(e){} return r; }; })();
+
+// ---------- World 4 3D levels get three of the new styles ----------
+F3_THEMES.avalanche=Object.assign({},F3_THEMES.windtunnel,{name:'avalanche',wall:'#8aa0bc',moss:'#ffffff',mossP:0.5,fog:[120,140,170],endIn:'#ffffff',endMid:'#e0f0ff',endOut:'#8ab0d8',bg0:'#4a6a8a',bg1:'#2a3a5a',spd:300,gap:470,chaseName:'AVALANCHE',chaseCol:'245,250,255'});
+F3_THEMES.stormswarm=Object.assign({},F3_THEMES.windtunnel,{name:'stormswarm',wall:'#3a4a68',moss:'#a8b8f0',mossP:0.3,fog:[20,24,50],bg0:'#141a30',bg1:'#080a18',spd:270,gap:520});
+(function(){ var iw=WORLDS.filter(function(w){ return w.id==='ice'; })[0]; if(!iw) return; iw.levels.forEach(function(l){
+  if(l.id==='i2'){ l.mode='current'; l.desc='3D FLIGHT · Ride the wind stream through frozen tunnels'; }
+  if(l.id==='i11'){ l.name='Avalanche Pass'; l.icon='🏔️'; l.theme='avalanche'; l.mode='outrun'; l.desc='3D ESCAPE · Outrun the avalanche down the pass'; }
+  if(l.id==='i12'){ l.name='Stormling Swarm'; l.icon='🎯'; l.theme='stormswarm'; l.mode='shoot'; l.desc='3D SHOOTOUT · Flex fires from Nyx\'s back at the stormling swarm'; } }); })();
 </script>
