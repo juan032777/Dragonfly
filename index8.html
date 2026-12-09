@@ -1245,9 +1245,12 @@ canvas { display:block; width:100%; height:100%; }
           <div class="shop-card-name" style="color:#ffd700;font-size:13px;">Infinite Dragonfly</div>
           <div class="shop-card-desc">Become golden &amp; invincible for the rest of a flying level (2D or 3D). Each buy = 1 charge · tap ⚡ in a level to use.</div>
         </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
         <button class="shop-buy" id="buyInfiniteBtn" data-action="moths-infinite" style="border-color:#ffd700;background:linear-gradient(135deg,#5a3a00,#c08000);">
           <span class="bp" style="color:#ffd700;">🦋 500 · +1⚡</span>
         </button>
+        <button class="shop-buy iap-btn" data-iap="infinite_099" style="border-color:#ffd700;background:linear-gradient(135deg,#6a4500,#d09000);"><span class="bp">$0.99</span><span class="bc">+1⚡</span></button>
+        </div>
       </div>
 
       <div class="shop-section">🦋 Dragonfly Skins</div>
@@ -15490,6 +15493,7 @@ var IAP_PRODUCTS = {
   phoenix_revive_299:{ moths:0, price:'$2.99', label:'Phoenix Revive', extras:function(){ doPhoenixRevive(); } },
   phoenix_revive_399:{ moths:0, price:'$3.99', label:'Phoenix Revive', extras:function(){ doPhoenixRevive(); } },
   phoenix_revive_499:{ moths:0, price:'$4.99', label:'Phoenix Revive', extras:function(){ doPhoenixRevive(); } },
+  infinite_099:{ moths:0, price:'$0.99', label:'Infinite Dragonfly', extras:function(){ infiniteCharges++; try{ updatePowerupBar(); saveGame(); }catch(e){} showToast('⚡ +1 Infinite Dragonfly! Tap ⚡ in a flying level to use it.'); } },
   phoenix_feather_199:{ moths:0, price:'$1.99', label:'Phoenix Feather', extras:function(){ phoenixCharges++; featherBoughtOne(); } },
   daily_deal_199: { moths:0, price:'$1.99',  label:'Daily Deal', extras:function(){ grantDailyDeal(0); } },
   daily_deal_499: { moths:0, price:'$4.99',  label:'Daily Deal', extras:function(){ grantDailyDeal(1); } },
@@ -20862,9 +20866,9 @@ document.addEventListener('mousedown',function(e){ inf3TryCatch(e.clientX,e.clie
 <script>
 // ===================== Infinite Lightning Jar: when it appears =====================
 // intro: the first flying level after Ancient Forest always has one (Nyx explains it). After that, one roll per flying level:
-// World 1 ~1 in 3 ... World 5 ~1 in 8. Pity: 6 flying levels in a row without a jar -> the next one is guaranteed. Bosses never roll.
+// World 1 ~1 in 5 ... World 5 ~1 in 10. Pity: 10 flying levels in a row without a jar -> the next one is guaranteed. Bosses never roll.
 var JAR={lid:null,lastT:0,plan:null,fx:[]};
-var JAR_CHANCE={earth:0.33,grove:0.3,fire:0.25,caldera:0.22,water:0.2,grotto:0.18,ice:0.15,galaxy:0.125};
+var JAR_CHANCE={earth:0.2,grove:0.18,fire:0.16,caldera:0.14,water:0.14,grotto:0.12,ice:0.11,galaxy:0.1};
 function jarPity(v){ try{ if(v===undefined) return +(localStorage.getItem('fn_jar_pity')||0); localStorage.setItem('fn_jar_pity',String(v)); }catch(e){ return 0; } }
 function jarPlan(){ var L=currentWorldLevel&&currentWorldLevel.level, lid=L&&L.id;
   if(JAR.plan&&JAR.lid===lid&&levelTimer>=JAR.lastT){ JAR.lastT=levelTimer; return JAR.plan; }
@@ -20874,7 +20878,7 @@ function jarPlan(){ var L=currentWorldLevel&&currentWorldLevel.level, lid=L&&L.i
   if(!infiniteOwned){ if(lid!=='e1'&&!is3DFlight()){ P.will=true; P.intro=true; P.at=18*60; } return JAR.plan=P; }
   P.mercy=lid===lastDeathLevelId&&deathStreakOnLevel>=5;
   var wid=currentWorldLevel.worldId, ch=JAR_CHANCE[wid]||0.15, pity=jarPity();
-  P.will=pity>=6||Math.random()<ch; jarPity(P.will?0:pity+1);
+  P.will=pity>=10||Math.random()<ch; jarPity(P.will?0:pity+1);
   var dur=(levelDuration||80); P.at=Math.round((12+Math.random()*Math.max(4,dur*0.45-12))*60);
   return JAR.plan=P; }
 function jarSeen(plan){ if(plan&&plan.intro&&!infiniteOwned){ infiniteOwned=true; try{ saveGame(); }catch(e){}
