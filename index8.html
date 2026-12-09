@@ -1429,7 +1429,7 @@ canvas { display:block; width:100%; height:100%; }
       <div class="sub-title">STORY MODE</div>
     </div>
     <div style="padding:16px 24px;display:flex;flex-direction:column;gap:12px;width:100%;">
-      <div style="font-family:'Crimson Text',serif;font-style:italic;color:#c8a8ff;font-size:14px;text-align:center;margin-bottom:4px;line-height:1.4;">Flex escaped Leather Jacket's ship, but the five Heartglows scattered across the Wild. Fly with Flex &amp; Nyx to bring them home.</div>
+      <div style="font-family:'Crimson Text',serif;font-style:italic;color:#c8a8ff;font-size:14px;text-align:center;margin-bottom:4px;line-height:1.4;">Flex escaped the Alpha Grey's mothership, but the five Heartglows scattered across the Wild. Fly with Flex &amp; Nyx to bring them home.</div>
       <button class="mbtn mbtn-primary" id="btnStoryRecap" style="margin:4px 0 6px 0;">▶ &nbsp;STORY SO FAR</button>
       <div style="color:#b06eff;font-size:11px;letter-spacing:2px;text-align:center;">CHAPTERS</div>
       <div id="storyChapters" style="max-height:42vh;overflow-y:auto;width:100%;"></div>
@@ -1891,14 +1891,14 @@ var achievements=[
   {id:'near_miss_5',     icon:'\uD83D\uDE05', name:'Brushing Death',       desc:'Trigger 5 near misses in one level',          reqKey:'nearMiss5run',     reward:150},
   {id:'world3_boss',     icon:'\uD83D\uDC0D', name:'Serpent Slayer',       desc:'Defeat The Leviathan',                        reqKey:'bossDefeated2',    reward:800},
   {id:'world4_boss',     icon:'\u26A1',       name:'Storm Breaker',        desc:'Defeat The Tempest',                          reqKey:'bossDefeated4',    reward:1200},
-  {id:'jj_boss',         icon:'\uD83D\uDEF8', name:'Out of the Sky',       desc:'Defeat Leather Jacket',                          reqKey:'bossDefeated5',    reward:1500},
+  {id:'jj_boss',         icon:'\uD83D\uDEF8', name:'Out of the Sky',       desc:'Defeat the Alpha Grey',                          reqKey:'bossDefeated5',    reward:1500},
   {id:'final_boss',        icon:'\uD83D\uDC7D', name:'Alien Slayer',           desc:'Defeat The Alien — final boss',               reqKey:'bossDefeated6',      reward:5000},
   // ── BOSS SKIN ACHIEVEMENTS ──
   {id:'bskin_owl',         icon:'\uD83E\uDD89', name:'The Owl Rises',          desc:'Unlock The Great Owl boss skin',               reqKey:'skin_boss_owl',      reward:500},
   {id:'bskin_dragon',      icon:'\uD83D\uDC09', name:'Drake Reborn',           desc:'Unlock the Inferno Drake boss skin',           reqKey:'skin_boss_dragon',   reward:800},
   {id:'bskin_leviathan',   icon:'\uD83D\uDC0D', name:'Serpent\'s Form',        desc:'Unlock The Leviathan boss skin',               reqKey:'skin_boss_leviathan',reward:1000},
   {id:'bskin_tempest',     icon:'\u26A1',       name:'Born of Storm',          desc:'Unlock The Tempest boss skin',                 reqKey:'skin_boss_tempest',  reward:1200},
-  {id:'bskin_jeanjacket',  icon:'\uD83D\uDEF8', name:'Leather Bound',          desc:'Unlock Leather Jacket boss skin',                 reqKey:'skin_boss_jeanjacket',reward:1500},
+  {id:'bskin_jeanjacket',  icon:'\uD83D\uDEF8', name:'Alpha and Omega',          desc:'Unlock the Alpha Grey boss skin',                 reqKey:'skin_boss_jeanjacket',reward:1500},
   {id:'bskin_alien',       icon:'\uD83D\uDC7D', name:'Xenomorph',              desc:'Unlock The Alien boss skin',                   reqKey:'skin_boss_alien',    reward:2000},
   // ── PER-SKIN ACHIEVEMENTS ──
   {id:'skin_jade',       icon:'\uD83D\uDC9A', name:'Going Green',          desc:'Unlock the Jade skin',                        reqKey:'skin_jade',        reward:50},
@@ -3101,81 +3101,8 @@ function drawJeanJacket(){
   ctx.save();ctx.globalAlpha=vis*(hurtFlash?0.3:1);
   ctx.translate(b.x,b.y);
 
-  // ── LEATHER JACKET — organic manta/jellyfish creature ──
-  var pulse=Math.sin(t*0.08)*0.12; // breathing undulation
-  var ripple=Math.sin(t*0.12)*8;
-
-  // Outer bioluminescent rim glow
-  ctx.save();ctx.globalAlpha=vis*(0.3+Math.sin(t*0.06)*0.12);
-  var rimG=ctx.createRadialGradient(0,0,55,0,0,115);
-  rimG.addColorStop(0,'rgba(0,0,0,0)');
-  rimG.addColorStop(0.7,phase2?'rgba(255,50,50,0.15)':'rgba(220,200,150,0.12)');
-  rimG.addColorStop(1,phase2?'rgba(255,100,0,0.25)':'rgba(200,180,120,0.2)');
-  ctx.fillStyle=rimG;ctx.beginPath();ctx.arc(0,0,115,0,Math.PI*2);ctx.fill();
-  ctx.restore();
-
-  // Main body — flat undulating disc, wider than tall
-  var bG=ctx.createRadialGradient(-10,-8,8,0,0,70);
-  bG.addColorStop(0,phase2?'rgba(80,20,0,0.95)':'rgba(60,45,25,0.92)');
-  bG.addColorStop(0.4,phase2?'rgba(50,10,0,0.88)':'rgba(40,30,15,0.85)');
-  bG.addColorStop(0.8,phase2?'rgba(30,5,0,0.7)':'rgba(25,18,8,0.7)');
-  bG.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=bG;
-  ctx.beginPath();
-  // Undulating edge — like fabric rippling
-  ctx.save();ctx.scale(1.5,0.7); // flatten into disc shape
-  ctx.beginPath();
-  for(var a=0;a<Math.PI*2;a+=0.15){
-    var r=62+Math.sin(a*4+t*0.1)*8+Math.sin(a*7+t*0.15)*4+pulse*12;
-    var px2=Math.cos(a)*r, py2=Math.sin(a)*r;
-    if(a===0) ctx.moveTo(px2,py2); else ctx.lineTo(px2,py2);
-  }
-  ctx.closePath();ctx.fill();
-  ctx.restore();
-
-  // Ripple rings — concentric waves across body
-  for(var ri3=0;ri3<4;ri3++){
-    var rr=15+ri3*14+Math.sin(t*0.08+ri3*0.8)*3;
-    ctx.save();ctx.scale(1.5,0.7);
-    ctx.globalAlpha=0.12+Math.sin(t*0.06+ri3)*0.06;
-    ctx.strokeStyle=phase2?'rgba(255,100,50,0.6)':'rgba(200,180,120,0.5)';ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.arc(0,0,rr,0,Math.PI*2);ctx.stroke();
-    ctx.restore();
-  }
-
-  // Bioluminescent pattern — spots that pulse
-  var spotCols=phase2?['rgba(255,80,0,','rgba(255,150,0,']:['rgba(220,200,120,','rgba(180,160,80,'];
-  for(var spi=0;spi<12;spi++){
-    var spA=spi*(Math.PI*2/12)+t*0.01;
-    var spR=(25+spi%3*12)*1.5; var spRy=(25+spi%3*12)*0.7;
-    var spx=Math.cos(spA)*spR, spy=Math.sin(spA)*spRy;
-    var spAlpha=(0.4+Math.sin(t*0.1+spi*0.9)*0.35)*vis;
-    ctx.globalAlpha=spAlpha;
-    var spG=ctx.createRadialGradient(spx,spy,0,spx,spy,6);
-    spG.addColorStop(0,spotCols[spi%2]+'0.9)');spG.addColorStop(1,spotCols[spi%2]+'0)');
-    ctx.fillStyle=spG;ctx.beginPath();ctx.arc(spx,spy,6,0,Math.PI*2);ctx.fill();
-  }
-  ctx.globalAlpha=vis;
-
-  // Trailing tentacles — long rippling appendages
-  ctx.save();
-  for(var ti7=0;ti7<6;ti7++){
-    var tA=ti7*(Math.PI/3)+Math.PI*0.5; // mostly below
-    var tLen=45+ti7%2*20;
-    var tWave=Math.sin(t*0.08+ti7*1.1)*12;
-    ctx.globalAlpha=vis*(0.35+Math.sin(t*0.06+ti7)*0.15);
-    ctx.strokeStyle=phase2?'rgba(255,80,0,0.6)':'rgba(200,180,100,0.5)';ctx.lineWidth=2.5-ti7*0.2;ctx.lineCap='round';
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(tA)*30,Math.sin(tA)*22);
-    ctx.bezierCurveTo(
-      Math.cos(tA)*50+tWave,Math.sin(tA)*35+tWave*0.5,
-      Math.cos(tA)*65+tWave*0.5,Math.sin(tA)*45+tWave,
-      Math.cos(tA)*tLen,Math.sin(tA)*tLen*0.7
-    );
-    ctx.stroke();
-  }
-  ctx.restore();
-
+  // ── THE ALPHA GREY'S MOTHERSHIP — a crewed saucer; the Alpha Grey sits under the glass dome ──
+  try{ drawAlphaShip(t,phase2,hurtFlash); }catch(e){}
   ctx.restore(); // visibility + translate
 
   // Hurt number
@@ -3728,7 +3655,7 @@ function updateBoss(){
     if(!bossAnnounceDone&&ep>0.4){
       bossAnnounceDone=true;
       var bType2=getBossType();
-      var bName=bType2==='dragon'?'THE INFERNO DRAKE':bType2==='leviathan'?'THE LEVIATHAN':bType2==='tempest'?'THE TEMPEST':bType2==='jeanjacket'?'LEATHER JACKET':bType2==='grey'?'THE GREY':'THE GREAT OWL';
+      var bName=bType2==='dragon'?'THE INFERNO DRAKE':bType2==='leviathan'?'THE LEVIATHAN':bType2==='tempest'?'THE TEMPEST':bType2==='jeanjacket'?'THE ALPHA GREY':bType2==='grey'?'GREY COMMANDER':'THE GREAT OWL';
       var nameEl=document.getElementById('bossName');
       if(nameEl){nameEl.textContent=bName;nameEl.style.animation='none';void nameEl.offsetWidth;nameEl.style.animation='countdownPop 0.4s cubic-bezier(0.34,1.56,0.64,1)';}
     }
@@ -3740,7 +3667,7 @@ function updateBoss(){
       if(sf){sf.classList.add('flash');setTimeout(function(){sf.classList.remove('flash');},300);}
       document.getElementById('bossHud').classList.add('show');
       showToast('\uD83E\uDD89 FLY CLOSE & TAP TO ATTACK!');
-      setTimeout(function(){if(bossActive&&!bossDefeated) var _bn={owl:'THE OWL',dragon:'THE DRAKE',leviathan:'THE LEVIATHAN',tempest:'THE TEMPEST',jeanjacket:'LEATHER JACKET',grey:'THE GREY'}[getBossType()]||'THE BOSS'; showToast('\u2695\uFE0F TAP NEAR '+_bn+' TO DEAL DAMAGE!');},4000);
+      setTimeout(function(){if(bossActive&&!bossDefeated) var _bn={owl:'THE OWL',dragon:'THE DRAKE',leviathan:'THE LEVIATHAN',tempest:'THE TEMPEST',jeanjacket:'THE ALPHA GREY',grey:'THE GREY COMMANDER'}[getBossType()]||'THE BOSS'; showToast('\u2695\uFE0F TAP NEAR '+_bn+' TO DEAL DAMAGE!');},4000);
     }
     return;
   }
@@ -3929,7 +3856,7 @@ function updateBoss(){
     var invisInterval=bossPhase>=2?180:280;
     if(!boss.invisActive&&boss.invisTimer%invisInterval===0){
       boss.invisActive=true;
-      showToast('\uD83D\uDEF8 IT DISAPPEARED!');
+      showToast('\uD83D\uDEF8 THE MOTHERSHIP CLOAKED!');
     }
     if(boss.invisActive){
       boss.visibility=Math.max(0,(boss.visibility||1)-0.04);
@@ -4036,7 +3963,7 @@ function hitBoss(){
     var bType=getBossType();
     festAddPoints(50);
     if(gemBossDone.indexOf(bType)<0){ gemBossDone.push(bType); addGems(5,'first time beating this boss!'); }
-    var defeatMsg=bType==='dragon'?'\uD83D\uDC09 THE DRAKE FALLS!':bType==='leviathan'?'\uD83D\uDC0D THE LEVIATHAN SINKS!':bType==='tempest'?'\u26A1 THE TEMPEST IS BROKEN!':bType==='jeanjacket'?'\uD83D\uDEF8 LEATHER JACKET RETREATS!':bType==='grey'?'\uD83D\uDC7D THE ALIEN IS DEFEATED!':'\uD83C\uDF1F THE OWL IS DEFEATED!';
+    var defeatMsg=bType==='dragon'?'\uD83D\uDC09 THE DRAKE FALLS!':bType==='leviathan'?'\uD83D\uDC0D THE LEVIATHAN SINKS!':bType==='tempest'?'\u26A1 THE TEMPEST IS BROKEN!':bType==='jeanjacket'?'\uD83D\uDEF8 THE MOTHERSHIP IS DOWN!':bType==='grey'?'\uD83D\uDC7D GREY COMMANDER DEFEATED!':'\uD83C\uDF1F THE OWL IS DEFEATED!';
     showToast(defeatMsg);
     shakeFrames=50; shakeIntensity=16;
     var sf=document.getElementById('screenFlash');
@@ -4561,7 +4488,7 @@ function showBossVictory(){
   var ov=document.getElementById('bossVictoryOverlay');
   if(ov) ov.classList.add('show');
   document.querySelector('.bv-icon').textContent=isDragon?'\uD83D\uDC09':isLev?'\uD83D\uDC0D':isTempest?'\u26A1':isJJ?'\uD83D\uDEF8':isGrey?'\uD83D\uDC7D':'\uD83C\uDFC6';
-  document.querySelector('.bv-title').textContent=isDragon?'DRAKE SLAIN!':isLev?'LEVIATHAN SLAIN!':isTempest?'TEMPEST BROKEN!':isJJ?'LEATHER JACKET FLED!':isGrey?'THE GREY DEFEATED!':'GUARDIAN DEFEATED!';
+  document.querySelector('.bv-title').textContent=isDragon?'DRAKE SLAIN!':isLev?'LEVIATHAN SLAIN!':isTempest?'TEMPEST BROKEN!':isJJ?'THE MOTHERSHIP FALLS!':isGrey?'GREY COMMANDER DEFEATED!':'GUARDIAN DEFEATED!';
   document.getElementById('bvSub').innerHTML=isDragon?'The Inferno Drake falls.<br>The Fire Realm is yours.':isLev?'The ancient serpent sinks.<br>The Water Realm is yours.':isTempest?'The storm has calmed.<br>The Air Realm is yours.':isJJ?'The creature retreats into space.<br>The upper atmosphere is clear.':isGrey?'The ancient visitor has fallen.<br>The Galaxy Realm is yours.':'The Great Owl has fallen.<br>The forest is free.';
   document.getElementById('bvReward').textContent='+'+bonus+' \uD83E\uDD8B MOTHS EARNED';
   var sf=document.getElementById('screenFlash');
@@ -4589,7 +4516,7 @@ function showBossVictory(){
       showToast('\uD83D\uDC51 BOSS SKIN UNLOCKED: '+
         (bType==='owl'?'The Great Owl':bType==='dragon'?'Inferno Drake':
          bType==='leviathan'?'The Leviathan':bType==='tempest'?'The Tempest':
-         bType==='jeanjacket'?'Leather Jacket':'The Alien')+'!');
+         bType==='jeanjacket'?'The Alpha Grey':'The Alien')+'!');
     },3500);
   }
   // Check if all 6 bosses defeated — unlock NG+
@@ -4756,7 +4683,7 @@ var SKINS=[
   {id:'boss_tempest',   name:'The Tempest',   moths:0, bossReward:true, bossId:'tempest',
    body:['#202040','#101020','#050510'], wing:['#C0D0FF','#8090CC','#101030'],
    eye:'#FFFFFF', leg:'#101020', thorax:['#303060','#181838','#050510'], fx:'lightning'},
-  {id:'boss_jeanjacket',name:'Leather Jacket',   moths:0, bossReward:true, bossId:'jeanjacket',
+  {id:'boss_jeanjacket',name:'Alpha Grey',   moths:0, bossReward:true, bossId:'jeanjacket',
    body:['#3D2E1A','#221A0E','#0A0804'], wing:['#FFD080','#CC9940','#664820'],
    eye:'#FFD080', leg:'#221A0E', thorax:['#5C4422','#3A2A14','#0A0804'], fx:'shimmer'},
   {id:'boss_alien',     name:'The Alien',     moths:0, bossReward:true, bossId:'grey',
@@ -4843,7 +4770,7 @@ function initBoss(){
     document.getElementById('bossHpText').textContent='TAP NEAR THE TEMPEST TO ATTACK';
     showToast('\u26A1 THE TEMPEST DESCENDS FROM THE STORM!');
   } else if(type==='jeanjacket'){
-    document.getElementById('bossName').textContent='\uD83D\uDEF8 LEATHER JACKET';
+    document.getElementById('bossName').textContent='\uD83D\uDEF8 THE ALPHA GREY';
     document.getElementById('bossHpText').textContent='TAP WHEN VISIBLE TO ATTACK';
     showToast('\uD83D\uDEF8 SOMETHING IN THE SKY...');
   } else if(type==='grey'){
@@ -16650,8 +16577,8 @@ var WORLDS = [
       { id:'g3', name:'Mars',           icon:'\ud83d\udd34', biomeIdx:23, desc:'Red deserts and ancient dust storms',  duration:92 },
       { id:'g4', name:'Venus',          icon:'\u2600\ufe0f', biomeIdx:24, desc:'Toxic clouds and volcanic lightning',  duration:98 },
       { id:'g5', name:'Saturn',         icon:'\ud83d\udcab', biomeIdx:25, desc:'Rainbow rings in the cosmic void',    duration:104 },
-      { id:'g7', name:'The Grey',       icon:'\uD83D\uDC7D', biomeIdx:32, desc:'Leather Jacket\'s first officer guards the ship', duration:120, isBoss:true, bossType:'grey' },
-      { id:'g6', name:'Leather Jacket',    icon:'\ud83d\udef8', biomeIdx:31, desc:'The living ship that took Flex. The final battle.', duration:120, isBoss:true, bossType:'jeanjacket' }
+      { id:'g7', name:'Grey Commander',       icon:'\uD83D\uDC7D', biomeIdx:32, desc:'The Alpha Grey\'s commander guards the mothership', duration:120, isBoss:true, bossType:'grey' },
+      { id:'g6', name:'The Alpha Grey',    icon:'\ud83d\udef8', biomeIdx:31, desc:'The mothership that took Flex. The final battle.', duration:120, isBoss:true, bossType:'jeanjacket' }
     ]
   }
 ];
@@ -16727,7 +16654,7 @@ var WM_INFO={
   ice:   {num:4,name:'AIR',   ic:'🌬️',col:'#c8f0ff',
           gate:{name:'SKY STAIRWAY',sub:'Passage to World 5 · Galaxy',boss:'The Tempest'}},
   galaxy:{num:5,name:'GALAXY',ic:'🌌',col:'#ffd860',
-          gate:{name:'THE COSMIC RIFT',sub:'New worlds coming soon',boss:'The Grey'}}
+          gate:{name:'THE COSMIC RIFT',sub:'New worlds coming soon',boss:'Grey Commander'}}
 };
 var WM={world:'earth',scroll:0,targetScroll:null,vel:0,nodes:[],gate:null,path:[],mapH:0,bg:null,bgKey:'',
         sel:0,flyIdx:0,flyPos:null,anim:null,raf:0,cw:0,ch:0,dpr:1,thumbs:{},drag:null,fade:0,fadeTo:null,t:0,parts:[]};
@@ -18326,14 +18253,14 @@ var STORY_PAL={
 var STORY_GLOWS=['150,255,140','255,150,60','90,220,255','210,240,255','230,180,255'];
 var STORY={
   intro:{title:'Prologue: The Fall',panels:[
-    {art:'ljship',w:'galaxy',tx:'Far above the Wild drifts Leather Jacket, a living ship that hunts anything that shines.'},
+    {art:'ljship',w:'galaxy',tx:'Far above the Wild drifts the mothership of the Alpha Grey, leader of the Greys, hunting anything that shines.'},
     {art:'lab',w:'galaxy',tx:'Flex wakes up in the middle of an operation, strapped down. Above him hum the five Heartglows. His Heartglows.'},
     {art:'escape',w:'galaxy',sp:'FLEX',tx:'Not today.'},
     {art:'escape2',w:'galaxy',tx:'He fights his way off the ship, Heartglows in hand, and dives into the open sky.'},
     {art:'fall',w:'intro',tx:'But as he falls toward Earth, the Heartglows tear loose and scatter across the five realms.'},
     {art:'crash',w:'earth',tx:'Flex crash-lands in an ancient enchanted forest, one no scientist or explorer has ever found.'},
     {art:'meet',w:'earth',sp:'NYX',tx:'You fell out of the sky! ...Are you okay? I\'m Nyx.'},
-    {art:'meet',w:'earth',sp:'FLEX',tx:'I\'m Flex. I lost something important up there, and I have to find it before Leather Jacket does.'},
+    {art:'meet',w:'earth',sp:'FLEX',tx:'I\'m Flex. I lost something important up there, and I have to find it before the Alpha Grey does.'},
     {art:'ride',w:'intro',sp:'NYX',tx:'Then hop on. You\'re going to need wings.'}]},
   world_earth:{title:'Chapter 1: The Hidden Forest',panels:[
     {art:'realm',w:'earth',tx:'Without the Heartglows to light the Wild, even this hidden forest is fading to gray.'},
@@ -18381,27 +18308,32 @@ var STORY={
     {art:'face',w:'ice',boss:'tempest',sp:'FLEX',tx:'Nyx is the fastest thing I know. Watch us.'}]},
   after_i6:{title:'The Winds Sing',panels:[
     {art:'returns',w:'ice',gi:3,tx:'The Heartglow bursts free, and the winds sing across the sky.'},
-    {art:'calm',w:'ice',boss:'tempest',sp:'THE TEMPEST',tx:'The last Heartglow never reached the ground. The dark ship caught it. Leather Jacket has it.'},
+    {art:'calm',w:'ice',boss:'tempest',sp:'THE TEMPEST',tx:'The last Heartglow never reached the ground. The dark ship caught it. The Alpha Grey has it.'},
     {art:'off',w:'galaxy',sp:'FLEX',tx:'Then we\'re going back up to that ship. This time, I\'m the one coming for it.'}]},
   world_galaxy:{title:'Chapter 5: Return to the Ship',panels:[
-    {art:'realm',w:'galaxy',tx:'Beyond the sky, the stars go dark wherever Leather Jacket drifts.'},
+    {art:'realm',w:'galaxy',tx:'Beyond the sky, the stars go dark wherever the mothership drifts.'},
     {art:'trail',w:'galaxy',sp:'NYX',tx:'Flex, I can feel the last Heartglow. It\'s on that ship.'},
     {art:'far',w:'galaxy',sp:'FLEX',tx:'I got off that thing once. I can get back on.'}]},
-  before_g7:{title:'The Grey',panels:[
-    {art:'reveal',w:'galaxy',boss:'grey',tx:'The Grey, Leather Jacket\'s first officer, blocks the way to the ship.'},
-    {art:'talk',w:'galaxy',boss:'grey',sp:'THE GREY',tx:'Specimen F-1. You escaped once. It will not happen twice.'},
+  before_g7:{title:'Grey Commander',panels:[
+    {art:'reveal',w:'galaxy',boss:'grey',tx:'The Grey Commander, the Alpha Grey\'s second-in-command, blocks the way to the mothership.'},
+    {art:'talk',w:'galaxy',boss:'grey',sp:'GREY COMMANDER',tx:'Specimen F-1. You escaped once. It will not happen twice.'},
     {art:'face',w:'galaxy',boss:'grey',sp:'FLEX',tx:'I\'m nobody\'s specimen. Let\'s go, Nyx!'}]},
   after_g7:{title:'At the Gates',panels:[
-    {art:'trail',w:'galaxy',sp:'NYX',tx:'The ship is right there. Leather Jacket knows we\'re coming.'},
+    {art:'trail',w:'galaxy',sp:'NYX',tx:'The mothership is right there. The Alpha Grey knows we\'re coming.'},
     {art:'off',w:'galaxy',sp:'FLEX',tx:'Good. Let it.'}]},
-  before_g6:{title:'Leather Jacket',panels:[
-    {art:'reveal',w:'galaxy',boss:'lj',tx:'Leather Jacket unfolds from the dark, the last Heartglow burning inside it.'},
-    {art:'talk',w:'galaxy',boss:'lj',sp:'LEATHER JACKET',tx:'My little specimen came home. And you brought me a dragonfly with a spark in her wings.'},
+  before_g6:{title:'The Alpha Grey',panels:[
+    {art:'reveal',w:'galaxy',boss:'lj',tx:'The mothership turns to face them. Under its glass dome sits the Alpha Grey, the last Heartglow burning in its core.'},
+    {art:'talk',w:'galaxy',boss:'lj',sp:'THE ALPHA GREY',tx:'My little specimen came home. And you brought me a dragonfly with a spark in her wings.'},
     {art:'face',w:'galaxy',boss:'lj',sp:'FLEX',tx:'You\'re not taking anything else from me. This ends now!'}]},
   after_g6:{title:'Epilogue: Wings of the Wild',panels:[
-    {art:'returns',w:'galaxy',gi:4,tx:'Leather Jacket breaks apart, and the last Heartglow shines free across the stars.'},
+    {art:'returns',w:'galaxy',gi:4,tx:'The mothership cracks open, and the last Heartglow shines free across the stars.'},
+    {art:'alphafall',w:'galaxy',sp:'THE ALPHA GREY',tx:'You think we came for the Heartglows on our own...? We only gather. THEY are the ones who hunger.'},
+    {art:'alphafall',w:'galaxy',sp:'THE ALPHA GREY',tx:'They are already coming.'},
     {art:'reunion',w:'intro',tx:'Five Heartglows, together again. Every realm blooms back to life.'},
-    {art:'ending',w:'earth',sp:'NYX',tx:'We did it, Flex.  ...So, where do we fly next?'}]}
+    {art:'ending',w:'earth',sp:'NYX',tx:'We did it, Flex.  ...So, where do we fly next?'},
+    {art:'draconian',w:'galaxy',tx:'Far beyond the edge of the stars, something vast opens its eyes.'},
+    {art:'draconian',w:'galaxy',sp:'???',tx:'The Greys have failed. Then the Draconians will take the light ourselves.'},
+    {art:'part2',w:'galaxy',tx:'FLEX & NYX WILL RETURN.'}]}
 };
 var STORY_ORDER=['intro','world_earth','before_e7','after_e7','world_fire','before_f6','after_f6','world_water','before_w6','after_w6','world_ice','before_i6','after_i6','world_galaxy','before_g7','after_g7','before_g6','after_g6'];
 function storySeenList(){ try{ return JSON.parse(localStorage.getItem('fn_story_seen')||'[]'); }catch(e){ return []; } }
@@ -18494,17 +18426,7 @@ function stBoss(b,x,y,s,t,mood){ // mood: 'angry' | 'calm'
     var hd=ctx.createRadialGradient(-20,-80,8,0,-60,80); hd.addColorStop(0,'#d0d8e0'); hd.addColorStop(0.5,'#8a929c'); hd.addColorStop(1,'#2a3038'); ctx.fillStyle=hd; ctx.beginPath(); ctx.moveTo(0,-8); ctx.bezierCurveTo(-40,-10,-62,-60,-56,-96); ctx.bezierCurveTo(-48,-140,48,-140,56,-96); ctx.bezierCurveTo(62,-60,40,-10,0,-8); ctx.fill();
     [-1,1].forEach(function(d){ ctx.save(); ctx.translate(d*24,-66); ctx.rotate(d*0.45); var eg=ctx.createRadialGradient(-4,-6,1,0,0,22); eg.addColorStop(0,calm?'#3a3e48':'#2a3a40'); eg.addColorStop(1,'#020406'); ctx.fillStyle=eg; ctx.beginPath(); ctx.ellipse(0,0,13,24,0,0,6.28); ctx.fill(); ctx.fillStyle='rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.ellipse(-4,-9,3,5,0,0,6.28); ctx.fill(); if(!calm){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(0,2,16,'120,255,180',0.35); ctx.restore(); } ctx.restore(); });
     ctx.strokeStyle='#3a4048'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-6,-26); ctx.lineTo(6,-26); ctx.stroke(); }
-  else if(b==='lj'){ var fl2=Math.sin(t*1.2);
-    // a living ship: stitched leather wings, an amber core and a rim of watching eyes
-    if(!calm){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(0,10,180,'255,150,60',0.18); ctx.restore(); }
-    var lg2=ctx.createLinearGradient(0,-60,0,70); lg2.addColorStop(0,calm?'#5a4a40':'#6a4a32'); lg2.addColorStop(0.5,calm?'#3a302a':'#3a2414'); lg2.addColorStop(1,'#120a04'); ctx.fillStyle=lg2;
-    ctx.beginPath(); ctx.moveTo(0,-56); ctx.bezierCurveTo(70,-60,120,-20,160,10+fl2*14); ctx.bezierCurveTo(120,20,90,30,60,56); ctx.quadraticCurveTo(0,40,-60,56); ctx.bezierCurveTo(-90,30,-120,20,-160,10-fl2*14); ctx.bezierCurveTo(-120,-20,-70,-60,0,-56); ctx.fill();
-    ctx.strokeStyle=calm?'rgba(200,170,140,0.4)':'rgba(255,190,110,0.85)'; ctx.lineWidth=2; ctx.setLineDash([6,5]);
-    [[-150,8,-40,-30],[150,8,40,-30],[-120,24,-30,20],[120,24,30,20]].forEach(function(q){ ctx.beginPath(); ctx.moveTo(q[0],q[1]); ctx.quadraticCurveTo((q[0]+q[2])/2,q[1]-30,q[2],q[3]); ctx.stroke(); }); ctx.setLineDash([]);
-    for(var e2=0;e2<9;e2++){ var ex2=-120+e2*30, ey2=18+Math.abs(e2-4)*-2+Math.sin(e2)*3; if(!calm){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(ex2,ey2,10,'255,200,90',0.7); ctx.restore(); } ctx.fillStyle=calm?'#6a5a4a':'#ffe0a0'; ctx.beginPath(); ctx.ellipse(ex2,ey2,4,calm?1:2.5+Math.sin(t*3+e2)*0.8,0,0,6.28); ctx.fill(); }
-    var cg=ctx.createRadialGradient(-6,-30,4,0,-20,40); cg.addColorStop(0,calm?'#a08a70':'#fff0c0'); cg.addColorStop(0.4,calm?'#5a4a3a':'#ff9a30'); cg.addColorStop(1,calm?'#1a1410':'#5a1a04'); ctx.fillStyle=cg; ctx.beginPath(); ctx.ellipse(0,-20,34,26,0,Math.PI,0); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle='rgba(30,16,6,0.8)'; ctx.lineWidth=3; for(var rb=-2;rb<=2;rb++){ ctx.beginPath(); ctx.moveTo(rb*12,-20); ctx.lineTo(rb*8,-44+Math.abs(rb)*6); ctx.stroke(); }
-    ctx.strokeStyle='rgba(40,24,10,0.9)'; ctx.lineWidth=4; for(var tn=0;tn<5;tn++){ var tx3=-50+tn*25; ctx.beginPath(); ctx.moveTo(tx3,48); ctx.quadraticCurveTo(tx3+Math.sin(t*2+tn)*12,80,tx3+Math.sin(t*1.5+tn)*18,108+tn%2*10); ctx.stroke(); } }
+  else if(b==='lj'){ drawAlphaShip(t*60,!calm,false,calm); }
   ctx.restore(); }
 function stFar(w,x,y,s,t,gray){ ctx.save(); ctx.translate(x,y); ctx.scale(s,s); var g=gray;
   if(w==='earth'){ ctx.fillStyle=_stMix('#2a1a0c',g,1); ctx.beginPath(); ctx.moveTo(-40,200); ctx.quadraticCurveTo(-16,0,-14,-170); ctx.lineTo(14,-170); ctx.quadraticCurveTo(16,0,40,200); ctx.fill();
@@ -21697,7 +21619,49 @@ secretDef({ id:'aurora', name:'AURORA SUMMIT', icon:'🌌', parent:'ice', boss:'
 STORY.aurora_enter={title:'Where the Sky Meets the Stars',panels:[
   {art:'aurorapeak',w:'ice',tx:'Above the singing winds, a mountain peak rises into the night. The aurora pours down around it like a waterfall of light.'},
   {art:'aurorapeak',w:'ice',sp:'NYX',tx:'Flex... the stars up there feel close enough to touch.'},
-  {art:'aurorapeak',w:'ice',sp:'FLEX',tx:'Starlight armor. If Leather Jacket is out among the stars, that\'s exactly what we\'ll need.'}]};
+  {art:'aurorapeak',w:'ice',sp:'FLEX',tx:'Starlight armor. If the Alpha Grey is out among the stars, that\'s exactly what we\'ll need.'}]};
 (function(){ var j=STORY_ORDER.indexOf('after_i6'); if(j>=0&&STORY_ORDER.indexOf('aurora_enter')<0) STORY_ORDER.splice(j+1,0,'aurora_enter'); })();
 (function(){ var _sa=stArt; stArt=function(p,pw,ph,t,u){ if(p.art==='aurorapeak'){ var s=Math.min(pw/360,ph/420); try{ SECRETS.aurora.scene.drawBg(ctx,pw,ph,t); }catch(e){} stNyx(pw*0.3,ph*0.7+Math.sin(t*2)*4,1.1*s,t); return; } return _sa.apply(this,arguments); }; })();
+</script>
+
+<script>
+// ===================== THE ALPHA GREY'S MOTHERSHIP (replaces the old living-ship boss art) + the Draconian ending =====================
+function drawAlphaGreyFigure(x,y,s,t,angry){ ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
+  ctx.fillStyle='#5a6470'; ctx.beginPath(); ctx.moveTo(-12,14); ctx.quadraticCurveTo(0,4,12,14); ctx.lineTo(16,30); ctx.lineTo(-16,30); ctx.fill();
+  ctx.fillStyle='#c8a040'; ctx.beginPath(); ctx.moveTo(-13,16); ctx.lineTo(0,22); ctx.lineTo(13,16); ctx.lineTo(13,19); ctx.lineTo(0,25); ctx.lineTo(-13,19); ctx.fill();
+  var hg=ctx.createRadialGradient(-5,-14,2,0,-8,22); hg.addColorStop(0,'#d8dee4'); hg.addColorStop(0.6,'#9aa2ac'); hg.addColorStop(1,'#4a525c'); ctx.fillStyle=hg; ctx.beginPath(); ctx.moveTo(0,10); ctx.bezierCurveTo(-8,10,-20,-4,-19,-16); ctx.bezierCurveTo(-18,-30,18,-30,19,-16); ctx.bezierCurveTo(20,-4,8,10,0,10); ctx.fill();
+  [-1,1].forEach(function(d){ ctx.save(); ctx.translate(d*8,-10); ctx.rotate(d*0.5); ctx.fillStyle='#06080c'; ctx.beginPath(); ctx.ellipse(0,0,5.5,9,0,0,6.283); ctx.fill(); ctx.fillStyle=angry?'rgba(140,255,170,0.8)':'rgba(200,220,255,0.5)'; ctx.beginPath(); ctx.arc(-1.5,-3,1.6,0,6.283); ctx.fill(); ctx.restore(); });
+  ctx.strokeStyle='#c8a040'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-10,-26); ctx.lineTo(-6,-32); ctx.lineTo(0,-27); ctx.lineTo(6,-32); ctx.lineTo(10,-26); ctx.stroke(); ctx.restore(); }
+function drawAlphaShip(t,angry,hurt,calm){ var T=t/60, spin=T*1.6;
+  if(angry&&!calm){ ctx.save(); ctx.globalCompositeOperation='lighter'; var bm=ctx.createLinearGradient(0,20,0,260); bm.addColorStop(0,'rgba(140,255,190,0.35)'); bm.addColorStop(1,'rgba(140,255,190,0)'); ctx.fillStyle=bm; ctx.beginPath(); ctx.moveTo(-34,24); ctx.lineTo(34,24); ctx.lineTo(90,260); ctx.lineTo(-90,260); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(0,0,150,calm?'120,140,180':'120,255,180',calm?0.12:0.22); ctx.restore();
+  // dome + the Alpha Grey
+  var dg=ctx.createRadialGradient(-14,-44,4,0,-26,52); dg.addColorStop(0,'rgba(220,255,240,0.55)'); dg.addColorStop(0.6,'rgba(120,200,180,0.25)'); dg.addColorStop(1,'rgba(40,80,90,0.35)');
+  drawAlphaGreyFigure(0,-30,1.05,T,angry);
+  ctx.fillStyle=dg; ctx.beginPath(); ctx.ellipse(0,-22,46,40,0,Math.PI,0); ctx.fill(); ctx.strokeStyle='rgba(220,255,240,0.6)'; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(0,-22,46,40,0,Math.PI,0); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(-20,-42,8,14,-0.5,0,6.283); ctx.fill();
+  // saucer hull
+  var hg=ctx.createLinearGradient(0,-24,0,30); hg.addColorStop(0,hurt?'#ffd0d0':'#c4ccd8'); hg.addColorStop(0.45,hurt?'#a07070':'#6a7484'); hg.addColorStop(1,'#1a1e28'); ctx.fillStyle=hg; ctx.beginPath(); ctx.ellipse(0,0,150,30,0,0,6.283); ctx.fill();
+  ctx.fillStyle='#2a303c'; ctx.beginPath(); ctx.ellipse(0,8,150,14,0,0,Math.PI); ctx.fill(); ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(0,-2,148,26,0,Math.PI*1.05,Math.PI*1.95); ctx.stroke();
+  ctx.strokeStyle='rgba(20,24,32,0.6)'; ctx.lineWidth=1.5; for(var p=-3;p<=3;p++){ ctx.beginPath(); ctx.moveTo(p*38,-18+Math.abs(p)*2); ctx.lineTo(p*42,14); ctx.stroke(); }
+  // ring of running lights
+  for(var i=0;i<14;i++){ var a=i/14*6.283+spin, lx=Math.cos(a)*134, ly=Math.sin(a)*20+6; if(Math.sin(a)<-0.2) continue; var on=(i+Math.floor(T*6))%3===0, col=calm?'160,170,200':on?'255,240,140':'120,255,190'; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(lx,ly,on?14:9,col,0.9); ctx.restore(); ctx.fillStyle='rgb('+col+')'; ctx.beginPath(); ctx.arc(lx,ly,3.4,0,6.283); ctx.fill(); }
+  // the stolen Heartglow, caged in the core underneath
+  var cy=24; ctx.fillStyle='#14181f'; ctx.beginPath(); ctx.ellipse(0,cy,34,12,0,0,6.283); ctx.fill(); ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(0,cy+2,40,calm?'200,200,220':'230,180,255',0.8+0.2*Math.sin(T*4)); ctx.restore();
+  ctx.fillStyle=calm?'#c8c8d8':'#f4dcff'; ctx.beginPath(); ctx.arc(0,cy+2,7,0,6.283); ctx.fill(); ctx.strokeStyle='rgba(30,30,40,0.8)'; ctx.lineWidth=2; for(var b2=-2;b2<=2;b2++){ ctx.beginPath(); ctx.moveTo(b2*7,cy-8); ctx.lineTo(b2*7,cy+12); ctx.stroke(); } }
+// story art for the ending
+function stDraconian(x,y,s,t){ ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
+  ctx.fillStyle='#160a16'; ctx.strokeStyle='rgba(255,70,60,0.55)'; ctx.lineWidth=2.5; ctx.shadowColor='rgba(255,40,40,0.8)'; ctx.shadowBlur=14; ctx.beginPath(); ctx.moveTo(-200,60); ctx.quadraticCurveTo(-150,-20,-90,-40); ctx.quadraticCurveTo(-60,-110,-20,-120); ctx.lineTo(-10,-160); ctx.lineTo(0,-125); ctx.lineTo(10,-160); ctx.lineTo(20,-120); ctx.quadraticCurveTo(60,-110,90,-40); ctx.quadraticCurveTo(150,-20,200,60); ctx.lineTo(240,520); ctx.lineTo(-240,520); ctx.lineTo(-200,60); ctx.fill(); ctx.stroke(); ctx.shadowBlur=0;
+  ctx.fillStyle='#1e0e22'; [[-1],[1]].forEach(function(d){ ctx.beginPath(); ctx.moveTo(d[0]*60,-60); ctx.lineTo(d[0]*240,-200); ctx.lineTo(d[0]*200,-90); ctx.lineTo(d[0]*260,-60); ctx.lineTo(d[0]*120,-20); ctx.fill(); });
+  var open=Math.min(1,Math.max(0,(t%6)/1.2)); [-1,1].forEach(function(d){ ctx.save(); ctx.translate(d*30,-82); ctx.globalCompositeOperation='lighter'; f3Glow(0,0,40,'255,60,40',0.5*open); ctx.restore(); ctx.save(); ctx.translate(d*30,-82); ctx.rotate(d*0.25); ctx.fillStyle='#ffd040'; ctx.beginPath(); ctx.ellipse(0,0,16,7*open+0.5,0,0,6.283); ctx.fill(); ctx.fillStyle='#200400'; ctx.beginPath(); ctx.ellipse(0,0,2.5,6*open+0.3,0,0,6.283); ctx.fill(); ctx.restore(); });
+  ctx.restore(); }
+(function(){ var _sa=stArt; stArt=function(p,pw,ph,t,u){ var s=Math.min(pw/360,ph/420);
+  if(p.art==='alphafall'){ stBg('galaxy',pw,ph,t,0.35); ctx.save(); ctx.translate(pw*0.5,ph*0.48); ctx.rotate(0.25+Math.sin(t)*0.03); ctx.scale(0.75*s,0.75*s); drawAlphaShip(t*60,false,false,true); ctx.restore();
+    ctx.save(); ctx.globalCompositeOperation='lighter'; for(var k=0;k<6;k++) f3Glow(pw*(0.3+k*0.08),ph*(0.5+Math.sin(t*3+k)*0.05),20,'255,160,80',0.4); ctx.restore(); stNyx(pw*0.18,ph*0.78,1.0*s,t); return; }
+  if(p.art==='draconian'){ ctx.fillStyle='#020104'; ctx.fillRect(0,0,pw,ph); ctx.fillStyle='rgba(255,255,255,0.7)'; for(var i=0;i<50;i++){ ctx.globalAlpha=0.3+0.5*Math.abs(Math.sin(t+i)); ctx.fillRect(_stR(i)*pw,_stR(i+40)*ph,1.4,1.4); } ctx.globalAlpha=1;
+    ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(pw*0.5,ph*0.5,pw*0.5,'120,20,40',0.25); ctx.restore(); stDraconian(pw*0.5,ph*0.62,1.25*s,t); return; }
+  if(p.art==='part2'){ ctx.fillStyle='#000'; ctx.fillRect(0,0,pw,ph); var a=Math.min(1,t/1.5); ctx.save(); ctx.globalAlpha=a; ctx.textAlign='center'; ctx.fillStyle='#e8d8ff'; ctx.shadowColor='#8a40ff'; ctx.shadowBlur=20;
+    ctx.font='bold '+Math.round(26*s)+'px Cinzel,serif'; ctx.fillText('FLEX & NYX',pw/2,ph*0.4); ctx.font='bold '+Math.round(18*s)+'px Cinzel,serif'; ctx.fillText('WINGS OF THE WILD',pw/2,ph*0.4+30*s);
+    ctx.shadowColor='#ff4040'; ctx.fillStyle='#ffb0a0'; ctx.font='bold '+Math.round(22*s)+'px Cinzel,serif'; ctx.fillText('PART 2',pw/2,ph*0.58); ctx.font='italic '+Math.round(15*s)+'px "Crimson Text",serif'; ctx.fillStyle='#d8c8e8'; ctx.shadowBlur=0; ctx.fillText('Coming soon',pw/2,ph*0.58+26*s); ctx.restore(); return; }
+  return _sa.apply(this,arguments); }; })();
 </script>
