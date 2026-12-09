@@ -22377,3 +22377,50 @@ setInterval(function(){ try{ if(typeof state==='undefined') return; var cw=curre
   b.addEventListener('click',function(e){ e.stopPropagation(); try{ localStorage.setItem('fn_banter',banterOn()?'0':'1'); }catch(x){} lab(); });
   ph.parentNode.insertBefore(b,ph.nextSibling); })();
 </script>
+
+<script>
+// ===================== STORY REWRITE · WORLD 2 =====================
+STORY.world_fire={title:'Chapter 2: The Cold Volcano',panels:[
+  {art:'realm',w:'fire',tx:'The Fire Realm. Its lava rivers have cooled to cold black stone.'},
+  {art:'trail',w:'fire',sp:'FLEX',tx:'Volcano. Two out of ten. Not even hot.'},
+  {art:'trail',w:'fire',sp:'NYX',tx:'Did you just make a joke? Was that a joke? Flex made a JOKE!'},
+  {art:'far',w:'fire',sp:'FLEX',tx:'Don\'t make it weird, Wings. The Heartglow crashed right into that volcano.'},
+  {art:'far',w:'fire',sp:'NYX',tx:'...Wings. I like that.'}]};
+STORY.mid_f7={title:'Hatchlings',panels:[
+  {art:'hatch',w:'fire',tx:'Tiny dragons tumble out of the ash, sneezing sparks.'},
+  {art:'hatch',w:'fire',sp:'NYX',tx:'Drake hatchlings! Watch this, I can outfly ALL of them!'},
+  {art:'hatch2',w:'fire',sp:'FLEX',tx:'Nyx, wait. Stomp the little ones, stay out of the big ones\' fire, and don\'t show off for...'},
+  {art:'hatch2',w:'fire',tx:'A spark singes her wing. She laughs it off, but she flies a little lower after that.'}]};
+STORY.mid_f5={title:'The Drake Stirs',panels:[
+  {art:'drakestir',w:'fire',tx:'The volcano rumbles. A huge winged shadow circles the summit.'},
+  {art:'drakestir',w:'fire',sp:'FLEX',tx:'Your wing okay?'},
+  {art:'drakestir',w:'fire',sp:'NYX',tx:'It\'s fine! It\'s totally... it stings. A little.'},
+  {art:'far',w:'fire',sp:'FLEX',tx:'You don\'t have to be the fastest thing here, you know. Just be next to me.'}]};
+STORY.before_f6={title:'The Inferno Drake',panels:[
+  {art:'reveal',w:'fire',boss:'drake',tx:'The Inferno Drake has coiled itself around the fallen Heartglow.'},
+  {art:'talk',w:'fire',boss:'drake',sp:'THE INFERNO DRAKE',tx:'Mine. The brightest fire in the realm must be MINE.'},
+  {art:'talk',w:'fire',boss:'drake',sp:'THE INFERNO DRAKE',tx:'...Hm. Those lights answered to a Keeper once, little spark. And Keepers don\'t fall from the stars.'},
+  {art:'face',w:'fire',boss:'drake',sp:'FLEX',tx:'Never heard of one. Hold on, Wings!'}]};
+STORY.after_f6={title:'The Fires Return',panels:[
+  {art:'returns',w:'fire',gi:1,tx:'The Heartglow blazes free, and the lava rivers glow again.'},
+  {art:'memory',w:'fire',tx:'As Flex touches it, he sees a flash: a glowing tree, and a warm voice humming.'},
+  {art:'calm',w:'fire',boss:'drake',sp:'NYX',tx:'Flex? You went somewhere just now.'},
+  {art:'calm',w:'fire',boss:'drake',sp:'FLEX',tx:'...I don\'t know. Probably nothing. Where\'s the next one?'},
+  {art:'off',w:'water',sp:'THE INFERNO DRAKE',tx:'The water. Another light sank into the deep sea. Take care, little Keeper.'}]};
+STORY.caldera_enter={title:'The Storm in the Mountain',panels:[
+  {art:'caldera',w:'fire',tx:'Deep inside the volcano lies a hidden caldera, a lake of lava with a storm crackling above it.'},
+  {art:'caldera',w:'fire',sp:'NYX',tx:'Lightning from fire. The heat is feeding that storm.'},
+  {art:'caldera2',w:'fire',sp:'FLEX',tx:'Eight out of ten. Finally a volcano that tries. Storm armor from up there would be perfect for the Water Realm.'}]};
+BANTER.fire={ start:[ [['FLEX','Lava. Three out of ten.'],['NYX','Rating things is your whole personality.']], [['NYX','Did you see that dodge?!'],['FLEX','I was there, Wings.']], [['NYX','My wing still stings.'],['FLEX','Fly low. I\'ve got the rest.']], [['FLEX','Hot. Finally.'],['NYX','Six out of ten?'],['FLEX','Seven. Don\'t push it.']], [['NYX','That hatchling is named Spark.'],['FLEX','Stop naming them.']] ],
+  near:[ [['NYX','Toasty!'],['FLEX','That was way too close.']], [['FLEX','You okay?'],['NYX','Perfectly crispy.']] ] };
+// memory flash: a soft dream of the glowing Heartwood and a warm figure holding a tiny light
+(function(){ var _sa=stArt; stArt=function(p,pw,ph,t,u){ if(p.art!=='memory') return _sa.apply(this,arguments); var s=Math.min(pw/360,ph/420);
+  var g=ctx.createRadialGradient(pw*0.5,ph*0.45,10,pw*0.5,ph*0.5,Math.max(pw,ph)*0.75); g.addColorStop(0,'#fff3c8'); g.addColorStop(0.35,'#d8a860'); g.addColorStop(0.75,'#5a3a2a'); g.addColorStop(1,'#1a0e0a'); ctx.fillStyle=g; ctx.fillRect(0,0,pw,ph);
+  ctx.save(); ctx.globalAlpha=0.55; ctx.fillStyle='#3a2414'; ctx.beginPath(); ctx.moveTo(pw*0.44,ph); ctx.quadraticCurveTo(pw*0.47,ph*0.55,pw*0.42,ph*0.32); ctx.lineTo(pw*0.58,ph*0.32); ctx.quadraticCurveTo(pw*0.53,ph*0.55,pw*0.56,ph); ctx.fill();
+  for(var c=0;c<7;c++){ var a=c/7*Math.PI*1.2-Math.PI*1.1; ctx.beginPath(); ctx.arc(pw*0.5+Math.cos(a)*90*s,ph*0.3+Math.sin(a)*60*s,(55+(c%3)*12)*s,0,6.283); ctx.fill(); } ctx.restore();
+  ctx.save(); ctx.globalCompositeOperation='lighter'; for(var k=0;k<5;k++){ var gx=pw*(0.3+k*0.1)+Math.sin(t+k)*6*s, gy=ph*(0.2+((k*37)%30)/100); var gg=ctx.createRadialGradient(gx,gy,0,gx,gy,22*s); gg.addColorStop(0,'rgba(255,240,180,0.9)'); gg.addColorStop(1,'rgba(255,200,100,0)'); ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(gx,gy,22*s,0,6.283); ctx.fill(); } ctx.restore();
+  ctx.save(); ctx.globalAlpha=0.7; ctx.fillStyle='#2a1a12'; ctx.beginPath(); ctx.ellipse(pw*0.5,ph*1.02,pw*0.7,ph*0.14,0,0,6.283); ctx.fill(); var fx=pw*0.7, fy=ph*0.9; ctx.beginPath(); ctx.arc(fx,fy-120*s,18*s,0,6.283); ctx.fill(); ctx.beginPath(); ctx.moveTo(fx-30*s,fy); ctx.quadraticCurveTo(fx-34*s,fy-80*s,fx-14*s,fy-100*s); ctx.lineTo(fx+14*s,fy-100*s); ctx.quadraticCurveTo(fx+34*s,fy-80*s,fx+30*s,fy); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.globalCompositeOperation='lighter'; var bx=fx, by=fy-70*s, bg=ctx.createRadialGradient(bx,by,0,bx,by,30*s*(1+0.1*Math.sin(t*3))); bg.addColorStop(0,'rgba(200,255,210,1)'); bg.addColorStop(1,'rgba(120,255,160,0)'); ctx.fillStyle=bg; ctx.beginPath(); ctx.arc(bx,by,32*s,0,6.283); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.fillStyle='rgba(255,240,200,0.8)'; for(var n=0;n<3;n++){ var nu=(t*0.4+n/3)%1; ctx.globalAlpha=1-nu; ctx.font=Math.round(18*s)+'px serif'; ctx.fillText('♪',fx+30*s+n*14*s,by-nu*90*s); } ctx.restore();
+  var v=ctx.createRadialGradient(pw/2,ph/2,Math.min(pw,ph)*0.3,pw/2,ph/2,Math.max(pw,ph)*0.7); v.addColorStop(0,'rgba(255,255,255,0)'); v.addColorStop(1,'rgba(255,245,220,0.75)'); ctx.fillStyle=v; ctx.fillRect(0,0,pw,ph); }; })();
+</script>
