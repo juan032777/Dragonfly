@@ -6633,7 +6633,7 @@ function gSurface(x,y){ var best=null, all=gAllSolids().concat(G.oneway); for(va
 function gDraw(){
   if(G.need||G.levelId!==currentWorldLevel.level.id) gInit();
   var t=G.t, cam=G.cam, gy=G.gy, i;
-  var SKY=/^(cloud|ruins|frostpeak|windmill|icecave)$/.test(G.theme), DU=G.theme==='dunes', EN=G.theme==='enchanted', BOG=G.theme==='bog', BEACH=G.theme==='beach', CAVE=G.theme==='cave', FIRE=/^(cinder|obsidian|mines|magma)$/.test(G.theme), MINES=G.theme==='mines', WATER=/^(tidepool|wreck|glacier|temple|storm)$/.test(G.theme);
+  var SKY=/^(cloud|ruins|frostpeak|windmill|icecave|aurora)$/.test(G.theme), DU=G.theme==='dunes', EN=G.theme==='enchanted', BOG=G.theme==='bog', BEACH=G.theme==='beach', CAVE=G.theme==='cave', FIRE=/^(cinder|obsidian|mines|magma)$/.test(G.theme), MINES=G.theme==='mines', WATER=/^(tidepool|wreck|glacier|temple|storm)$/.test(G.theme);
   var sk=ctx.createLinearGradient(0,0,0,H); if(WATER){ waterSky(sk); } else if(FIRE){ if(MINES){ sk.addColorStop(0,'#0a0604'); sk.addColorStop(0.6,'#1e120a'); sk.addColorStop(1,'#0a0402'); } else { sk.addColorStop(0,'#1a0606'); sk.addColorStop(0.5,'#4a1408'); sk.addColorStop(1,'#a03a10'); } } else if(CAVE){ sk.addColorStop(0,'#05060e'); sk.addColorStop(0.6,'#0c1424'); sk.addColorStop(1,'#04060a'); } else if(BEACH){ sk.addColorStop(0,'#3a8ad0'); sk.addColorStop(0.55,'#9ad0e8'); sk.addColorStop(1,'#f8d8a8'); } else if(SKY){ skySky(sk); } else if(DU){ sk.addColorStop(0,'#e88a3a'); sk.addColorStop(0.45,'#f4b860'); sk.addColorStop(1,'#f8dca0'); } else if(EN){ sk.addColorStop(0,'#0a0620'); sk.addColorStop(0.5,'#2a1650'); sk.addColorStop(1,'#0c1a2a'); } else if(BOG){ sk.addColorStop(0,'#14202a'); sk.addColorStop(0.5,'#24402e'); sk.addColorStop(1,'#0c1a10'); } else { sk.addColorStop(0,'#0a1a30'); sk.addColorStop(0.5,'#14362a'); sk.addColorStop(1,'#08180c'); } ctx.fillStyle=sk; ctx.fillRect(0,0,W,H); ctx.translate(0,G.camY||0); ctx.fillRect(0,-(G.camY||0)-4,W,(G.camY||0)+4);
   var mx=W*0.8, my=H*0.1; if(!CAVE&&!FIRE&&G.theme!=='temple'&&G.theme!=='storm'){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(mx,my,DU?200:140,(BEACH||DU)?'255,240,180':'190,230,255',DU?0.7:BEACH?0.5:0.25); ctx.restore(); if(BEACH||DU) f3Sphere(mx,my,30,'#fffef0','#fff0a0','#ffc040'); else f3Sphere(mx,my,26,'#ffffff','#dfe9f5','#8a9ab8');
   ctx.save(); ctx.globalCompositeOperation='lighter';
@@ -20901,7 +20901,7 @@ function jarSmash(x,y){ mothsTotal+=1; lifetimeMoths+=1; currentRunMoths+=1; try
 // themes: cloud (Cloud Hop) · ruins · frostpeak · windmill (coming next)
 // enemies: hail puffs, storm crows, frost goats, wind sprites, stormlings (baby Tempests, only in the levels right before the boss)
 // power-up: Cloud Boots (walk on the sea of clouds, springier jumps)
-function isSkyTheme(){ return G&&/^(cloud|ruins|frostpeak|windmill|icecave)$/.test(G.theme); }
+function isSkyTheme(){ return G&&/^(cloud|ruins|frostpeak|windmill|icecave|aurora)$/.test(G.theme); }
 (function(){ var iw=WORLDS.filter(function(w){ return w.id==='ice'; })[0]; if(!iw) return; var i=iw.levels.findIndex(function(l){ return l.id==='i1'; });
   if(!iw.levels.some(function(l){ return l.id==='i7'; })) iw.levels.splice(i+1,0,{id:'i7',name:'Cloud Hop',icon:'☁️',ground:true,groundTheme:'cloud',biomeIdx:34,desc:'ON FOOT · Puffy clouds, bouncy clouds and grumpy hail puffs',duration:80}); })();
 var W4_SEQ={ i7:['cloudstart','puffsteps','hailpuff','bounce','goat','driftclouds','crows','cboots','puffsteps2','sprites','frozenstairs','hailpuff2','bounce2','crows2','skystep'] };
@@ -21402,7 +21402,7 @@ F3_THEMES.stormswarm=Object.assign({},F3_THEMES.windtunnel,{name:'stormswarm',wa
 // Flying enemies (wasps, armored beetles) come at you; owlets can be shot too. About 1/3 fewer obstacles to make room.
 // 3D: in shootout levels the same FIRE button fires straight down the tunnel where Nyx is pointed.
 var FF={heat:0,over:false,cd:0,shots:[],en:[],fx:[],spawnT:0,combo:0,comboT:0,id:null,down:false,touchT:0,lvl:null};
-var FLYFIRE_WORLDS={earth:1,fire:1,caldera:1,water:1,grotto:1,ice:1,grove:1};
+var FLYFIRE_WORLDS={earth:1,fire:1,caldera:1,water:1,grotto:1,ice:1,grove:1,aurora:1};
 function flyFireOn(){ try{ return state==='playing'&&gameMode==='story'&&!isGround()&&!is3DFlight()&&!coopActive&&currentWorldLevel&&FLYFIRE_WORLDS[currentWorldLevel.worldId]&&!isBossLevel()&&!isTutorialLevel(); }catch(e){ return false; } }
 function f3FireOn(){ try{ return state==='playing'&&is3DFlight()&&f3Mode()==='shoot'; }catch(e){ return false; } }
 function ffBtn(){ return {x:W-66,y:H-150,r:34}; }
@@ -21599,4 +21599,105 @@ F3X.lantern=function(o){ var p=f3P(o.x,o.y,o.z); if(!p) return; var s=p[2]*0.55;
   if(l.id==='e8'){ l.mode='fork'; l.desc='3D FLIGHT · The tree splits: pick a path, find the secrets'; }
   if(l.id==='w8'){ l.mode='rescue'; l.desc='3D RESCUE · Free the little fish trapped in bubbles'; }
   if(l.id==='f8'){ l.mode='deliver'; l.desc='3D FLIGHT · Carry embers to light the old lava-tube lanterns'; } }); }); })();
+</script>
+
+<script>
+// ===================== WORLD 4 SECRET: the Aurora Summit + the Starforge set (armor for the Galaxy) =====================
+// ---------- Starforge skins ----------
+FLEX_SKINS.push(
+  {id:'starshot',name:'Star Shot',set:'Starforge',weapon:'starshot',ic:'⭐',wdesc:'Fires a spread of three stars',pal:{g:['#fff8d0','#f0c040','#5a3a08'],m:['#e8e0ff','#8a7ad0','#241a50'],t:['#ffffff','#ffe070','#8a5a00'],v:'255,230,120'}},
+  {id:'meteor',name:'Meteor',set:'Starforge',weapon:'meteor',ic:'☄️',wdesc:'Calls down a meteor that smashes everything nearby',pal:{g:['#ffd0a0','#e06a30','#4a1406'],m:['#3a2a4a','#1a1028','#06040c'],t:['#fff0c0','#ff9a40','#7a2a00'],v:'255,160,90'}},
+  {id:'moonbeam',name:'Moonbeam',set:'Starforge',weapon:'moonbeam',ic:'🌙',wdesc:'A pillar of moonlight strikes the ground ahead',pal:{g:['#f4f6ff','#b8c4f0','#3a4680'],m:['#e8ecff','#9aa4d8','#20284e'],t:['#ffffff','#d8e0ff','#5a6aa8'],v:'210,220,255'}},
+  {id:'orbit',name:'Orbit',set:'Starforge',weapon:'orbit',ic:'🪐',wdesc:'Two little moons circle you and knock enemies away',pal:{g:['#e0d0ff','#9a70e0','#2a1060'],m:['#d0f0ff','#70b0e0','#103050'],t:['#ffe8a0','#e0b040','#6a4a00'],v:'200,170,255'}},
+  {id:'nova',name:'Nova',set:'Starforge',weapon:'nova',ic:'💫',wdesc:'A ring of starlight bursts out around you',pal:{g:['#ffffff','#a8f0ff','#2a6a9a'],m:['#fff0fa','#f0a8e0','#5a1a50'],t:['#ffffff','#a0ffe0','#1a7a60'],v:'200,255,240'}});
+[ {id:'nyx_starshot',name:'Star Shot',body:['#fff4c0','#e0b030','#4a3000'],wing:['#fffbe8','#ffe89a','#c09020'],eye:'#ffffff',leg:'#4a3000',thorax:['#fff8d0','#f0c040','#4a3000'],fx:'glow'},
+  {id:'nyx_meteor',name:'Meteor',body:['#ffb080','#d04a20','#3a0a00'],wing:['#ffe0c0','#ff9a60','#a03010'],eye:'#fff0a0',leg:'#3a0a00',thorax:['#ffc8a0','#e06030','#3a0a00'],fx:'glow'},
+  {id:'nyx_moonbeam',name:'Moonbeam',body:['#f0f4ff','#a8b4e8','#2a3470'],wing:['#ffffff','#e0e8ff','#9aa8e0'],eye:'#d0e0ff',leg:'#2a3470',thorax:['#f4f6ff','#b8c4f0','#2a3470'],fx:'glow'},
+  {id:'nyx_orbit',name:'Orbit',body:['#d8c8ff','#8a60d8','#1e0a50'],wing:['#f0e8ff','#c8b0ff','#7050c0'],eye:'#ffe080',leg:'#1e0a50',thorax:['#e0d0ff','#9a70e0','#1e0a50'],fx:'glow'},
+  {id:'nyx_nova',name:'Nova',body:['#ffffff','#a0e8ff','#1a5a8a'],wing:['#ffffff','#f0d0f8','#a070c0'],eye:'#a0ffe0',leg:'#1a5a8a',thorax:['#ffffff','#b0f0ff','#1a5a8a'],fx:'glow'}
+].forEach(function(k){ k.moths=0; k.starset=true; if(!SKINS.some(function(s){ return s.id===k.id; })) SKINS.push(k); });
+try{ NYX_PREVIEW.push('nyx_starshot','nyx_meteor','nyx_moonbeam','nyx_orbit','nyx_nova'); }catch(e){}
+(function(){ var _fr=flexRenderShop; flexRenderShop=function(){ var r=_fr.apply(this,arguments); try{ var grid=document.getElementById('flexSkinGrid'); [].slice.call(grid.children).forEach(function(card,i){ var k=FLEX_SKINS[i]; if(!k||k.set!=='Starforge'||twOwned(k.id)) return; var b=card.querySelector('button'); if(b){ b.textContent='🔒 AURORA SUMMIT'; b.disabled=true; b.style.opacity='0.7'; } }); }catch(e){} return r; }; })();
+(function(){ var _fr=fireRate; fireRate=function(w){ if(w==='meteor'||w==='nova') return 0.9; if(w==='orbit') return 1.2; if(w==='moonbeam') return 0.55; if(w==='starshot') return 0.3; return _fr.apply(this,arguments); }; })();
+// ---------- Starforge weapons (on foot) ----------
+function starTargets(){ return flexTargets().filter(function(t){ return t.o.alive!==false; }); }
+(function(){ var _ff=flexFire; flexFire=function(w){ if(['starshot','meteor','moonbeam','orbit','nova'].indexOf(w)<0) return _ff.apply(this,arguments); starFire(w); }; })();
+function starFire(w){ var f=G.face||1, ox=G.x+f*16, oy=G.y-36; G.sfx=G.sfx||[];
+  if(w==='starshot'){ [-0.22,0,0.22].forEach(function(a){ G.sfx.push({k:'star',x:ox,y:oy,vx:Math.cos(a)*520*f,vy:Math.sin(a)*520,life:0.7}); }); }
+  else if(w==='meteor'){ G.sfx.push({k:'meteor',x:G.x+f*170,y:G.y-420,tx:G.x+f*170,ty:G.y,t:0}); }
+  else if(w==='moonbeam'){ var bx=G.x+f*120; G.sfx.push({k:'beam',x:bx,t:0}); starTargets().forEach(function(t){ if(Math.abs(t.x-bx)<30) flexDefeat(t,'MOONBEAM +2'); }); }
+  else if(w==='orbit'){ G.orbitT=6; }
+  else if(w==='nova'){ G.sfx.push({k:'nova',x:G.x,y:G.y-30,t:0}); starTargets().forEach(function(t){ if(Math.hypot(t.x-G.x,t.y-(G.y-30))<120) flexDefeat(t,'NOVA +2'); }); }
+  try{ sfxTap(); haptic(8); }catch(e){} }
+hookPost('gUpdate',function(r){ try{ if(!G||G.thumb||state!=='playing') return r; var dt=1/60, T=null; function tg(){ return T||(T=starTargets()); }
+  (G.sfx||[]).forEach(function(p){ if(p.k==='star'){ p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; tg().forEach(function(t){ if(p.life>0&&Math.hypot(t.x-p.x,t.y-p.y)<24){ flexDefeat(t,'STAR +2'); p.life=0; } }); }
+    else if(p.k==='meteor'){ p.t+=dt; var u=Math.min(1,p.t/0.45); p.y=p.ty-420*(1-u); p.x=p.tx+60*(1-u); if(u>=1&&!p.boom){ p.boom=true; shakeFrames=8; shakeIntensity=5; tg().forEach(function(t){ if(Math.hypot(t.x-p.tx,t.y-p.ty)<90) flexDefeat(t,'METEOR +2'); }); } if(p.boom) p.life=(p.life||0.5)-dt; }
+    else { p.t+=dt; } });
+  G.sfx=(G.sfx||[]).filter(function(p){ return p.k==='star'?p.life>0:p.k==='meteor'?(!p.boom||p.life>0):p.t<0.5; });
+  if(G.orbitT>0){ G.orbitT-=dt; for(var m=0;m<2;m++){ var a=G.t*5+m*Math.PI, mx=G.x+Math.cos(a)*48, my=G.y-30+Math.sin(a)*48; tg().forEach(function(t){ if(Math.hypot(t.x-mx,t.y-my)<26) flexDefeat(t,'ORBIT +2'); }); } }
+}catch(e){} return r; });
+hookPost('gDraw',function(r){ try{ if(!G||G.thumb) return r; var cam=G.cam, t=G.t;
+  (G.sfx||[]).forEach(function(p){ if(p.k==='star'){ var x=p.x-cam; ctx.save(); ctx.translate(x,p.y); ctx.rotate(t*12); ctx.fillStyle='#ffe070'; ctx.beginPath(); for(var i=0;i<10;i++){ var rr=i%2?4:10, a=i/10*6.283; ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr); } ctx.fill(); ctx.restore(); ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(x,p.y,16,'255,230,120',0.7); ctx.restore(); }
+    else if(p.k==='meteor'){ var mx=p.x-cam; if(!p.boom){ ctx.save(); ctx.globalCompositeOperation='lighter'; for(var k=0;k<8;k++) f3Glow(mx+k*8,p.y-k*14,16-k,'255,'+(160-k*12)+',60',0.6); ctx.restore(); ctx.fillStyle='#5a3020'; ctx.beginPath(); ctx.arc(mx,p.y,13,0,6.283); ctx.fill(); }
+      else { var u=1-(p.life||0)/0.5; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(p.tx-cam,p.ty-10,40+u*80,'255,170,80',0.8*(1-u)); ctx.restore(); } }
+    else if(p.k==='beam'){ var bx=p.x-cam, u2=p.t/0.5; ctx.save(); ctx.globalAlpha=1-u2; var g=ctx.createLinearGradient(bx-30,0,bx+30,0); g.addColorStop(0,'rgba(200,215,255,0)'); g.addColorStop(0.5,'rgba(235,240,255,0.9)'); g.addColorStop(1,'rgba(200,215,255,0)'); ctx.fillStyle=g; ctx.fillRect(bx-30,-(G.camY||0)-200,60,H+(G.camY||0)+400); ctx.restore(); }
+    else if(p.k==='nova'){ var u3=p.t/0.5; ctx.save(); ctx.globalAlpha=1-u3; ctx.strokeStyle='#c8fff0'; ctx.lineWidth=6*(1-u3)+1; ctx.beginPath(); ctx.arc(p.x-cam,p.y,20+u3*110,0,6.283); ctx.stroke(); ctx.restore(); } });
+  if(G.orbitT>0){ for(var m=0;m<2;m++){ var a=G.t*5+m*Math.PI, ox=G.x-cam+Math.cos(a)*48, oy=G.y-30+Math.sin(a)*48; ctx.save(); ctx.globalAlpha=Math.min(1,G.orbitT); ctx.globalCompositeOperation='lighter'; f3Glow(ox,oy,16,'200,170,255',0.7); ctx.restore(); ctx.fillStyle='#e8e0ff'; ctx.beginPath(); ctx.arc(ox,oy,7,0,6.283); ctx.fill(); ctx.fillStyle='#b0a0d8'; ctx.beginPath(); ctx.arc(ox-2,oy-1,2,0,6.283); ctx.fill(); } }
+}catch(e){} return r; });
+
+// ---------- Aurora on-foot look ----------
+(function(){ var _ss=skySky; skySky=function(sk){ if(G.theme==='aurora'){ sk.addColorStop(0,'#020414'); sk.addColorStop(0.5,'#0a1a3a'); sk.addColorStop(1,'#1a3a5a'); return; } return _ss.apply(this,arguments); }; })();
+(function(){ var _bg=skyBg; skyBg=function(layer,gy,t,cam){ if(G.theme!=='aurora') return _bg.apply(this,arguments);
+  ctx.save(); ctx.translate(0,-(G.camY||0)*0.7); ctx.fillStyle='rgba(255,255,255,0.85)'; for(var s=0;s<60;s++){ var sx=((_rnd3(s*13)*W*2-cam*0.02)%W+W)%W, sy=_rnd3(s*7)*gy*0.7; ctx.globalAlpha=0.4+0.5*Math.abs(Math.sin(t*1.3+s)); ctx.fillRect(sx,sy,1.6,1.6); } ctx.globalAlpha=1;
+  ctx.globalCompositeOperation='lighter'; for(var b=0;b<3;b++){ var col=['80,255,170','140,120,255','80,200,255'][b]; ctx.beginPath(); for(var x=-20;x<=W+20;x+=20){ var y=gy*0.22+b*40+Math.sin(x*0.008+t*0.4+b)*40+Math.sin(x*0.02-t*0.6)*12; if(x<0) ctx.moveTo(x,y); else ctx.lineTo(x,y); } ctx.strokeStyle='rgba('+col+',0.28)'; ctx.lineWidth=40; ctx.stroke(); ctx.strokeStyle='rgba('+col+',0.18)'; ctx.lineWidth=90; ctx.stroke(); } ctx.restore();
+  layer(0.07,360,function(x,k){ var h=240+_rnd3(k)*150; ctx.fillStyle='#14203a'; ctx.beginPath(); ctx.moveTo(x-220,gy); ctx.lineTo(x,gy-h); ctx.lineTo(x+220,gy); ctx.fill(); ctx.fillStyle='#c8d8f0'; ctx.beginPath(); ctx.moveTo(x-50,gy-h+60); ctx.lineTo(x,gy-h); ctx.lineTo(x+50,gy-h+60); ctx.lineTo(x,gy-h+44); ctx.fill(); }); }; })();
+(function(){ var _sd=skyDirt; skyDirt=function(sx0,y,w,x0){ if(G.theme!=='aurora') return _sd.apply(this,arguments); var g=ctx.createLinearGradient(0,y,0,H); g.addColorStop(0,'#c8e0ff'); g.addColorStop(0.06,'#3a5a9a'); g.addColorStop(1,'#060c20'); ctx.fillStyle=g; ctx.beginPath(); ctx.roundRect(sx0,y,w,H-y+20,[8,8,0,0]); ctx.fill();
+  ctx.save(); ctx.globalCompositeOperation='lighter'; for(var i=0;i<Math.floor(w/26);i++){ var px=sx0+8+i*26+_rnd3(x0+i)*10, py=y+14+_rnd3(i*3+x0)*80; ctx.fillStyle='rgba(180,230,255,'+(0.3+0.4*Math.abs(Math.sin(G.t*2+i)))+')'; ctx.fillRect(px,py,2,2); } ctx.fillStyle='rgba(160,255,220,0.35)'; ctx.fillRect(sx0+4,y,w-8,3); ctx.restore(); }; })();
+
+// ---------- the Aurora Summit world ----------
+F3_THEMES.starforge=Object.assign({},F3_THEMES.windtunnel,{name:'starforge',wall:'#2a2a6a',moss:'#a080ff',mossP:0.16,fog:[4,8,30],endIn:'#ffffff',endMid:'#a0ffe0',endOut:'#2a3a8a',endLight:[120,200,255],spot:'140,255,200',fly:'200,180,255',bg0:'#06081e',bg1:'#02030c',spd:330,gap:440,rootCols:['#0a1430','#a0c0ff','#3a5aa0','#060a1c'],knob:['#ffffff','#a0ffe0','#2a5a8a']});
+WORLDS.push({ id:'aurora', name:'AURORA SUMMIT', element:'Hidden', icon:'🌌', color:'#06081e', border:'#80ffc0', hidden:true, skinReq:null, skinReqName:'Find the 3 hidden keys in World 4',
+  levels:[
+    { id:'a1', name:'Aurora Steps', icon:'🌌', ground:true, groundTheme:'aurora', biomeIdx:37, reward:'starshot', desc:'ON FOOT · Puff clouds and bounce clouds under the northern lights',
+      groundSeq:['cloudstart','puffsteps2','crows2','bounce2','stormling','isles2','hailpuff2','cbridge2','goat','puffsteps2','sprites','frozenstairs','skystep'] },
+    { id:'a2', name:'Starfall', icon:'☄️', biomeIdx:37, duration:70, hard:true, reward:'meteor', desc:'FLYING · Meteors and stormlings, faster than ever' },
+    { id:'a3', name:'Crystal Spire', icon:'💎', ground:true, groundTheme:'aurora', biomeIdx:37, reward:'moonbeam', desc:'ON FOOT · Climb the starlit spire, mind the icicles',
+      groundSeq:['peakstart','icicles','peakclimb2','iceslide','stormling','ferris2','crows2','icicles2','iceledges2','goat','hailzone2','stormling','skystep'] },
+    { id:'a4', name:'Northern Lights', icon:'🌠', biomeIdx:37, duration:70, hard:true, reward:'orbit', desc:'FLYING · Through the aurora, dodging falling stars' },
+    { id:'a5', name:'The Starforge', icon:'💫', is3D:true, theme:'starforge', mode:'shoot', biomeIdx:37, duration:72, reward:'nova', desc:'3D SHOOTOUT · The Summit\'s final test, inside the Starforge' } ]});
+(function(){ var aw=WORLDS.filter(function(w){ return w.id==='aurora'; })[0]; aw.levels.forEach(function(l){ if(l.groundSeq) W4_SEQ[l.id]=l.groundSeq; }); })();
+// flying: meteors join the World 4 flyers
+(function(){ var _pk=ffPick; ffPick=function(wid,gameH){ if(wid==='aurora'){ var R=Math.random; if(R()<0.35) return {k:'meteor',x:W*(0.6+R()*0.5),y:-30,vx:-(3+R()*2),vy:4+R()*2,ph:0,hp:2,r:15,hurt:0};
+    var e=_pk('ice',gameH); return e; } return _pk.apply(this,arguments); }; })();
+(function(){ var _mv=ffMove; ffMove=function(e,as,gameH){ if(e.k==='meteor'){ e.x+=e.vx-as*0.3; e.y+=e.vy; if(e.y>gameH+40) e.dead=1; return; } return _mv.apply(this,arguments); }; })();
+(function(){ var _dr=ffDrawEn; ffDrawEn=function(e,t,fl){ if(e.k==='meteor'){ ctx.save(); ctx.globalCompositeOperation='lighter'; for(var k=1;k<8;k++) f3Glow(-e.vx*k*2.4,-e.vy*k*2.4,14-k,'255,'+(170-k*14)+',80',0.55); f3Glow(0,0,26,'255,180,90',0.5); ctx.restore();
+    ctx.fillStyle='#4a2a1a'; ctx.beginPath(); ctx.arc(0,0,13,0,6.283); ctx.fill(); ctx.fillStyle='#7a4a2a'; ctx.beginPath(); ctx.arc(-4,-4,4,0,6.283); ctx.arc(4,3,3,0,6.283); ctx.fill(); return true; } return _dr.apply(this,arguments); }; })();
+secretDef({ id:'aurora', name:'AURORA SUMMIT', icon:'🌌', parent:'ice', boss:'tempest', anchor:'i9', backLabel:'WORLD 4', story:'aurora_enter',
+  store:'fn_aur_keys', hintKey:'fn_aur_hint', returnKey:'fn_aur_return', seenKey:'fn_aur_seen',
+  keys:[{lvl:'i7',name:'Cloud Hop',clue:'One key floats on the highest cloud ledge in Cloud Hop, past the double bounce.',sense:'Nyx senses something up on the high clouds…'},
+        {lvl:'i9',name:'Windmill Heights',clue:'One key waits on the ledge above the second wind vent in Windmill Heights.',sense:'Nyx senses something above the wind vents…'},
+        {lvl:'i10',name:'Icicle Caverns',clue:'One key glitters on the highest ice ledge in Icicle Caverns.',sense:'Nyx senses something glittering high in the cave…'}],
+  placeKey:function(lid){ var gy=G.gy, spot=null, L=G.solids.filter(function(s){ return s.k==='ledge'; });
+    if(lid==='i7'||lid==='i10'){ var top=L.slice().sort(function(a,b){ return a.y-b.y; })[0]; if(top) spot={x:top.x+Math.min(120,top.w*0.6),y:top.y}; }
+    else if(lid==='i9'){ var v=L.filter(function(s){ return Math.abs((gy-s.y)-380)<4; }); var vv=v[1]||v[0]; if(vv) spot={x:vv.x+110,y:vv.y}; }
+    if(spot) secretKeyAt(lid,spot.x,spot.y-40,false); },
+  allKeysToast:'🗝️ All 3 keys! A gate of light has opened on the World 4 map...', lockedToast:'🌌 A curtain of shimmering light. Stars glitter somewhere behind it...',
+  map:{path:'#60c0a0',glow:'140,255,200',post:'#1a2a4a',sign:'#1a3a5a',signText:'#e0fff0',slot:'rgba(2,6,20,0.8)'},
+  drawWall:function(x,cw,top,bot,gy0,open,t){ for(var yy=Math.max(360,top);yy<Math.min(WM.mapH-40,bot);yy+=10){ if(open&&Math.abs(yy-gy0)<36) continue; var a=0.25+0.2*Math.sin(t*0.04+yy*0.03); x.fillStyle='rgba('+(yy%30<10?'120,255,190':yy%30<20?'150,130,255':'110,210,255')+','+a+')'; x.fillRect(cw-30+Math.sin(t*0.03+yy*0.05)*6,yy,22,8); } },
+  popup:{overlay:'rgba(0,2,10,0.86)',bg:['#0a1a3a','#020414'],border:'#80ffc0',text:'#e8fff4',shadow:'rgba(120,255,200,0.4)',titleCol:'#a0ffd8',subCol:'#c0d8f0',title:'A LIGHT ABOVE THE STORM',
+    body:'With the Tempest beaten, the winds sing again... and high above, the aurora is touching a mountain peak. <b style="color:#ffd060">3 secret keys</b> are hidden in <b>Cloud Hop</b>, <b>Windmill Heights</b> and <b>Icicle Caverns</b>.',
+    more:'Find all 3 to open the gate of light on the right of the map, up to the <b>Aurora Summit</b> and its Starforge skins, made for the Galaxy.'},
+  scene:{cy:0.5,rx:0.36,trail:'rgba(140,255,200,0.5)',selGlow:'160,255,220',node:['#1a3a6a','#060c20'],nodeLine:'#80ffc0',label:'#e8fff4',header:'rgba(2,6,20,0.75)',back:'#a0ffd8',title:'#e8fff4',
+    panel:'rgba(4,10,30,0.92)',panelLine:'#80ffc0',desc:'#b0c8e8',reward:'#a0ffe0',rewardIcon:'💫',play:['#1a3a6a','#40c0a0','#d0fff0'],msg:'rgba(10,30,60,0.94)',
+    drawBg:function(c,vw,vh,t){ var sk=c.createLinearGradient(0,0,0,vh); sk.addColorStop(0,'#020414'); sk.addColorStop(0.6,'#0a1a3a'); sk.addColorStop(1,'#14284a'); c.fillStyle=sk; c.fillRect(0,0,vw,vh);
+      c.fillStyle='#fff'; for(var s2=0;s2<70;s2++){ c.globalAlpha=0.3+0.6*Math.abs(Math.sin(t*1.4+s2)); c.fillRect(_stR(s2)*vw,_stR(s2+50)*vh*0.6,1.6,1.6); } c.globalAlpha=1;
+      c.save(); c.globalCompositeOperation='lighter'; for(var b=0;b<3;b++){ var col=['80,255,170','140,120,255','80,200,255'][b]; c.beginPath(); for(var x2=0;x2<=vw;x2+=16){ var y2=vh*0.2+b*30+Math.sin(x2*0.012+t*0.5+b)*30; if(!x2) c.moveTo(x2,y2); else c.lineTo(x2,y2); } c.strokeStyle='rgba('+col+',0.3)'; c.lineWidth=36; c.stroke(); } c.restore();
+      c.fillStyle='#0e1a34'; c.beginPath(); c.moveTo(0,vh); c.lineTo(vw*0.5,vh*0.32); c.lineTo(vw,vh); c.fill(); c.fillStyle='#d8e8ff'; c.beginPath(); c.moveTo(vw*0.42,vh*0.42); c.lineTo(vw*0.5,vh*0.32); c.lineTo(vw*0.58,vh*0.42); c.lineTo(vw*0.5,vh*0.39); c.fill();
+      c.save(); c.globalCompositeOperation='lighter'; f3Glow(vw*0.5,vh*0.31,vw*0.15,'160,255,220',0.5); c.restore(); } } });
+STORY.aurora_enter={title:'Where the Sky Meets the Stars',panels:[
+  {art:'aurorapeak',w:'ice',tx:'Above the singing winds, a mountain peak rises into the night. The aurora pours down around it like a waterfall of light.'},
+  {art:'aurorapeak',w:'ice',sp:'NYX',tx:'Flex... the stars up there feel close enough to touch.'},
+  {art:'aurorapeak',w:'ice',sp:'FLEX',tx:'Starlight armor. If Leather Jacket is out among the stars, that\'s exactly what we\'ll need.'}]};
+(function(){ var j=STORY_ORDER.indexOf('after_i6'); if(j>=0&&STORY_ORDER.indexOf('aurora_enter')<0) STORY_ORDER.splice(j+1,0,'aurora_enter'); })();
+(function(){ var _sa=stArt; stArt=function(p,pw,ph,t,u){ if(p.art==='aurorapeak'){ var s=Math.min(pw/360,ph/420); try{ SECRETS.aurora.scene.drawBg(ctx,pw,ph,t); }catch(e){} stNyx(pw*0.3,ph*0.7+Math.sin(t*2)*4,1.1*s,t); return; } return _sa.apply(this,arguments); }; })();
 </script>
