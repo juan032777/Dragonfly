@@ -22206,3 +22206,91 @@ F3_THEMES.asterfork=Object.assign({},F3_THEMES.windtunnel,{name:'asterfork',wall
     ctx.restore(); }catch(e){} return r; }; })();
 (function(){ var _in=f3Init; f3Init=function(){ var r=_in.apply(this,arguments); try{ var n=F3.theme&&F3.theme.name; var msg=n==='abducted'?'🫧 The Greys took creatures from every realm! Fly through the bubbles to free them':n==='asterfork'?'☄️ The rocks split the path! Pick a side. One way hides a secret':null; if(msg) setTimeout(function(){ try{ showToast(msg); }catch(e){} },900); }catch(e){} return r; }; })();
 </script>
+
+<script>
+// ===================== THE RING ROAD — 3D race on Saturn's rings (open space, its own engine) =====================
+//  A glowing track of ring ice floats in space. Stay over it: drifting off the edge slows you and drains moths.
+//  Speed pads, ring shards, ice chunks to dodge, prism arches to fly through.
+var RR_Y=60;
+function rrCx(z){ return Math.sin(z*0.0011)*140+Math.sin(z*0.0027)*40; }
+function rrDy(z){ return Math.sin(z*0.0016)*30+Math.sin(z*0.0041)*10; }
+function rrTW(){ return 54-Math.min(1,colorP||0)*14; }
+F3_THEMES.ringroad=Object.assign({},F3_THEMES.windtunnel,{name:'ringroad',bg0:'#02010a',bg1:'#0a0620'});
+function rrInit(){ F3.rr={objs:[],built:420,boost:0,off:0,offT:0,drain:0,shards:0,arch:0}; F3.camZ=0; F3.px=rrCx(F3_DIST); F3.py=RR_Y+rrDy(F3_DIST)-40; F3.cx=F3.px; F3.cy=F3.py-28; }
+function rrBuild(){ var R=F3.rr, prog=Math.min(1,colorP||0), gap=280-prog*60;
+  while(R.built<F3.camZ+F3_FAR+200){ var z=R.built, c=rrCx(z), tw=rrTW(), r=Math.random(), k;
+    if(r<0.32){ var n=1+(prog>0.35?1:0); for(k=0;k<n;k++){ var lx=c+(Math.random()*2-1)*tw*0.75; R.objs.push({t:'ice',z:z+k*60,x:lx,h:8+Math.random()*34,ph:Math.random()*6,sz:11+Math.random()*5}); } var safe=c+(Math.random()<0.5?-1:1)*tw*0.6; for(k=1;k<=3;k++) R.objs.push({t:'moth',z:z+90+k*40,x:safe,h:20}); }
+    else if(r<0.5){ var px=c+(Math.random()*2-1)*tw*0.5; R.objs.push({t:'pad',z:z,x:px}); for(k=1;k<=4;k++) R.objs.push({t:'moth',z:z+40+k*45,x:rrCx(z+40+k*45)+(px-c),h:16}); }
+    else if(r<0.66){ R.objs.push({t:'shard',z:z,x:c+(Math.random()*2-1)*tw*0.7,h:22+Math.random()*30,ph:Math.random()*6}); }
+    else if(r<0.8){ R.objs.push({t:'arch',z:z}); for(k=0;k<3;k++) R.objs.push({t:'moth',z:z+k*30-30,x:rrCx(z),h:40}); }
+    else { var off=(Math.random()*2-1)*tw*0.6; for(k=0;k<5;k++){ var mz=z+k*40; R.objs.push({t:'moth',z:mz,x:rrCx(mz)+off,h:14+Math.sin(k)*6,g:k===4&&Math.random()<0.15}); } }
+    if(!F3.thumb) runMothsSpawned+=2; R.built+=gap; } }
+function rrUpdate(dt){ var R=F3.rr, mul=(R.boost>0?1.45:1)*(R.off>0.5?0.62:1);
+  var spd=320*(1+Math.min(1,colorP)*0.2)*mul*(slowMoActive?0.45:1); F3.camZ+=spd*dt; rrBuild(); R.boost=Math.max(0,R.boost-dt);
+  var pz=F3.camZ+F3_DIST, c=rrCx(pz), sy=RR_Y+rrDy(pz), h=10+(1-(F3.oy+42)/84)*72;
+  var tx=c+F3.ox/42*82, ty=sy-h, k=Math.min(1,dt*7), opx=F3.px; F3.px+=(tx-F3.px)*k; F3.py+=(ty-F3.py)*k; F3.vx=(F3.px-opx)/dt;
+  F3.cx+=((F3.px*0.75+c*0.25)-F3.cx)*Math.min(1,dt*4); F3.cy+=((F3.py-30)-F3.cy)*Math.min(1,dt*4);
+  var tw=rrTW(), offNow=Math.abs(F3.px-c)>tw+4; R.off=offNow?Math.min(1,R.off+dt*3):Math.max(0,R.off-dt*4);
+  if(offNow){ R.offT+=dt; R.drain+=dt; if(R.drain>0.6){ R.drain=0; if(currentRunMoths>0){ currentRunMoths--; mothsTotal=Math.max(0,mothsTotal-1); F3.pops.push({t:0,txt:'🦋 -1'}); } } if(R.offT>0.15&&!R.warned){ R.warned=true; try{ haptic(15); }catch(e){} } } else { R.offT=0; R.warned=false; }
+  var ph=sy-F3.py, magR=magnetActive?24:13;
+  for(var i=0;i<R.objs.length;i++){ var o=R.objs[i]; if(o.ph!=null) o.ph+=dt;
+    if(o.t==='moth'&&!o.done&&magnetActive&&o.z-pz<240&&o.z>pz){ o.x+=(F3.px-o.x)*0.06; o.h+=(ph-o.h)*0.06; }
+    if(o.done||o.z>pz||o.z<pz-spd*dt*1.6) continue; o.done=1;
+    if(o.t==='moth'){ if(Math.hypot(F3.px-o.x,ph-o.h)<magR){ o.got=1; f3Collect(o.g?3:1,o.g); } continue; }
+    if(o.t==='pad'){ if(Math.abs(F3.px-o.x)<20&&ph<30){ R.boost=1.4; F3.pops.push({t:0,txt:'⚡ SPEED PAD!'}); try{ haptic(10); sfxTap(); }catch(e){} } continue; }
+    if(o.t==='shard'){ if(Math.hypot(F3.px-o.x,ph-o.h)<18){ o.got=1; R.shards++; var e=f3Collect(3,true); F3.pops.push({t:0,txt:'💠 SHARD +'+e}); try{ haptic(12); }catch(x){} } continue; }
+    if(o.t==='arch'){ if(Math.abs(F3.px-rrCx(o.z))<tw){ R.arch++; var e2=f3Collect(1,false); F3.pops.push({t:0,txt:'🌈 ARCH +'+e2}); } continue; }
+    if(o.t==='ice'){ var hy=o.h+Math.sin(o.ph*1.5)*4; if(Math.hypot(F3.px-o.x,ph-hy)<o.sz+5&&!ghostActive&&invincibleTimer<=0){ F3.flash=0.45; o.smash=F3.t; loseLife(); if(state!=='playing') return; } } }
+  R.objs=R.objs.filter(function(o){ return o.z>F3.camZ-20; });
+  if(F3.flash>0) F3.flash-=dt; for(i=0;i<F3.pops.length;i++) F3.pops[i].t+=dt; F3.pops=F3.pops.filter(function(p){ return p.t<1; }); }
+var RR_BANDS=['#efe4c8','#dccaa6','#cad8ea','#e6d6b6','#b8cae4','#d6c49e'];
+function rrDraw(){ var R=F3.rr, t=F3.t, i;
+  var bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#02010a'); bg.addColorStop(0.6,'#0a0620'); bg.addColorStop(1,'#140a2a'); ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#fff'; for(var s=0;s<110;s++){ ctx.globalAlpha=0.3+0.6*Math.abs(Math.sin(t*0.7+s)); var sx=((_rnd3(s*13)*W*1.6-F3.cx*0.15)%(W*1.6)+W*1.6)%(W*1.6)-W*0.3; ctx.fillRect(sx,_rnd3(s*7)*H*0.75,1.5,1.5); } ctx.globalAlpha=1;
+  // Saturn, huge in the sky
+  var scx=W*0.74-F3.cx*0.08, scy=H*0.17-F3.cy*0.05, sr=W*0.26; ctx.save(); ctx.lineWidth=sr*0.26; ctx.strokeStyle='rgba(225,205,165,0.45)'; ctx.beginPath(); ctx.ellipse(scx,scy,sr*2.1,sr*0.42,-0.22,Math.PI*0.97,Math.PI*2.03); ctx.stroke();
+  f3Sphere(scx,scy,sr,'#fff2cc','#d6a860','#4a2c0c'); ctx.strokeStyle='rgba(130,90,40,0.3)'; ctx.lineWidth=sr*0.07; for(var b=-2;b<=2;b++){ ctx.beginPath(); ctx.ellipse(scx,scy+b*sr*0.24,sr*(0.96-Math.abs(b)*0.16),sr*0.09,-0.22,0,Math.PI); ctx.stroke(); }
+  ctx.lineWidth=sr*0.26; ctx.strokeStyle='rgba(235,218,180,0.6)'; ctx.beginPath(); ctx.ellipse(scx,scy,sr*2.1,sr*0.42,-0.22,-Math.PI*0.03,Math.PI*0.97); ctx.stroke(); ctx.lineWidth=sr*0.03; ctx.strokeStyle='rgba(20,12,30,0.6)'; ctx.beginPath(); ctx.ellipse(scx,scy,sr*1.85,sr*0.37,-0.22,-Math.PI*0.03,Math.PI*0.97); ctx.stroke(); ctx.restore();
+  var SEG=30, i0=Math.floor(F3.camZ/SEG)+1, i1=Math.floor((F3.camZ+F3_FAR)/SEG), list=[], tw=rrTW();
+  for(i=i1-1;i>=i0;i--) list.push({z:i*SEG+SEG*0.5,strip:i});
+  for(i=0;i<R.objs.length;i++) list.push({z:R.objs[i].z,o:R.objs[i]});
+  list.push({z:F3.camZ+F3_DIST,player:1}); list.sort(function(a,b){ return b.z-a.z; });
+  for(var li=0;li<list.length;li++){ var d=list[li];
+    if(d.strip!==undefined){ var za=d.strip*SEG, zb=za+SEG; if(zb-F3.camZ<6) continue; if(za-F3.camZ<5) za=F3.camZ+5;
+      var ca=rrCx(za), cb=rrCx(zb), ya=RR_Y+rrDy(za), yb=RR_Y+rrDy(zb), fz=Math.pow(Math.min(1,(zb-F3.camZ)/F3_FAR),0.8);
+      var A1=f3P(ca-tw,ya,za), B1=f3P(ca+tw,ya,za), A2=f3P(cb-tw,yb,zb), B2=f3P(cb+tw,yb,zb); if(!A1||!A2||!B1||!B2) continue;
+      var A1d=f3P(ca-tw,ya+7,za), A2d=f3P(cb-tw,yb+7,zb), B1d=f3P(ca+tw,ya+7,za), B2d=f3P(cb+tw,yb+7,zb);
+      ctx.fillStyle=_mix3('#3a3050','#0a0620',fz); if(A1d&&A2d){ ctx.beginPath(); ctx.moveTo(A1[0],A1[1]); ctx.lineTo(A2[0],A2[1]); ctx.lineTo(A2d[0],A2d[1]); ctx.lineTo(A1d[0],A1d[1]); ctx.fill(); } if(B1d&&B2d){ ctx.beginPath(); ctx.moveTo(B1[0],B1[1]); ctx.lineTo(B2[0],B2[1]); ctx.lineTo(B2d[0],B2d[1]); ctx.lineTo(B1d[0],B1d[1]); ctx.fill(); }
+      var col=_mix3(RR_BANDS[((d.strip%6)+6)%6],'#2a2244',fz); ctx.fillStyle=col; ctx.strokeStyle=col; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(A1[0],A1[1]); ctx.lineTo(B1[0],B1[1]); ctx.lineTo(B2[0],B2[1]); ctx.lineTo(A2[0],A2[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // the ring gaps: two thin dark lanes
+      ctx.strokeStyle=_mix3('#6a5a70','#2a2244',fz); ctx.lineWidth=Math.max(1,A1[2]*1.6); [-0.38,0.4].forEach(function(f){ var p1=f3P(ca+tw*f,ya,za), p2=f3P(cb+tw*f,yb,zb); if(p1&&p2){ ctx.beginPath(); ctx.moveTo(p1[0],p1[1]); ctx.lineTo(p2[0],p2[1]); ctx.stroke(); } });
+      // prism edges
+      var hue=(d.strip*14+t*60)%360; ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.lineWidth=Math.max(1.2,A1[2]*2.6); ctx.strokeStyle='hsla('+hue+',95%,70%,'+(0.85*(1-fz))+')'; ctx.beginPath(); ctx.moveTo(A1[0],A1[1]); ctx.lineTo(A2[0],A2[1]); ctx.moveTo(B1[0],B1[1]); ctx.lineTo(B2[0],B2[1]); ctx.stroke(); ctx.restore();
+      if(fz<0.7&&_rnd3(d.strip)<0.5){ var gx=ca+(_rnd3(d.strip*5)-0.5)*tw*1.8, gq=f3P(gx,ya-1,za); if(gq){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(gq[0],gq[1],gq[2]*3,'255,255,255',0.6*(1-fz)); ctx.restore(); } } }
+    else if(d.player){ var pz=F3.camZ+F3_DIST, onT=Math.abs(F3.px-rrCx(pz))<=tw+4; if(onT){ var sh=f3P(F3.px,RR_Y+rrDy(pz),pz); if(sh){ ctx.fillStyle='rgba(20,10,40,0.35)'; ctx.beginPath(); ctx.ellipse(sh[0],sh[1],sh[2]*10,sh[2]*3,0,0,6.283); ctx.fill(); } }
+      if(R.boost>0){ var fp=f3P(F3.px,F3.py,pz); if(fp){ ctx.save(); ctx.globalCompositeOperation='lighter'; for(var q=1;q<6;q++) f3Glow(fp[0]+Math.sin(t*20+q)*4,fp[1]+q*10,22-q*3,'120,220,255',0.5); ctx.restore(); } }
+      f3DrawFly(); }
+    else { var o=d.o, p, sc, oy=RR_Y+rrDy(o.z); if(o.z<F3.camZ+F3_DIST*0.6) continue;
+      if(o.t==='moth'){ if(o.got) continue; p=f3P(o.x,oy-o.h,o.z); if(p) f3Moth(p[0],p[1],Math.min(4,p[2]*0.28),t+o.z,o.g); }
+      else if(o.t==='pad'){ p=f3P(o.x,oy-0.5,o.z); if(!p) continue; sc=p[2]; ctx.save(); ctx.translate(p[0],p[1]); ctx.scale(1,0.38); ctx.globalCompositeOperation='lighter'; f3Glow(0,0,20*sc,'90,200,255',0.55); ctx.strokeStyle='rgba(170,240,255,0.95)'; ctx.lineWidth=Math.max(1,2.2*sc); for(var cv=0;cv<3;cv++){ var yy=10*sc-cv*9*sc-((t*30)%9)*sc; ctx.beginPath(); ctx.moveTo(-12*sc,yy); ctx.lineTo(0,yy-8*sc); ctx.lineTo(12*sc,yy); ctx.stroke(); } ctx.restore(); }
+      else if(o.t==='shard'){ if(o.got) continue; p=f3P(o.x,oy-o.h-Math.sin(o.ph*3)*3,o.z); if(!p) continue; sc=p[2]*0.7; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(p[0],p[1],16*sc,'160,220,255',0.7); ctx.restore(); ctx.save(); ctx.translate(p[0],p[1]); ctx.rotate(Math.sin(o.ph*2)*0.3); ctx.fillStyle='#e8f6ff'; ctx.strokeStyle='#6aa0e0'; ctx.lineWidth=Math.max(1,sc*0.8); ctx.beginPath(); ctx.moveTo(0,-9*sc); ctx.lineTo(5*sc,0); ctx.lineTo(0,9*sc); ctx.lineTo(-5*sc,0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+      else if(o.t==='arch'){ var ac=rrCx(o.z), pts=[]; for(var a=0;a<=16;a++){ var an=Math.PI*a/16; var pp=f3P(ac-Math.cos(an)*(tw+6),oy-Math.sin(an)*(tw*1.25),o.z); if(pp) pts.push(pp); } if(pts.length<17) continue; var fa=Math.min(1,(o.z-F3.camZ)/F3_FAR);
+        ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.lineCap='round'; for(var bnd=0;bnd<6;bnd++){ ctx.strokeStyle='hsla('+(bnd*55+t*40)%360+',90%,68%,'+(0.75*(1-fa))+')'; ctx.lineWidth=Math.max(1,pts[8][2]*1.4); ctx.beginPath(); pts.forEach(function(q,j){ var yo=bnd*q[2]*1.3; if(j) ctx.lineTo(q[0],q[1]+yo); else ctx.moveTo(q[0],q[1]+yo); }); ctx.stroke(); } ctx.restore(); }
+      else if(o.t==='ice'){ var hy=o.h+Math.sin(o.ph*1.5)*4; p=f3P(o.x,oy-hy,o.z); if(!p) continue; sc=p[2]*0.8; var shd=f3P(o.x,oy,o.z); if(shd){ ctx.fillStyle='rgba(20,10,40,0.3)'; ctx.beginPath(); ctx.ellipse(shd[0],shd[1],o.sz*sc*0.9,o.sz*sc*0.3,0,0,6.283); ctx.fill(); }
+        ctx.save(); ctx.translate(p[0],p[1]); ctx.rotate(o.ph*0.6); var g=ctx.createLinearGradient(-o.sz*sc,-o.sz*sc,o.sz*sc,o.sz*sc); g.addColorStop(0,'#ffffff'); g.addColorStop(0.5,'#b8d4f0'); g.addColorStop(1,'#4a6a9a'); ctx.fillStyle=g; ctx.beginPath(); for(var v=0;v<7;v++){ var rv=o.sz*sc*(0.75+_rnd3(o.z+v)*0.35); ctx.lineTo(Math.cos(v/7*6.283)*rv,Math.sin(v/7*6.283)*rv); } ctx.closePath(); ctx.fill(); ctx.strokeStyle='rgba(255,255,255,0.7)'; ctx.lineWidth=Math.max(1,sc*0.6); ctx.stroke(); ctx.restore(); }
+    } }
+  // speed streaks + off-track warning + HUD
+  ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.strokeStyle='rgba(220,230,255,'+(R.boost>0?0.4:0.2)+')'; ctx.lineWidth=1.5; for(var s2=0;s2<14;s2++){ var a3=_rnd3(s2)*6.28, ph2=(t*(R.boost>0?3:1.8)+_rnd3(s2*3))%1, r0=W*(0.3+ph2*0.7); ctx.beginPath(); ctx.moveTo(W/2+Math.cos(a3)*r0,H*0.44+Math.sin(a3)*r0); ctx.lineTo(W/2+Math.cos(a3)*(r0+W*0.15*ph2),H*0.44+Math.sin(a3)*(r0+W*0.15*ph2)); ctx.stroke(); } ctx.restore();
+  if(R.off>0.05&&state==='playing'){ var vg=ctx.createRadialGradient(W/2,H/2,W*0.35,W/2,H/2,W*0.9); vg.addColorStop(0,'rgba(255,60,60,0)'); vg.addColorStop(1,'rgba(255,60,60,'+(0.45*R.off)+')'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+    ctx.save(); ctx.textAlign='center'; ctx.font='bold 15px Cinzel,serif'; ctx.fillStyle='#ffb0a0'; ctx.shadowColor='#000'; ctx.shadowBlur=6; ctx.globalAlpha=R.off; ctx.fillText('⚠️ BACK ON THE RINGS!',W/2,H*0.3); ctx.restore(); }
+  if(state==='playing'){ ctx.save(); ctx.textAlign='center'; ctx.font='bold 13px Cinzel,serif'; ctx.fillStyle='#e0f0ff'; ctx.shadowColor='#000'; ctx.shadowBlur=6; ctx.fillText('💠 '+R.shards+'   🌈 '+R.arch,W/2,H-40); ctx.restore(); } }
+// hook the engine in
+(function(){ var _in=f3Init; f3Init=function(name){ var r=_in.apply(this,arguments); try{ if(F3.theme&&F3.theme.name==='ringroad'){ rrInit(); if(!F3.thumb) setTimeout(function(){ try{ showToast('🪐 The Ring Road! Stay over the track. Speed pads ⚡, shards 💠, dodge the ice'); }catch(e){} },700); } }catch(e){} return r; }; })();
+(function(){ var _u=f3Update; f3Update=function(){ var L=currentWorldLevel&&currentWorldLevel.level; if(!L||L.theme!=='ringroad') return _u.apply(this,arguments);
+  if(F3.need||F3.levelId!==L.id||!F3.rr){ F3.levelId=L.id; f3Init('ringroad'); } F3.t+=1/60; if(F3.hint>0) F3.hint--; rrUpdate(1/60); }; })();
+(function(){ var _d=f3Draw; f3Draw=function(){ var L=currentWorldLevel&&currentWorldLevel.level; if(!L||L.theme!=='ringroad'||F3.thumb) return _d.apply(this,arguments); if(F3.need||!F3.rr||F3.levelId!==L.id){ F3.levelId=L.id; f3Init('ringroad'); } rrDraw(); f3Overlays(); }; })();
+(function(){ var _t=f3Thumb; f3Thumb=function(theme){ if(theme!=='ringroad') return _t.apply(this,arguments); var sv={rr:F3.rr,theme:F3.theme,camZ:F3.camZ,cx:F3.cx,cy:F3.cy,px:F3.px,py:F3.py,t:F3.t,hint:F3.hint,flash:F3.flash,pops:F3.pops,need:F3.need,levelId:F3.levelId}, st=state;
+  try{ F3.thumb=true; F3.theme=F3_THEMES.ringroad; F3.pops=[]; F3.flash=0; rrInit(); F3.camZ=300; F3.rr.built=420; rrBuild(); F3.px=rrCx(390)+10; F3.py=RR_Y+rrDy(390)-40; F3.cx=F3.px; F3.cy=F3.py-30; F3.hint=0; state='menu'; rrDraw(); } finally{ for(var k in sv) F3[k]=sv[k]; state=st; F3.thumb=false; } }; })();
+(function(){ var gw=WORLDS.filter(function(w){ return w.id==='galaxy'; })[0]; if(!gw||gw.levels.some(function(l){ return l.id==='g17'; })) return; var i=gw.levels.findIndex(function(l){ return l.id==='g11'; });
+  gw.levels.splice(i+1,0,{id:'g17',name:'The Ring Road',icon:'🪐',is3D:true,theme:'ringroad',biomeIdx:25,duration:78,desc:'3D RACE · Ride the rings of Saturn. Stay on the track!'}); })();
+</script>
