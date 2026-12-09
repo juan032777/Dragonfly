@@ -22522,3 +22522,53 @@ BANTER.ice={ start:[ [['NYX','Wings are cold.'],['FLEX','I\'ve got the Heartglow
   var HC=['80,230,120','255,130,40','60,170,255','170,200,255','180,110,255']; ctx.save(); for(var h=0;h<5;h++){ var a2=t*0.9+h*1.2566, hx=fx+Math.cos(a2)*58*s, hy=fy-70*s+Math.sin(a2)*24*s; var hg=ctx.createRadialGradient(hx,hy,0,hx,hy,16*s); hg.addColorStop(0,'rgba(255,255,255,1)'); hg.addColorStop(0.3,'rgba('+HC[h]+',0.95)'); hg.addColorStop(1,'rgba('+HC[h]+',0)'); ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(hx,hy,16*s,0,6.283); ctx.fill(); } ctx.restore();
   ctx.save(); ctx.globalAlpha=0.5; ctx.fillStyle='#ffffff'; for(var k=0;k<14;k++){ var sx=((k*53+t*20)%pw), sy=((k*97+t*35)%ph); ctx.fillRect(sx,sy,2*s,2*s); } ctx.restore(); }; })();
 </script>
+
+<script>
+// ===================== STORY REWRITE · WORLD 5 + EPILOGUE =====================
+STORY.world_galaxy={title:'Chapter 5: Return to the Ship',panels:[
+  {art:'realm',w:'galaxy',tx:'Beyond the sky, the stars go dark wherever the mothership drifts.'},
+  {art:'trail',w:'galaxy',sp:'FLEX',tx:'I can still hear the machines. Every night.'},
+  {art:'trail',w:'galaxy',sp:'NYX',tx:'Hey. Look at me. You\'re not going back as F-1. You\'re going back as Flex. With me.'},
+  {art:'far',w:'galaxy',sp:'FLEX',tx:'...Okay. Okay. Let\'s go get our light.'}]};
+STORY.before_g7={title:'Grey Commander',panels:[
+  {art:'reveal',w:'galaxy',boss:'grey',tx:'Past Mars, a warship drops out of the dark. The Grey Commander has been hunting them.'},
+  {art:'talk',w:'galaxy',boss:'grey',sp:'GREY COMMANDER',tx:'Specimen F-1. Taken from the Heartwood as an infant. My finest acquisition.'},
+  {art:'face',w:'galaxy',boss:'grey',sp:'FLEX',tx:'My name\'s Flex. You don\'t get to name me anymore.'}]};
+STORY.after_g7={title:'Deeper Into the Dark',panels:[
+  {art:'trail',w:'galaxy',sp:'NYX',tx:'He was stalling us. The mothership is out past Saturn.'},
+  {art:'trail',w:'galaxy',sp:'FLEX',tx:'He said "finest." Like I was a trophy.'},
+  {art:'off',w:'galaxy',sp:'NYX',tx:'You\'re not a trophy. You\'re my best friend. That\'s way better.'}]};
+STORY.before_g6={title:'The Alpha Grey',panels:[
+  {art:'reveal',w:'galaxy',boss:'lj',tx:'The mothership turns to face them. Under its dome, the last Heartglow burns in its core.'},
+  {art:'talk',w:'galaxy',boss:'lj',sp:'THE ALPHA GREY',tx:'The little Keeper came home. Only you could carry them. That is why we took you.'},
+  {art:'talk',w:'galaxy',boss:'lj',sp:'THE ALPHA GREY',tx:'And you brought a dragonfly with a spark in her wings. How generous.'},
+  {art:'face',w:'galaxy',boss:'lj',sp:'NYX',tx:'He didn\'t BRING me. I came.'},
+  {art:'face',w:'galaxy',boss:'lj',sp:'FLEX',tx:'You\'re not taking anything else from me. This ends now!'}]};
+STORY.after_g6={title:'Epilogue: Wings of the Wild',panels:[
+  {art:'returns',w:'galaxy',gi:4,tx:'The mothership cracks open, and the last Heartglow shines free.'},
+  {art:'alphafall',w:'galaxy',sp:'THE ALPHA GREY',tx:'You think we gather the light for ourselves? We only pay what is owed. THEY are the ones who hunger.'},
+  {art:'alphafall',w:'galaxy',sp:'THE ALPHA GREY',tx:'And they are already coming.'},
+  {art:'reunion',w:'intro',tx:'Five Heartglows, home in the Heartwood at last. Every realm blooms back to life.'},
+  {art:'home',w:'earth',sp:'THE GREAT OWL',tx:'Welcome home, Keeper.'},
+  {art:'home',w:'earth',sp:'NYX',tx:'So. You found where you belong. I guess you don\'t really need a...'},
+  {art:'ending',w:'earth',sp:'FLEX',tx:'Keepers need someone to fly with, Wings. ...So where do we fly next?'},
+  {art:'draconian',w:'galaxy',tx:'Far beyond the edge of the stars, something vast opens its eyes.'},
+  {art:'draconian',w:'galaxy',sp:'???',tx:'The Greys have failed. Then we will take the light ourselves.'},
+  {art:'part2',w:'galaxy',tx:'FLEX & NYX WILL RETURN.'}]};
+BANTER.galaxy={ start:[ [['FLEX','Stars. Nine out of ten.'],['NYX','What\'s the one missing?'],['FLEX','Greys.']], [['NYX','That UFO is Gerald Five.'],['FLEX','Gerald Five is shooting at us.']], [['NYX','You okay?'],['FLEX','Getting there. Keep talking.'],['NYX','I can ALWAYS keep talking.']], [['FLEX','Space is quiet.'],['NYX','Not anymore!']] ],
+  near:[ [['NYX','Space is so CLOSE!'],['FLEX','That was a meteor, Wings.']], [['FLEX','Easy.'],['NYX','Says the boy screaming.'],['FLEX','I wasn\'t screaming.']] ] };
+// first transformations get their own little moment
+(function(){ var _gk=w5GrantKnight; w5GrantKnight=function(quiet){ var first=!knOwned(); var r=_gk.apply(this,arguments); if(first&&!quiet) setTimeout(function(){ btSay([['NYX','Flex? Is that... armor?'],['FLEX','Iron Knight. Ten out of ten.'],['NYX','You\'re adorable in a can.']]); },600); return r; }; })();
+(function(){ var _gp=w5GrantPhoenix; w5GrantPhoenix=function(quiet){ var first=!phxOwned(); var r=_gp.apply(this,arguments); if(first&&!quiet) setTimeout(function(){ btSay([['NYX','Flex. FLEX. I\'m on FIRE! In a good way?!'],['FLEX','That\'s the spark the Greys wanted.'],['FLEX','That\'s you, Wings.']]); },600); return r; }; })();
+// new art: home at the Heartwood. The Great Owl, Flex, Nyx, and five Heartglows in the canopy
+(function(){ var _sa=stArt; stArt=function(p,pw,ph,t,u){ if(p.art!=='home') return _sa.apply(this,arguments); var s=Math.min(pw/360,ph/420);
+  stBg('earth',pw,ph,t,0); ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(pw*0.5,ph*0.28,200*s,'255,230,160',0.45); ctx.restore();
+  ctx.fillStyle='#3a2414'; ctx.beginPath(); ctx.moveTo(pw*0.36,ph); ctx.quadraticCurveTo(pw*0.44,ph*0.6,pw*0.4,ph*0.36); ctx.lineTo(pw*0.6,ph*0.36); ctx.quadraticCurveTo(pw*0.56,ph*0.6,pw*0.64,ph); ctx.fill();
+  ctx.fillStyle='#4a2e18'; ctx.fillRect(pw*0.5,ph*0.5,pw*0.32,10*s);
+  var CC=['#2a8a4a','#3aa05a','#2a7a44','#4ab86a','#32924e']; for(var c=0;c<9;c++){ var a=c/9*Math.PI*1.25-Math.PI*1.12; ctx.fillStyle=CC[c%5]; ctx.beginPath(); ctx.arc(pw*0.5+Math.cos(a)*120*s,ph*0.3+Math.sin(a)*70*s,(62+(c%3)*14)*s,0,6.283); ctx.fill(); }
+  for(var h=0;h<5;h++){ var ha=t*0.6+h*1.2566; try{ stHeart(pw*0.5+Math.cos(ha)*110*s,ph*0.22+Math.sin(ha)*34*s,10*s,t+h,STORY_GLOWS[h]); }catch(e){} }
+  try{ stBoss('owl',pw*0.76,ph*0.5-10*s,0.55*s,t,'calm'); }catch(e){}
+  ctx.fillStyle='#2a5a2a'; ctx.beginPath(); ctx.ellipse(pw*0.5,ph*1.0,pw*0.8,ph*0.14,0,0,6.283); ctx.fill();
+  stFlex(pw*0.34,ph*0.9,2.2*s,t); window._noRider=true; stNyx(pw*0.64,ph*0.7+Math.sin(t*2)*5,1.1*s,t); window._noRider=false;
+  ctx.save(); ctx.globalCompositeOperation='lighter'; for(var k=0;k<18;k++){ var fx2=((k*67+t*14)%pw), fy2=ph*0.5+((k*41)%Math.round(ph*0.45)); f3Glow(fx2,fy2-Math.sin(t*2+k)*6,4*s,'200,255,160',0.6); } ctx.restore(); }; })();
+</script>
