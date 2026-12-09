@@ -22294,3 +22294,9 @@ function rrDraw(){ var R=F3.rr, t=F3.t, i;
 (function(){ var gw=WORLDS.filter(function(w){ return w.id==='galaxy'; })[0]; if(!gw||gw.levels.some(function(l){ return l.id==='g17'; })) return; var i=gw.levels.findIndex(function(l){ return l.id==='g11'; });
   gw.levels.splice(i+1,0,{id:'g17',name:'The Ring Road',icon:'🪐',is3D:true,theme:'ringroad',biomeIdx:25,duration:78,desc:'3D RACE · Ride the rings of Saturn. Stay on the track!'}); })();
 </script>
+
+<script>
+// ===================== WORLD 5 FINAL ORDER =====================
+(function(){ var gw=WORLDS.filter(function(w){ return w.id==='galaxy'; })[0]; if(!gw) return; var ORDER=['g1','g8','g2','g16','g12','g3','g9','g14','g4','g11','g17','g5','g13','g10','g15','g7','g6'];
+  var by={}; gw.levels.forEach(function(l){ by[l.id]=l; }); var out=ORDER.filter(function(id){ return by[id]; }).map(function(id){ return by[id]; }); gw.levels.forEach(function(l){ if(ORDER.indexOf(l.id)<0) out.push(l); }); gw.levels.length=0; out.forEach(function(l){ gw.levels.push(l); }); })();
+</script>
