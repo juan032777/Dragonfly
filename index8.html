@@ -21253,3 +21253,64 @@ F3_THEMES.spireclimb=Object.assign({},F3_THEMES.climb,{ice:'spire'});
          d3(null,'i13','Frozen Spire','🗼','spireclimb','3D CLIMB · Spiral up the Tempest\'s frozen spire',75), by.i6].filter(Boolean);
   iw.levels.length=0; L.forEach(function(l){ iw.levels.push(l); }); })();
 </script>
+
+<script>
+// ===================== WORLD 4: the Tempest's 3D chase + World 4 story chapters =====================
+F3_THEMES.tempchase=Object.assign({},F3_THEMES.windtunnel,{name:'tempchase',wall:'#2a3448',moss:'#8a9ad8',mossP:0.3,fog:[8,10,24],endIn:'#f0f0ff',endMid:'#8a90e0',endOut:'#1a1a40',endLight:[100,110,200],spot:'170,180,255',fly:'200,210,255',bg0:'#0a0a1e',bg1:'#04040e',spd:305,gap:460,rootCols:['#14182a','#9aa8e0','#4a5280','#0a0c18'],knob:['#e8ecff','#8a96e0','#1a2050']});
+STORY.chase_i6={title:'Eye of the Storm',panels:[
+  {art:'tempchase',w:'ice',tx:'The Tempest shrieks and tears into the heart of its frozen storm, the Heartglow crackling under its wing.'},
+  {art:'tempchase',w:'ice',sp:'NYX',tx:'It\'s faster in there. But so am I!'},
+  {art:'tempchase',w:'ice',sp:'FLEX',tx:'Every ring is a lightning strike. Fly, Nyx!'}]};
+(function(){ var i=STORY_ORDER.indexOf('after_i6'); if(i<0) i=STORY_ORDER.indexOf('before_i6')+1; if(STORY_ORDER.indexOf('chase_i6')<0) STORY_ORDER.splice(Math.max(0,i),0,'chase_i6'); })();
+function f3StartTemp(){ owl3D=true; owl3DDone=true; f3Init('tempchase'); F3.levelId=currentWorldLevel.level.id; F3.hint=150; F3.boss={z:F3.camZ+F3_DIST+330,temp:true};
+  obstacles=[]; movingObst=[]; frogs=[]; try{ bossFeathers.length=0; if(boss&&boss.featherStorm) boss.featherStorm.length=0; }catch(e){} shakeFrames=18; shakeIntensity=8;
+  var sf=document.getElementById('screenFlash'); if(sf){ sf.classList.add('flash'); setTimeout(function(){ sf.classList.remove('flash'); },300); }
+  showToast('⚡ The Tempest flees into the storm! Chase it!'); var bt=document.getElementById('bossHpText'); if(bt) bt.textContent='FLY THROUGH THE RINGS TO STRIKE'; }
+(function(){ var _hb=hitBoss; hitBoss=function(){ var r=_hb.apply(this,arguments);
+  try{ if(!owl3D&&!owl3DDone&&!window._tempChasing&&getBossType()==='tempest'&&currentWorldLevel&&currentWorldLevel.worldId==='ice'&&gameMode!=='infinite'&&!coopActive&&bossHP>0&&bossHP<=bossMaxHP*0.3){ window._tempChasing=true;
+      setTimeout(function(){ if(!(bossActive&&!bossDefeated&&state==='playing')){ window._tempChasing=false; return; }
+        var go=function(){ window._tempChasing=false; if(state==='levpause') state='playing'; f3StartTemp(); };
+        var seen=false; try{ seen=storySeen('chase_i6'); }catch(e){}
+        if(!seen&&typeof storyPlay==='function'){ state='levpause'; try{ storyMark&&storyMark('chase_i6'); }catch(e){} storyPlay(['chase_i6'],go); } else go(); },0); } }catch(e){}
+  return r; }; })();
+(function(){ var _do=f3DrawOwl; f3DrawOwl=function(){ if(F3.boss&&F3.boss.temp){ try{ var bz=F3.boss.z, bx=f3cx(bz)+Math.sin(F3.t*1.3)*26, by=f3cy(bz)+Math.cos(F3.t*1.7)*12, p=f3P(bx,by,bz); if(!p) return;
+      var s=p[2]*0.36, hurt=boss&&boss.hurtTimer>0; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(p[0],p[1],150*s,hurt?'255,90,90':'150,160,255',0.32); ctx.restore(); ctx.save(); ctx.translate(p[0],p[1]); ctx.scale(s*1.6,s*1.6); var _bx=boss.x,_by=boss.y; boss.x=0; boss.y=0; try{ drawTempest(); }catch(e2){} boss.x=_bx; boss.y=_by; ctx.restore(); }catch(e){} return; }
+  return _do.apply(this,arguments); }; })();
+(function(){ var _eo=f3EndOwl; f3EndOwl=function(){ var tp=F3.boss&&F3.boss.temp; var r=_eo.apply(this,arguments); if(tp){ var bt=document.getElementById('bossHpText'); if(bt) bt.textContent='TAP NEAR THE TEMPEST TO ATTACK'; } return r; }; })();
+// storm look over the chase: lightning flashes, sleet, dark edges
+(function(){ var _fd=f3Draw; f3Draw=function(){ var r=_fd.apply(this,arguments); try{ if(F3&&F3.theme&&F3.theme.name==='tempchase'&&!F3.thumb){ var t=F3.t||0;
+  ctx.save(); ctx.strokeStyle='rgba(200,210,255,0.4)'; ctx.lineWidth=1.2; for(var i=0;i<30;i++){ var sx=((i*97+t*60)%W), sy=((i*61+t*(500+i%5*60))%H); ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx-6,sy+16); ctx.stroke(); } ctx.restore();
+  var fl=(Math.sin(t*1.7)>0.97||Math.sin(t*2.9+1)>0.985); if(fl){ ctx.fillStyle='rgba(220,225,255,0.35)'; ctx.fillRect(0,0,W,H); ctx.save(); ctx.strokeStyle='rgba(240,245,255,0.9)'; ctx.lineWidth=3; ctx.beginPath(); var lx=W*(0.2+((Math.floor(t*3)*37)%60)/100); ctx.moveTo(lx,0); for(var s2=1;s2<8;s2++) ctx.lineTo(lx+(((s2*53+Math.floor(t*3))%40)-20),H*0.07*s2); ctx.stroke(); ctx.restore(); }
+  var vg=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.8); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(6,6,30,0.55)'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H); } }catch(e){} return r; }; })();
+
+// ---------- World 4 story chapters ----------
+STORY.mid_i7={title:'The Still Sky',panels:[
+  {art:'stillsky',w:'ice',tx:'Not a breath of wind. Clouds hang frozen in the air like stones, and frost creeps across them.'},
+  {art:'stillsky',w:'ice',sp:'NYX',tx:'My wings can\'t catch anything up here... You\'ll have to hop the clouds, Flex. I\'ll stay close.'},
+  {art:'stillsky',w:'ice',sp:'FLEX',tx:'Some of these clouds are solid ice. Some are just... puff. Guess I\'ll find out which is which.'}]};
+STORY.mid_i9={title:'Stormlings',panels:[
+  {art:'stormlings',w:'ice',tx:'Little black birds crackle through the windmills, sparks snapping off their feathers.'},
+  {art:'stormlings',w:'ice',sp:'NYX',tx:'Stormlings! Baby Tempests. If they\'re this close, their mother can\'t be far.'},
+  {art:'stormlings',w:'ice',sp:'FLEX',tx:'Then the wind stopped because of her. Let\'s get these windmills turning again.'}]};
+STORY.mid_i13={title:'The Frozen Spire',panels:[
+  {art:'spire',w:'ice',tx:'A spire of black ice pierces the clouds. At its top, the storm spins in a slow, endless circle.'},
+  {art:'spire',w:'ice',tx:'The stormlings stream upward, one by one, into the eye of the storm.'},
+  {art:'spire',w:'ice',sp:'NYX',tx:'She\'s up there with the Heartglow. Hold on tight, Flex. We\'re going straight up.'}]};
+(function(){ var i=STORY_ORDER.indexOf('world_ice'); if(i>=0&&STORY_ORDER.indexOf('mid_i7')<0) STORY_ORDER.splice(i+1,0,'mid_i7','mid_i9','mid_i13'); })();
+function stStormling(x,y,s,t,face){ ctx.save(); ctx.translate(x,y); ctx.scale(s*(face||1),s); var fl=Math.sin(t*14)*0.7; ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(0,0,30,'140,160,255',0.4); ctx.restore();
+  ctx.fillStyle='#1c1e34'; ctx.beginPath(); ctx.ellipse(0,2,12,10,0,0,6.283); ctx.fill(); ctx.beginPath(); ctx.arc(9,-8,8,0,6.283); ctx.fill(); ctx.fillStyle='#2e3256'; ctx.beginPath(); ctx.moveTo(-4,-2); ctx.lineTo(-16,-14*Math.cos(fl)-6); ctx.lineTo(-10,-2); ctx.lineTo(-20,-6*Math.cos(fl)-2); ctx.lineTo(4,2); ctx.fill();
+  ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(11,-9,3.2,0,6.283); ctx.fill(); ctx.fillStyle='#1a1a2a'; ctx.beginPath(); ctx.arc(12,-9,1.6,0,6.283); ctx.fill(); ctx.fillStyle='#c0c8e0'; ctx.beginPath(); ctx.moveTo(16,-7); ctx.lineTo(22,-5); ctx.lineTo(16,-4); ctx.fill();
+  ctx.strokeStyle='rgba(200,220,255,'+(0.5+0.5*Math.sin(t*20))+')'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(4,-16); ctx.lineTo(8,-20); ctx.lineTo(6,-23); ctx.lineTo(10,-27); ctx.stroke(); ctx.restore(); }
+function stCloudPuff(x,y,w,a){ ctx.save(); ctx.globalAlpha=a; ctx.fillStyle='#f4f8ff'; ctx.beginPath(); ctx.ellipse(x,y,w,w*0.3,0,0,6.283); ctx.fill(); for(var p=0;p<3;p++){ ctx.beginPath(); ctx.arc(x-w*0.5+p*w*0.5,y-w*0.12-(p===1?w*0.12:0),w*0.32,0,6.283); ctx.fill(); } ctx.restore(); }
+(function(){ var _sa=stArt; stArt=function(p,pw,ph,t,u){ var s=Math.min(pw/360,ph/420);
+  if(p.art==='stillsky'){ stBg('ice',pw,ph,t,0); for(var c=0;c<5;c++) stCloudPuff(pw*(0.12+c*0.2),ph*(0.6+((c*37)%20)/100),60*s,0.95); ctx.strokeStyle='rgba(180,220,255,0.7)'; ctx.lineWidth=2*s; for(var f=0;f<8;f++){ ctx.beginPath(); ctx.moveTo(pw*(0.1+f*0.11),ph*0.62); ctx.lineTo(pw*(0.12+f*0.11),ph*0.66); ctx.stroke(); }
+    stNyx(pw*0.5,ph*0.4+Math.sin(t*2)*4,1.1*s,t); return; }
+  if(p.art==='stormlings'){ stBg('ice',pw,ph,t,0.15); for(var m=0;m<3;m++){ var mx=pw*(0.2+m*0.3), my=ph*0.72; ctx.fillStyle='#7a8aa6'; ctx.fillRect(mx-8*s,my-110*s,16*s,110*s); ctx.save(); ctx.translate(mx,my-110*s); ctx.rotate(0.3+m); ctx.fillStyle='#d8e4f4'; for(var b=0;b<4;b++){ ctx.rotate(Math.PI/2); ctx.fillRect(-4*s,0,8*s,50*s); } ctx.restore(); }
+    for(var k=0;k<5;k++) stStormling(pw*(0.15+k*0.17)+Math.sin(t*1.5+k)*10*s,ph*(0.25+((k*29)%30)/100)+Math.cos(t*2+k)*8*s,1.4*s,t+k,k%2?1:-1); stNyx(pw*0.18,ph*0.18,0.9*s,t); return; }
+  if(p.art==='spire'){ stBg('ice',pw,ph,t,0.3); ctx.fillStyle='#14182c'; ctx.beginPath(); ctx.moveTo(pw*0.42,ph); ctx.lineTo(pw*0.48,ph*0.18); ctx.lineTo(pw*0.52,ph*0.18); ctx.lineTo(pw*0.58,ph); ctx.fill();
+    ctx.save(); ctx.translate(pw*0.5,ph*0.14); for(var r=0;r<4;r++){ ctx.strokeStyle='rgba(150,160,220,'+(0.5-r*0.1)+')'; ctx.lineWidth=8*s; ctx.beginPath(); ctx.ellipse(0,0,(60+r*30)*s,(18+r*8)*s,0,t*0.5+r,t*0.5+r+4.5); ctx.stroke(); } ctx.restore();
+    for(var q=0;q<4;q++){ var u2=(t*0.2+q/4)%1; stStormling(pw*(0.5+Math.sin(u2*12)*0.12),ph*(0.8-u2*0.6),1.1*s,t+q,1); } stNyx(pw*0.2,ph*0.6,1.0*s,t); return; }
+  if(p.art==='tempchase'){ stBg('ice',pw,ph,t,0.55); ctx.save(); ctx.translate(pw*0.5,ph*0.4); for(var rr=0;rr<5;rr++){ ctx.strokeStyle='rgba(120,130,200,'+(0.55-rr*0.08)+')'; ctx.lineWidth=10*s; ctx.beginPath(); ctx.arc(0,0,(40+rr*34)*s,t*0.8+rr,t*0.8+rr+4); ctx.stroke(); } ctx.restore();
+    ctx.save(); ctx.translate(pw*0.5,ph*0.36); stBoss('tempest',0,0,0.7*s,t,'angry'); ctx.restore(); ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(pw*0.56,ph*0.42,40*s,'255,240,170',0.7); ctx.restore(); stNyx(pw*0.25,ph*0.78,1.1*s,t); return; }
+  return _sa.apply(this,arguments); }; })();
+</script>
