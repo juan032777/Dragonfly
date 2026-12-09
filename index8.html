@@ -21402,7 +21402,7 @@ F3_THEMES.stormswarm=Object.assign({},F3_THEMES.windtunnel,{name:'stormswarm',wa
 // Flying enemies (wasps, armored beetles) come at you; owlets can be shot too. About 1/3 fewer obstacles to make room.
 // 3D: in shootout levels the same FIRE button fires straight down the tunnel where Nyx is pointed.
 var FF={heat:0,over:false,cd:0,shots:[],en:[],fx:[],spawnT:0,combo:0,comboT:0,id:null,down:false,touchT:0,lvl:null};
-var FLYFIRE_WORLDS={earth:1};
+var FLYFIRE_WORLDS={earth:1,fire:1,caldera:1};
 function flyFireOn(){ try{ return state==='playing'&&gameMode==='story'&&!isGround()&&!is3DFlight()&&!coopActive&&currentWorldLevel&&FLYFIRE_WORLDS[currentWorldLevel.worldId]&&!isBossLevel()&&!isTutorialLevel(); }catch(e){ return false; } }
 function f3FireOn(){ try{ return state==='playing'&&is3DFlight()&&f3Mode()==='shoot'; }catch(e){ return false; } }
 function ffBtn(){ return {x:W-66,y:H-150,r:34}; }
@@ -21424,14 +21424,15 @@ document.addEventListener('keyup',function(e){ if(e.key==='f'||e.key==='F'||e.ke
 function ffCommon(){ if(FF.cd>0) FF.cd--; FF.heat=Math.max(0,FF.heat-(FF.over?0.008:(FF.down?0.006:0.012))); if(FF.over&&FF.heat<0.4) FF.over=false; if(FF.down&&!FF.over&&FF.cd<=0) ffTryFire(); if(FF.comboT>0) FF.comboT--; else FF.combo=0; }
 function ffReward(x,y,txt){ FF.combo++; FF.comboT=100; var e=f3Collect(2+Math.min(3,Math.floor(FF.combo/4)),true); FF.fx.push({x:x,y:y,t:0,txt:(FF.combo>2?FF.combo+'x ':'')+(txt||'HIT')+' +'+e}); try{ haptic(8); }catch(e2){} }
 // 2D: enemies, shots, collisions
-function ffTick2D(){ var lid=currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.id; if(FF.lvl!==lid||levelTimer<5){ FF.lvl=lid; FF.en=[]; FF.shots=[]; FF.fx=[]; FF.spawnT=0; FF.heat=0; FF.over=false; if(!FF.told){ FF.told=true; setTimeout(function(){ try{ showToast('🎯 Flex can shoot now! Tap or hold FIRE. Nyx dodges, Flex fights.'); }catch(e){} },900); } }
+function ffTick2D(){ var lid=currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.id; if(FF.lvl!==lid||levelTimer<5){ FF.lvl=lid; FF.en=[]; FF.shots=[]; FF.fx=[]; FF.eshots=[]; FF.spawnT=0; FF.heat=0; FF.over=false; if(!FF.told){ FF.told=true; setTimeout(function(){ try{ showToast('🎯 Flex can shoot now! Tap or hold FIRE. Nyx dodges, Flex fights.'); }catch(e){} },900); } }
   ffCommon(); var gameH=H-20, as=speed*diffMult*(infiniteActive?1.35:1)*(slowMoActive?0.4:1);
   FF.spawnT++; var every=Math.max(70,Math.round((150-Math.min(1,colorP||0)*70)/Math.max(0.7,DIFF_P().speed)));
-  if(levelTimer>180&&FF.spawnT>=every){ FF.spawnT=0; var big=Math.random()<0.25+Math.min(1,colorP||0)*0.15; FF.en.push({k:big?'beetle':'wasp',x:W+40,y:gameH*(0.15+Math.random()*0.62),y0:0,ph:Math.random()*6,hp:big?2:1,r:big?18:13,hurt:0}); FF.en[FF.en.length-1].y0=FF.en[FF.en.length-1].y; }
-  FF.en.forEach(function(e){ e.ph+=0.08; if(e.k==='wasp'){ e.x-=as*1.25; e.y=e.y0+Math.sin(e.ph)*34; } else { e.x-=as*0.85; e.y=e.y0+Math.sin(e.ph*0.5)*10; } if(e.hurt>0) e.hurt--; });
+  if(levelTimer>180&&FF.spawnT>=every){ FF.spawnT=0; var e=ffPick(currentWorldLevel.worldId,gameH); e.y0=e.y; FF.en.push(e); }
+  FF.eshots=FF.eshots||[]; FF.en.forEach(function(e){ e.ph+=0.08; if(e.hurt>0) e.hurt--; ffMove(e,as,gameH); });
+  FF.eshots.forEach(function(b){ b.x+=b.vx; b.y+=b.vy; b.vy+=b.g||0; if(!b.dead&&b.x>fly.x-16&&b.x<fly.x+16&&b.y>fly.y-12&&b.y<fly.y+12){ b.dead=1; if(!infiniteActive&&!ghostActive&&invincibleTimer<=0) loseLife(); } }); FF.eshots=FF.eshots.filter(function(b){ return !b.dead&&b.x>-30&&b.y<H+40&&b.y>-60; });
   FF.shots.forEach(function(s){ s.x+=s.vx; if(s.dead) return;
     FF.en.forEach(function(e){ if(e.dead||s.dead) return; if(Math.hypot(s.x-e.x,s.y-e.y)<e.r+5){ s.dead=1; e.hp--; e.hurt=8; if(e.hp<=0){ e.dead=1; ffReward(e.x,e.y,e.k==='beetle'?'CRACK':'POP'); FF.fx.push({x:e.x,y:e.y,t:0,burst:1}); } } });
-    if(!s.dead) for(var i=0;i<movingObst.length;i++){ var m=movingObst[i]; if(m.kind!=='owlet') continue; if(Math.hypot(s.x-m.x,s.y-m.y)<20){ s.dead=1; ffReward(m.x,m.y,'HOOT'); FF.fx.push({x:m.x,y:m.y,t:0,burst:1}); movingObst.splice(i,1); break; } } });
+    if(!s.dead) for(var i=0;i<movingObst.length;i++){ var m=movingObst[i]; if(m.kind!=='owlet'&&m.kind!=='bdragon') continue; if(Math.hypot(s.x-m.x,s.y-m.y)<20){ s.dead=1; ffReward(m.x,m.y,m.kind==='owlet'?'HOOT':'SKREE'); FF.fx.push({x:m.x,y:m.y,t:0,burst:1}); movingObst.splice(i,1); break; } } });
   FF.shots=FF.shots.filter(function(s){ return !s.dead&&s.x<W+30; });
   var hx=fly.x-14, hy=fly.y-8;
   FF.en.forEach(function(e){ if(e.dead) return; if(e.x+e.r>hx&&e.x-e.r<hx+28&&e.y+e.r>hy&&e.y-e.r<hy+16){ if(infiniteActive){ e.dead=1; try{ jarSmash(e.x,e.y); }catch(x){} } else if(ghostActive){ } else if(invincibleTimer<=0){ e.dead=1; loseLife(); } } });
@@ -21442,8 +21443,10 @@ function ffDrawBtn(){ var b=ffBtn(), col=ffSkinCol(); ctx.save(); if(FF.down&&!F
   ctx.globalAlpha=1; ctx.strokeStyle=FF.over?'#ff5050':FF.heat>0.7?'#ffb040':'#80e0ff'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(b.x,b.y,b.r+5,-Math.PI/2,-Math.PI/2+6.283*FF.heat); ctx.stroke();
   ctx.textAlign='center'; ctx.font='20px sans-serif'; ctx.fillText(FF.over?'🔥':'🎯',b.x,b.y+3); ctx.font='bold 10px Cinzel,serif'; ctx.fillStyle='#e8f4ff'; ctx.fillText(FF.over?'COOL':'FIRE',b.x,b.y+19); ctx.restore(); }
 function ffDraw2D(){ var t=frameN/60, col=ffSkinCol();
+  (FF.eshots||[]).forEach(function(b){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(b.x,b.y,12,b.col||'255,140,40',0.9); ctx.restore(); ctx.fillStyle='#fff0c0'; ctx.beginPath(); ctx.arc(b.x,b.y,3.5,0,6.283); ctx.fill(); });
   FF.en.forEach(function(e){ ctx.save(); ctx.translate(e.x,e.y); if(e.hurt>0&&e.hurt%2) ctx.globalAlpha=0.5; var fl=Math.sin(t*40+e.ph);
-    if(e.k==='wasp'){ ctx.fillStyle='rgba(220,240,255,0.7)'; ctx.beginPath(); ctx.ellipse(2,-9,9,4+fl*2,-0.4,0,6.283); ctx.ellipse(8,-8,7,3+fl*2,-0.2,0,6.283); ctx.fill();
+    if(ffDrawEn(e,t,fl)){ }
+    else if(e.k==='wasp'){ ctx.fillStyle='rgba(220,240,255,0.7)'; ctx.beginPath(); ctx.ellipse(2,-9,9,4+fl*2,-0.4,0,6.283); ctx.ellipse(8,-8,7,3+fl*2,-0.2,0,6.283); ctx.fill();
       ctx.fillStyle='#f0c020'; ctx.beginPath(); ctx.ellipse(0,0,13,8,0,0,6.283); ctx.fill(); ctx.fillStyle='#2a2010'; ctx.fillRect(-4,-8,3,16); ctx.fillRect(3,-8,3,16); ctx.beginPath(); ctx.moveTo(12,0); ctx.lineTo(20,-2); ctx.lineTo(12,3); ctx.fill();
       ctx.fillStyle='#2a2010'; ctx.beginPath(); ctx.arc(-11,-2,5,0,6.283); ctx.fill(); ctx.fillStyle='#ff4040'; ctx.beginPath(); ctx.arc(-13,-3,1.8,0,6.283); ctx.fill(); }
     else { ctx.fillStyle='rgba(200,230,255,0.55)'; ctx.beginPath(); ctx.ellipse(4,-14,14,6+fl*3,-0.3,0,6.283); ctx.fill(); var g=ctx.createRadialGradient(-4,-6,2,0,0,20); g.addColorStop(0,'#8ae0a0'); g.addColorStop(0.5,'#2a7a4a'); g.addColorStop(1,'#0a2a18'); ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(0,0,19,13,0,0,6.283); ctx.fill();
@@ -21463,4 +21466,28 @@ function ffDraw2D(){ var t=frameN/60, col=ffSkinCol();
   M.sparks=M.sparks.filter(function(s){ return !s.hit&&s.z>F3.camZ; }); }; })();
 (function(){ var _o=f3Overlays; f3Overlays=function(){ var r=_o.apply(this,arguments); try{ if(f3FireOn()){ var pz=F3.camZ+F3_DIST, a=f3P(F3.px,F3.py,pz+320); if(a){ ctx.save(); ctx.strokeStyle='rgba(255,120,120,0.85)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(a[0],a[1],12,0,6.283); ctx.moveTo(a[0]-20,a[1]); ctx.lineTo(a[0]-8,a[1]); ctx.moveTo(a[0]+20,a[1]); ctx.lineTo(a[0]+8,a[1]); ctx.moveTo(a[0],a[1]-20); ctx.lineTo(a[0],a[1]-8); ctx.moveTo(a[0],a[1]+20); ctx.lineTo(a[0],a[1]+8); ctx.stroke(); ctx.restore(); } ffDrawBtn(); } }catch(e){} return r; }; })();
 (function(){ var _in=f3Init; f3Init=function(){ var r=_in.apply(this,arguments); try{ if(f3Mode()==='shoot') setTimeout(function(){ try{ showToast('🎯 Steer to aim, tap or hold FIRE to shoot!'); }catch(e){} },2600); }catch(e){} return r; }; })();
+</script>
+
+<script>
+// ===================== FLEX SHOOTS: World 2 flyers =====================
+//  ember bats swoop at Nyx, flame wisps hover and spit fireballs, magma blobs leap up from below (2 hits); baby dragons can be shot too
+function ffPick(wid,gameH){ var R=Math.random, p=Math.min(1,colorP||0);
+  if(wid==='fire'||wid==='caldera'){ var q=R(); if(q<0.4) return {k:'ebat',x:W+40,y:gameH*(0.12+R()*0.35),ph:R()*6,hp:1,r:13,hurt:0,st:'fly'};
+    if(q<0.75) return {k:'fwisp',x:W+40,y:gameH*(0.2+R()*0.55),ph:R()*6,hp:1,r:12,hurt:0,cool:40+R()*40};
+    return {k:'magmite',x:W*(0.55+R()*0.35),y:gameH+30,vy:-(9+R()*2.5),ph:0,hp:2,r:16,hurt:0}; }
+  var big=R()<0.25+p*0.15; return {k:big?'beetle':'wasp',x:W+40,y:gameH*(0.15+R()*0.62),ph:R()*6,hp:big?2:1,r:big?18:13,hurt:0}; }
+function ffMove(e,as,gameH){
+  if(e.k==='wasp'){ e.x-=as*1.25; e.y=e.y0+Math.sin(e.ph)*34; }
+  else if(e.k==='beetle'){ e.x-=as*0.85; e.y=e.y0+Math.sin(e.ph*0.5)*10; }
+  else if(e.k==='ebat'){ e.x-=as*1.15; if(e.st==='fly'){ e.y=e.y0+Math.sin(e.ph*1.4)*14; if(e.x-fly.x<260&&e.x>fly.x){ e.st='dive'; e.ty=fly.y; } } else { e.y+=(e.ty-e.y)*0.06; } }
+  else if(e.k==='fwisp'){ e.x-=as*0.7; e.y=e.y0+Math.sin(e.ph*0.7)*20; e.cool-=DIFF_P().speed; if(e.cool<=0&&e.x<W-20&&e.x>fly.x+60){ e.cool=120; var a=Math.atan2(fly.y-e.y,fly.x-e.x); FF.eshots.push({x:e.x-10,y:e.y,vx:Math.cos(a)*4.2,vy:Math.sin(a)*4.2,col:'255,150,50'}); } }
+  else if(e.k==='magmite'){ e.x-=as*0.6; e.y+=e.vy; e.vy+=0.22; if(e.vy>0&&e.y>gameH+40) e.dead=1; } }
+function ffDrawEn(e,t,fl){
+  if(e.k==='ebat'){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(0,0,26,'255,110,40',0.4); ctx.restore(); ctx.fillStyle='#3a1410'; for(var s=-1;s<=1;s+=2){ ctx.beginPath(); ctx.moveTo(0,-2); ctx.quadraticCurveTo(s*12,-14-fl*8,s*24,-4-fl*6); ctx.lineTo(s*18,0); ctx.lineTo(s*12,-2); ctx.lineTo(s*6,2); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle='#5a2016'; ctx.beginPath(); ctx.ellipse(0,0,8,7,0,0,6.283); ctx.fill(); ctx.fillStyle='#ffb030'; ctx.beginPath(); ctx.arc(-3,-2,1.8,0,6.283); ctx.arc(3,-2,1.8,0,6.283); ctx.fill(); ctx.strokeStyle='rgba(255,140,40,0.9)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(-14,-6); ctx.lineTo(-20,-8); ctx.moveTo(14,-6); ctx.lineTo(20,-8); ctx.stroke(); return true; }
+  if(e.k==='fwisp'){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(0,0,30,'255,160,60',0.6); for(var k=0;k<5;k++) f3Glow(6+k*5,Math.sin(t*8+k)*4,8-k,'255,'+(180-k*25)+',60',0.5); ctx.restore();
+    ctx.fillStyle='#ffe0a0'; ctx.beginPath(); ctx.moveTo(-10,4); ctx.quadraticCurveTo(-12,-10,0,-16+Math.sin(t*12)*3); ctx.quadraticCurveTo(12,-10,10,4); ctx.quadraticCurveTo(0,12,-10,4); ctx.fill(); ctx.fillStyle='#ff7a20'; ctx.beginPath(); ctx.arc(0,0,6,0,6.283); ctx.fill(); ctx.fillStyle='#2a0a00'; ctx.beginPath(); ctx.arc(-3,-2,1.6,0,6.283); ctx.arc(3,-2,1.6,0,6.283); ctx.fill(); return true; }
+  if(e.k==='magmite'){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(0,0,34,'255,90,20',0.55); ctx.restore(); var g=ctx.createRadialGradient(-4,-5,2,0,0,17); g.addColorStop(0,'#ffe080'); g.addColorStop(0.4,'#ff6a10'); g.addColorStop(1,'#5a1000'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,16,0,6.283); ctx.fill();
+    ctx.fillStyle='#2a0800'; ctx.beginPath(); ctx.arc(-5,-3,2.6,0,6.283); ctx.arc(5,-3,2.6,0,6.283); ctx.fill(); ctx.strokeStyle='#2a0800'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,5,5,0.2,Math.PI-0.2); ctx.stroke(); if(e.vy<0){ ctx.save(); ctx.globalCompositeOperation='lighter'; for(var d=1;d<5;d++) f3Glow(Math.sin(d*2)*4,d*9,6-d,'255,120,30',0.6); ctx.restore(); } return true; }
+  return false; }
 </script>
