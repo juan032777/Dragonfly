@@ -22572,3 +22572,50 @@ BANTER.galaxy={ start:[ [['FLEX','Stars. Nine out of ten.'],['NYX','What\'s the 
   stFlex(pw*0.34,ph*0.9,2.2*s,t); window._noRider=true; stNyx(pw*0.64,ph*0.7+Math.sin(t*2)*5,1.1*s,t); window._noRider=false;
   ctx.save(); ctx.globalCompositeOperation='lighter'; for(var k=0;k<18;k++){ var fx2=((k*67+t*14)%pw), fy2=ph*0.5+((k*41)%Math.round(ph*0.45)); f3Glow(fx2,fy2-Math.sin(t*2+k)*6,4*s,'200,255,160',0.6); } ctx.restore(); }; })();
 </script>
+
+<script>
+// ===================== BACKSTORY + BONDING: how they met, Nyx\'s story, Flex\'s story, the promise =====================
+(function(){ var P=STORY.intro.panels, i=P.findIndex(function(p){ return p.art==='crash'; }); if(i>=0&&!P.some(function(p){ return p.bond; })) P.splice(i+1,0,
+  {art:'crash',w:'earth',bond:1,tx:'Nearby, a small dragonfly was out alone, practicing her flying under the stars like she did every night.'},
+  {art:'crash',w:'earth',bond:1,tx:'She saw a light fall from the sky. Everyone else stayed hidden. She followed it.'}); })();
+STORY.rest_nyx={title:'Under the Embers',panels:[
+  {art:'far',w:'fire',tx:'That night they rest on a warm ledge above the waking lava rivers.'},
+  {art:'trail',w:'fire',sp:'FLEX',tx:'You said you\'d never left the forest. Why not?'},
+  {art:'trail',w:'fire',sp:'NYX',tx:'I\'m the smallest in my swarm. Every summer they fly to the Glowmeadow. Every summer they say I\'m too slow to keep up.'},
+  {art:'trail',w:'fire',sp:'NYX',tx:'So I practice. Every night, alone, under the giant tree. That\'s how I saw you fall.'},
+  {art:'far',w:'fire',sp:'NYX',tx:'The old dragonflies say I hatched under that tree the night it went dark. The last flicker of light touched my egg. They call it my spark.'},
+  {art:'far',w:'fire',sp:'FLEX',tx:'...The night it went dark. That\'s the night the Greys took me.'},
+  {art:'trail',w:'fire',sp:'NYX',tx:'So we both lost something that night. And found each other later. That\'s kind of nice, right?'},
+  {art:'trail',w:'fire',sp:'FLEX',tx:'Yeah, Wings. That\'s kind of nice.'}]};
+STORY.rest_flex={title:'Bolt',panels:[
+  {art:'far',w:'water',tx:'The tide carries them to a quiet shore. Flex hums while he watches the stars.'},
+  {art:'trail',w:'water',sp:'NYX',tx:'What\'s that song? You hum it when you think nobody\'s listening.'},
+  {art:'trail',w:'water',sp:'FLEX',tx:'On the ship there was a little broken drone. It was supposed to clean the floors. I named it Bolt.'},
+  {art:'trail',w:'water',sp:'FLEX',tx:'Bolt hummed that tune every night. It was the only kind thing up there.'},
+  {art:'memory',w:'water',sp:'FLEX',tx:'...And it\'s the same song from that flash. I think somebody sang it to me first. A long time ago.'},
+  {art:'far',w:'water',sp:'FLEX',tx:'Bolt opened the window when I jumped. ...It didn\'t make it out.'},
+  {art:'far',w:'water',sp:'NYX',tx:'That\'s why you tried to go into the trench alone.'},
+  {art:'trail',w:'water',sp:'FLEX',tx:'The last friend I had didn\'t make it. I couldn\'t let that be you.'},
+  {art:'trail',w:'water',sp:'NYX',tx:'Then teach me the song. That way Bolt\'s still flying with us.'}]};
+STORY.promise={title:'Wing to Wing',panels:[
+  {art:'far',w:'ice',tx:'Before the long climb to the stars, they stop on the last cloud.'},
+  {art:'trail',w:'ice',sp:'NYX',tx:'Flex. Hold out your hand.'},
+  {art:'trail',w:'ice',sp:'NYX',tx:'When two dragonflies choose each other, they touch wingtips and say it. "Wing to wing." It means you never fly alone again.'},
+  {art:'trail',w:'ice',sp:'FLEX',tx:'Is that real, or did you just make it up?'},
+  {art:'trail',w:'ice',sp:'NYX',tx:'...It\'s real now.'},
+  {art:'carry',w:'ice',tx:'Her wingtip touches his palm.'},
+  {art:'carry',w:'ice',sp:'FLEX & NYX',tx:'Wing to wing.'}]};
+// callbacks in World 5
+(function(){ var P=STORY.world_galaxy.panels; if(!P.some(function(p){ return p.bond; })) P.splice(2,0,
+  {art:'trail',w:'galaxy',bond:1,tx:'Nyx starts to hum. Soft and a little off-key. Bolt\'s song.'},
+  {art:'trail',w:'galaxy',bond:1,sp:'FLEX',tx:'...You learned it.'}); })();
+(function(){ var P=STORY.before_g6.panels; if(!P.some(function(p){ return p.bond; })) P.splice(P.length-1,0,
+  {art:'face',w:'galaxy',boss:'lj',bond:1,sp:'NYX',tx:'Wing to wing?'},
+  {art:'face',w:'galaxy',boss:'lj',bond:1,sp:'FLEX',tx:'Wing to wing.'}); })();
+(function(){ var P=STORY.after_g6.panels, i=P.findIndex(function(p){ return p.art==='ending'; }); if(i>=0&&!P.some(function(p){ return p.bond; })) P.splice(i+1,0,
+  {art:'ending',w:'earth',bond:1,sp:'NYX',tx:'Anywhere. Wing to wing.'}); })();
+// the rest scenes play right after the boss scenes they follow, and show up in the story gallery
+var STORY_FOLLOW={after_f6:'rest_nyx',after_w6:'rest_flex',after_i6:'promise'};
+(function(){ Object.keys(STORY_FOLLOW).forEach(function(k){ var f=STORY_FOLLOW[k], i=STORY_ORDER.indexOf(k); if(i>=0&&STORY_ORDER.indexOf(f)<0) STORY_ORDER.splice(i+1,0,f); });
+  var _sp=storyPlay; storyPlay=function(keys,done){ var out=[]; (keys||[]).forEach(function(k){ out.push(k); var f=STORY_FOLLOW[k]; if(f&&keys.indexOf(f)<0&&(keys.length>1||!storySeen(f)||!storySeen(k))) out.push(f); }); return _sp.call(this,out,done); }; })();
+</script>
