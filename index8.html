@@ -3740,7 +3740,7 @@ function updateBoss(){
       if(sf){sf.classList.add('flash');setTimeout(function(){sf.classList.remove('flash');},300);}
       document.getElementById('bossHud').classList.add('show');
       showToast('\uD83E\uDD89 FLY CLOSE & TAP TO ATTACK!');
-      setTimeout(function(){if(bossActive&&!bossDefeated) showToast('\u2695\uFE0F TAP NEAR THE OWL TO DEAL DAMAGE!');},4000);
+      setTimeout(function(){if(bossActive&&!bossDefeated) var _bn={owl:'THE OWL',dragon:'THE DRAKE',leviathan:'THE LEVIATHAN',tempest:'THE TEMPEST',jeanjacket:'LEATHER JACKET',grey:'THE GREY'}[getBossType()]||'THE BOSS'; showToast('\u2695\uFE0F TAP NEAR '+_bn+' TO DEAL DAMAGE!');},4000);
     }
     return;
   }
@@ -5890,9 +5890,9 @@ function f3Draw(){
         var rw=th.rootW*p1[2], nx=-(p2[1]-p1[1]), ny=p2[0]-p1[0], nl=Math.hypot(nx,ny)||1; nx/=nl; ny/=nl;
         var mx2=(p1[0]+p2[0])/2, my2=(p1[1]+p2[1])/2, fz2=Math.min(1,(o.z-F3.camZ)/F3_FAR), fogHex='#0c1a0c';
         var rg=ctx.createLinearGradient(mx2-nx*rw,my2-ny*rw,mx2+nx*rw,my2+ny*rw);
-        rg.addColorStop(0,_mix3('#1a0d05',fogHex,fz2)); rg.addColorStop(0.35,_mix3('#a8743e',fogHex,fz2)); rg.addColorStop(0.6,_mix3('#5a3618',fogHex,fz2)); rg.addColorStop(1,_mix3('#120802',fogHex,fz2));
+        var RC=th.rootCols||['#1a0d05','#a8743e','#5a3618','#120802']; rg.addColorStop(0,_mix3(RC[0],fogHex,fz2)); rg.addColorStop(0.35,_mix3(RC[1],fogHex,fz2)); rg.addColorStop(0.6,_mix3(RC[2],fogHex,fz2)); rg.addColorStop(1,_mix3(RC[3],fogHex,fz2));
         ctx.strokeStyle=rg; ctx.lineWidth=rw*2; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(p1[0],p1[1]); ctx.quadraticCurveTo(mx2+nx*rw*0.6,my2+ny*rw*0.6,p2[0],p2[1]); ctx.stroke();
-        if(fz2<0.5&&rw<38){ for(var kk=0;kk<5;kk++){ var tt=0.15+kk*0.17; f3Sphere(p1[0]+(p2[0]-p1[0])*tt-nx*rw*0.7, p1[1]+(p2[1]-p1[1])*tt-ny*rw*0.7, rw*0.35, th.name==='cavern'?'#d0fbff':'#b8f090',th.name==='cavern'?'#30a8c8':'#4a9a30',th.name==='cavern'?'#0a2a3a':'#123a10'); } }
+        if(fz2<0.5&&rw<38){ for(var kk=0;kk<5;kk++){ var tt=0.15+kk*0.17; f3Sphere(p1[0]+(p2[0]-p1[0])*tt-nx*rw*0.7, p1[1]+(p2[1]-p1[1])*tt-ny*rw*0.7, rw*0.35, th.knob?th.knob[0]:th.name==='cavern'?'#d0fbff':'#b8f090',th.knob?th.knob[1]:th.name==='cavern'?'#30a8c8':'#4a9a30',th.knob?th.knob[2]:th.name==='cavern'?'#0a2a3a':'#123a10'); } }
         ctx.restore();
       }
     }
@@ -21213,4 +21213,43 @@ function sky3Draw(){ if(!G||G.thumb||!isSkyTheme()) return; var cam=G.cam, t=G.t
   if(G.theme==='icecave'){ var lx=G.x-cam, ly=G.y-30, dk=ctx.createRadialGradient(lx,ly,110,lx,ly,W); dk.addColorStop(0,'rgba(0,4,20,0)'); dk.addColorStop(1,'rgba(0,4,20,0.55)'); ctx.fillStyle=dk; ctx.fillRect(0,-(G.camY||0)-200,W,H+(G.camY||0)+400); }
 }
 hookPre('gDrawVex',function(){ try{ if(G&&!G.thumb&&state==='playing'&&isGround()) sky3Draw(); }catch(e){} });
+</script>
+
+<script>
+// ===================== WORLD 4: frozen 3D levels + final level order =====================
+//  Wind Tunnels (tunnel), Glacier Gorge (river), Skyway Race (sky race), Frozen Spire (climb): frost recolors of the 3D engines
+function frostRecolor(r,g,b,mode){ r/=255; g/=255; b/=255; var mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2, s=0, h=0, d=mx-mn;
+  if(d>0){ s=l>0.5?d/(2-mx-mn):d/(mx+mn); h=mx===r?((g-b)/d+(g<b?6:0)):mx===g?((b-r)/d+2):((r-g)/d+4); h*=60; }
+  if(s<0.15){ if(l>0.72){ h=205; s=0.35; l=Math.min(0.97,l*1.04); } else { h=215; s=0.18; l=l*0.9; } }
+  else if(h>=60&&h<170){ h=mode==='sky'?200:188; s=Math.min(0.55,s*0.7); l=Math.min(0.92,l*1.25+0.12); }
+  else if(h>=170&&h<265){ h=200; s=Math.max(0.5,s*0.8); l=Math.min(0.94,l*1.15+0.08); }
+  else if(h<60||h>=330){ h=214; s=Math.min(0.3,s*0.5); l=Math.min(0.85,l*1.1+0.1); }
+  function f(n){ var k=(n+h/30)%12, a=s*Math.min(l,1-l); return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))); }
+  return [f(0),f(8),f(4)]; }
+function frostRecolorSrc(src,mode){
+  src=src.replace(/#([0-9a-fA-F]{6})\b/g,function(m,hx){ var c=frostRecolor(parseInt(hx.substr(0,2),16),parseInt(hx.substr(2,2),16),parseInt(hx.substr(4,2),16),mode); return '#'+c.map(function(v){ return ('0'+Math.max(0,Math.min(255,v)).toString(16)).slice(-2); }).join(''); });
+  src=src.replace(/rgba?\((\d+),\s*(\d+),\s*(\d+)/g,function(m,a,b,c){ var o=frostRecolor(+a,+b,+c,mode); return (m.indexOf('rgba')===0?'rgba(':'rgb(')+o.join(','); });
+  src=src.replace(/'(\d{1,3}),(\d{1,3}),(\d{1,3})'/g,function(m,a,b,c){ return "'"+frostRecolor(+a,+b,+c,mode).join(',')+"'"; });
+  return src; }
+var ICE3D={river:{},sky:{},spire:{}};
+['rvDraw','skDraw','clDraw','clDrawBranch','clDrawWeb'].forEach(function(n){ var orig=FIRE3D.orig&&FIRE3D.orig[n]; if(typeof orig!=='function') return;
+  ['river','sky','spire'].forEach(function(mode){ try{ var src=frostRecolorSrc(orig.toString(),mode); if(n==='clDraw'&&mode==='spire') src=src.replace('(110*lum)','(150*lum)').replace('(70*lum)','(176*lum)').replace('(38*lum)','(206*lum)'); ICE3D[mode][n]=(0,eval)('('+src+')'); }catch(e){} });
+  var prev=window[n]; window[n]=function(){ var m=F3&&F3.theme&&F3.theme.ice; var fn=(m&&ICE3D[m][n])||prev; return fn.apply(this,arguments); }; });
+F3_THEMES.windtunnel={rootCols:['#1a2a40','#d8f0ff','#7aa8d0','#0e1a2c'],knob:['#ffffff','#a8d8ff','#2a5a8a'],name:'windtunnel',wall:'#4a6a8a',moss:'#c8ecff',mossP:0.35,fog:[30,46,70],endIn:'#ffffff',endMid:'#bfe6ff',endOut:'#3a6a9a',endLight:[140,190,240],spot:'200,235,255',fly:'220,245,255',bg0:'#0e1e34',bg1:'#060c18',spd:290,gap:480,ringOff:27,rootW:9.5};
+F3_THEMES.glacierriver=Object.assign({},F3_THEMES.river,{ice:'river'});
+F3_THEMES.skyway=Object.assign({},F3_THEMES.sky,{ice:'sky'});
+F3_THEMES.spireclimb=Object.assign({},F3_THEMES.climb,{ice:'spire'});
+// snow and wind streaks over the frozen 3D levels
+(function(){ var _fd=f3Draw; f3Draw=function(){ var r=_fd.apply(this,arguments); try{ var th=F3&&F3.theme; if(th&&(th.ice||th.name==='windtunnel')&&state==='playing'){ var t=performance.now()/1000; ctx.save(); ctx.fillStyle='rgba(255,255,255,0.85)';
+  for(var i=0;i<40;i++){ var px=(_rnd3(i)*W+Math.sin(t*0.7+i)*30+W)%W, py=((t*(60+_rnd3(i*3)*90)+_rnd3(i*7)*H)%H); ctx.beginPath(); ctx.arc(px,py,1+_rnd3(i*5)*2,0,6.283); ctx.fill(); }
+  if(th.name==='windtunnel'){ ctx.strokeStyle='rgba(220,240,255,0.35)'; ctx.lineWidth=1.5; for(var j=0;j<12;j++){ var a=j/12*6.283+t*0.4, r0=W*0.15+((t*300+j*90)%(W*0.6)); ctx.beginPath(); ctx.moveTo(W/2+Math.cos(a)*r0,H*0.45+Math.sin(a)*r0); ctx.lineTo(W/2+Math.cos(a)*(r0+40),H*0.45+Math.sin(a)*(r0+40)); ctx.stroke(); } }
+  ctx.restore(); } }catch(e){} return r; }; })();
+// level order: 3 flying, 5 on foot, 4 3D, then the Tempest
+(function(){ var iw=WORLDS.filter(function(w){ return w.id==='ice'; })[0]; if(!iw) return; var by={}; iw.levels.forEach(function(l){ by[l.id]=l; });
+  function d3(l,id,name,icon,theme,desc,dur){ l=l||{id:id}; l.name=name; l.icon=icon; l.is3D=true; l.theme=theme; l.desc=desc; l.duration=dur||72; delete l.ground; delete l.groundSeq; if(!l.biomeIdx) l.biomeIdx=35; return l; }
+  var L=[by.i1, by.i7, d3(by.i2,'i2','Wind Tunnels','🌬️','windtunnel','3D FLIGHT · Race the wind through frozen tunnels',72), by.i3,
+         d3(null,'i11','Glacier Gorge','🏞️','glacierriver','3D FLIGHT · Skim a frozen river between ice cliffs',72), by.i8, by.i4, by.i9,
+         d3(null,'i12','Skyway Race','☁️','skyway','3D FLIGHT · Weave through floating frozen islands',72), by.i10, by.i5,
+         d3(null,'i13','Frozen Spire','🗼','spireclimb','3D CLIMB · Spiral up the Tempest\'s frozen spire',75), by.i6].filter(Boolean);
+  iw.levels.length=0; L.forEach(function(l){ iw.levels.push(l); }); })();
 </script>
