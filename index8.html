@@ -6786,7 +6786,7 @@ function gDraw(){
   ctx.save(); ctx.translate(0,-(G.camY||0)); // HUD stays fixed on screen
   if(G.silk>0&&state==='playing'){ ctx.font='bold 12px Cinzel,serif'; ctx.fillStyle='#d8d0ff'; ctx.fillText('🕷 SILK '+Math.ceil(G.silk)+'s',W/2,128); }
   // joystick + jump zone
-  if(state==='playing'){ var st=G.stick, act=st.id!==null, bx=act?st.ox:70, by=act?st.oy:H-120;
+  if(state==='playing'&&!window.__cleanHUD){ var st=G.stick, act=st.id!==null, bx=act?st.ox:70, by=act?st.oy:H-120;
     ctx.globalAlpha=act?0.85:0.35; ctx.fillStyle='rgba(20,10,40,0.5)'; ctx.strokeStyle='rgba(255,255,255,0.6)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(bx,by,46,0,Math.PI*2); ctx.fill(); ctx.stroke();
     var kx=act?st.x:bx, ky=act?st.y:by; var kg=ctx.createRadialGradient(kx-6,ky-6,2,kx,ky,22); kg.addColorStop(0,'#ffffff'); kg.addColorStop(1,'#9a7ad0'); ctx.fillStyle=kg; ctx.beginPath(); ctx.arc(kx,ky,22,0,Math.PI*2); ctx.fill();
     ctx.globalAlpha=0.35; ctx.fillStyle='rgba(20,10,40,0.5)'; ctx.beginPath(); ctx.arc(W-70,H-120,38,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle='#fff'; ctx.font='bold 13px Cinzel,serif'; ctx.fillText('JUMP',W-70,H-115); ctx.globalAlpha=1; }
@@ -21361,7 +21361,7 @@ function ffTick2D(){ var lid=currentWorldLevel&&currentWorldLevel.level&&current
   FF.en.forEach(function(e){ if(e.dead) return; if(e.x+e.r>hx&&e.x-e.r<hx+28&&e.y+e.r>hy&&e.y-e.r<hy+16){ if(infiniteActive){ e.dead=1; try{ jarSmash(e.x,e.y); }catch(x){} } else if(ghostActive){ } else if(invincibleTimer<=0){ e.dead=1; loseLife(); } } });
   FF.en=FF.en.filter(function(e){ return !e.dead&&e.x>-60; }); }
 (function(){ var _um=updateMovingObstacles; updateMovingObstacles=function(){ var r=_um.apply(this,arguments); try{ if(flyFireOn()) ffTick2D(); }catch(e){} return r; }; })();
-function ffDrawBtn(){ var b=ffBtn(), col=ffSkinCol(); ctx.save(); if(FF.down&&!FF.over){ ctx.globalCompositeOperation='lighter'; f3Glow(b.x,b.y,60,col,0.45); ctx.globalCompositeOperation='source-over'; }
+function ffDrawBtn(){ if(window.__cleanHUD) return; var b=ffBtn(), col=ffSkinCol(); ctx.save(); if(FF.down&&!FF.over){ ctx.globalCompositeOperation='lighter'; f3Glow(b.x,b.y,60,col,0.45); ctx.globalCompositeOperation='source-over'; }
   ctx.globalAlpha=FF.down?0.85:0.55; ctx.fillStyle=FF.over?'rgba(120,20,20,0.7)':FF.down?'rgba(40,90,160,0.75)':'rgba(20,10,40,0.6)'; ctx.strokeStyle='rgba(170,220,255,0.9)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,6.283); ctx.fill(); ctx.stroke();
   ctx.globalAlpha=1; ctx.strokeStyle=FF.over?'#ff5050':FF.heat>0.7?'#ffb040':'#80e0ff'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(b.x,b.y,b.r+5,-Math.PI/2,-Math.PI/2+6.283*FF.heat); ctx.stroke();
   ctx.textAlign='center'; ctx.font='20px sans-serif'; ctx.fillText(FF.over?'🔥':'🎯',b.x,b.y+3); ctx.font='bold 10px Cinzel,serif'; ctx.fillStyle='#e8f4ff'; ctx.fillText(FF.over?'COOL':'FIRE',b.x,b.y+19); ctx.restore(); }
