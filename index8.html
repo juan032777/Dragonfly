@@ -22424,3 +22424,46 @@ BANTER.fire={ start:[ [['FLEX','Lava. Three out of ten.'],['NYX','Rating things 
   ctx.save(); ctx.fillStyle='rgba(255,240,200,0.8)'; for(var n=0;n<3;n++){ var nu=(t*0.4+n/3)%1; ctx.globalAlpha=1-nu; ctx.font=Math.round(18*s)+'px serif'; ctx.fillText('♪',fx+30*s+n*14*s,by-nu*90*s); } ctx.restore();
   var v=ctx.createRadialGradient(pw/2,ph/2,Math.min(pw,ph)*0.3,pw/2,ph/2,Math.max(pw,ph)*0.7); v.addColorStop(0,'rgba(255,255,255,0)'); v.addColorStop(1,'rgba(255,245,220,0.75)'); ctx.fillStyle=v; ctx.fillRect(0,0,pw,ph); }; })();
 </script>
+
+<script>
+// ===================== STORY REWRITE · WORLD 3 =====================
+STORY.world_water={title:'Chapter 3: The Still Sea',panels:[
+  {art:'realm',w:'water',tx:'The Water Realm. The tides have stopped, and the reefs have faded to white.'},
+  {art:'trail',w:'water',sp:'NYX',tx:'It\'s so quiet. Like the whole sea is holding its breath.'},
+  {art:'trail',w:'water',sp:'FLEX',tx:'...The Drake said "Keeper." Like it meant something.'},
+  {art:'far',w:'water',sp:'NYX',tx:'You can talk to me about it, you know.'},
+  {art:'far',w:'water',sp:'FLEX',tx:'Nothing to talk about. There\'s a light down in the trench. Let\'s just find it.'}]};
+STORY.mid_w7={title:'Little Serpents',panels:[
+  {art:'serpents',w:'water',tx:'Baby sea serpents leap and splash between the rock pools.'},
+  {art:'serpents',w:'water',sp:'NYX',tx:'Aww! That one\'s Gerald Two. Hey! Gerald Two just snapped at you!'},
+  {art:'serpents2',w:'water',sp:'FLEX',tx:'They don\'t belong this close to shore. Something drove them up from the deep.'}]};
+STORY.mid_w4={title:'The Deep Stirs',panels:[
+  {art:'deepstir',w:'water',tx:'A huge shadow glides beneath them. The water turns dark as ink.'},
+  {art:'deepstir',w:'water',tx:'One by one, the baby serpents dive down toward it.'},
+  {art:'deepstir2',w:'water',sp:'NYX',tx:'Their mother\'s down there. With the Heartglow.'},
+  {art:'deepstir2',w:'water',sp:'FLEX',tx:'...Yeah. I know.'}]};
+STORY.chase_w6={title:'Into the Trench',panels:[
+  {art:'deepstir2',w:'water',sp:'FLEX',tx:'Stop. I\'m going down alone. It\'s too deep for you.'},
+  {art:'deepstir2',w:'water',sp:'NYX',tx:'Too deep for ME? I\'ve carried you through two whole realms!'},
+  {art:'deepstir',w:'water',sp:'FLEX',tx:'Everything I touch ends up gray, Nyx! The forest, the volcano, all of it! That\'s on me. I\'m not adding you to the list.'},
+  {art:'deepstir',w:'water',sp:'NYX',tx:'You don\'t get to decide that for me. ...I\'m coming. You can be mad about it on the way.'},
+  {art:'deepstir2',w:'water',tx:'The Leviathan roars and plunges into the black trench, the Heartglow shining in its coils.'},
+  {art:'deepstir2',w:'water',sp:'FLEX',tx:'...Fine. Through the rings, Wings. Every one hits it.'}]};
+STORY.before_w6={title:'The Leviathan',panels:[
+  {art:'reveal',w:'water',boss:'leviathan',tx:'In the deepest trench, the Leviathan circles the sunken Heartglow.'},
+  {art:'talk',w:'water',boss:'leviathan',sp:'THE LEVIATHAN',tx:'Down here, no one ever sees me. With this light, they will.'},
+  {art:'talk',w:'water',boss:'leviathan',sp:'THE LEVIATHAN',tx:'...I knew a Keeper once. She swam these waters with a little child glowing on her back.'},
+  {art:'face',w:'water',boss:'leviathan',sp:'FLEX',tx:'...Nyx. Stay close. Please.'}]};
+STORY.after_w6={title:'The Tides Turn',panels:[
+  {art:'returns',w:'water',gi:2,tx:'The Heartglow surges upward, and the tides roll again.'},
+  {art:'calm',w:'water',boss:'leviathan',sp:'FLEX',tx:'I\'m sorry. On the ship there was nobody. You\'re the first somebody. I didn\'t want to lose you.'},
+  {art:'calm',w:'water',boss:'leviathan',sp:'NYX',tx:'You won\'t. ...That\'s literally my whole job. Being around.'},
+  {art:'calm',w:'water',boss:'leviathan',sp:'THE LEVIATHAN',tx:'The fourth light flew up into the frozen winds. The Tempest took it.'},
+  {art:'off',w:'ice',sp:'NYX',tx:'Three! Up we go. Together, this time.'}]};
+STORY.grotto_enter={title:'The Wind Beneath the Sea',panels:[
+  {art:'grotto',w:'water',tx:'Behind the coral lies a hidden sea cave. Light falls through a crack in its roof onto a glowing pool.'},
+  {art:'grotto',w:'water',sp:'NYX',tx:'Flex, feel that? There\'s wind down here. Under the water!'},
+  {art:'grotto2',w:'water',sp:'FLEX',tx:'Wind armor. That\'s exactly what we\'ll need in the frozen skies. ...Thanks for coming, Wings.'}]};
+BANTER.water={ start:[ [['NYX','Holding my breath!'],['FLEX','You\'re a dragonfly. We\'re above the water.']], [['NYX','That fish is Gerald Three.'],['FLEX','The Geralds are taking over.']], [['FLEX','Sea. Six out of ten.'],['NYX','Only six?'],['FLEX','Too wet.']], [['NYX','Bubbles! Can I pop them?'],['FLEX','Focus, Wings.']] ],
+  near:[ [['NYX','Splashy!'],['FLEX','My boots are full of ocean.']], [['FLEX','...You okay?'],['NYX','Ask me again after this level.']] ] };
+</script>
