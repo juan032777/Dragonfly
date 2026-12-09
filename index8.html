@@ -21402,7 +21402,7 @@ F3_THEMES.stormswarm=Object.assign({},F3_THEMES.windtunnel,{name:'stormswarm',wa
 // Flying enemies (wasps, armored beetles) come at you; owlets can be shot too. About 1/3 fewer obstacles to make room.
 // 3D: in shootout levels the same FIRE button fires straight down the tunnel where Nyx is pointed.
 var FF={heat:0,over:false,cd:0,shots:[],en:[],fx:[],spawnT:0,combo:0,comboT:0,id:null,down:false,touchT:0,lvl:null};
-var FLYFIRE_WORLDS={earth:1,fire:1,caldera:1};
+var FLYFIRE_WORLDS={earth:1,fire:1,caldera:1,water:1,grotto:1,ice:1,grove:1};
 function flyFireOn(){ try{ return state==='playing'&&gameMode==='story'&&!isGround()&&!is3DFlight()&&!coopActive&&currentWorldLevel&&FLYFIRE_WORLDS[currentWorldLevel.worldId]&&!isBossLevel()&&!isTutorialLevel(); }catch(e){ return false; } }
 function f3FireOn(){ try{ return state==='playing'&&is3DFlight()&&f3Mode()==='shoot'; }catch(e){ return false; } }
 function ffBtn(){ return {x:W-66,y:H-150,r:34}; }
@@ -21432,7 +21432,7 @@ function ffTick2D(){ var lid=currentWorldLevel&&currentWorldLevel.level&&current
   FF.eshots.forEach(function(b){ b.x+=b.vx; b.y+=b.vy; b.vy+=b.g||0; if(!b.dead&&b.x>fly.x-16&&b.x<fly.x+16&&b.y>fly.y-12&&b.y<fly.y+12){ b.dead=1; if(!infiniteActive&&!ghostActive&&invincibleTimer<=0) loseLife(); } }); FF.eshots=FF.eshots.filter(function(b){ return !b.dead&&b.x>-30&&b.y<H+40&&b.y>-60; });
   FF.shots.forEach(function(s){ s.x+=s.vx; if(s.dead) return;
     FF.en.forEach(function(e){ if(e.dead||s.dead) return; if(Math.hypot(s.x-e.x,s.y-e.y)<e.r+5){ s.dead=1; e.hp--; e.hurt=8; if(e.hp<=0){ e.dead=1; ffReward(e.x,e.y,e.k==='beetle'?'CRACK':'POP'); FF.fx.push({x:e.x,y:e.y,t:0,burst:1}); } } });
-    if(!s.dead) for(var i=0;i<movingObst.length;i++){ var m=movingObst[i]; if(m.kind!=='owlet'&&m.kind!=='bdragon') continue; if(Math.hypot(s.x-m.x,s.y-m.y)<20){ s.dead=1; ffReward(m.x,m.y,m.kind==='owlet'?'HOOT':'SKREE'); FF.fx.push({x:m.x,y:m.y,t:0,burst:1}); movingObst.splice(i,1); break; } } });
+    if(!s.dead) for(var i=0;i<movingObst.length;i++){ var m=movingObst[i]; if(!/^(owlet|bdragon|wgull|wjelly|wserp)$/.test(m.kind)) continue; if(Math.hypot(s.x-m.x,s.y-m.y)<(m.kind==='wserp'?26:20)){ s.dead=1; ffReward(m.x,m.y,{owlet:'HOOT',bdragon:'SKREE',wgull:'SQUAWK',wjelly:'SPLAT',wserp:'HISS'}[m.kind]||'HIT'); FF.fx.push({x:m.x,y:m.y,t:0,burst:1}); movingObst.splice(i,1); break; } } });
   FF.shots=FF.shots.filter(function(s){ return !s.dead&&s.x<W+30; });
   var hx=fly.x-14, hy=fly.y-8;
   FF.en.forEach(function(e){ if(e.dead) return; if(e.x+e.r>hx&&e.x-e.r<hx+28&&e.y+e.r>hy&&e.y-e.r<hy+16){ if(infiniteActive){ e.dead=1; try{ jarSmash(e.x,e.y); }catch(x){} } else if(ghostActive){ } else if(invincibleTimer<=0){ e.dead=1; loseLife(); } } });
@@ -21490,4 +21490,38 @@ function ffDrawEn(e,t,fl){
   if(e.k==='magmite'){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(0,0,34,'255,90,20',0.55); ctx.restore(); var g=ctx.createRadialGradient(-4,-5,2,0,0,17); g.addColorStop(0,'#ffe080'); g.addColorStop(0.4,'#ff6a10'); g.addColorStop(1,'#5a1000'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,16,0,6.283); ctx.fill();
     ctx.fillStyle='#2a0800'; ctx.beginPath(); ctx.arc(-5,-3,2.6,0,6.283); ctx.arc(5,-3,2.6,0,6.283); ctx.fill(); ctx.strokeStyle='#2a0800'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,5,5,0.2,Math.PI-0.2); ctx.stroke(); if(e.vy<0){ ctx.save(); ctx.globalCompositeOperation='lighter'; for(var d=1;d<5;d++) f3Glow(Math.sin(d*2)*4,d*9,6-d,'255,120,30',0.6); ctx.restore(); } return true; }
   return false; }
+</script>
+
+<script>
+// ===================== FLEX SHOOTS: World 3 and World 4 flyers =====================
+//  World 3: flying fish leap in arcs, puffers float and swell up close (2 hits), ink squid squirt ink at Nyx; gulls, jellies and serpents can be shot
+//  World 4: storm crows dive, hail puffs drop hailstones, stormlings shoot sparks (2 hits)
+(function(){ var _pk=ffPick; ffPick=function(wid,gameH){ var R=Math.random;
+  if(wid==='water'||wid==='grotto'){ var q=R(); if(q<0.4) return {k:'ffish',x:W*(0.6+R()*0.3),y:gameH+20,vy:-(10+R()*2),vx:-1.2,ph:0,hp:1,r:12,hurt:0};
+    if(q<0.7) return {k:'puffer',x:W+40,y:gameH*(0.2+R()*0.55),ph:R()*6,hp:2,r:13,hurt:0,sw:0};
+    return {k:'squid',x:W+40,y:gameH*(0.15+R()*0.5),ph:R()*6,hp:1,r:13,hurt:0,cool:50+R()*40}; }
+  if(wid==='ice'){ var q2=R(); if(q2<0.4) return {k:'scrow',x:W+40,y:gameH*(0.1+R()*0.3),ph:R()*6,hp:1,r:13,hurt:0,st:'fly'};
+    if(q2<0.7) return {k:'shail',x:W+40,y:gameH*(0.08+R()*0.2),ph:R()*6,hp:1,r:16,hurt:0,cool:40+R()*30};
+    return {k:'sling',x:W+40,y:gameH*(0.2+R()*0.5),ph:R()*6,hp:2,r:14,hurt:0,cool:60+R()*40}; }
+  return _pk.apply(this,arguments); }; })();
+(function(){ var _mv=ffMove; ffMove=function(e,as,gameH){
+  if(e.k==='ffish'){ e.x+=e.vx-as*0.6; e.y+=e.vy; e.vy+=0.24; if(e.vy>0&&e.y>gameH+40) e.dead=1; return; }
+  if(e.k==='puffer'){ e.x-=as*0.75; e.y=e.y0+Math.sin(e.ph*0.6)*16; var near=Math.abs(e.x-fly.x)<150; e.sw+=(near?1:0-e.sw)*0.08; if(near) e.sw=Math.min(1,e.sw); e.r=13+e.sw*10; return; }
+  if(e.k==='squid'){ e.x-=as*0.8; e.y=e.y0+Math.sin(e.ph*0.9)*24; e.cool-=DIFF_P().speed; if(e.cool<=0&&e.x<W-20&&e.x>fly.x+60){ e.cool=110; var a=Math.atan2(fly.y-e.y,fly.x-e.x); FF.eshots.push({x:e.x-10,y:e.y,vx:Math.cos(a)*3.8,vy:Math.sin(a)*3.8,col:'120,80,200'}); } return; }
+  if(e.k==='scrow'){ e.x-=as*1.15; if(e.st==='fly'){ e.y=e.y0+Math.sin(e.ph*1.4)*10; if(e.x-fly.x<240&&e.x>fly.x){ e.st='dive'; e.ty=fly.y; } } else e.y+=(e.ty-e.y)*0.07; return; }
+  if(e.k==='shail'){ e.x-=as*0.65; e.y=e.y0+Math.sin(e.ph*0.8)*8; e.cool-=DIFF_P().speed; if(e.cool<=0&&e.x<W-10&&e.x>fly.x-20&&e.x<fly.x+220){ e.cool=80; FF.eshots.push({x:e.x,y:e.y+14,vx:-as*0.65,vy:1,g:0.18,col:'210,235,255'}); } return; }
+  if(e.k==='sling'){ e.x-=as*0.85; e.y=e.y0+Math.sin(e.ph*1.2)*22; e.cool-=DIFF_P().speed; if(e.cool<=0&&e.x<W-20&&e.x>fly.x+60){ e.cool=120; var a2=Math.atan2(fly.y-e.y,fly.x-e.x); FF.eshots.push({x:e.x-10,y:e.y,vx:Math.cos(a2)*4.4,vy:Math.sin(a2)*4.4,col:'170,190,255'}); } return; }
+  return _mv.apply(this,arguments); }; })();
+(function(){ var _dr=ffDrawEn; ffDrawEn=function(e,t,fl){
+  if(e.k==='ffish'){ ctx.rotate(Math.atan2(e.vy,-1)*0.6); ctx.fillStyle='rgba(200,240,255,0.7)'; ctx.beginPath(); ctx.moveTo(-2,-2); ctx.lineTo(6,-16-fl*4); ctx.lineTo(10,-2); ctx.fill(); var g=ctx.createLinearGradient(0,-8,0,8); g.addColorStop(0,'#5ab0e0'); g.addColorStop(1,'#e0f4ff'); ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(0,0,14,7,0,0,6.283); ctx.fill();
+    ctx.fillStyle='#3a80c0'; ctx.beginPath(); ctx.moveTo(12,0); ctx.lineTo(22,-7); ctx.lineTo(20,0); ctx.lineTo(22,7); ctx.fill(); ctx.fillStyle='#08203a'; ctx.beginPath(); ctx.arc(-8,-2,2,0,6.283); ctx.fill(); return true; }
+  if(e.k==='puffer'){ var R=11+e.sw*9; ctx.fillStyle='#f0d070'; ctx.beginPath(); ctx.arc(0,0,R,0,6.283); ctx.fill(); ctx.strokeStyle='#a07020'; ctx.lineWidth=2; for(var k=0;k<12;k++){ var a=k/12*6.283; ctx.beginPath(); ctx.moveTo(Math.cos(a)*R,Math.sin(a)*R); ctx.lineTo(Math.cos(a)*(R+3+e.sw*4),Math.sin(a)*(R+3+e.sw*4)); ctx.stroke(); }
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(-R*0.45,-R*0.2,3.5,0,6.283); ctx.fill(); ctx.fillStyle='#202020'; ctx.beginPath(); ctx.arc(-R*0.5,-R*0.2,1.8,0,6.283); ctx.fill(); ctx.fillStyle='#e07040'; ctx.beginPath(); ctx.arc(-R*0.85,R*0.15,2.5,0,6.283); ctx.fill(); return true; }
+  if(e.k==='squid'){ ctx.fillStyle='#8a5ac8'; ctx.beginPath(); ctx.moveTo(-14,0); ctx.quadraticCurveTo(-4,-14,14,-4); ctx.lineTo(14,4); ctx.quadraticCurveTo(-4,14,-14,0); ctx.fill(); ctx.strokeStyle='#8a5ac8'; ctx.lineWidth=3; for(var tn=0;tn<4;tn++){ ctx.beginPath(); ctx.moveTo(12,-3+tn*2); ctx.quadraticCurveTo(20,-6+tn*4+fl*3,28,-4+tn*3); ctx.stroke(); }
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(-6,-3,3,0,6.283); ctx.fill(); ctx.fillStyle='#200840'; ctx.beginPath(); ctx.arc(-7,-3,1.5,0,6.283); ctx.fill(); return true; }
+  if(e.k==='scrow'){ ctx.scale(-1,1); var f2=Math.sin(t*12+e.ph)*0.6; ctx.fillStyle='#22243a'; ctx.beginPath(); ctx.ellipse(0,0,13,7,0,0,6.283); ctx.fill(); ctx.beginPath(); ctx.arc(11,-4,6,0,6.283); ctx.fill(); ctx.fillStyle='#e0b030'; ctx.beginPath(); ctx.moveTo(16,-4); ctx.lineTo(23,-2); ctx.lineTo(16,0); ctx.fill();
+    ctx.fillStyle='#34365a'; ctx.beginPath(); ctx.moveTo(-2,-2); ctx.lineTo(-10,-2-18*Math.cos(f2)); ctx.lineTo(6,-2); ctx.fill(); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(12,-6,1.8,0,6.283); ctx.fill(); return true; }
+  if(e.k==='shail'){ ctx.fillStyle='#b8c8dc'; ctx.beginPath(); ctx.arc(-14,4,13,0,6.283); ctx.arc(14,4,13,0,6.283); ctx.arc(0,-4,17,0,6.283); ctx.fill(); ctx.fillStyle='#2a3448'; ctx.beginPath(); ctx.arc(-6,2,2.6,0,6.283); ctx.arc(6,2,2.6,0,6.283); ctx.fill(); ctx.strokeStyle='#2a3448'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-11,-4); ctx.lineTo(-3,-1); ctx.moveTo(11,-4); ctx.lineTo(3,-1); ctx.stroke(); return true; }
+  if(e.k==='sling'){ try{ ctx.restore(); ctx.save(); stStormling(e.x,e.y,1,t+e.ph,-1); }catch(x){} return true; }
+  return _dr.apply(this,arguments); }; })();
 </script>
