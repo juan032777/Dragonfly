@@ -22300,3 +22300,80 @@ function rrDraw(){ var R=F3.rr, t=F3.t, i;
 (function(){ var gw=WORLDS.filter(function(w){ return w.id==='galaxy'; })[0]; if(!gw) return; var ORDER=['g1','g8','g2','g16','g12','g3','g9','g14','g7','g4','g11','g17','g5','g13','g10','g15','g6'];
   var by={}; gw.levels.forEach(function(l){ by[l.id]=l; }); var out=ORDER.filter(function(id){ return by[id]; }).map(function(id){ return by[id]; }); gw.levels.forEach(function(l){ if(ORDER.indexOf(l.id)<0) out.push(l); }); gw.levels.length=0; out.forEach(function(l){ gw.levels.push(l); }); })();
 </script>
+
+<script>
+// ===================== STORY REWRITE · PROLOGUE + WORLD 1 (story-bible-part1) =====================
+STORY.intro={title:'Prologue: The Fall',panels:[
+  {art:'ljship',w:'galaxy',tx:'Far above the Wild drifts the mothership of the Greys. They hunt anything that shines.'},
+  {art:'lab',w:'galaxy',tx:'Strapped to a table, a boy they call F-1 opens his eyes. Above him hum five Heartglows, and they hum back at him.'},
+  {art:'escape',w:'galaxy',sp:'FLEX',tx:'Okay. Not today.'},
+  {art:'escape2',w:'galaxy',tx:'He grabs the Heartglows, smashes a window, and jumps.'},
+  {art:'fall',w:'intro',tx:'Halfway down, the Heartglows tear loose and scatter across the five realms.'},
+  {art:'crash',w:'earth',tx:'He crashes into a forest no map has ever shown.'},
+  {art:'meet',w:'earth',sp:'NYX',tx:'You fell out of the SKY. Are you okay? Is the sky okay? Do you do that a lot?'},
+  {art:'meet',w:'earth',sp:'FLEX',tx:'First time. Hopefully the last. I\'m Flex. I need to find five lights before the Greys do.'},
+  {art:'ride',w:'intro',sp:'NYX',tx:'I\'m Nyx! I\'m small but I\'m fast, and I\'ve never left this forest, so this is GREAT. Hop on, Fell-From-The-Sky.'}]};
+STORY.world_earth={title:'Chapter 1: The Hidden Forest',panels:[
+  {art:'realm',w:'earth',tx:'Without the Heartglows, even the hidden forest is fading to gray.'},
+  {art:'trail',w:'earth',sp:'NYX',tx:'Every moth we catch brings a little color back. The forest just needs reminding.'},
+  {art:'far',w:'earth',sp:'FLEX',tx:'One of them landed at the top of that giant tree. I can feel it. ...That\'s weird, right? That I can feel it?'},
+  {art:'far',w:'earth',sp:'NYX',tx:'Very weird. I love it.'}]};
+STORY.mid_e10={title:'Little Hunters',panels:[
+  {art:'owlets',w:'earth',tx:'Something rustles in the branches. Small, round, and staring.'},
+  {art:'owlets',w:'earth',sp:'NYX',tx:'Owlets! The Great Owl\'s little ones. I\'m naming that one Gerald.'},
+  {art:'owlets2',w:'earth',sp:'FLEX',tx:'You can\'t name the enemies.'},
+  {art:'owlets2',w:'earth',sp:'NYX',tx:'Gerald disagrees. Watch for the little flyers, Flex!'}]};
+STORY.mid_e6={title:'The Owl\'s Shadow',panels:[
+  {art:'owlshadow',w:'earth',tx:'A huge shadow sweeps across the moon. The owlets scatter toward the giant tree.'},
+  {art:'owlshadow',w:'earth',sp:'NYX',tx:'She knows we\'re coming. ...I\'ve never been this close to her tree. Nobody has.'},
+  {art:'far',w:'earth',sp:'FLEX',tx:'Then we\'ll be the first. Hold on, Nyx.'}]};
+STORY.before_e7={title:'The Great Owl',panels:[
+  {art:'reveal',w:'earth',boss:'owl',tx:'At the top of the giant tree, the Great Owl wraps her wings around a fallen Heartglow.'},
+  {art:'talk',w:'earth',boss:'owl',sp:'THE GREAT OWL',tx:'This tree has been empty for so long, little stranger. The light kept me company.'},
+  {art:'talk',w:'earth',boss:'owl',sp:'THE GREAT OWL',tx:'...You smell like this forest. Why do you smell like this forest?'},
+  {art:'face',w:'earth',boss:'owl',sp:'FLEX',tx:'No idea. But that light isn\'t yours. Let\'s go, Nyx!'}]};
+STORY.after_e7={title:'The Forest Wakes',panels:[
+  {art:'returns',w:'earth',gi:0,tx:'The Heartglow bursts free, and the forest floods back into color.'},
+  {art:'calm',w:'earth',boss:'owl',sp:'THE GREAT OWL',tx:'Forgive me. I was lonely. Another light fell toward the Fire Realm, and a dark ship followed it.'},
+  {art:'off',w:'fire',sp:'NYX',tx:'One Heartglow! Four to go! Flex, I left the forest. I LEFT THE FOREST.'},
+  {art:'off',w:'fire',sp:'FLEX',tx:'You did. ...Not bad for your first day out.'}]};
+STORY.grove_enter={title:'The Crash Site',panels:[
+  {art:'crash',w:'earth',tx:'The trail opens onto a scorched field: the spot where Flex fell.'},
+  {art:'crash',w:'earth',sp:'NYX',tx:'So where are you actually from? Before the ship?'},
+  {art:'crash',w:'earth',sp:'FLEX',tx:'...A cold table and a lot of bright lights. That\'s all I\'ve got. I don\'t remember anything before it.'},
+  {art:'armor',w:'earth',sp:'FLEX',tx:'But that\'s a piece of my old armor. It survived the fall.'},
+  {art:'armor',w:'earth',sp:'NYX',tx:'Clear the Grove\'s trials and the forest will forge it into new armor. ...And hey. You\'ve got a forest now.'}]};
+
+// ===================== IN-LEVEL LINES: short Flex & Nyx exchanges during play =====================
+//  Fires on: level start, first near miss, last life, 10x combo, Infinite Lightning Jar. Once per level each, never on bosses.
+var BANTER={
+  any:{ last:[['NYX','Flex, careful!'],['FLEX','Careful\'s my middle name.'],['NYX','You don\'t have a middle name.']], combo:[['FLEX','Okay, that was cool.'],['NYX','Say it louder.']], jar:[['NYX','I\'M MADE OF LIGHTNING!']] },
+  earth:{ start:[ [['NYX','Left! Your other left!'],['FLEX','I only have one left.']], [['NYX','That\'s Gerald\'s cousin.'],['FLEX','Stop naming them.']], [['NYX','This is the farthest I\'ve ever flown!'],['FLEX','We\'re like ten trees from your house.']], [['FLEX','You talk a lot.'],['NYX','You talk a little. It evens out.']] ],
+    near:[ [['NYX','WHOA. Too close!'],['FLEX','Plenty of room. Like an inch.']], [['FLEX','Nice dodge.'],['NYX','I know!']] ] }
+};
+function banterOn(){ try{ return localStorage.getItem('fn_banter')!=='0'; }catch(e){ return true; } }
+var BT={lid:null,used:{},q:[],t:0,el:null,lastLives:null,lastNear:0,shown:{}};
+function btEl(){ if(BT.el) return BT.el; var d=document.createElement('div'); d.id='banterBubble'; d.style.cssText='position:absolute;left:50%;top:150px;transform:translateX(-50%);max-width:300px;z-index:60;pointer-events:none;display:flex;flex-direction:column;gap:5px;align-items:center;font-family:Nunito,sans-serif;'; (document.getElementById('gameCanvas')||document.body).parentNode.appendChild(d); BT.el=d; return d; }
+function btSay(lines){ if(!banterOn()) return; var d=btEl(), i=0; d.innerHTML='';
+  function next(){ if(i>=lines.length){ setTimeout(function(){ d.style.transition='opacity .4s'; d.style.opacity='0'; },1900); return; } var L=lines[i++], nyx=L[0]==='NYX'; var b=document.createElement('div');
+    b.style.cssText='background:'+(nyx?'rgba(60,20,110,0.88)':'rgba(10,50,30,0.88)')+';border:1.5px solid '+(nyx?'#b080ff':'#60e090')+';border-radius:12px;padding:6px 11px;color:#fff;font-size:13px;line-height:1.3;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.5);opacity:0;transition:opacity .25s;';
+    b.innerHTML='<b style="color:'+(nyx?'#d8b8ff':'#a0ffc0')+';font-size:10px;letter-spacing:1.5px">'+L[0]+'</b><br>'+L[1]; d.style.transition='none'; d.style.opacity='1'; d.appendChild(b); requestAnimationFrame(function(){ b.style.opacity='1'; }); setTimeout(next,1500); }
+  next(); }
+function btPick(world,kind){ var W=BANTER[world]&&BANTER[world][kind], A=BANTER.any[kind]; if(W&&W.length){ var key=world+kind; BT.used[key]=BT.used[key]||[]; var pool=W.map(function(_,i){ return i; }).filter(function(i){ return BT.used[key].indexOf(i)<0; }); if(!pool.length){ BT.used[key]=[]; pool=W.map(function(_,i){ return i; }); } var j=pool[Math.floor(Math.random()*pool.length)]; BT.used[key].push(j); return W[j]; } return A||null; }
+function btFire(kind){ if(BT.shown[kind]) return; var cw=currentWorldLevel; if(!cw||!cw.level) return; var wid=cw.worldId; var L=btPick(wid,kind); if(!L) return; BT.shown[kind]=true; btSay(L); }
+setInterval(function(){ try{ if(typeof state==='undefined') return; var cw=currentWorldLevel, L=cw&&cw.level; if(state!=='playing'||!L||gameMode!=='story'||L.isBoss){ if(state!=='playing'&&BT.el) BT.el.style.opacity='0'; return; }
+  if(BT.lid!==L.id||levelTimer<30){ if(BT.lid!==L.id||!BT.fresh){ BT.lid=L.id; BT.shown={}; BT.startAt=Date.now()+1800; BT.lastLives=lives; BT.lastNear=(window._runNearMisses||0); BT.fresh=true; } } else BT.fresh=false;
+  if(BT.startAt&&Date.now()>BT.startAt){ BT.startAt=0; btFire('start'); }
+  if(lives===1&&BT.lastLives>1) btFire('last'); BT.lastLives=lives;
+  if((window._runNearMisses||0)>BT.lastNear){ BT.lastNear=window._runNearMisses; if(!BT.shown.start||Date.now()>(BT.quietTil||0)) btFire('near'); }
+  if(comboCount>=10) btFire('combo');
+  if(infiniteActive) btFire('jar');
+}catch(e){} },250);
+</script>
+<script>
+// pause menu toggle for the in-level lines
+(function(){ var ph=document.getElementById('pausePhoto'); if(!ph) return; var b=document.createElement('button'); b.id='pauseBanter'; b.style.cssText=ph.style.cssText; b.style.color='#b8a0e0'; b.style.borderColor='rgba(180,140,255,0.35)';
+  function lab(){ b.textContent='💬 FLEX & NYX LINES: '+(banterOn()?'ON':'OFF'); } lab();
+  b.addEventListener('click',function(e){ e.stopPropagation(); try{ localStorage.setItem('fn_banter',banterOn()?'0':'1'); }catch(x){} lab(); });
+  ph.parentNode.insertBefore(b,ph.nextSibling); })();
+</script>
