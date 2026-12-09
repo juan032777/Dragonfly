@@ -10668,7 +10668,7 @@ function _drawFlyInner(){
   ctx.globalAlpha=1;
   ctx.restore();
   // the hero rides on top
-  try{ ctx.save(); ctx.translate(0,-2); drawVexRider(t, fx==='ghost'?0.5:1, 0.6); ctx.restore(); }catch(e){}
+  if(!window._noRider) try{ ctx.save(); ctx.translate(0,-2); drawVexRider(t, fx==='ghost'?0.5:1, 0.6); ctx.restore(); }catch(e){}
   // Mystical white transformation fade over the body
   if(colorP>0.75 && state==='playing'){
     var transP2=Math.min(1,(colorP-0.75)/0.25);
@@ -22466,4 +22466,59 @@ STORY.grotto_enter={title:'The Wind Beneath the Sea',panels:[
   {art:'grotto2',w:'water',sp:'FLEX',tx:'Wind armor. That\'s exactly what we\'ll need in the frozen skies. ...Thanks for coming, Wings.'}]};
 BANTER.water={ start:[ [['NYX','Holding my breath!'],['FLEX','You\'re a dragonfly. We\'re above the water.']], [['NYX','That fish is Gerald Three.'],['FLEX','The Geralds are taking over.']], [['FLEX','Sea. Six out of ten.'],['NYX','Only six?'],['FLEX','Too wet.']], [['NYX','Bubbles! Can I pop them?'],['FLEX','Focus, Wings.']] ],
   near:[ [['NYX','Splashy!'],['FLEX','My boots are full of ocean.']], [['FLEX','...You okay?'],['NYX','Ask me again after this level.']] ] };
+</script>
+
+<script>
+// ===================== STORY REWRITE · WORLD 4 =====================
+STORY.world_ice={title:'Chapter 4: The Frozen Sky',panels:[
+  {art:'realm',w:'ice',tx:'The Air & Wind Realm. The winds have died, and the clouds hang frozen in the sky.'},
+  {art:'trail',w:'ice',sp:'NYX',tx:'No wind under my wings. Everything feels heavy up here.'},
+  {art:'trail',w:'ice',sp:'FLEX',tx:'I\'ve got you. Just say if it gets bad.'},
+  {art:'far',w:'ice',sp:'NYX',tx:'It won\'t get bad. ...That storm up there isn\'t moving with the sky, though. It\'s waiting for us.'}]};
+STORY.mid_i7={title:'The Still Sky',panels:[
+  {art:'stillsky',w:'ice',tx:'Not a breath of wind. Frost creeps across the clouds, and across Nyx\'s wings.'},
+  {art:'stillsky',w:'ice',sp:'NYX',tx:'Flex, my wings are stiff. I can\'t... they won\'t...'},
+  {art:'carry',w:'ice',tx:'She drops. Flex catches her and holds the Heartglows close until the frost melts away.'},
+  {art:'carry',w:'ice',sp:'FLEX',tx:'You always carry me. My turn. I\'ll hop the clouds. Some are solid ice, some are just puff. You rest.'},
+  {art:'carry',w:'ice',sp:'NYX',tx:'...Okay. But I\'m still steering. From your shoulder.'}]};
+STORY.mid_i9={title:'Stormlings',panels:[
+  {art:'stormlings',w:'ice',tx:'Little black birds crackle through the windmills, sparks snapping off their feathers.'},
+  {art:'stormlings',w:'ice',sp:'NYX',tx:'Stormlings. Baby Tempests. If they\'re this jumpy, she\'s close. ...Flex? Thanks. For before.'},
+  {art:'stormlings',w:'ice',sp:'FLEX',tx:'That\'s literally my whole job now. Being around. Let\'s get these windmills turning.'}]};
+STORY.mid_i13={title:'The Frozen Spire',panels:[
+  {art:'spire',w:'ice',tx:'A spire of black ice pierces the clouds. At its top, the storm spins in an endless circle.'},
+  {art:'spire',w:'ice',tx:'The stormlings stream upward, one by one, into the eye of the storm.'},
+  {art:'spire',w:'ice',sp:'NYX',tx:'She\'s calling them home. Flex... when this is over, and you find where you\'re from...'},
+  {art:'spire',w:'ice',sp:'FLEX',tx:'Finish that sentence later. We\'re going straight up. Hold on.'}]};
+STORY.chase_i6={title:'Eye of the Storm',panels:[
+  {art:'tempchase',w:'ice',tx:'The Tempest shrieks into the heart of its storm, the Heartglow crackling under its wing.'},
+  {art:'tempchase',w:'ice',sp:'NYX',tx:'She\'s running! She\'s faster than me!'},
+  {art:'tempchase',w:'ice',sp:'FLEX',tx:'Nobody\'s faster than you, Wings. Every ring is a lightning strike. Go!'}]};
+STORY.before_i6={title:'The Tempest',panels:[
+  {art:'reveal',w:'ice',boss:'tempest',tx:'Inside the frozen storm, the Tempest spins around the Heartglow.'},
+  {art:'talk',w:'ice',boss:'tempest',sp:'THE TEMPEST',tx:'I have to be the fastest. The slow ones get left behind.'},
+  {art:'talk',w:'ice',boss:'tempest',sp:'NYX',tx:'...Yeah. I know that feeling.'},
+  {art:'face',w:'ice',boss:'tempest',sp:'FLEX',tx:'Nobody\'s getting left behind. Watch us.'}]};
+STORY.after_i6={title:'The Winds Sing',panels:[
+  {art:'returns',w:'ice',gi:3,tx:'The Heartglow bursts free, and the winds sing across the sky.'},
+  {art:'calm',w:'ice',boss:'tempest',sp:'THE TEMPEST',tx:'I saw the night the Greys first came. They took a baby from the giant tree of the hidden forest. The Heartwood.'},
+  {art:'calm',w:'ice',boss:'tempest',sp:'FLEX',tx:'The giant tree. ...The one we climbed.'},
+  {art:'calm',w:'ice',boss:'tempest',sp:'NYX',tx:'Flex. That was you. You\'re from MY forest.'},
+  {art:'calm',w:'ice',boss:'tempest',sp:'THE TEMPEST',tx:'The last light never landed. The Greys caught it.'},
+  {art:'off',w:'galaxy',sp:'FLEX',tx:'Then I\'m going back up to that ship. And this time I know who I am.'}]};
+STORY.aurora_enter={title:'Where the Sky Meets the Stars',panels:[
+  {art:'aurorapeak',w:'ice',tx:'Above the singing winds, a peak rises into the night, wrapped in aurora light.'},
+  {art:'aurorapeak',w:'ice',sp:'NYX',tx:'The stars up here feel close enough to touch.'},
+  {art:'aurorapeak',w:'ice',sp:'FLEX',tx:'Starlight armor. If the Greys are out among the stars, that\'s what we\'ll need. Nine out of ten view.'}]};
+BANTER.ice={ start:[ [['NYX','Wings are cold.'],['FLEX','I\'ve got the Heartglows. Stay close.']], [['FLEX','Clouds. Four out of ten.'],['NYX','They\'re FROZEN clouds!'],['FLEX','Five.']], [['NYX','That stormling is Gerald Four.'],['FLEX','How many Geralds are there?']], [['NYX','I can steer from up here.'],['FLEX','You\'re on my shoulder.'],['NYX','Steering!']] ],
+  near:[ [['NYX','Brrr! That was close!'],['FLEX','My eyebrows are frozen.']], [['FLEX','You okay up there?'],['NYX','Never better. Mostly.']] ] };
+// new art: Flex holding a frosted Nyx, warming her with the Heartglows
+(function(){ var _sa=stArt; stArt=function(p,pw,ph,t,u){ if(p.art!=='carry') return _sa.apply(this,arguments); var s=Math.min(pw/360,ph/420);
+  stBg('ice',pw,ph,t,0.2); for(var c=0;c<4;c++) stCloudPuff(pw*(0.1+c*0.28),ph*(0.86+(c%2)*0.04),70*s,0.95);
+  var fx=pw*0.5, fy=ph*0.8; ctx.save(); ctx.globalCompositeOperation='lighter'; var g=ctx.createRadialGradient(fx,fy-70*s,0,fx,fy-70*s,130*s); g.addColorStop(0,'rgba(255,240,190,0.55)'); g.addColorStop(1,'rgba(255,240,190,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(fx,fy-70*s,130*s,0,6.283); ctx.fill(); ctx.restore();
+  stFlex(fx,fy,2.4*s,t);
+  var melt=Math.min(1,(t%6)/4); window._noRider=true; stNyx(fx+6*s,fy-62*s,0.75*s,t*0.3); window._noRider=false;
+  ctx.save(); ctx.globalAlpha=0.65*(1-melt); ctx.fillStyle='#e8f6ff'; for(var f=0;f<9;f++){ var a=f/9*6.283; ctx.beginPath(); ctx.arc(fx+6*s+Math.cos(a)*20*s,fy-62*s+Math.sin(a)*9*s,4*s,0,6.283); ctx.fill(); } ctx.restore();
+  var HC=['80,230,120','255,130,40','60,170,255','170,200,255','180,110,255']; ctx.save(); for(var h=0;h<5;h++){ var a2=t*0.9+h*1.2566, hx=fx+Math.cos(a2)*58*s, hy=fy-70*s+Math.sin(a2)*24*s; var hg=ctx.createRadialGradient(hx,hy,0,hx,hy,16*s); hg.addColorStop(0,'rgba(255,255,255,1)'); hg.addColorStop(0.3,'rgba('+HC[h]+',0.95)'); hg.addColorStop(1,'rgba('+HC[h]+',0)'); ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(hx,hy,16*s,0,6.283); ctx.fill(); } ctx.restore();
+  ctx.save(); ctx.globalAlpha=0.5; ctx.fillStyle='#ffffff'; for(var k=0;k<14;k++){ var sx=((k*53+t*20)%pw), sy=((k*97+t*35)%ph); ctx.fillRect(sx,sy,2*s,2*s); } ctx.restore(); }; })();
 </script>
