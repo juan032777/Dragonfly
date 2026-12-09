@@ -3766,7 +3766,7 @@ function updateBoss(){
       // Target just in front of the player — close enough to hit
       b.tx=fly.x+60;
       b.ty=fly.y;
-      showToast('\uD83E\uDD89 ATTACK NOW!');
+      showToast(({owl:'\uD83E\uDD89',dragon:'\uD83D\uDC09',leviathan:'\uD83D\uDC0D',tempest:'\u26A1',jeanjacket:'\uD83D\uDEF8',grey:'\uD83D\uDC7D'}[getBossType()]||'\u2694\uFE0F')+' ATTACK NOW!');
     }
   }
 
@@ -21406,7 +21406,7 @@ var FLYFIRE_WORLDS={earth:1,fire:1,caldera:1,water:1,grotto:1,ice:1,grove:1};
 function flyFireOn(){ try{ return state==='playing'&&gameMode==='story'&&!isGround()&&!is3DFlight()&&!coopActive&&currentWorldLevel&&FLYFIRE_WORLDS[currentWorldLevel.worldId]&&!isBossLevel()&&!isTutorialLevel(); }catch(e){ return false; } }
 function f3FireOn(){ try{ return state==='playing'&&is3DFlight()&&f3Mode()==='shoot'; }catch(e){ return false; } }
 function ffBtn(){ return {x:W-66,y:H-150,r:34}; }
-function ffActive(){ return flyFireOn()||f3FireOn(); }
+function ffActive(){ return flyFireOn()||f3FireOn()||(typeof bossFireOn==='function'&&bossFireOn()); }
 function ffSkinCol(){ try{ var k=flexSkin(); return (k.pal&&k.pal.v)||'255,230,140'; }catch(e){ return '255,230,140'; } }
 function ffTryFire(){ if(FF.over||FF.cd>0) return; FF.cd=8; FF.heat=Math.min(1,FF.heat+0.085); if(FF.heat>=1){ FF.over=true; try{ haptic(30); }catch(e){} }
   if(f3FireOn()){ F3.M.shots.push({x:F3.px,y:F3.py-3,z:F3.camZ+F3_DIST+4,man:1}); }
@@ -21453,10 +21453,10 @@ function ffDraw2D(){ var t=frameN/60, col=ffSkinCol();
       ctx.strokeStyle='#0a2a18'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(-2,-13); ctx.lineTo(-2,13); ctx.stroke(); ctx.fillStyle='#14301e'; ctx.beginPath(); ctx.arc(-17,0,7,0,6.283); ctx.fill(); ctx.strokeStyle='#14301e'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(-22,-3); ctx.lineTo(-30,-9); ctx.stroke(); ctx.fillStyle='#ffd040'; ctx.beginPath(); ctx.arc(-20,-2,1.8,0,6.283); ctx.fill(); }
     ctx.restore(); });
   ctx.save(); ctx.globalCompositeOperation='lighter'; FF.shots.forEach(function(s){ ctx.strokeStyle='rgba('+col+',0.9)'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(s.x-16,s.y); ctx.lineTo(s.x,s.y); ctx.stroke(); f3Glow(s.x,s.y,10,col,0.8); }); ctx.restore();
-  FF.fx.forEach(function(f){ f.t+=1/60; var u=f.t/0.7; if(f.burst){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(f.x,f.y,20+u*40,col,0.8*(1-u)); ctx.restore(); } else { ctx.save(); ctx.globalAlpha=Math.max(0,1-u); ctx.textAlign='center'; ctx.font='bold 14px Cinzel,serif'; ctx.fillStyle='#fff4b0'; ctx.shadowColor='#000'; ctx.shadowBlur=5; ctx.fillText(f.txt,f.x,f.y-18-u*26); ctx.restore(); } });
+  FF.fx.forEach(function(f){ f.t+=1/60; var u=f.t/0.7; if(f.burst){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(f.x,f.y,20+u*40,col,0.8*(1-u)); ctx.restore(); } else if(f.txt){ ctx.save(); ctx.globalAlpha=Math.max(0,1-u); ctx.textAlign='center'; ctx.font='bold 14px Cinzel,serif'; ctx.fillStyle='#fff4b0'; ctx.shadowColor='#000'; ctx.shadowBlur=5; ctx.fillText(f.txt,f.x,f.y-18-u*26); ctx.restore(); } });
   FF.fx=FF.fx.filter(function(f){ return f.t<0.7; }); }
-(function(){ var _d=drawInfiniteLayer; drawInfiniteLayer=function(){ var r=_d.apply(this,arguments); try{ if(flyFireOn()) ffDraw2D(); }catch(e){} return r; }; })();
-(function(){ var _d=drawFeathers; drawFeathers=function(){ var r=_d.apply(this,arguments); try{ if(flyFireOn()) ffDrawBtn(); }catch(e){} return r; }; })();
+(function(){ var _d=drawInfiniteLayer; drawInfiniteLayer=function(){ var r=_d.apply(this,arguments); try{ if(flyFireOn()||bossFireOn()) ffDraw2D(); }catch(e){} return r; }; })();
+(function(){ var _d=drawFeathers; drawFeathers=function(){ var r=_d.apply(this,arguments); try{ if(flyFireOn()||bossFireOn()) ffDrawBtn(); }catch(e){} return r; }; })();
 // 3D shootout: manual fire replaces the auto-fire; shots fly straight down the tunnel from where Nyx is
 (function(){ f3ShootTick=function(pz,dt){ var M=F3.M; ffCommon(); M.lock=null;
   M.shots.forEach(function(s){ s.z+=1100*dt; F3.objs.forEach(function(o){ if(s.hit||o.t!=='tgt'||!o.alive) return; if(Math.abs(o.z-s.z)<40&&Math.hypot(o.x-s.x,o.y-s.y)<12){ s.hit=1; o.alive=false; o.boom=F3.t; M.hits++; M.combo++; M.comboT=1.6; var e=f3Collect(1+Math.min(4,Math.floor(M.combo/3)),true); F3.pops.push({t:0,txt:(M.combo>2?M.combo+'x COMBO +':'HIT +')+e}); } }); if(s.z>pz+900) s.hit=1; });
@@ -21524,4 +21524,23 @@ function ffDrawEn(e,t,fl){
   if(e.k==='shail'){ ctx.fillStyle='#b8c8dc'; ctx.beginPath(); ctx.arc(-14,4,13,0,6.283); ctx.arc(14,4,13,0,6.283); ctx.arc(0,-4,17,0,6.283); ctx.fill(); ctx.fillStyle='#2a3448'; ctx.beginPath(); ctx.arc(-6,2,2.6,0,6.283); ctx.arc(6,2,2.6,0,6.283); ctx.fill(); ctx.strokeStyle='#2a3448'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-11,-4); ctx.lineTo(-3,-1); ctx.moveTo(11,-4); ctx.lineTo(3,-1); ctx.stroke(); return true; }
   if(e.k==='sling'){ try{ ctx.restore(); ctx.save(); stStormling(e.x,e.y,1,t+e.ph,-1); }catch(x){} return true; }
   return _dr.apply(this,arguments); }; })();
+</script>
+
+<script>
+// ===================== FLEX vs BOSSES: the Heartglow shields the boss =====================
+// Flex's shots bounce off the boss (no damage), but he can blast its attacks out of the air. Tapping the boss is still the only way to hurt it.
+function bossFireOn(){ try{ return state==='playing'&&gameMode==='story'&&isBossLevel()&&bossActive&&!bossDefeated&&boss&&!is3DFlight()&&!coopActive&&currentWorldLevel&&FLYFIRE_WORLDS[currentWorldLevel.worldId]; }catch(e){ return false; } }
+var FFB={lvl:null,ping:0,told:{}};
+function ffTickBoss(){ var lid=currentWorldLevel.level.id; if(FFB.lvl!==lid||levelTimer<5){ FFB.lvl=lid; FF.en=[]; FF.shots=[]; FF.fx=[]; FF.eshots=[]; FF.heat=0; FF.over=false; }
+  if(!FFB.told[lid]&&levelTimer>200){ FFB.told[lid]=true; showToast('🛡️ The Heartglow shields the boss! Shoot its attacks out of the air, tap the boss to strike.'); }
+  ffCommon(); if(FFB.ping>0) FFB.ping--;
+  FF.shots.forEach(function(s){ s.x+=s.vx; if(s.dead) return;
+    for(var i=0;i<bossFeathers.length;i++){ var f=bossFeathers[i]; if(Math.hypot(s.x-f.x,s.y-f.y)<(f.r||8)+8){ s.dead=1; bossFeathers.splice(i,1); FF.fx.push({x:f.x,y:f.y,t:0,burst:1}); FF.combo++; FF.comboT=100; if(FF.combo%3===0){ var e=f3Collect(1,true); FF.fx.push({x:f.x,y:f.y,t:0,txt:'BLOCKED +'+e}); } else FF.fx.push({x:f.x,y:f.y,t:0,txt:'BLOCKED'}); try{ haptic(6); }catch(x){} return; } }
+    if(Math.hypot(s.x-boss.x,s.y-boss.y)<58){ s.dead=1; FF.fx.push({x:s.x,y:s.y,t:0,shield:1}); if(FFB.ping<=0){ FFB.ping=50; FF.fx.push({x:boss.x,y:boss.y-70,t:0,txt:'🛡️ SHIELDED'}); try{ sfxMenuTick(); }catch(x){} } } });
+  FF.shots=FF.shots.filter(function(s){ return !s.dead&&s.x<W+30; }); }
+(function(){ var _um=updateMovingObstacles; updateMovingObstacles=function(){ var r=_um.apply(this,arguments); try{ if(bossFireOn()) ffTickBoss(); }catch(e){} return r; }; })();
+// shield spark when a shot bounces off
+(function(){ var _d=ffDraw2D; ffDraw2D=function(){ try{ FF.fx.forEach(function(f){ if(!f.shield) return; var u=f.t/0.35; ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.strokeStyle='rgba(255,240,170,'+(0.9*(1-u))+')'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(f.x,f.y,8+u*22,2.2,4.1); ctx.stroke(); f3Glow(f.x,f.y,14,'255,230,150',0.8*(1-u)); ctx.restore(); }); }catch(e){} return _d.apply(this,arguments); }; })();
+// a faint golden shield around the boss while Flex is shooting
+(function(){ var _df=drawFeathers; drawFeathers=function(){ try{ if(bossFireOn()&&(FF.down||FFB.ping>20)){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.strokeStyle='rgba(255,220,130,'+(0.25+0.15*Math.sin(frameN*0.2))+')'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(boss.x,boss.y,64,0,6.283); ctx.stroke(); ctx.restore(); } }catch(e){} return _df.apply(this,arguments); }; })();
 </script>
