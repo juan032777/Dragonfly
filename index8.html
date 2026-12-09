@@ -16578,7 +16578,7 @@ var WORLDS = [
       { id:'g3', name:'Mars',           icon:'\ud83d\udd34', biomeIdx:23, desc:'Red deserts and ancient dust storms',  duration:92 },
       { id:'g4', name:'Venus',          icon:'\u2600\ufe0f', biomeIdx:24, desc:'Toxic clouds and volcanic lightning',  duration:98 },
       { id:'g5', name:'Saturn',         icon:'\ud83d\udcab', biomeIdx:25, desc:'Rainbow rings in the cosmic void',    duration:104 },
-      { id:'g7', name:'Grey Commander',       icon:'\uD83D\uDC7D', biomeIdx:32, desc:'The Alpha Grey\'s commander guards the mothership', duration:120, isBoss:true, bossType:'grey' },
+      { id:'g7', name:'Grey Commander',       icon:'\uD83D\uDC7D', biomeIdx:32, desc:'The Alpha Grey\'s commander ambushes you between the planets', duration:120, isBoss:true, bossType:'grey' },
       { id:'g6', name:'The Alpha Grey',    icon:'\ud83d\udef8', biomeIdx:31, desc:'The mothership that took Flex. The final battle.', duration:120, isBoss:true, bossType:'jeanjacket' }
     ]
   }
@@ -18316,12 +18316,12 @@ var STORY={
     {art:'trail',w:'galaxy',sp:'NYX',tx:'Flex, I can feel the last Heartglow. It\'s on that ship.'},
     {art:'far',w:'galaxy',sp:'FLEX',tx:'I got off that thing once. I can get back on.'}]},
   before_g7:{title:'Grey Commander',panels:[
-    {art:'reveal',w:'galaxy',boss:'grey',tx:'The Grey Commander, the Alpha Grey\'s second-in-command, blocks the way to the mothership.'},
+    {art:'reveal',w:'galaxy',boss:'grey',tx:'Past Mars, a warship drops out of the dark. The Grey Commander, the Alpha Grey\'s second-in-command, has been hunting them.'},
     {art:'talk',w:'galaxy',boss:'grey',sp:'GREY COMMANDER',tx:'Specimen F-1. You escaped once. It will not happen twice.'},
     {art:'face',w:'galaxy',boss:'grey',sp:'FLEX',tx:'I\'m nobody\'s specimen. Let\'s go, Nyx!'}]},
-  after_g7:{title:'At the Gates',panels:[
-    {art:'trail',w:'galaxy',sp:'NYX',tx:'The mothership is right there. The Alpha Grey knows we\'re coming.'},
-    {art:'off',w:'galaxy',sp:'FLEX',tx:'Good. Let it.'}]},
+  after_g7:{title:'Deeper Into the Dark',panels:[
+    {art:'trail',w:'galaxy',sp:'NYX',tx:'He wasn\'t guarding the ship. He was stalling us. The mothership is out past Saturn.'},
+    {art:'off',w:'galaxy',sp:'FLEX',tx:'Then we fly past Saturn. Nothing\'s stopping us now.'}]},
   before_g6:{title:'The Alpha Grey',panels:[
     {art:'reveal',w:'galaxy',boss:'lj',tx:'The mothership turns to face them. Under its glass dome sits the Alpha Grey, the last Heartglow burning in its core.'},
     {art:'talk',w:'galaxy',boss:'lj',sp:'THE ALPHA GREY',tx:'My little specimen came home. And you brought me a dragonfly with a spark in her wings.'},
@@ -22297,6 +22297,6 @@ function rrDraw(){ var R=F3.rr, t=F3.t, i;
 
 <script>
 // ===================== WORLD 5 FINAL ORDER =====================
-(function(){ var gw=WORLDS.filter(function(w){ return w.id==='galaxy'; })[0]; if(!gw) return; var ORDER=['g1','g8','g2','g16','g12','g3','g9','g14','g4','g11','g17','g5','g13','g10','g15','g7','g6'];
+(function(){ var gw=WORLDS.filter(function(w){ return w.id==='galaxy'; })[0]; if(!gw) return; var ORDER=['g1','g8','g2','g16','g12','g3','g9','g14','g7','g4','g11','g17','g5','g13','g10','g15','g6'];
   var by={}; gw.levels.forEach(function(l){ by[l.id]=l; }); var out=ORDER.filter(function(id){ return by[id]; }).map(function(id){ return by[id]; }); gw.levels.forEach(function(l){ if(ORDER.indexOf(l.id)<0) out.push(l); }); gw.levels.length=0; out.forEach(function(l){ gw.levels.push(l); }); })();
 </script>
