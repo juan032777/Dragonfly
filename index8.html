@@ -21757,8 +21757,8 @@ function knightTick(dt){ var K=G.knight; if(!K) return; K.t+=dt; K.flash=Math.ma
   G._kAir=!G.onGround; G._kVy=G.vy; }
 (function(){ var _ff=flexFire; flexFire=function(w){ if(G&&G.knight){ var f=G.face||1; G.knight.slash=0.25; flexTargets().forEach(function(t){ var dx=(t.x-G.x)*f; if(t.o.alive!==false&&dx>-10&&dx<90&&Math.abs(t.y-(G.y-30))<60) flexDefeat(t,'SLASH +2'); }); try{ sfxTap(); haptic(10); }catch(e){} return; } return _ff.apply(this,arguments); }; })();
 (function(){ var _fo=fireBtnOn; fireBtnOn=function(){ try{ if(isGround()&&state==='playing'&&G&&G.knight) return true; }catch(e){} return _fo.apply(this,arguments); }; })();
-(function(){ var _gv=gDrawVex; gDrawVex=function(x,y,t){ var K=G&&G.knight&&state==='playing'&&isGround(); if(!K) return _gv.apply(this,arguments);
-  var sv={g:VEX_PAL.g,m:VEX_PAL.m,t:VEX_PAL.t,v:VEX_PAL.v}, k=G.knight, f=G.face||1;
+(function(){ var _gv=gDrawVex; gDrawVex=function(x,y,t){ var K=G&&(G.knight||G.knLook)&&state==='playing'&&isGround(); if(!K) return _gv.apply(this,arguments);
+  var sv={g:VEX_PAL.g,m:VEX_PAL.m,t:VEX_PAL.t,v:VEX_PAL.v}, k=G.knight||G.knLook, f=G.face||1;
   try{ if(k.flash>0){ ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(x,y-30,80*k.flash+30,'220,230,255',0.7*k.flash); ctx.restore(); }
     VEX_PAL.g=['#f0f4f8','#9aa4b0','#2a3038']; VEX_PAL.m=['#d8dee6','#7a8490','#1a2028']; VEX_PAL.t=['#fff0c0','#d8b050','#6a4a10']; VEX_PAL.v='230,236,245';
     var r=_gv.apply(this,arguments); VEX_PAL.g=sv.g; VEX_PAL.m=sv.m; VEX_PAL.t=sv.t; VEX_PAL.v=sv.v;
@@ -21981,42 +21981,43 @@ function drawMiniGreyFig(s,t,flame){ ctx.save(); ctx.scale(s,s);
   return _dr.apply(this,arguments); }; })();
 
 // ---------- Phoenix Nyx ----------
-var PHX={t:0,hp:0,auto:false,dur:480,lid:null,at:0,box:null,done:false,trail:[],parts:[],emo:[],burnT:0};
+var PHX={t:0,hp:0,form:false,auto:false,dur:480,lid:null,at:0,box:null,done:false,trail:[],parts:[],emo:[],burnT:0};
 function phxOn(){ try{ return PHX.hp>0&&!infiniteActive&&state==='playing'&&!isGround()&&!is3DFlight(); }catch(e){ return false; } }
+function phxForm(){ try{ return PHX.form&&!infiniteActive&&state==='playing'&&!isGround()&&!is3DFlight(); }catch(e){ return false; } }
 function phxAnyOk(){ try{ return gameMode==='story'&&currentWorldLevel&&!isGround()&&!is3DFlight()&&!isBossLevel()&&!isTutorialLevel()&&!coopActive; }catch(e){ return false; } }
 function phxLevelOk(){ try{ return phxAnyOk()&&currentWorldLevel.worldId==='galaxy'; }catch(e){ return false; } }
 function phxBurn(x,y,txt){ PHX.parts.push({x:x,y:y,t:0,burst:1}); if(txt){ var e=f3Collect(2,true); FF.fx.push({x:x,y:y,t:0,txt:'🔥 '+txt+' +'+e}); } try{ haptic(8); }catch(e2){} }
 function phxTick(){ var lid=currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.id;
-  if(PHX.lid!==lid||levelTimer<5){ PHX.lid=lid; PHX.t=0; PHX.hp=0; PHX.auto=false; PHX.box=null; PHX.done=false; PHX.trail=[]; PHX.parts=[]; PHX.emo=[]; PHX.at=Math.round((levelDuration||80)*60*(0.28+Math.random()*0.2)); }
+  if(PHX.lid!==lid||levelTimer<5){ PHX.lid=lid; PHX.t=0; PHX.hp=0; PHX.form=false; PHX.auto=false; PHX.box=null; PHX.done=false; PHX.trail=[]; PHX.parts=[]; PHX.emo=[]; PHX.at=Math.round((levelDuration||80)*60*(0.28+Math.random()*0.2)); }
   if(!phxAnyOk()) return; var as=speed*diffMult*(slowMoActive?0.4:1);
-  if(!PHX.auto&&levelTimer>=5){ PHX.auto=true; if(activeSkin===PHX_SKIN&&ownedSkins.indexOf(PHX_SKIN)>=0) phxStart(true); }
+  if(!PHX.auto&&levelTimer>=5){ PHX.auto=true; if(activeSkin===PHX_SKIN&&ownedSkins.indexOf(PHX_SKIN)>=0){ if(w5Power()) phxStart(true); else { PHX.form=true; PHX.trail=[]; } } }
   if(phxLevelOk()&&!PHX.done&&!PHX.box&&!infiniteActive&&levelTimer>=PHX.at){ PHX.done=true; PHX.box={x:W+40,y:H*(0.3+Math.random()*0.3),ph:0}; showToast('🔥 An ember box! Catch it, Nyx!'); }
   var B=PHX.box; if(B){ B.x-=as*0.9; B.ph+=0.06; var by=B.y+Math.sin(B.ph)*14; if(Math.abs(B.x-fly.x)<30&&Math.abs(by-fly.y)<30){ PHX.box=null; phxStart(); } else if(B.x<-60) PHX.box=null; }
-  if(PHX.hp>0){ if(infiniteActive){ } else { FF.heat=0; FF.over=false;
+  if(PHX.form&&!infiniteActive){ { FF.heat=0; FF.over=false; if(PHX.hp>0){
       // burn whatever Nyx touches
       FF.en.forEach(function(e){ if(!e.dead&&Math.hypot(e.x-fly.x,e.y-fly.y)<e.r+26){ e.dead=1; FF.combo++; FF.comboT=100; phxBurn(e.x,e.y,'BURN'); } });
       for(var i=movingObst.length-1;i>=0;i--){ var m=movingObst[i]; if(Math.hypot(m.x-fly.x,m.y-fly.y)<34){ phxBurn(m.x,m.y,'BURN'); movingObst.splice(i,1); } }
-      (FF.eshots||[]).forEach(function(b){ if(Math.hypot(b.x-fly.x,b.y-fly.y)<28){ b.dead=1; phxBurn(b.x,b.y); } });
+      (FF.eshots||[]).forEach(function(b){ if(Math.hypot(b.x-fly.x,b.y-fly.y)<28){ b.dead=1; phxBurn(b.x,b.y); } }); }
       PHX.trail.unshift({x:fly.x-10,y:fly.y}); if(PHX.trail.length>34) PHX.trail.pop();
       if(frameN%2===0) PHX.parts.push({x:fly.x-14,y:fly.y+(Math.random()-0.5)*14,vx:-1.5-Math.random()*2,vy:(Math.random()-0.5)*1.2,t:0,c:Math.random()<0.5?'fire':'rb',h:Math.floor(Math.random()*360)});
       if(frameN%14===0) PHX.emo.push({x:fly.x-10+(Math.random()-0.5)*20,y:fly.y-10,vx:-1-Math.random()*1.5,vy:-0.6-Math.random()*0.8,t:0,e:['🔥','🌈','✨','💫','🔥','🌈'][Math.floor(Math.random()*6)]}); } }
   PHX.trail.forEach(function(p){ p.x-=as; });
   PHX.parts.forEach(function(p){ p.t+=1/60; if(!p.burst){ p.x+=(p.vx||0)-as*0.3; p.y+=p.vy||0; } }); PHX.parts=PHX.parts.filter(function(p){ return p.t<(p.burst?0.6:0.7); });
   PHX.emo.forEach(function(p){ p.t+=1/60; p.x+=p.vx-as*0.2; p.y+=p.vy; }); PHX.emo=PHX.emo.filter(function(p){ return p.t<1.3; });
-  if(PHX.hp<=0&&PHX.trail.length) PHX.trail.pop(); }
-function phxStart(quiet){ var first=ownedSkins.indexOf(PHX_SKIN)<0; PHX.hp=3; PHX.trail=[]; if(!quiet&&first){ w5GrantPhoenix(); } var sf=document.getElementById('screenFlash'); if(sf){ sf.classList.add('flash'); setTimeout(function(){ sf.classList.remove('flash'); },350); }
+  if(!PHX.form&&PHX.trail.length) PHX.trail.pop(); }
+function phxStart(quiet){ var first=ownedSkins.indexOf(PHX_SKIN)<0; PHX.hp=3; if(!PHX.form) PHX.trail=[]; PHX.form=true; if(!quiet&&first){ w5GrantPhoenix(); } var sf=document.getElementById('screenFlash'); if(sf){ sf.classList.add('flash'); setTimeout(function(){ sf.classList.remove('flash'); },350); }
   shakeFrames=10; shakeIntensity=5; try{ sfxInfiniteActivate(); }catch(e){} try{ haptic([20,30,40]); }catch(e){}
   for(var k=0;k<24;k++){ var a=k/24*6.283; PHX.parts.push({x:fly.x,y:fly.y,vx:Math.cos(a)*5,vy:Math.sin(a)*5,t:0,c:k%2?'fire':'rb',h:k*15}); }
   if(quiet) showToast('🔥 Phoenix Nyx! 3 flames · burn through everything'); else if(!first) showToast('🔥 PHOENIX NYX! Flames restored'); }
-(function(){ var _um=updateMovingObstacles; updateMovingObstacles=function(){ try{ if(state==='playing') phxTick(); }catch(e){} var r=_um.apply(this,arguments); try{ if(phxOn()) FF.shots.forEach(function(s){ if(s.vy) s.y+=s.vy; }); }catch(e){} return r; }; })();
-(function(){ var _ll=loseLife; loseLife=function(){ if(phxOn()){ if(invincibleTimer>0) return; PHX.hp--; invincibleTimer=70; phxBurn(fly.x+20,fly.y); shakeFrames=8; shakeIntensity=4; try{ haptic([30,20,30]); }catch(e){} FF.fx.push({x:fly.x,y:fly.y-30,t:0,txt:PHX.hp>0?'🔥 FLAMES '+PHX.hp+'/3':'🪽 NYX COOLS DOWN'}); if(PHX.hp<=0){ invincibleTimer=100; showToast('🪽 The fire went out. Nyx is back to normal'); } return; } return _ll.apply(this,arguments); }; })();
-(function(){ var _tf=ffTryFire; ffTryFire=function(){ var n=FF.shots.length; var r=_tf.apply(this,arguments); if(phxOn()&&FF.shots.length>n){ var s=FF.shots[FF.shots.length-1]; s.fire=1; FF.shots.push({x:s.x,y:s.y,vx:14,vy:-2.2,fire:1},{x:s.x,y:s.y,vx:14,vy:2.2,fire:1}); } return r; }; })();
-(function(){ var _sc=ffSkinCol; ffSkinCol=function(){ return phxOn()?'255,150,50':_sc.apply(this,arguments); }; })();
+(function(){ var _um=updateMovingObstacles; updateMovingObstacles=function(){ try{ if(state==='playing') phxTick(); }catch(e){} var r=_um.apply(this,arguments); try{ if(phxForm()) FF.shots.forEach(function(s){ if(s.vy) s.y+=s.vy; }); }catch(e){} return r; }; })();
+(function(){ var _ll=loseLife; loseLife=function(){ if(phxOn()){ if(invincibleTimer>0) return; PHX.hp--; invincibleTimer=70; phxBurn(fly.x+20,fly.y); shakeFrames=8; shakeIntensity=4; try{ haptic([30,20,30]); }catch(e){} FF.fx.push({x:fly.x,y:fly.y-30,t:0,txt:PHX.hp>0?'🔥 FLAMES '+PHX.hp+'/3':'🪽 NYX COOLS DOWN'}); if(PHX.hp<=0){ invincibleTimer=100; if(activeSkin===PHX_SKIN) showToast('🔥 Phoenix flames are gone. Next hit counts!'); else { PHX.form=false; showToast('🪽 The fire went out. Nyx is back to normal'); } } return; } if(PHX.form) PHX.trail=[]; return _ll.apply(this,arguments); }; })();
+(function(){ var _tf=ffTryFire; ffTryFire=function(){ var n=FF.shots.length; var r=_tf.apply(this,arguments); if(phxForm()&&FF.shots.length>n){ var s=FF.shots[FF.shots.length-1]; s.fire=1; FF.shots.push({x:s.x,y:s.y,vx:14,vy:-2.2,fire:1},{x:s.x,y:s.y,vx:14,vy:2.2,fire:1}); } return r; }; })();
+(function(){ var _sc=ffSkinCol; ffSkinCol=function(){ return phxForm()?'255,150,50':_sc.apply(this,arguments); }; })();
 function phxDrawBox(){ var B=PHX.box; if(!B) return; var x=B.x, y=B.y+Math.sin(B.ph)*14, t=frameN/60; ctx.save(); ctx.translate(x,y);
   ctx.save(); ctx.globalCompositeOperation='lighter'; f3Glow(0,0,44,'255,150,60',0.5); for(var k=0;k<6;k++){ var a=t*2+k*1.047; f3Glow(Math.cos(a)*24,Math.sin(a)*24,8,['255,80,80','255,170,60','255,240,90','110,255,140','110,180,255','200,120,255'][k],0.7); } ctx.restore();
   ctx.rotate(Math.sin(t*2)*0.15); var g=ctx.createLinearGradient(-15,-15,15,15); g.addColorStop(0,'#ffd060'); g.addColorStop(0.5,'#ff7a20'); g.addColorStop(1,'#a02010'); ctx.fillStyle=g; ctx.strokeStyle='#fff0b0'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.roundRect(-15,-15,30,30,6); ctx.fill(); ctx.stroke();
   ctx.font='16px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('🔥',0,1); ctx.restore(); }
-function phxDrawBehind(){ var t=frameN/60, T=PHX.trail, fade=PHX.hp>0?(0.5+PHX.hp/6):0.6;
+function phxDrawBehind(){ var t=frameN/60, T=PHX.trail, fade=PHX.form?(0.5+PHX.hp/6):0.6;
   if(T.length>2){ var RB=['255,70,70','255,160,50','255,235,80','100,240,130','90,170,255','180,110,255'];
     ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.lineCap='round'; RB.forEach(function(c,i){ ctx.strokeStyle='rgba('+c+','+(0.45*fade)+')'; ctx.lineWidth=4; ctx.beginPath(); T.forEach(function(p,j){ var yy=p.y+(i-2.5)*4*(1+j/T.length)+Math.sin(t*6+j*0.4)*2; if(j===0) ctx.moveTo(p.x,yy); else ctx.lineTo(p.x,yy); }); ctx.stroke(); });
     T.forEach(function(p,j){ if(j%2) return; var u=j/T.length; f3Glow(p.x,p.y+Math.sin(t*9+j)*3,12*(1-u)+3,'255,'+Math.round(200-u*130)+',60',0.3*(1-u)*fade); }); ctx.restore(); }
@@ -22026,9 +22027,9 @@ function phxDrawBehind(){ var t=frameN/60, T=PHX.trail, fade=PHX.hp>0?(0.5+PHX.h
 function phxDrawFront(){ if(PHX.hp<=0) return; var x=fly.x, y=fly.y, t=frameN/60;
   ctx.save(); ctx.globalCompositeOperation='lighter'; for(var k=0;k<0;k++) f3Glow(x+14-k*3,y-10-k*6+Math.sin(t*14+k)*2,6-k,'255,'+(220-k*40)+',80',0.9); ctx.restore();
   ctx.save(); ctx.textAlign='center'; ctx.font='11px sans-serif'; for(var h=0;h<3;h++){ ctx.globalAlpha=h<PHX.hp?1:0.25; ctx.fillText('🔥',x-14+h*14,y+44); } ctx.restore(); }
-(function(){ var _df=drawFly; drawFly=function(){ var on=false; try{ on=state==='playing'&&(PHX.hp>0||PHX.trail.length||PHX.parts.length)&&phxAnyOk(); }catch(e){} if(on) try{ phxDrawBehind(); }catch(e){}
-  var bird=false; try{ bird=on&&PHX.hp>0&&!(invincibleTimer>0&&Math.floor(invincibleTimer/4)%2===0); }catch(e){}
-  if(on&&PHX.hp>0&&!bird) return; if(bird){ try{ drawPhoenixBird(fly.x,fly.y,frameN); }catch(e){ return _df.apply(this,arguments); } try{ phxDrawFront(); }catch(e){} return; }
+(function(){ var _df=drawFly; drawFly=function(){ var on=false; try{ on=state==='playing'&&(PHX.form||PHX.trail.length||PHX.parts.length)&&phxAnyOk()&&!infiniteActive; }catch(e){} if(on) try{ phxDrawBehind(); }catch(e){}
+  var bird=false; try{ bird=on&&PHX.form&&!(invincibleTimer>0&&Math.floor(invincibleTimer/4)%2===0); }catch(e){}
+  if(on&&PHX.form&&!bird) return; if(bird){ try{ drawPhoenixBird(fly.x,fly.y,frameN); }catch(e){ return _df.apply(this,arguments); } try{ phxDrawFront(); }catch(e){} return; }
   return _df.apply(this,arguments); }; })();
 // the phoenix itself: Nyx's whole body becomes a firebird, Flex rides on her back
 function drawPhoenixBird(x,y,fr){ var t=fr/60, flap=Math.sin(fr*0.22), RB=['#ff5050','#ffa030','#ffe050','#60f090','#60b0ff','#b070ff'];
@@ -22074,41 +22075,42 @@ var PHX_SKIN='nyx_phoenixform', KN_SKIN='ironknight';
 function w5ListOwned(id){ try{ return JSON.parse(localStorage.getItem('fn_tw_owned')||'[]').indexOf(id)>=0; }catch(e){ return false; } }
 function knOwned(){ return w5ListOwned(KN_SKIN); }
 function phxOwned(){ return ownedSkins.indexOf(PHX_SKIN)>=0; }
+function w5Power(){ try{ return localStorage.getItem('fn_w5_power')==='1'; }catch(e){ return false; } }
 function w5GrantKnight(quiet){ if(knOwned()) return; var l=[]; try{ l=JSON.parse(localStorage.getItem('fn_tw_owned')||'[]'); }catch(e){} l.push(KN_SKIN); try{ localStorage.setItem('fn_tw_owned',JSON.stringify(l)); }catch(e){}
-  if(!quiet) setTimeout(function(){ showToast('🎁 Iron Knight skin unlocked! Equip it to start every level in armor'); },1800); }
+  if(!quiet) setTimeout(function(){ showToast('🎁 Iron Knight skin unlocked! Equip it in the shop'); },1800); }
 function w5GrantPhoenix(quiet){ if(phxOwned()) return; ownedSkins.push(PHX_SKIN); try{ saveGame(); }catch(e){}
-  if(!quiet) setTimeout(function(){ showToast('🎁 Phoenix Nyx skin unlocked! Equip it to fly every level as the phoenix'); },1800); }
+  if(!quiet) setTimeout(function(){ showToast('🎁 Phoenix Nyx skin unlocked! Equip it in the shop'); },1800); }
 SKINS.push({id:PHX_SKIN,name:'Phoenix Nyx',moths:0,w5:true,body:['#fff0a0','#ff8a20','#a01810'],wing:['#fff6c0','#ffb040','#d03010'],eye:'#fff8d0',leg:'#5a1000',thorax:['#ffe080','#ff7020','#6a1000'],fx:'glow'});
-FLEX_SKINS.push({id:KN_SKIN,name:'Iron Knight',set:'Galaxy',weapon:'sword',ic:'⚔️',wdesc:'Starts every on-foot level in 3-hit armor · sword slash',pal:{g:['#f0f4f8','#9aa4b0','#2a3038'],m:['#d8dee6','#7a8490','#1a2028'],t:['#fff0c0','#d8b050','#6a4a10'],v:'230,236,245'}});
+FLEX_SKINS.push({id:KN_SKIN,name:'Iron Knight',set:'Galaxy',weapon:'sword',ic:'⚔️',wdesc:'Knight armor look · sword slash',pal:{g:['#f0f4f8','#9aa4b0','#2a3038'],m:['#d8dee6','#7a8490','#1a2028'],t:['#fff0c0','#d8b050','#6a4a10'],v:'230,236,245'}});
 
 // knight box grants the skin the first time
 (function(){ var _kt=knightTransform; knightTransform=function(){ var first=!knOwned(); var r=_kt.apply(this,arguments); if(first) w5GrantKnight(); return r; }; })();
 // equipped Iron Knight: every on-foot story level starts in armor
-hookPost('gBuild',function(r){ try{ if(G&&!G.thumb&&activeFlexSkin===KN_SKIN&&knOwned()&&gameMode==='story'&&!(typeof isBossLevel==='function'&&isBossLevel())){ G.knight={hp:3,t:0,flash:0.8,slash:0}; G._knTold=false; } }catch(e){} return r; });
-hookPost('gUpdate',function(r){ try{ if(G&&!G.thumb&&state==='playing'){ if(G.knight&&!isSpaceTheme()) knightTick(1/60); if(G.knight&&!G._knTold&&activeFlexSkin===KN_SKIN){ G._knTold=true; showToast('⚔️ Iron Knight! 3-hit armor · FIRE = sword'); } if(G._sl>0) G._sl-=1/60; } }catch(e){} return r; });
+hookPost('gBuild',function(r){ try{ if(G&&!G.thumb){ G.knLook=null; if(activeFlexSkin===KN_SKIN&&knOwned()&&gameMode==='story'&&!(typeof isBossLevel==='function'&&isBossLevel())){ if(w5Power()) G.knight={hp:3,t:0,flash:0.8,slash:0}; else G.knLook={flash:0,slash:0}; G._knTold=false; } } }catch(e){} return r; });
+hookPost('gUpdate',function(r){ try{ if(G&&!G.thumb&&state==='playing'){ if(G.knight&&!isSpaceTheme()) knightTick(1/60); if(G.knight&&!G._knTold&&activeFlexSkin===KN_SKIN){ G._knTold=true; showToast('⚔️ Iron Knight! 3-hit armor · FIRE = sword'); } if(G._sl>0) G._sl-=1/60; if(G.knLook) G.knLook.slash=Math.max(0,G.knLook.slash-1/60); } }catch(e){} return r; });
 // the sword still works after the armor breaks
 (function(){ var _fr=fireRate; fireRate=function(w){ if(w==='sword') return 0.35; return _fr.apply(this,arguments); }; })();
-(function(){ var _ff=flexFire; flexFire=function(w){ if(w==='sword'&&G&&!G.knight){ var f=G.face||1; G._sl=0.25; flexTargets().forEach(function(t){ var dx=(t.x-G.x)*f; if(t.o.alive!==false&&dx>-10&&dx<90&&Math.abs(t.y-(G.y-30))<60) flexDefeat(t,'SLASH +2'); }); try{ sfxTap(); haptic(10); }catch(e){} return; } return _ff.apply(this,arguments); }; })();
+(function(){ var _ff=flexFire; flexFire=function(w){ if(w==='sword'&&G&&!G.knight){ var f=G.face||1; if(G.knLook) G.knLook.slash=0.25; else G._sl=0.25; flexTargets().forEach(function(t){ var dx=(t.x-G.x)*f; if(t.o.alive!==false&&dx>-10&&dx<90&&Math.abs(t.y-(G.y-30))<60) flexDefeat(t,'SLASH +2'); }); try{ sfxTap(); haptic(10); }catch(e){} return; } return _ff.apply(this,arguments); }; })();
 (function(){ var _gv=gDrawVex; gDrawVex=function(x,y,t){ var r=_gv.apply(this,arguments); try{ if(G&&G._sl>0&&!G.knight){ var f=G.face||1; ctx.save(); ctx.translate(x,y); ctx.globalCompositeOperation='lighter'; ctx.strokeStyle='rgba(220,235,255,'+(G._sl*3)+')'; ctx.lineWidth=5; ctx.beginPath(); ctx.arc(f*10,-30,52,f>0?-1.4:Math.PI-1.0,f>0?1.0:Math.PI+1.4); ctx.stroke(); ctx.restore(); } }catch(e){} return r; }; })();
 
 // Flex shop: Iron Knight locked until found or bought
-(function(){ var _fa=flexApplySkin; flexApplySkin=function(id){ if(id===KN_SKIN){ if(!knOwned()){ showToast('🔒 Find the knight box in World 5, or get the Transformation Pack'); return; } activeFlexSkin=id; try{ localStorage.setItem('fn_flex_skin',id); }catch(e){} flexSetPal(flexSkin().pal); return; } return _fa.apply(this,arguments); }; })();
-(function(){ var _fr=flexRenderShop; flexRenderShop=function(){ var r=_fr.apply(this,arguments); try{ var grid=document.getElementById('flexSkinGrid'), i=FLEX_SKINS.findIndex(function(k){ return k.id===KN_SKIN; }), card=grid&&grid.children[i]; if(card){ var b=card.querySelector('button'); if(b&&!knOwned()){ b.textContent='🔒 WORLD 5 · PACK'; b.style.opacity='0.75'; } } }catch(e){} return r; }; })();
+(function(){ var _fa=flexApplySkin; flexApplySkin=function(id){ if(id===KN_SKIN){ if(!knOwned()){ showToast('🔒 Find the knight box in World 5 to unlock this skin'); return; } activeFlexSkin=id; try{ localStorage.setItem('fn_flex_skin',id); }catch(e){} flexSetPal(flexSkin().pal); return; } return _fa.apply(this,arguments); }; })();
+(function(){ var _fr=flexRenderShop; flexRenderShop=function(){ var r=_fr.apply(this,arguments); try{ var grid=document.getElementById('flexSkinGrid'), i=FLEX_SKINS.findIndex(function(k){ return k.id===KN_SKIN; }), card=grid&&grid.children[i]; if(card){ var b=card.querySelector('button'); if(b&&!knOwned()){ b.textContent='🔒 FOUND IN WORLD 5'; b.style.opacity='0.75'; } } }catch(e){} return r; }; })();
 try{ var _lsk=localStorage.getItem('fn_flex_skin'); if(_lsk===KN_SKIN&&knOwned()){ activeFlexSkin=KN_SKIN; flexSetPal(flexSkin().pal); } }catch(e){}
 
 // Nyx shop: Phoenix Nyx locked until found or bought
-(function(){ var _bs=buildSkins; buildSkins=function(){ var r=_bs.apply(this,arguments); try{ [].slice.call(document.querySelectorAll('#skinRow .skin-card')).forEach(function(c){ var n=c.querySelector('.skin-name'); if(!n||n.textContent!=='Phoenix Nyx') return; c.setAttribute('data-phx','1'); if(!phxOwned()){ var p=c.querySelector('.skin-price'); if(p) p.textContent='🔒 World 5 · Pack'; c.style.opacity='0.8'; } }); }catch(e){} return r; }; })();
-document.addEventListener('click',function(e){ var c=e.target&&e.target.closest&&e.target.closest('#skinRow .skin-card[data-phx]'); if(!c||phxOwned()) return; e.stopImmediatePropagation(); e.preventDefault(); showToast('🔒 Catch the ember box in World 5, or get the Transformation Pack'); },true);
+(function(){ var _bs=buildSkins; buildSkins=function(){ var r=_bs.apply(this,arguments); try{ [].slice.call(document.querySelectorAll('#skinRow .skin-card')).forEach(function(c){ var n=c.querySelector('.skin-name'); if(!n||n.textContent!=='Phoenix Nyx') return; c.setAttribute('data-phx','1'); if(!phxOwned()){ var p=c.querySelector('.skin-price'); if(p) p.textContent='🔒 World 5'; c.style.opacity='0.8'; } }); }catch(e){} return r; }; })();
+document.addEventListener('click',function(e){ var c=e.target&&e.target.closest&&e.target.closest('#skinRow .skin-card[data-phx]'); if(!c||phxOwned()) return; e.stopImmediatePropagation(); e.preventDefault(); showToast('🔒 Catch the ember box in World 5 to unlock this skin'); },true);
 if(activeSkin===PHX_SKIN&&!phxOwned()) activeSkin='default';
 
 // the pack
-function w5PackGrant(){ var had=knOwned()&&phxOwned(); w5GrantKnight(true); w5GrantPhoenix(true); try{ saveGame(); buildSkins(); flexRenderShop(); w5PackUI(); }catch(e){} showToast(had?'You already own both transformations':'🔥⚔️ Phoenix Nyx + Iron Knight unlocked! Equip them in the shop'); }
-IAP_PRODUCTS.transform_pack_099={ moths:0, price:'$0.99', label:'Transformation Pack', extras:function(){ w5PackGrant(); } };
-function w5PackUI(){ var own=knOwned()&&phxOwned(); ['w5PackMoths','w5PackIap'].forEach(function(id){ var b=document.getElementById(id); if(b){ b.disabled=own; b.style.opacity=own?'0.5':'1'; } }); var m=document.getElementById('w5PackMoths'); if(m&&own) m.querySelector('.bp').textContent='✓ OWNED'; }
+function w5PackGrant(){ var had=w5Power(); try{ localStorage.setItem('fn_w5_power','1'); }catch(e){} w5GrantKnight(true); w5GrantPhoenix(true); try{ saveGame(); buildSkins(); flexRenderShop(); w5PackUI(); }catch(e){} showToast(had?'You already own the Transformation Powers':'🔥⚔️ Transformation Powers unlocked!'); }
+IAP_PRODUCTS.transform_pack_099={ moths:0, price:'$0.99', label:'Transformation Powers', extras:function(){ w5PackGrant(); } };
+function w5PackUI(){ var own=w5Power(); ['w5PackMoths','w5PackIap'].forEach(function(id){ var b=document.getElementById(id); if(b){ b.disabled=own; b.style.opacity=own?'0.5':'1'; } }); var m=document.getElementById('w5PackMoths'); if(m&&own) m.querySelector('.bp').textContent='✓ OWNED'; }
 (function(){ var shop=document.getElementById('screenShop'); if(!shop) return; var secs=[].slice.call(shop.querySelectorAll('.shop-section')), anchor=secs.filter(function(s){ return s.textContent.indexOf('Powerups')>=0; })[0]; if(!anchor) return;
-  var wrap=document.createElement('div'); wrap.innerHTML='<div class="shop-section">🔥 Transformations</div><div class="shop-card" style="border:1px solid #ff8a30;background:rgba(70,20,0,0.35);"><div class="shop-card-icon" style="font-size:28px;filter:drop-shadow(0 0 10px #ff8a30)">🔥⚔️</div><div style="flex:1"><div class="shop-card-name" style="color:#ffb060;font-size:13px;">Transformation Pack</div><div class="shop-card-desc">Phoenix Nyx + Iron Knight skins. Equipped, they start every level transformed (3 hits). Free if you find them in World 5.</div></div><div style="display:flex;flex-direction:column;gap:6px;"><button class="shop-buy" id="w5PackMoths" style="border-color:#ff8a30;background:linear-gradient(135deg,#5a1a00,#c05010);"><span class="bp" style="color:#ffd0a0;">🦋 750</span></button><button class="shop-buy iap-btn" id="w5PackIap" data-iap="transform_pack_099" style="border-color:#ff8a30;background:linear-gradient(135deg,#6a2000,#d06010);"><span class="bp">$0.99</span></button></div></div>';
+  var wrap=document.createElement('div'); wrap.innerHTML='<div class="shop-section">🔥 Transformations</div><div class="shop-card" style="border:1px solid #ff8a30;background:rgba(70,20,0,0.35);"><div class="shop-card-icon" style="font-size:28px;filter:drop-shadow(0 0 10px #ff8a30)">🔥⚔️</div><div style="flex:1"><div class="shop-card-name" style="color:#ffb060;font-size:13px;">Transformation Powers</div><div class="shop-card-desc">Knight power: 3 extra armor hits. Phoenix power: 3 extra flame hits + burn through enemies. Works in every level with the skin equipped. Includes both skins.</div></div><div style="display:flex;flex-direction:column;gap:6px;"><button class="shop-buy" id="w5PackMoths" style="border-color:#ff8a30;background:linear-gradient(135deg,#5a1a00,#c05010);"><span class="bp" style="color:#ffd0a0;">🦋 750</span></button><button class="shop-buy iap-btn" id="w5PackIap" data-iap="transform_pack_099" style="border-color:#ff8a30;background:linear-gradient(135deg,#6a2000,#d06010);"><span class="bp">$0.99</span></button></div></div>';
   while(wrap.firstChild) anchor.parentNode.insertBefore(wrap.firstChild,anchor);
-  document.getElementById('w5PackMoths').addEventListener('click',function(e){ e.stopPropagation(); if(knOwned()&&phxOwned()) return; if(mothsTotal<750){ showToast('Need 🦋 750 -- you have '+mothsTotal); return; } mothsTotal-=750; try{ updateCurrencyUI(); updateMothUI(); }catch(x){} w5PackGrant(); });
+  document.getElementById('w5PackMoths').addEventListener('click',function(e){ e.stopPropagation(); if(w5Power()) return; if(mothsTotal<750){ showToast('Need 🦋 750 -- you have '+mothsTotal); return; } mothsTotal-=750; try{ updateCurrencyUI(); updateMothUI(); }catch(x){} w5PackGrant(); });
   var ib=document.getElementById('w5PackIap'); ib.addEventListener('click',function(){ purchaseProduct('transform_pack_099'); }); ib.addEventListener('touchstart',function(e){ e.preventDefault(); purchaseProduct('transform_pack_099'); },{passive:false});
   w5PackUI(); })();
 </script>
