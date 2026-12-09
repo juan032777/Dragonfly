@@ -21985,7 +21985,7 @@ var PHX={t:0,hp:0,form:false,auto:false,dur:480,lid:null,at:0,box:null,done:fals
 function phxOn(){ try{ return PHX.hp>0&&!infiniteActive&&state==='playing'&&!isGround()&&!is3DFlight(); }catch(e){ return false; } }
 function phxForm(){ try{ return PHX.form&&!infiniteActive&&state==='playing'&&!isGround()&&!is3DFlight(); }catch(e){ return false; } }
 function phxAnyOk(){ try{ return gameMode==='story'&&currentWorldLevel&&!isGround()&&!is3DFlight()&&!isBossLevel()&&!isTutorialLevel()&&!coopActive; }catch(e){ return false; } }
-function phxLevelOk(){ try{ return phxAnyOk()&&currentWorldLevel.worldId==='galaxy'; }catch(e){ return false; } }
+function phxLevelOk(){ try{ return phxAnyOk()&&currentWorldLevel.worldId==='galaxy'&&currentWorldLevel.level.id==='g2'; }catch(e){ return false; } }
 function phxBurn(x,y,txt){ PHX.parts.push({x:x,y:y,t:0,burst:1}); if(txt){ var e=f3Collect(2,true); FF.fx.push({x:x,y:y,t:0,txt:'🔥 '+txt+' +'+e}); } try{ haptic(8); }catch(e2){} }
 function phxTick(){ var lid=currentWorldLevel&&currentWorldLevel.level&&currentWorldLevel.level.id;
   if(PHX.lid!==lid||levelTimer<5){ PHX.lid=lid; PHX.t=0; PHX.hp=0; PHX.form=false; PHX.auto=false; PHX.box=null; PHX.done=false; PHX.trail=[]; PHX.parts=[]; PHX.emo=[]; PHX.at=Math.round((levelDuration||80)*60*(0.28+Math.random()*0.2)); }
