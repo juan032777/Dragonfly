@@ -1,4 +1,5 @@
 import sys; import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mathutils import Vector
 from kit import *; from sculpt import *; from designBC import group
 
 def flex_C2(P, at=(0, 0, 0), turn=0):
@@ -19,7 +20,7 @@ def flex_C2(P, at=(0, 0, 0), turn=0):
     # overlapping carapace bands on the torso, gold-trimmed
     for i, (z0, z1) in enumerate(((1.42, 1.6), (1.29, 1.43), (1.16, 1.3), (1.05, 1.17))):
         shell(body, 'band%d' % i, lambda c, n, z0=z0, z1=z1: z0 < c.z < z1 and n.y < 0.5, 0.012 + 0.005 * (3 - i), 0.02,
-              P['green'] if i % 2 == 0 else P['dgreen'], P['gold'])
+              P['green'] if i % 2 == 0 else P['dgreen'], glow if i < 2 else P['gold'], trim_r=0.011 if i < 2 else 0.006)
     for s in (-1, 1):
         shell(body, 'thigh%d' % s, lambda c, n, s=s: 0.58 < c.z < 0.92 and c.x * s > 0.03 and n.y < 0.45, 0.012, 0.018, P['green'], P['gold'])
         shell(body, 'shin%d' % s, lambda c, n, s=s: 0.37 < c.z < 0.52 and c.x * s > 0.05 and n.y < 0.45, 0.012, 0.018, P['dgreen'], P['gold'])
@@ -52,7 +53,6 @@ def flex_C2(P, at=(0, 0, 0), turn=0):
         tube('antenna', [(0.07 * s, 0.02, 1.93), (0.12 * s, 0.14, 2.02), (0.17 * s, 0.32, 2.05), (0.2 * s, 0.46, 2.02)], [0.014, 0.011, 0.008, 0.005], m=P['gold'])
         ellipsoid('antenna_tip', (0.2 * s, 0.46, 2.02), (0.022, 0.022, 0.022), m=glow)
         # energy lines down the chest and thighs
-        tube('eline', [(0.05 * s, -0.235, 1.5), (0.13 * s, -0.215, 1.38), (0.12 * s, -0.19, 1.22)], [0.006, 0.006, 0.006], m=glow)
         tube('tline', [(0.15 * s, -0.14, 0.86), (0.16 * s, -0.15, 0.72), (0.17 * s, -0.13, 0.6)], [0.005, 0.005, 0.005], m=glow)
     ellipsoid('core', (0, -0.235, 1.4), (0.045, 0.02, 0.045), m=glow)
     torus('corering', (0, -0.228, 1.4), 0.055, 0.01, rot=(90, 0, 0), m=P['gold'])
@@ -94,8 +94,29 @@ def flex_C2(P, at=(0, 0, 0), turn=0):
         # V-shaped eye slit: two angled glowing bars meeting at the centre
         box('cheek', (0.13 * s, -0.08, 1.72), (0.02, 0.075, 0.045), rot=(-15, 0, 30 * s), m=P['gold'], bevel=0.7)
     dimglow = mat('dimglow', '#ff6a00', rough=0.1, emit='#ff6a00', emit_str=0.6)
-    ellipsoid('visorline', (0, -0.184, 1.815), (0.105, 0.006, 0.0055), m=dimglow, sub=1)
     ellipsoid('jaw', (0, -0.13, 1.68), (0.1, 0.06, 0.04), m=P['gun'])
+    # faceplate edge: points on the faceplate surface where it meets the helmet shell
+    fc, fs = Vector((0, -0.035, 1.79)), Vector((0.158, 0.16, 0.13))
+    hc, hs = Vector((0, 0.02, 1.82)), Vector((0.175, 0.185, 0.18))
+    inside = lambda q: ((q.x - hc.x) / hs.x) ** 2 + ((q.y - hc.y) / hs.y) ** 2 + ((q.z - hc.z) / hs.z) ** 2 < 1.0
+    edge = []
+    for i in range(72):
+        phi = 2 * math.pi * i / 72
+        found = None
+        for j in range(1, 400):
+            th = (math.pi / 2) * j / 400      # 0 = straight ahead (-Y), pi/2 = side
+            d = Vector((math.sin(th) * math.cos(phi), -math.cos(th), math.sin(th) * math.sin(phi)))
+            q = Vector((fc.x + fs.x * d.x, fc.y + fs.y * d.y, fc.z + fs.z * d.z))
+            if q.y > 0.0: break                 # the faceplate is cut at y = 0
+            if inside(q):
+                found = q; break
+        if found: edge.append(found + (found - fc).normalized() * 0.004)
+    if len(edge) > 8:
+        cu = bpy.data.curves.new('visoredge', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0065; cu.bevel_resolution = 3
+        sp = cu.splines.new('NURBS'); sp.points.add(len(edge) - 1)
+        for pt, c in zip(sp.points, edge): pt.co = (c.x, c.y, c.z, 1)
+        sp.use_cyclic_u = True; sp.order_u = 4; cu.resolution_u = 6
+        eo = bpy.data.objects.new('visoredge', cu); bpy.context.collection.objects.link(eo); eo.data.materials.append(glow)
     tube('horn', [(0, -0.14, 1.9), (0, -0.19, 1.99), (0, -0.16, 2.1), (0, -0.08, 2.17)], [0.05, 0.038, 0.022, 0.006], m=P['green'])
     tube('hornedge', [(0, -0.17, 1.9), (0, -0.215, 1.99), (0, -0.18, 2.09)], [0.012, 0.01, 0.005], m=P['gold'])
     box('crest', (0, 0.08, 1.98), (0.016, 0.14, 0.035), m=P['gold'], bevel=0.6)

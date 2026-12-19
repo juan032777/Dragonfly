@@ -66,7 +66,7 @@ def shell(body, name, select, offset, thickness, m, trim_m=None, trim_r=0.006, p
             used.add(nxt.index); w = nxt.other_vert(v)
             if w == loop[0]: break
             loop.append(w)
-        if len(loop) > 6: loops.append([v.co.copy() for v in loop])
+        if len(loop) > 6: loops.append([v.co + v.normal * (thickness * 0.7) for v in loop])
     bm.free()
     o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
     for p in o.data.polygons: p.use_smooth = True

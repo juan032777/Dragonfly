@@ -9,7 +9,7 @@ Chosen direction: **Design C** (beetle-plate armor Flex, long curled-tail Nyx wi
 | sculpt.py | Fused metaball bodies, armor plates cut from the body surface with gold trim, aimed blades |
 | designA.py | Shared palette; design A (not chosen) |
 | designBC.py | Designs B and C, including Nyx C |
-| designC2.py | Flex, current version (v3): faceplate + visor line, beetle horn, swept antennae, layered shoulders, arm cannon + hose + hip tank, boots, armored fist, glow lines |
+| designC2.py | Flex, current version (v4): faceplate with orange edge outline, orange-outlined chest plates, beetle horn, swept antennae, layered shoulders, arm cannon + hose + hip tank, boots, armored fist, glow lines |
 | scene.py | Render a full scene: `python3 scene.py C2 out.png 1200 64` |
 | viewsC2.py | Flex views: `python3 viewsC2.py front|head|back` |
 | concepts/ | Rendered design sheets |
