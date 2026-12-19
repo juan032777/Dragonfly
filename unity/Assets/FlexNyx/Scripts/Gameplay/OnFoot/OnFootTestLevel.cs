@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FlexNyx.Data;
+using FlexNyx.Save;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -287,6 +288,9 @@ namespace FlexNyx.Gameplay.OnFoot
             {
                 phase = Phase.Goal;
                 Toast("GOAL!  Time bonus +" + Mathf.FloorToInt(timeLeft) * 5);
+                GameState.AddMoths(moths);
+                GameState.RecordLevel(level != null ? level.id : "test_foot", Mathf.FloorToInt(timeLeft) * 50, 0, moths);
+                GameState.Save();
                 return;
             }
 
@@ -495,6 +499,7 @@ namespace FlexNyx.Gameplay.OnFoot
             int secs = Mathf.Max(0, Mathf.CeilToInt(timeLeft));
             GUI.Label(new Rect(16, 40, 320, 24), name.ToUpperInvariant(), label);
             GUI.Label(new Rect(16, 62, 360, 24), $"{secs / 60}:{secs % 60:00}   Lives {lives}   Moths {moths}   Nyx {feed}/{tuning.snacksPerOneUp}", label);
+            GUI.Label(new Rect(16, 84, 360, 24), $"Saved moths {GameState.Data.wallet.moths}", label);
 
             if (GUI.Button(new Rect(w - 120, 40, 104, 30), "3D TEST ▶")) SceneManager.LoadScene(OtherTestScene);
 

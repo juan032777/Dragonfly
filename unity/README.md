@@ -74,6 +74,19 @@ nudge the offset (new, for a future console port). Camera lens matches the HTML 
 (fork, rescue, deliver, current, outrun, shoot) come later.
 Steering, camera and speed ramp match index8.html exactly over 480 frames.
 
+## Save system
+
+`Scripts/Core/Save`: one versioned save file (`save.json` in the app's private folder) holding
+everything the HTML game kept in `dragonflySave` and its `df_*` / `fn_*` keys: level bests,
+defeated bosses, secret-world keys, story scenes seen, moths, gems, feathers, Moth Bank, boosts,
+skins, daily rewards, milestones, festival, settings (now including sound, music, haptics),
+stats, achievements, top-10 scores, and lives that refill one every 20 minutes up to 3.
+Writes go to a temp file and keep `save.bak`, so a crash never loses the save. It saves when the
+app goes to the background or quits, and at the end of every level. Storage sits behind
+`ISaveStorage` so iCloud / Google Play Games (and console saves) can plug in later. Purchases in
+the save are only a cache; store receipts are the truth. HTML dev cheats are not carried over.
+The test levels bank their moths and show "Saved moths" in the HUD.
+
 ## Re-running the exporter
 
 Needs Node 18 or newer.

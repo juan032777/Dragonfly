@@ -1,0 +1,237 @@
+using System;
+using System.Collections.Generic;
+
+namespace FlexNyx.Save
+{
+    /// <summary>
+    /// Everything the game remembers, in one versioned file. Built from the HTML game's save
+    /// (localStorage 'dragonflySave' plus its df_* and fn_* keys); the HTML name is noted on each
+    /// field. Uses only types Unity's JsonUtility can write (no dictionaries).
+    /// Purchases listed here are a cache: the store receipt is the truth (see entitlements).
+    /// Dev cheats from the HTML build (preset defeated bosses, NG+, 50,000 moths) are not carried over.
+    /// </summary>
+    [Serializable]
+    public class SaveData
+    {
+        public const int CurrentVersion = 1;
+        public int version = CurrentVersion;
+        public long savedAtUnixMs;
+
+        public Progress progress = new Progress();
+        public Wallet wallet = new Wallet();
+        public Boosts boosts = new Boosts();
+        public Cosmetics cosmetics = new Cosmetics();
+        public Entitlements entitlements = new Entitlements();
+        public Daily daily = new Daily();
+        public Settings settings = new Settings();
+        public Stats stats = new Stats();
+        public Lives lives = new Lives();
+    }
+
+    [Serializable]
+    public class LevelRecord
+    {
+        public string id;   // HTML level id (e1, g17)
+        public int score;
+        public int stars;
+        public int moths;   // best moths in one run
+    }
+
+    [Serializable]
+    public class SecretWorldState
+    {
+        public string id;                         // grove, caldera, grotto, aurora
+        public List<string> keysFound = new List<string>(); // fn_<id>_keys
+        public bool seen;                         // fn_<id>_seen
+        public bool hinted;                       // fn_<id>_hint
+        public bool returned;                     // fn_<id>_return
+    }
+
+    [Serializable]
+    public class Progress
+    {
+        public List<LevelRecord> levels = new List<LevelRecord>(); // levelProgress
+        public List<string> defeatedBosses = new List<string>();   // defeatedBosses (owl, dragon, leviathan, tempest, grey, jeanjacket)
+        public bool newGamePlusUnlocked;                            // ngPlusUnlocked
+        public bool tutorialShown;                                  // tutorialShown
+        public string mapWorld = "earth";                           // df_wm_world
+        public string mapLastLevel = "";                            // df_wm_last
+        public List<SecretWorldState> secretWorlds = new List<SecretWorldState>();
+        public List<string> storySeen = new List<string>();         // fn_story_seen
+        public bool world2PopupSeen;                                // fn_w2_popup
+        public List<string> gemBossDone = new List<string>();       // gemBossDone
+
+        public LevelRecord Level(string id)
+        {
+            foreach (var l in levels) if (l.id == id) return l;
+            return null;
+        }
+
+        public SecretWorldState Secret(string id)
+        {
+            foreach (var s in secretWorlds) if (s.id == id) return s;
+            var n = new SecretWorldState { id = id };
+            secretWorlds.Add(n);
+            return n;
+        }
+    }
+
+    [Serializable]
+    public class Wallet
+    {
+        public int moths;          // mothsTotal
+        public int gems;           // gems
+        public int goldenFeathers; // goldenFeathers
+        public int mothBank;       // piggyMoths (Moth Bank)
+        public int mothBankBreaks; // piggyBreaks
+    }
+
+    [Serializable]
+    public class Boosts
+    {
+        public int bankedLives;       // bankedLives (bought lives, added at level start)
+        public bool shieldActive;     // shieldActive
+        public int infinite;          // infiniteCharges (Infinite Lightning Jar)
+        public int slowMo;            // slowMoCharges
+        public int ghost;             // ghostCharges
+        public int phoenix;           // phoenixCharges (Phoenix Feather revives)
+        public int doubleMoths;       // doubleMothsCharges
+        public int bossBuster;        // bossBusterCharges
+        public int magnet;            // magnetCharges
+        public int tiny;              // tinyCharges
+        public int comboKeep;         // comboKeepCharges
+        public int wingTrailRuns;     // wingTrailRuns
+        public int jarPity;           // fn_jar_pity (levels since the last jar drop)
+    }
+
+    [Serializable]
+    public class Cosmetics
+    {
+        public List<string> nyxSkins = new List<string> { "default" }; // ownedSkins
+        public string nyxSkin = "default";                             // activeSkin
+        public List<string> flexSkins = new List<string> { "classic" }; // fn_tw_owned + earned sets
+        public string flexSkin = "classic";                            // fn_flex_skin
+        public List<string> trails = new List<string>();               // ownedTrails
+        public string trail = "";                                      // activeTrail
+        public bool transformationPowers;                              // fn_w5_power
+    }
+
+    /// <summary>Cache of what the player bought. Rebuilt from store receipts on launch.</summary>
+    [Serializable]
+    public class Entitlements
+    {
+        public bool noAds;              // noAds / df_noads
+        public bool infiniteDragonfly;  // infiniteOwned
+        public bool royalBundle;        // df_royal
+        public bool ultimateCollector;  // df_ultimate
+        public bool starterPack;        // df_starter
+        public bool adventurerPack;     // df_adventurer
+        public bool secretPack;         // df_secret
+        public List<string> firstBuyUsed = new List<string>(); // df_firstbuy
+    }
+
+    [Serializable]
+    public class DayCount { public string day = ""; public int count; }
+
+    [Serializable]
+    public class DealDay { public string tier; public string day; }
+
+    [Serializable]
+    public class Daily
+    {
+        public string rewardLastDay = ""; // df_daily.lastDay
+        public int rewardStreak;          // df_daily.streak
+        public bool rewardClaimed;        // df_daily.claimed
+        public string challengeDay = "";  // df_challenge.day
+        public bool challengeDone;        // df_challenge.completed
+        public List<DealDay> dealsBought = new List<DealDay>(); // df_deal_<tier>
+        public DayCount revivesToday = new DayCount();  // df_revives
+        public DayCount feathersToday = new DayCount(); // df_feathers
+        // Milestones (df_mile) and festival (df_fest)
+        public string milestoneId = "";
+        public int milestoneProgress;
+        public int milestoneClaimed;
+        public int festivalId;
+        public int festivalPoints;
+        public List<int> festivalClaimedFree = new List<int>(); // df_fest.cf
+        public List<int> festivalClaimedGold = new List<int>(); // df_fest.cg
+        public bool festivalGold;
+    }
+
+    [Serializable]
+    public class Settings
+    {
+        public string difficulty = "normal"; // fn_difficulty: easy, normal, hard
+        public bool difficultyPicked;        // fn_diff_picked
+        public bool banter = true;           // fn_banter ('1' meant off in the HTML game)
+        public bool sfx = true;              // not saved in the HTML game
+        public bool music = true;
+        public bool haptics = true;
+        public string playerName = "";       // df_playerName
+    }
+
+    [Serializable]
+    public class ScoreEntry
+    {
+        public string name; public int score; public int level; public string biome; public int moths; public string time; public long dateUnixMs;
+    }
+
+    [Serializable]
+    public class Achievement { public string id; public long unlockedUnixMs; }
+
+    [Serializable]
+    public class Stats
+    {
+        public int highScoreStory, highScoreInfinite, bestScore;
+        public List<ScoreEntry> leaderboard = new List<ScoreEntry>(); // top 10
+        public List<Achievement> achievements = new List<Achievement>(); // unlockedAchievements
+        public long lifetimeMoths;
+        public int levelsCleared, bestNoDamageLevels, bestNoDamageStreak, infiniteUses, worldsVisited, nearMisses,
+                   bossDefeats, deaths, powerupsUsed, stars, mothsInOneLevelBest, ghostUses, slowMoUses;
+        public float infiniteSeconds;
+    }
+
+    /// <summary>Lives that refill over time (df_lives): one every 20 minutes up to 3.</summary>
+    [Serializable]
+    public class Lives
+    {
+        public const int Max = 3;
+        public const long RegenMs = 20L * 60L * 1000L;
+        public int stored = Max;
+        public long timerStartUnixMs; // 0 = not counting
+
+        /// <summary>Lives right now, after any refills since the timer started.</summary>
+        public int Current(long nowMs)
+        {
+            if (stored >= Max || timerStartUnixMs <= 0) return Math.Min(stored, Max);
+            long gained = Math.Max(0, (nowMs - timerStartUnixMs) / RegenMs);
+            return (int)Math.Min(Max, stored + gained);
+        }
+
+        /// <summary>Milliseconds until the next life, or 0 when full.</summary>
+        public long MsToNext(long nowMs)
+        {
+            if (Current(nowMs) >= Max || timerStartUnixMs <= 0) return 0;
+            long elapsed = nowMs - timerStartUnixMs;
+            return RegenMs - (elapsed % RegenMs);
+        }
+
+        /// <summary>Bring 'stored' up to date, keeping the partial progress toward the next life.</summary>
+        public void Settle(long nowMs)
+        {
+            if (stored >= Max || timerStartUnixMs <= 0) { if (stored >= Max) timerStartUnixMs = 0; return; }
+            long gained = Math.Max(0, (nowMs - timerStartUnixMs) / RegenMs);
+            stored = (int)Math.Min(Max, stored + gained);
+            timerStartUnixMs = stored >= Max ? 0 : timerStartUnixMs + gained * RegenMs;
+        }
+
+        public bool Spend(long nowMs)
+        {
+            Settle(nowMs);
+            if (stored <= 0) return false;
+            if (stored >= Max) timerStartUnixMs = nowMs; // start refilling from now
+            stored--;
+            return true;
+        }
+    }
+}

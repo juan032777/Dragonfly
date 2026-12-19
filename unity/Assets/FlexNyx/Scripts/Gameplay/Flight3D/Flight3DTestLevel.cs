@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FlexNyx.Data;
+using FlexNyx.Save;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -268,7 +269,13 @@ namespace FlexNyx.Gameplay.Flight3D
             }
             frames++;
             sim.Progress = Mathf.Min(1f, frames / (LevelSeconds * 60f));
-            if (sim.Progress >= 1f) phase = Phase.Cleared;
+            if (sim.Progress >= 1f)
+            {
+                phase = Phase.Cleared;
+                GameState.AddMoths(moths);
+                GameState.RecordLevel(level != null ? level.id : "test_3d", sim.Rings * 100, 0, moths);
+                GameState.Save();
+            }
         }
 
         void SyncViews()
@@ -317,6 +324,7 @@ namespace FlexNyx.Gameplay.Flight3D
             int secs = Mathf.Max(0, Mathf.CeilToInt(LevelSeconds - frames / 60f));
             GUI.Label(new Rect(16, 40, 320, 24), name.ToUpperInvariant(), label);
             GUI.Label(new Rect(16, 62, 360, 24), $"{secs}s   Lives {lives}   Rings {sim.Rings}   Moths {moths}", label);
+            GUI.Label(new Rect(16, 84, 360, 24), $"Saved moths {GameState.Data.wallet.moths}", label);
             if (GUI.Button(NextButtonGui, "FLY TEST ▶")) SceneManager.LoadScene(NextScene);
 
             if (input.Dragging)

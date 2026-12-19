@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FlexNyx.Data;
+using FlexNyx.Save;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -237,7 +238,12 @@ namespace FlexNyx.Gameplay.Flying
             StepScenery();
             CheckHits();
 
-            if (phase == Phase.Playing && framesLeft <= 0) phase = Phase.Cleared;
+            if (phase == Phase.Playing && framesLeft <= 0)
+            {
+                phase = Phase.Cleared;
+                GameState.RecordLevel(level != null ? level.id : "test_fly", score, 0, 0);
+                GameState.Save();
+            }
         }
 
         void StepObstacles()
@@ -425,7 +431,7 @@ namespace FlexNyx.Gameplay.Flying
             float w = Screen.width / s;
 
             GUI.Label(new Rect(16, 40, 300, 24), LevelName.ToUpperInvariant(), label);
-            GUI.Label(new Rect(16, 62, 300, 24), $"{Mathf.CeilToInt(framesLeft / 60f)}s   Lives {lives}   Score {score}", label);
+            GUI.Label(new Rect(16, 62, 300, 24), $"{Mathf.CeilToInt(framesLeft / 60f)}s   Lives {lives}   Score {score}   Saved moths {GameState.Data.wallet.moths}", label);
 
             if (GUI.Button(new Rect(w - 120, 40, 104, 30), "FOOT TEST ▶")) SceneManager.LoadScene("Test_OnFoot");
 
