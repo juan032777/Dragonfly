@@ -1,0 +1,25 @@
+{
+    "name": "FlexNyx.Gameplay",
+    "rootNamespace": "FlexNyx.Gameplay",
+    "references": [
+        "FlexNyx.Runtime",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "FLEXNYX_INPUTSYSTEM"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.0.0",
+            "define": "FLEXNYX_INPUTSYSTEM"
+        }
+    ],
+    "noEngineReferences": false
+}

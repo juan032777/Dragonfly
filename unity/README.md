@@ -38,9 +38,18 @@ Dev cheats and test switches are never exported.
 | --- | --- |
 | Install Required Packages | Adds URP, Input System, Cinemachine, Splines, Timeline, Addressables, uGUI, Newtonsoft JSON. Runs by itself on open. |
 | Import Exported Data | Builds `Data/GameDatabase.asset`, `Data/Worlds/*.asset` and `Data/Levels/<world>/*.asset` from Worlds.json. Runs by itself when Worlds.json changes. |
+| Build Flying Test Scene | Creates `Scenes/Test_Flying.unity` (first scene in the build, portrait). Runs by itself once if missing. |
 | Set Up Mobile Graphics (URP) | Creates `Settings/URP_Mobile.asset` and makes the project use it. Runs by itself once URP is installed. |
 
 Generated data assets are overwritten on every import: change the source (index8.html, then re-export) or the code, not the assets.
+
+## Flying test level
+
+`Scenes/Test_Flying.unity`: Nyx (placeholder shapes) with the HTML game's side-scroll controls.
+Tap to flap, hold to dive, FIRE bottom right (hold for rapid fire; it overheats).
+Controller: A flaps, X or right trigger fires. Editor: Space flaps, F fires, mouse click works like a tap.
+All numbers live in `Scripts/Gameplay/Flying/FlyingTuning.cs`. The flight and FIRE logic was checked
+frame by frame against index8.html (same results to 0.0001 px over 200 frames).
 
 ## Re-running the exporter
 
