@@ -1,0 +1,191 @@
+{
+  "source": "index8.html",
+  "sourceSha256": "79f13e21e0621eea3c125d56ee13ac5fb189c28e35ceb5e88be0e8d324062acd",
+  "sourceCommit": "3890290bd6dfc61276817c3d93ad9fe100c46ba5",
+  "exporterVersion": 1,
+  "files": [
+    {
+      "file": "Worlds.json",
+      "tables": [
+        "WORLDS",
+        "BIOMES",
+        "SECRETS",
+        "WM_ORDER",
+        "WM_INFO",
+        "DIFF_SET",
+        "FLYFIRE_WORLDS",
+        "JAR_CHANCE"
+      ]
+    },
+    {
+      "file": "OnFootLayouts.json",
+      "tables": [
+        "W1_SEQ",
+        "W2_SEQ",
+        "W3_SEQ",
+        "W4_SEQ",
+        "W5_SEQ",
+        "FIRE_SEQ",
+        "WATER_SEQ"
+      ]
+    },
+    {
+      "file": "Flight3D.json",
+      "tables": [
+        "F3_THEMES",
+        "F3X",
+        "FIRE3D",
+        "WATER3D",
+        "ICE3D",
+        "INF3",
+        "OWL_PLAN",
+        "OWL_FLY"
+      ]
+    },
+    {
+      "file": "Story.json",
+      "tables": [
+        "STORY",
+        "STORY_ORDER",
+        "STORY_FOLLOW",
+        "STORY_GLOWS",
+        "STORY_PAL",
+        "BANTER",
+        "TUT_STEPS"
+      ]
+    },
+    {
+      "file": "Skins.json",
+      "tables": [
+        "SKINS",
+        "FLEX_SKINS",
+        "FLEX_COL",
+        "VEX_PAL",
+        "GEM_TRAILS",
+        "NYX_PREVIEW",
+        "PHX"
+      ]
+    },
+    {
+      "file": "Shop.json",
+      "tables": [
+        "IAP_PRODUCTS",
+        "DEAL_PRODUCTS",
+        "DEAL_PRICES",
+        "DEAL_TIER_NAMES",
+        "DAILY_DEALS",
+        "REVIVE_PRODUCTS",
+        "REVIVE_PRICES",
+        "FIRST_BUY_PACKS"
+      ]
+    },
+    {
+      "file": "Rewards.json",
+      "tables": [
+        "DAILY_REWARDS",
+        "DAILY_CHALLENGES",
+        "MILE_REWARDS",
+        "MILE_TYPES",
+        "FEST_GOALS",
+        "FEST_POOL",
+        "FEST_THEMES"
+      ]
+    },
+    {
+      "file": "MusicReference.json",
+      "tables": [
+        "EARTH_M",
+        "EARTH_B",
+        "EARTH_P",
+        "FOREST_M",
+        "FOREST_B",
+        "FOREST_P",
+        "DESERT_M",
+        "DESERT_B",
+        "DESERT_P",
+        "FIRE_M",
+        "FIRE_B",
+        "FIRE_P",
+        "WATER_M",
+        "WATER_B",
+        "WATER_P",
+        "WATER_PAD",
+        "ICE_M",
+        "ICE_B",
+        "ICE_P",
+        "GALAXY_M",
+        "GALAXY_B",
+        "GALAXY_P",
+        "GALAXY_PAD",
+        "BOSS_M",
+        "BOSS_B",
+        "BOSS_P",
+        "BOSS_CHANT",
+        "BERSERK_M",
+        "BERSERK_B",
+        "BERSERK_P",
+        "BERSERK_CHANT",
+        "GATE_M",
+        "GATE_B",
+        "GATE_P",
+        "GATE_CHANT",
+        "OLYMPIAN_M",
+        "OLYMPIAN_B",
+        "OLYMPIAN_P",
+        "OLYMPIAN_CHANT",
+        "ORACLE_M",
+        "ORACLE_B",
+        "ORACLE_P",
+        "ORACLE_CHANT",
+        "ORACLE_PAD",
+        "TITAN_M",
+        "TITAN_B",
+        "TITAN_P",
+        "TITAN_MEL2",
+        "ML_P",
+        "ML_PAD",
+        "IL_P"
+      ]
+    }
+  ],
+  "counts": {
+    "worlds": 10,
+    "levels": 90,
+    "storyScenes": 36,
+    "nyxSkins": 66,
+    "flexSkins": 22,
+    "iapProducts": 33
+  },
+  "missingTables": [],
+  "functionFieldsSkipped": 88,
+  "functionFieldExamples": [
+    "SECRETS.grove.placeKey",
+    "SECRETS.grove.drawWall",
+    "SECRETS.grove.scene.drawBg",
+    "SECRETS.grove.scene.drawFront",
+    "SECRETS.caldera.placeKey",
+    "SECRETS.caldera.drawWall",
+    "SECRETS.caldera.scene.drawBg",
+    "SECRETS.grotto.placeKey",
+    "SECRETS.grotto.drawWall",
+    "SECRETS.grotto.scene.drawBg",
+    "SECRETS.aurora.placeKey",
+    "SECRETS.aurora.drawWall",
+    "SECRETS.aurora.scene.drawBg",
+    "F3X.tgt",
+    "F3X.boost",
+    "F3X.node",
+    "F3X.fork",
+    "F3X.chest",
+    "F3X.thorn",
+    "F3X.cage",
+    "F3X.orb",
+    "F3X.lantern",
+    "FIRE3D.lava.rvDraw",
+    "FIRE3D.lava.skDraw",
+    "FIRE3D.lava.clDraw"
+  ],
+  "pageErrors": [
+    "Failed to get ServiceWorkerRegistration objects: The URL protocol of the current origin ('null') is not supported."
+  ]
+}

@@ -1,0 +1,563 @@
+{
+  "IAP_PRODUCTS": {
+    "moths_small": {
+      "moths": 500,
+      "price": "$0.99",
+      "label": "500 Moths"
+    },
+    "moths_medium": {
+      "moths": 3000,
+      "price": "$4.99",
+      "label": "3,000 Moths"
+    },
+    "moths_large": {
+      "moths": 7000,
+      "price": "$9.99",
+      "label": "7,000 Moths"
+    },
+    "moths_mega": {
+      "moths": 16000,
+      "price": "$19.99",
+      "label": "16,000 Moths"
+    },
+    "moths_huge": {
+      "moths": 45000,
+      "price": "$49.99",
+      "label": "45,000 Moths"
+    },
+    "moths_ultra": {
+      "moths": 100000,
+      "price": "$99.99",
+      "label": "100,000 Moths"
+    },
+    "starter_pack": {
+      "moths": 1000,
+      "price": "$1.99",
+      "label": "Starter Pack",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "adventurer_pack": {
+      "moths": 5000,
+      "price": "$4.99",
+      "label": "Adventurer Pack",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "lives_5": {
+      "moths": 0,
+      "price": "$1.99",
+      "label": "5 Lives",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "lives_15": {
+      "moths": 0,
+      "price": "$4.99",
+      "label": "15 Lives",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "lives_40": {
+      "moths": 0,
+      "price": "$9.99",
+      "label": "40 Lives",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "piggy_bank_099": {
+      "moths": 0,
+      "price": "$0.99",
+      "label": "Moth Bank",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "piggy_bank_299": {
+      "moths": 0,
+      "price": "$2.99",
+      "label": "Moth Bank",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "piggy_bank_499": {
+      "moths": 0,
+      "price": "$4.99",
+      "label": "Moth Bank",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "golden_wings_pass": {
+      "moths": 0,
+      "price": "$4.99",
+      "label": "Golden Wings",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "gems_40": {
+      "moths": 0,
+      "price": "$4.99",
+      "label": "40 Gems",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "gems_90": {
+      "moths": 0,
+      "price": "$9.99",
+      "label": "90 Gems",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "gems_200": {
+      "moths": 0,
+      "price": "$19.99",
+      "label": "200 Gems",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "gems_550": {
+      "moths": 0,
+      "price": "$49.99",
+      "label": "550 Gems",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "phoenix_revive_099": {
+      "moths": 0,
+      "price": "$0.99",
+      "label": "Phoenix Revive",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "phoenix_revive_199": {
+      "moths": 0,
+      "price": "$1.99",
+      "label": "Phoenix Revive",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "phoenix_revive_299": {
+      "moths": 0,
+      "price": "$2.99",
+      "label": "Phoenix Revive",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "phoenix_revive_399": {
+      "moths": 0,
+      "price": "$3.99",
+      "label": "Phoenix Revive",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "phoenix_revive_499": {
+      "moths": 0,
+      "price": "$4.99",
+      "label": "Phoenix Revive",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "infinite_099": {
+      "moths": 0,
+      "price": "$0.99",
+      "label": "Infinite Dragonfly",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "phoenix_feather_199": {
+      "moths": 0,
+      "price": "$1.99",
+      "label": "Phoenix Feather",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "daily_deal_199": {
+      "moths": 0,
+      "price": "$1.99",
+      "label": "Daily Deal",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "daily_deal_499": {
+      "moths": 0,
+      "price": "$4.99",
+      "label": "Daily Deal",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "daily_deal_1999": {
+      "moths": 0,
+      "price": "$19.99",
+      "label": "Daily Deal",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "royal_bundle": {
+      "moths": 10000,
+      "price": "$49.99",
+      "label": "Royal Bundle",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "ultimate_collector": {
+      "moths": 100000,
+      "price": "$99.99",
+      "label": "Ultimate Collector",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "remove_ads": {
+      "moths": 0,
+      "price": "$2.99",
+      "label": "Remove Ads",
+      "extras": {
+        "__fn": "extras"
+      }
+    },
+    "transform_pack_099": {
+      "moths": 0,
+      "price": "$0.99",
+      "label": "Transformation Powers",
+      "extras": {
+        "__fn": "extras"
+      }
+    }
+  },
+  "DEAL_PRODUCTS": [
+    "daily_deal_199",
+    "daily_deal_499",
+    "daily_deal_1999"
+  ],
+  "DEAL_PRICES": [
+    "$1.99",
+    "$4.99",
+    "$19.99"
+  ],
+  "DEAL_TIER_NAMES": [
+    "Quick Boost",
+    "Power Bundle",
+    "Mega Hoard"
+  ],
+  "DAILY_DEALS": [
+    [
+      {
+        "n": "Moth Swarm",
+        "ic": "🦋",
+        "m": 1500
+      },
+      {
+        "n": "Second Wind",
+        "ic": "❤️",
+        "m": 800,
+        "l": 5
+      },
+      {
+        "n": "Safe Passage",
+        "ic": "🛡️",
+        "m": 700,
+        "sh": 1,
+        "l": 3
+      },
+      {
+        "n": "Golden Rush",
+        "ic": "⚡",
+        "m": 400,
+        "inf": 2
+      },
+      {
+        "n": "Moth Hunter",
+        "ic": "🧲",
+        "m": 700,
+        "dm": 2,
+        "mg": 1
+      },
+      {
+        "n": "Nine Lives+",
+        "ic": "❤️",
+        "m": 600,
+        "l": 10
+      },
+      {
+        "n": "Second Life",
+        "ic": "🪶",
+        "m": 600,
+        "ph": 1
+      },
+      {
+        "n": "Time Bender",
+        "ic": "⏱️",
+        "m": 800,
+        "sm": 2
+      },
+      {
+        "n": "Explorer Kit",
+        "ic": "🧭",
+        "m": 500,
+        "inf": 1,
+        "sh": 1,
+        "l": 2
+      },
+      {
+        "n": "Phantom Pack",
+        "ic": "👻",
+        "m": 700,
+        "gh": 2,
+        "sh": 1
+      },
+      {
+        "n": "New Look",
+        "ic": "🎨",
+        "m": 400,
+        "sk": [
+          300,
+          900
+        ]
+      },
+      {
+        "n": "Big Flutter",
+        "ic": "🦋",
+        "m": 1700
+      }
+    ],
+    [
+      {
+        "n": "Moth Cloud",
+        "ic": "🦋",
+        "m": 4500
+      },
+      {
+        "n": "Survivor Pack",
+        "ic": "❤️",
+        "m": 3000,
+        "l": 10
+      },
+      {
+        "n": "Storm Rider",
+        "ic": "⚡",
+        "m": 2500,
+        "inf": 3,
+        "sh": 1
+      },
+      {
+        "n": "Rare Find",
+        "ic": "🎨",
+        "m": 1500,
+        "sk": [
+          1000,
+          4000
+        ]
+      },
+      {
+        "n": "Tiny Titan",
+        "ic": "🔹",
+        "m": 2500,
+        "tw": 3,
+        "ck": 2
+      },
+      {
+        "n": "Endurance Kit",
+        "ic": "❤️",
+        "m": 2000,
+        "l": 15,
+        "inf": 2
+      },
+      {
+        "n": "Phantom Fortress",
+        "ic": "👻",
+        "m": 3000,
+        "gh": 3,
+        "sh": 1,
+        "l": 3
+      },
+      {
+        "n": "Collector’s Box",
+        "ic": "🎨",
+        "inf": 2,
+        "l": 5,
+        "sk": [
+          1000,
+          4000
+        ]
+      },
+      {
+        "n": "Boss Slayer",
+        "ic": "💥",
+        "m": 2000,
+        "bb": 3,
+        "ph": 1
+      },
+      {
+        "n": "Chrono Kit",
+        "ic": "⏱️",
+        "m": 2500,
+        "sm": 4,
+        "gh": 2
+      },
+      {
+        "n": "Immortal Wings",
+        "ic": "❤️",
+        "m": 1500,
+        "l": 25
+      },
+      {
+        "n": "Moth Storm",
+        "ic": "🦋",
+        "m": 5000
+      }
+    ],
+    [
+      {
+        "n": "Moth Hoard",
+        "ic": "💎",
+        "m": 20000
+      },
+      {
+        "n": "Mythic Wings",
+        "ic": "🎨",
+        "m": 12000,
+        "sk": [
+          5000,
+          10000
+        ]
+      },
+      {
+        "n": "Champion Kit",
+        "ic": "🏆",
+        "m": 15000,
+        "l": 25,
+        "inf": 5
+      },
+      {
+        "n": "Double Skin Chest",
+        "ic": "🎨",
+        "m": 6000,
+        "sk": [
+          5000,
+          10000
+        ],
+        "sk2": [
+          1000,
+          4000
+        ]
+      },
+      {
+        "n": "Tempest Pack",
+        "ic": "⚡",
+        "m": 16000,
+        "inf": 6,
+        "sh": 1
+      },
+      {
+        "n": "Phoenix Hoard",
+        "ic": "🪶",
+        "m": 14000,
+        "ph": 3,
+        "dm": 3
+      },
+      {
+        "n": "Epic Haul",
+        "ic": "🎨",
+        "m": 10000,
+        "inf": 3,
+        "sk": [
+          5000,
+          10000
+        ]
+      },
+      {
+        "n": "Ultimate Arsenal",
+        "ic": "🏆",
+        "m": 10000,
+        "ph": 2,
+        "dm": 3,
+        "bb": 3,
+        "mg": 3,
+        "tw": 3,
+        "ck": 3
+      },
+      {
+        "n": "Royal Guard",
+        "ic": "🛡️",
+        "m": 14000,
+        "l": 10,
+        "sh": 1,
+        "sm": 5,
+        "gh": 5
+      },
+      {
+        "n": "Hero’s Chest",
+        "ic": "🏆",
+        "m": 5000,
+        "l": 20,
+        "inf": 5,
+        "sk": [
+          5000,
+          10000
+        ]
+      },
+      {
+        "n": "Master of Time",
+        "ic": "⏱️",
+        "m": 15000,
+        "sm": 8,
+        "gh": 8,
+        "l": 5
+      },
+      {
+        "n": "Dragon’s Hoard",
+        "ic": "💎",
+        "m": 22000
+      }
+    ]
+  ],
+  "REVIVE_PRODUCTS": [
+    "phoenix_revive_099",
+    "phoenix_revive_199",
+    "phoenix_revive_299",
+    "phoenix_revive_399",
+    "phoenix_revive_499"
+  ],
+  "REVIVE_PRICES": [
+    "$0.99",
+    "$1.99",
+    "$2.99",
+    "$3.99",
+    "$4.99"
+  ],
+  "FIRST_BUY_PACKS": {
+    "moths_small": 500,
+    "moths_medium": 3000,
+    "moths_large": 7000,
+    "moths_mega": 16000,
+    "moths_huge": 45000,
+    "moths_ultra": 100000,
+    "gems_40": 40,
+    "gems_90": 90,
+    "gems_200": 200,
+    "gems_550": 550
+  }
+}

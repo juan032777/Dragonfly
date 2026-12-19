@@ -1,0 +1,1177 @@
+{
+  "F3_THEMES": {
+    "hollow": {
+      "name": "hollow",
+      "wall": "#6c4628",
+      "moss": "#46742e",
+      "mossP": 0.18,
+      "fog": [
+        12,
+        26,
+        12
+      ],
+      "endIn": "#fffbe0",
+      "endMid": "#d8f0a0",
+      "endOut": "#5a8a40",
+      "endLight": [
+        150,
+        170,
+        90
+      ],
+      "spot": "190,120,255",
+      "fly": "200,255,130",
+      "bg0": "#0a1408",
+      "bg1": "#050a04",
+      "spd": 265,
+      "gap": 540,
+      "ringOff": 26,
+      "rootW": 9
+    },
+    "cavern": {
+      "name": "cavern",
+      "wall": "#54483e",
+      "moss": "#2e6262",
+      "mossP": 0.24,
+      "fog": [
+        5,
+        9,
+        18
+      ],
+      "endIn": "#effcff",
+      "endMid": "#8ad6ff",
+      "endOut": "#2a4a7a",
+      "endLight": [
+        60,
+        120,
+        170
+      ],
+      "spot": "80,220,255",
+      "fly": "120,230,255",
+      "bg0": "#060a14",
+      "bg1": "#02040a",
+      "spd": 300,
+      "gap": 440,
+      "ringOff": 28,
+      "rootW": 10
+    },
+    "sky": {
+      "name": "sky",
+      "wall": "#6c4628",
+      "moss": "#46742e",
+      "mossP": 0.2,
+      "fog": [
+        12,
+        26,
+        12
+      ],
+      "endIn": "#fff",
+      "endMid": "#fff",
+      "endOut": "#fff",
+      "endLight": [
+        0,
+        0,
+        0
+      ],
+      "spot": "0,0,0",
+      "fly": "0,0,0",
+      "bg0": "#000",
+      "bg1": "#000",
+      "spd": 0,
+      "gap": 500,
+      "ringOff": 26,
+      "rootW": 9
+    },
+    "river": {
+      "name": "river",
+      "wall": "#6c4628",
+      "moss": "#46742e",
+      "mossP": 0.2,
+      "fog": [
+        12,
+        26,
+        12
+      ],
+      "endIn": "#fff",
+      "endMid": "#fff",
+      "endOut": "#fff",
+      "endLight": [
+        0,
+        0,
+        0
+      ],
+      "spot": "0,0,0",
+      "fly": "0,0,0",
+      "bg0": "#000",
+      "bg1": "#000",
+      "spd": 0,
+      "gap": 500,
+      "ringOff": 26,
+      "rootW": 9
+    },
+    "climb": {
+      "name": "climb",
+      "wall": "#6c4628",
+      "moss": "#46742e",
+      "mossP": 0.2,
+      "fog": [
+        12,
+        26,
+        12
+      ],
+      "endIn": "#fff",
+      "endMid": "#fff",
+      "endOut": "#fff",
+      "endLight": [
+        0,
+        0,
+        0
+      ],
+      "spot": "0,0,0",
+      "fly": "0,0,0",
+      "bg0": "#000",
+      "bg1": "#000",
+      "spd": 0,
+      "gap": 500,
+      "ringOff": 26,
+      "rootW": 9
+    },
+    "owl": {
+      "name": "owl",
+      "wall": "#3c2c40",
+      "moss": "#2a4a3a",
+      "mossP": 0.2,
+      "fog": [
+        8,
+        6,
+        20
+      ],
+      "endIn": "#fff6e0",
+      "endMid": "#c8b0ff",
+      "endOut": "#3a2a6a",
+      "endLight": [
+        120,
+        100,
+        170
+      ],
+      "spot": "255,200,120",
+      "fly": "255,220,150",
+      "bg0": "#0a0618",
+      "bg1": "#04020a",
+      "spd": 290,
+      "gap": 470,
+      "ringOff": 26,
+      "rootW": 9
+    },
+    "lavatube": {
+      "name": "lavatube",
+      "wall": "#3a2626",
+      "moss": "#ff5a10",
+      "mossP": 0.3,
+      "fog": [
+        30,
+        8,
+        4
+      ],
+      "endIn": "#fff6c0",
+      "endMid": "#ffb040",
+      "endOut": "#8a2008",
+      "endLight": [
+        200,
+        90,
+        30
+      ],
+      "spot": "255,140,40",
+      "fly": "255,180,80",
+      "bg0": "#1a0604",
+      "bg1": "#0a0202",
+      "spd": 280,
+      "gap": 500,
+      "ringOff": 26,
+      "rootW": 10
+    },
+    "drakechase": {
+      "name": "drakechase",
+      "wall": "#3a2626",
+      "moss": "#ff5a10",
+      "mossP": 0.3,
+      "fog": [
+        30,
+        8,
+        4
+      ],
+      "endIn": "#fff6c0",
+      "endMid": "#ffb040",
+      "endOut": "#8a2008",
+      "endLight": [
+        200,
+        90,
+        30
+      ],
+      "spot": "255,140,40",
+      "fly": "255,180,80",
+      "bg0": "#1a0604",
+      "bg1": "#0a0202",
+      "spd": 290,
+      "gap": 470,
+      "ringOff": 26,
+      "rootW": 10
+    },
+    "magmariver": {
+      "name": "river",
+      "wall": "#6c4628",
+      "moss": "#46742e",
+      "mossP": 0.2,
+      "fog": [
+        12,
+        26,
+        12
+      ],
+      "endIn": "#fff",
+      "endMid": "#fff",
+      "endOut": "#fff",
+      "endLight": [
+        0,
+        0,
+        0
+      ],
+      "spot": "0,0,0",
+      "fly": "0,0,0",
+      "bg0": "#000",
+      "bg1": "#000",
+      "spd": 0,
+      "gap": 500,
+      "ringOff": 26,
+      "rootW": 9,
+      "lava": "lava"
+    },
+    "ashsky": {
+      "name": "sky",
+      "wall": "#6c4628",
+      "moss": "#46742e",
+      "mossP": 0.2,
+      "fog": [
+        12,
+        26,
+        12
+      ],
+      "endIn": "#fff",
+      "endMid": "#fff",
+      "endOut": "#fff",
+      "endLight": [
+        0,
+        0,
+        0
+      ],
+      "spot": "0,0,0",
+      "fly": "0,0,0",
+      "bg0": "#000",
+      "bg1": "#000",
+      "spd": 0,
+      "gap": 500,
+      "ringOff": 26,
+      "rootW": 9,
+      "lava": "ash"
+    },
+    "volcanoclimb": {
+      "name": "climb",
+      "wall": "#6c4628",
+      "moss": "#46742e",
+      "mossP": 0.2,
+      "fog": [
+        12,
+        26,
+        12
+      ],
+      "endIn": "#fff",
+      "endMid": "#fff",
+      "endOut": "#fff",
+      "endLight": [
+        0,
+        0,
+        0
+      ],
+      "spot": "0,0,0",
+      "fly": "0,0,0",
+      "bg0": "#000",
+      "bg1": "#000",
+      "spd": 0,
+      "gap": 500,
+      "ringOff": 26,
+      "rootW": 9,
+      "lava": "lava"
+    },
+    "lavatube_hard": {
+      "name": "lavatube_hard",
+      "wall": "#3a2626",
+      "moss": "#ff5a10",
+      "mossP": 0.3,
+      "fog": [
+        30,
+        8,
+        4
+      ],
+      "endIn": "#fff6c0",
+      "endMid": "#ffb040",
+      "endOut": "#8a2008",
+      "endLight": [
+        200,
+        90,
+        30
+      ],
+      "spot": "255,140,40",
+      "fly": "255,180,80",
+      "bg0": "#1a0604",
+      "bg1": "#0a0202",
+      "spd": 350,
+      "gap": 420,
+      "ringOff": 26,
+      "rootW": 10
+    },
+    "kelptunnel": {
+      "name": "kelptunnel",
+      "wall": "#123a34",
+      "moss": "#3ac070",
+      "mossP": 0.55,
+      "fog": [
+        4,
+        24,
+        34
+      ],
+      "endIn": "#e0fff8",
+      "endMid": "#60d0c0",
+      "endOut": "#0a4a5a",
+      "endLight": [
+        60,
+        180,
+        170
+      ],
+      "spot": "120,240,220",
+      "fly": "160,255,230",
+      "bg0": "#04202a",
+      "bg1": "#020a12",
+      "spd": 270,
+      "gap": 520,
+      "ringOff": 26,
+      "rootW": 10
+    },
+    "deepdive": {
+      "name": "deepdive",
+      "wall": "#0c1a36",
+      "moss": "#4060ff",
+      "mossP": 0.3,
+      "fog": [
+        2,
+        6,
+        20
+      ],
+      "endIn": "#e8f0ff",
+      "endMid": "#5080ff",
+      "endOut": "#0a1040",
+      "endLight": [
+        60,
+        90,
+        200
+      ],
+      "spot": "90,140,255",
+      "fly": "150,190,255",
+      "bg0": "#020818",
+      "bg1": "#01030a",
+      "spd": 290,
+      "gap": 480,
+      "ringOff": 26,
+      "rootW": 10
+    },
+    "waterrapids": {
+      "name": "river",
+      "wall": "#6c4628",
+      "moss": "#46742e",
+      "mossP": 0.2,
+      "fog": [
+        12,
+        26,
+        12
+      ],
+      "endIn": "#fff",
+      "endMid": "#fff",
+      "endOut": "#fff",
+      "endLight": [
+        0,
+        0,
+        0
+      ],
+      "spot": "0,0,0",
+      "fly": "0,0,0",
+      "bg0": "#000",
+      "bg1": "#000",
+      "spd": 0,
+      "gap": 500,
+      "ringOff": 26,
+      "rootW": 9,
+      "water": "rapids"
+    },
+    "waterclimb": {
+      "name": "climb",
+      "wall": "#6c4628",
+      "moss": "#46742e",
+      "mossP": 0.2,
+      "fog": [
+        12,
+        26,
+        12
+      ],
+      "endIn": "#fff",
+      "endMid": "#fff",
+      "endOut": "#fff",
+      "endLight": [
+        0,
+        0,
+        0
+      ],
+      "spot": "0,0,0",
+      "fly": "0,0,0",
+      "bg0": "#000",
+      "bg1": "#000",
+      "spd": 0,
+      "gap": 500,
+      "ringOff": 26,
+      "rootW": 9,
+      "water": "falls"
+    },
+    "levchase": {
+      "name": "levchase",
+      "wall": "#0a1838",
+      "moss": "#30a0ff",
+      "mossP": 0.35,
+      "fog": [
+        2,
+        8,
+        24
+      ],
+      "endIn": "#e8f0ff",
+      "endMid": "#5080ff",
+      "endOut": "#0a1040",
+      "endLight": [
+        60,
+        90,
+        200
+      ],
+      "spot": "80,160,255",
+      "fly": "150,200,255",
+      "bg0": "#020818",
+      "bg1": "#01030a",
+      "spd": 300,
+      "gap": 470,
+      "ringOff": 26,
+      "rootW": 10
+    },
+    "maelstrom": {
+      "name": "maelstrom",
+      "wall": "#0a1838",
+      "moss": "#30a0ff",
+      "mossP": 0.35,
+      "fog": [
+        2,
+        8,
+        24
+      ],
+      "endIn": "#e8f0ff",
+      "endMid": "#5080ff",
+      "endOut": "#0a1040",
+      "endLight": [
+        60,
+        90,
+        200
+      ],
+      "spot": "80,160,255",
+      "fly": "150,200,255",
+      "bg0": "#020818",
+      "bg1": "#01030a",
+      "spd": 350,
+      "gap": 420,
+      "ringOff": 26,
+      "rootW": 10
+    },
+    "windtunnel": {
+      "rootCols": [
+        "#1a2a40",
+        "#d8f0ff",
+        "#7aa8d0",
+        "#0e1a2c"
+      ],
+      "knob": [
+        "#ffffff",
+        "#a8d8ff",
+        "#2a5a8a"
+      ],
+      "name": "windtunnel",
+      "wall": "#4a6a8a",
+      "moss": "#c8ecff",
+      "mossP": 0.35,
+      "fog": [
+        30,
+        46,
+        70
+      ],
+      "endIn": "#ffffff",
+      "endMid": "#bfe6ff",
+      "endOut": "#3a6a9a",
+      "endLight": [
+        140,
+        190,
+        240
+      ],
+      "spot": "200,235,255",
+      "fly": "220,245,255",
+      "bg0": "#0e1e34",
+      "bg1": "#060c18",
+      "spd": 290,
+      "gap": 480,
+      "ringOff": 27,
+      "rootW": 9.5
+    },
+    "glacierriver": {
+      "name": "river",
+      "wall": "#6c4628",
+      "moss": "#46742e",
+      "mossP": 0.2,
+      "fog": [
+        12,
+        26,
+        12
+      ],
+      "endIn": "#fff",
+      "endMid": "#fff",
+      "endOut": "#fff",
+      "endLight": [
+        0,
+        0,
+        0
+      ],
+      "spot": "0,0,0",
+      "fly": "0,0,0",
+      "bg0": "#000",
+      "bg1": "#000",
+      "spd": 0,
+      "gap": 500,
+      "ringOff": 26,
+      "rootW": 9,
+      "ice": "river"
+    },
+    "skyway": {
+      "name": "sky",
+      "wall": "#6c4628",
+      "moss": "#46742e",
+      "mossP": 0.2,
+      "fog": [
+        12,
+        26,
+        12
+      ],
+      "endIn": "#fff",
+      "endMid": "#fff",
+      "endOut": "#fff",
+      "endLight": [
+        0,
+        0,
+        0
+      ],
+      "spot": "0,0,0",
+      "fly": "0,0,0",
+      "bg0": "#000",
+      "bg1": "#000",
+      "spd": 0,
+      "gap": 500,
+      "ringOff": 26,
+      "rootW": 9,
+      "ice": "sky"
+    },
+    "spireclimb": {
+      "name": "climb",
+      "wall": "#6c4628",
+      "moss": "#46742e",
+      "mossP": 0.2,
+      "fog": [
+        12,
+        26,
+        12
+      ],
+      "endIn": "#fff",
+      "endMid": "#fff",
+      "endOut": "#fff",
+      "endLight": [
+        0,
+        0,
+        0
+      ],
+      "spot": "0,0,0",
+      "fly": "0,0,0",
+      "bg0": "#000",
+      "bg1": "#000",
+      "spd": 0,
+      "gap": 500,
+      "ringOff": 26,
+      "rootW": 9,
+      "ice": "spire"
+    },
+    "tempchase": {
+      "rootCols": [
+        "#14182a",
+        "#9aa8e0",
+        "#4a5280",
+        "#0a0c18"
+      ],
+      "knob": [
+        "#e8ecff",
+        "#8a96e0",
+        "#1a2050"
+      ],
+      "name": "tempchase",
+      "wall": "#2a3448",
+      "moss": "#8a9ad8",
+      "mossP": 0.3,
+      "fog": [
+        8,
+        10,
+        24
+      ],
+      "endIn": "#f0f0ff",
+      "endMid": "#8a90e0",
+      "endOut": "#1a1a40",
+      "endLight": [
+        100,
+        110,
+        200
+      ],
+      "spot": "170,180,255",
+      "fly": "200,210,255",
+      "bg0": "#0a0a1e",
+      "bg1": "#04040e",
+      "spd": 305,
+      "gap": 460,
+      "ringOff": 27,
+      "rootW": 9.5
+    },
+    "avalanche": {
+      "rootCols": [
+        "#1a2a40",
+        "#d8f0ff",
+        "#7aa8d0",
+        "#0e1a2c"
+      ],
+      "knob": [
+        "#ffffff",
+        "#a8d8ff",
+        "#2a5a8a"
+      ],
+      "name": "avalanche",
+      "wall": "#8aa0bc",
+      "moss": "#ffffff",
+      "mossP": 0.5,
+      "fog": [
+        120,
+        140,
+        170
+      ],
+      "endIn": "#ffffff",
+      "endMid": "#e0f0ff",
+      "endOut": "#8ab0d8",
+      "endLight": [
+        140,
+        190,
+        240
+      ],
+      "spot": "200,235,255",
+      "fly": "220,245,255",
+      "bg0": "#4a6a8a",
+      "bg1": "#2a3a5a",
+      "spd": 300,
+      "gap": 470,
+      "ringOff": 27,
+      "rootW": 9.5,
+      "chaseName": "AVALANCHE",
+      "chaseCol": "245,250,255"
+    },
+    "stormswarm": {
+      "rootCols": [
+        "#1a2a40",
+        "#d8f0ff",
+        "#7aa8d0",
+        "#0e1a2c"
+      ],
+      "knob": [
+        "#ffffff",
+        "#a8d8ff",
+        "#2a5a8a"
+      ],
+      "name": "stormswarm",
+      "wall": "#3a4a68",
+      "moss": "#a8b8f0",
+      "mossP": 0.3,
+      "fog": [
+        20,
+        24,
+        50
+      ],
+      "endIn": "#ffffff",
+      "endMid": "#bfe6ff",
+      "endOut": "#3a6a9a",
+      "endLight": [
+        140,
+        190,
+        240
+      ],
+      "spot": "200,235,255",
+      "fly": "220,245,255",
+      "bg0": "#141a30",
+      "bg1": "#080a18",
+      "spd": 270,
+      "gap": 520,
+      "ringOff": 27,
+      "rootW": 9.5
+    },
+    "starforge": {
+      "rootCols": [
+        "#0a1430",
+        "#a0c0ff",
+        "#3a5aa0",
+        "#060a1c"
+      ],
+      "knob": [
+        "#ffffff",
+        "#a0ffe0",
+        "#2a5a8a"
+      ],
+      "name": "starforge",
+      "wall": "#2a2a6a",
+      "moss": "#a080ff",
+      "mossP": 0.16,
+      "fog": [
+        4,
+        8,
+        30
+      ],
+      "endIn": "#ffffff",
+      "endMid": "#a0ffe0",
+      "endOut": "#2a3a8a",
+      "endLight": [
+        120,
+        200,
+        255
+      ],
+      "spot": "140,255,200",
+      "fly": "200,180,255",
+      "bg0": "#06081e",
+      "bg1": "#02030c",
+      "spd": 330,
+      "gap": 440,
+      "ringOff": 27,
+      "rootW": 9.5
+    },
+    "blackhole": {
+      "rootCols": [
+        "#0a0418",
+        "#ffb060",
+        "#6a2a8a",
+        "#06020c"
+      ],
+      "knob": [
+        "#ffffff",
+        "#ffc080",
+        "#5a1a6a"
+      ],
+      "name": "blackhole",
+      "wall": "#1e0e34",
+      "moss": "#5a2050",
+      "mossP": 0.22,
+      "fog": [
+        6,
+        2,
+        14
+      ],
+      "endIn": "#ffffff",
+      "endMid": "#c0e0ff",
+      "endOut": "#2a3a8a",
+      "endLight": [
+        160,
+        200,
+        255
+      ],
+      "spot": "255,180,90",
+      "fly": "255,200,140",
+      "bg0": "#04020a",
+      "bg1": "#000000",
+      "spd": 310,
+      "gap": 460,
+      "ringOff": 27,
+      "rootW": 9.5,
+      "chaseTxt": "#ffd0a0",
+      "chaseName": "BLACK HOLE",
+      "chaseCol": "10,0,24"
+    },
+    "droneship": {
+      "rootCols": [
+        "#20262e",
+        "#c0c8d0",
+        "#6a747e",
+        "#141a20"
+      ],
+      "knob": [
+        "#ffffff",
+        "#80ffb0",
+        "#2a5a3a"
+      ],
+      "name": "droneship",
+      "wall": "#4a525e",
+      "moss": "#3a5a4a",
+      "mossP": 0.18,
+      "fog": [
+        10,
+        16,
+        14
+      ],
+      "endIn": "#e0fff0",
+      "endMid": "#80ffb0",
+      "endOut": "#1a3a2a",
+      "endLight": [
+        120,
+        255,
+        170
+      ],
+      "spot": "120,255,170",
+      "fly": "160,255,200",
+      "bg0": "#0a0e10",
+      "bg1": "#040606",
+      "spd": 270,
+      "gap": 520,
+      "ringOff": 27,
+      "rootW": 9.5,
+      "tgtKinds": [
+        "drone",
+        "drone",
+        "gufo"
+      ],
+      "sparkCol": "255,80,80"
+    },
+    "abducted": {
+      "rootCols": [
+        "#14182a",
+        "#b8c0d8",
+        "#4a5470",
+        "#0a0c16"
+      ],
+      "knob": [
+        "#ffffff",
+        "#90ffc0",
+        "#2a5a4a"
+      ],
+      "name": "abducted",
+      "wall": "#262a44",
+      "moss": "#3a6a58",
+      "mossP": 0.2,
+      "fog": [
+        4,
+        10,
+        12
+      ],
+      "endIn": "#e8fff0",
+      "endMid": "#90ffc0",
+      "endOut": "#1a3a3a",
+      "endLight": [
+        110,
+        255,
+        170
+      ],
+      "spot": "120,255,170",
+      "fly": "170,255,210",
+      "bg0": "#060a10",
+      "bg1": "#020406",
+      "spd": 280,
+      "gap": 500,
+      "ringOff": 27,
+      "rootW": 9.5
+    },
+    "asterfork": {
+      "rootCols": [
+        "#1a1620",
+        "#a8a0b0",
+        "#5a5060",
+        "#0c0a10"
+      ],
+      "knob": [
+        "#d8d0e0",
+        "#8a8090",
+        "#3a3240"
+      ],
+      "name": "asterfork",
+      "wall": "#4a4250",
+      "moss": "#6a5a4a",
+      "mossP": 0.3,
+      "fog": [
+        4,
+        3,
+        10
+      ],
+      "endIn": "#ffffff",
+      "endMid": "#d0c0ff",
+      "endOut": "#2a1a4a",
+      "endLight": [
+        180,
+        160,
+        255
+      ],
+      "spot": "200,180,255",
+      "fly": "220,200,255",
+      "bg0": "#04030a",
+      "bg1": "#000000",
+      "spd": 300,
+      "gap": 470,
+      "ringOff": 27,
+      "rootW": 9.5
+    },
+    "ringroad": {
+      "rootCols": [
+        "#1a2a40",
+        "#d8f0ff",
+        "#7aa8d0",
+        "#0e1a2c"
+      ],
+      "knob": [
+        "#ffffff",
+        "#a8d8ff",
+        "#2a5a8a"
+      ],
+      "name": "ringroad",
+      "wall": "#4a6a8a",
+      "moss": "#c8ecff",
+      "mossP": 0.35,
+      "fog": [
+        30,
+        46,
+        70
+      ],
+      "endIn": "#ffffff",
+      "endMid": "#bfe6ff",
+      "endOut": "#3a6a9a",
+      "endLight": [
+        140,
+        190,
+        240
+      ],
+      "spot": "200,235,255",
+      "fly": "220,245,255",
+      "bg0": "#02010a",
+      "bg1": "#0a0620",
+      "spd": 290,
+      "gap": 480,
+      "ringOff": 27,
+      "rootW": 9.5
+    }
+  },
+  "F3X": {
+    "tgt": {
+      "__fn": "anonymous"
+    },
+    "boost": {
+      "__fn": "anonymous"
+    },
+    "node": {
+      "__fn": "anonymous"
+    },
+    "fork": {
+      "__fn": "anonymous"
+    },
+    "chest": {
+      "__fn": "anonymous"
+    },
+    "thorn": {
+      "__fn": "anonymous"
+    },
+    "cage": {
+      "__fn": "anonymous"
+    },
+    "orb": {
+      "__fn": "anonymous"
+    },
+    "lantern": {
+      "__fn": "anonymous"
+    }
+  },
+  "FIRE3D": {
+    "lava": {
+      "rvDraw": {
+        "__fn": "rvDraw"
+      },
+      "skDraw": {
+        "__fn": "skDraw"
+      },
+      "clDraw": {
+        "__fn": "clDraw"
+      },
+      "clDrawBranch": {
+        "__fn": "clDrawBranch"
+      },
+      "clDrawWeb": {
+        "__fn": "clDrawWeb"
+      }
+    },
+    "ash": {
+      "rvDraw": {
+        "__fn": "rvDraw"
+      },
+      "skDraw": {
+        "__fn": "skDraw"
+      },
+      "clDraw": {
+        "__fn": "clDraw"
+      },
+      "clDrawBranch": {
+        "__fn": "clDrawBranch"
+      },
+      "clDrawWeb": {
+        "__fn": "clDrawWeb"
+      }
+    },
+    "orig": {
+      "rvDraw": {
+        "__fn": "rvDraw"
+      },
+      "skDraw": {
+        "__fn": "skDraw"
+      },
+      "clDraw": {
+        "__fn": "clDraw"
+      },
+      "clDrawBranch": {
+        "__fn": "clDrawBranch"
+      },
+      "clDrawWeb": {
+        "__fn": "clDrawWeb"
+      },
+      "clDrawFly": {
+        "__fn": "clDrawFly"
+      }
+    }
+  },
+  "WATER3D": {
+    "rapids": {
+      "rvDraw": {
+        "__fn": "rvDraw"
+      },
+      "clDraw": {
+        "__fn": "clDraw"
+      },
+      "clDrawBranch": {
+        "__fn": "clDrawBranch"
+      },
+      "clDrawWeb": {
+        "__fn": "clDrawWeb"
+      }
+    },
+    "falls": {
+      "rvDraw": {
+        "__fn": "rvDraw"
+      },
+      "clDraw": {
+        "__fn": "clDraw"
+      },
+      "clDrawBranch": {
+        "__fn": "clDrawBranch"
+      },
+      "clDrawWeb": {
+        "__fn": "clDrawWeb"
+      }
+    }
+  },
+  "ICE3D": {
+    "river": {
+      "rvDraw": {
+        "__fn": "rvDraw"
+      },
+      "skDraw": {
+        "__fn": "skDraw"
+      },
+      "clDraw": {
+        "__fn": "clDraw"
+      },
+      "clDrawBranch": {
+        "__fn": "clDrawBranch"
+      },
+      "clDrawWeb": {
+        "__fn": "clDrawWeb"
+      }
+    },
+    "sky": {
+      "rvDraw": {
+        "__fn": "rvDraw"
+      },
+      "skDraw": {
+        "__fn": "skDraw"
+      },
+      "clDraw": {
+        "__fn": "clDraw"
+      },
+      "clDrawBranch": {
+        "__fn": "clDrawBranch"
+      },
+      "clDrawWeb": {
+        "__fn": "clDrawWeb"
+      }
+    },
+    "spire": {
+      "rvDraw": {
+        "__fn": "rvDraw"
+      },
+      "skDraw": {
+        "__fn": "skDraw"
+      },
+      "clDraw": {
+        "__fn": "clDraw"
+      },
+      "clDrawBranch": {
+        "__fn": "clDrawBranch"
+      },
+      "clDrawWeb": {
+        "__fn": "clDrawWeb"
+      }
+    }
+  },
+  "INF3": {
+    "m": null,
+    "spawned": false,
+    "timer": 0,
+    "lvl": null,
+    "popT": 0
+  },
+  "OWL_PLAN": {
+    "e10": [
+      3,
+      3
+    ],
+    "e3": [
+      2,
+      3
+    ],
+    "e6": [
+      2,
+      2
+    ],
+    "e13": [
+      2,
+      2
+    ],
+    "s1": [
+      3,
+      3
+    ],
+    "s3": [
+      2,
+      3
+    ]
+  },
+  "OWL_FLY": {
+    "e2": 300,
+    "e6": 260,
+    "s2": 200,
+    "s4": 190
+  }
+}

@@ -1,0 +1,376 @@
+{
+  "DAILY_REWARDS": [
+    25,
+    50,
+    75,
+    100,
+    150,
+    250,
+    500
+  ],
+  "DAILY_CHALLENGES": [
+    {
+      "type": "nodamage",
+      "levelId": "e1",
+      "desc": "Clear Ancient Forest with no damage",
+      "reward": 200
+    },
+    {
+      "type": "nodamage",
+      "levelId": "e4",
+      "desc": "Clear Tropical Beach with no damage",
+      "reward": 250
+    },
+    {
+      "type": "moths",
+      "levelId": "e2",
+      "count": 80,
+      "desc": "Collect 80 moths in Jungle Canopy",
+      "reward": 200
+    },
+    {
+      "type": "moths",
+      "levelId": "f1",
+      "count": 60,
+      "desc": "Collect 60 moths in Volcanic Hellscape",
+      "reward": 300
+    },
+    {
+      "type": "moths",
+      "levelId": "w4",
+      "count": 50,
+      "desc": "Collect 50 moths in Storm Front",
+      "reward": 350
+    },
+    {
+      "type": "nodamage",
+      "levelId": "f2",
+      "desc": "Clear Desert Sands with no damage",
+      "reward": 300
+    },
+    {
+      "type": "clear",
+      "levelId": "e6",
+      "desc": "Complete Enchanted Forest",
+      "reward": 150
+    },
+    {
+      "type": "clear",
+      "levelId": "f4",
+      "desc": "Complete Lava Cavern",
+      "reward": 250
+    },
+    {
+      "type": "clear",
+      "levelId": "w5",
+      "desc": "Complete Celestial Ruins",
+      "reward": 300
+    },
+    {
+      "type": "nodamage",
+      "levelId": "e3",
+      "desc": "Clear Frog Swamp with no damage",
+      "reward": 200
+    },
+    {
+      "type": "moths",
+      "levelId": "e5",
+      "count": 70,
+      "desc": "Collect 70 moths in Mountain Lake",
+      "reward": 200
+    },
+    {
+      "type": "clear",
+      "levelId": "f5",
+      "desc": "Complete Firestorm",
+      "reward": 350
+    },
+    {
+      "type": "infinite",
+      "count": 2000,
+      "desc": "Reach score 2,000 in Infinite Mode",
+      "reward": 400
+    },
+    {
+      "type": "infinite",
+      "count": 3000,
+      "desc": "Reach score 3,000 in Infinite Mode",
+      "reward": 500
+    },
+    {
+      "type": "moths",
+      "levelId": "i1",
+      "count": 60,
+      "desc": "Collect 60 moths in Cloud Kingdom",
+      "reward": 350
+    },
+    {
+      "type": "nodamage",
+      "levelId": "w3",
+      "desc": "Clear Frozen Tundra with no damage",
+      "reward": 250
+    },
+    {
+      "type": "clear",
+      "levelId": "i3",
+      "desc": "Complete Sky Ruins",
+      "reward": 300
+    },
+    {
+      "type": "moths",
+      "levelId": "g1",
+      "count": 50,
+      "desc": "Collect 50 moths on The Moon",
+      "reward": 400
+    },
+    {
+      "type": "infinite",
+      "count": 5000,
+      "desc": "Reach score 5,000 in Infinite Mode",
+      "reward": 750
+    },
+    {
+      "type": "nodamage",
+      "levelId": "f3",
+      "desc": "Clear Burning City with no damage",
+      "reward": 350
+    }
+  ],
+  "MILE_REWARDS": [
+    {
+      "k": "m",
+      "v": 100,
+      "ic": "🦋",
+      "t": "+100 Moths"
+    },
+    {
+      "k": "pp",
+      "v": 50,
+      "ic": "🎟️",
+      "t": "+50 Flight Pass points"
+    },
+    {
+      "k": "mg",
+      "v": 1,
+      "ic": "🧲",
+      "t": "Moth Magnet"
+    },
+    {
+      "k": "m",
+      "v": 250,
+      "ic": "🦋",
+      "t": "+250 Moths"
+    },
+    {
+      "k": "g",
+      "v": 5,
+      "ic": "💎",
+      "t": "+5 Gems"
+    },
+    {
+      "k": "gf",
+      "v": 1,
+      "ic": "🪶",
+      "t": "Golden Feather"
+    },
+    {
+      "k": "pp",
+      "v": 150,
+      "ic": "🎟️",
+      "t": "+150 Flight Pass points"
+    },
+    {
+      "k": "ph",
+      "v": 1,
+      "ic": "🪶",
+      "t": "Phoenix Feather"
+    },
+    {
+      "k": "m",
+      "v": 500,
+      "ic": "🦋",
+      "t": "+500 Moths"
+    },
+    {
+      "k": "chest",
+      "v": 0,
+      "ic": "🎁",
+      "t": "Grand Chest: 10 Gems + Phoenix Feather"
+    }
+  ],
+  "MILE_TYPES": [
+    {
+      "id": "moths",
+      "name": "MOTH RUSH",
+      "ic": "🦋",
+      "unit": "moths",
+      "goals": [
+        15,
+        40,
+        75,
+        120,
+        175,
+        240,
+        315,
+        400,
+        500,
+        620
+      ]
+    },
+    {
+      "id": "levels",
+      "name": "LEVEL SPRINT",
+      "ic": "🏁",
+      "unit": "levels",
+      "goals": [
+        1,
+        2,
+        4,
+        6,
+        9,
+        12,
+        16,
+        20,
+        25,
+        30
+      ]
+    },
+    {
+      "id": "feathers",
+      "name": "FEATHER HUNT",
+      "ic": "🪶",
+      "unit": "feathers",
+      "goals": [
+        1,
+        2,
+        4,
+        6,
+        9,
+        12,
+        16,
+        20,
+        25,
+        30
+      ]
+    },
+    {
+      "id": "infinite",
+      "name": "SKY MARATHON",
+      "ic": "♾️",
+      "unit": "sec in Infinite",
+      "goals": [
+        30,
+        90,
+        180,
+        300,
+        450,
+        600,
+        800,
+        1050,
+        1350,
+        1800
+      ]
+    }
+  ],
+  "FEST_GOALS": [
+    70,
+    170,
+    300,
+    480,
+    720,
+    1020,
+    1400,
+    1820,
+    2300,
+    2850,
+    3500,
+    4200,
+    5000,
+    5900,
+    7000
+  ],
+  "FEST_POOL": [
+    {
+      "k": "m",
+      "v": 200
+    },
+    {
+      "k": "l",
+      "v": 2
+    },
+    {
+      "k": "mg",
+      "v": 1
+    },
+    {
+      "k": "m",
+      "v": 400
+    },
+    {
+      "k": "tr",
+      "v": 5
+    },
+    {
+      "k": "g",
+      "v": 3
+    },
+    {
+      "k": "dm",
+      "v": 1
+    },
+    {
+      "k": "m",
+      "v": 800
+    },
+    {
+      "k": "ph",
+      "v": 1
+    },
+    {
+      "k": "bb",
+      "v": 1
+    },
+    {
+      "k": "tw",
+      "v": 1
+    },
+    {
+      "k": "g",
+      "v": 5
+    },
+    {
+      "k": "ck",
+      "v": 1
+    },
+    {
+      "k": "m",
+      "v": 1500
+    }
+  ],
+  "FEST_THEMES": [
+    {
+      "id": "fire",
+      "name": "FLIGHT PASS · FIRE",
+      "ic": "🔥",
+      "skin": "fest_ember"
+    },
+    {
+      "id": "frost",
+      "name": "FLIGHT PASS · FROST",
+      "ic": "❄️",
+      "skin": "fest_frost"
+    },
+    {
+      "id": "storm",
+      "name": "FLIGHT PASS · STORM",
+      "ic": "⚡",
+      "skin": "fest_storm"
+    },
+    {
+      "id": "cosmic",
+      "name": "FLIGHT PASS · COSMIC",
+      "ic": "🌌",
+      "skin": "fest_cosmic"
+    }
+  ]
+}

@@ -1,0 +1,2242 @@
+{
+  "SKINS": [
+    {
+      "id": "default",
+      "name": "Classic",
+      "moths": 0,
+      "body": [
+        "#b06eff",
+        "#7730cc",
+        "#1a0840"
+      ],
+      "wing": [
+        "#b4f0ff",
+        "#8264ff",
+        "#3c148c"
+      ],
+      "eye": "#88ffcc",
+      "leg": "#6622aa",
+      "thorax": [
+        "#d4b0ff",
+        "#8844cc",
+        "#200850"
+      ]
+    },
+    {
+      "id": "jade",
+      "name": "Jade",
+      "moths": 50,
+      "body": [
+        "#40e090",
+        "#1a8050",
+        "#062818"
+      ],
+      "wing": [
+        "#b4fff0",
+        "#40c890",
+        "#0a5030"
+      ],
+      "eye": "#ffff80",
+      "leg": "#1a6040",
+      "thorax": [
+        "#80ffc0",
+        "#30a060",
+        "#062818"
+      ]
+    },
+    {
+      "id": "crimson",
+      "name": "Crimson",
+      "moths": 75,
+      "body": [
+        "#ff4444",
+        "#aa1010",
+        "#300404"
+      ],
+      "wing": [
+        "#ffb4b4",
+        "#ff6030",
+        "#801010"
+      ],
+      "eye": "#ffee44",
+      "leg": "#881010",
+      "thorax": [
+        "#ff8080",
+        "#cc2020",
+        "#300404"
+      ]
+    },
+    {
+      "id": "cobalt",
+      "name": "Cobalt",
+      "moths": 100,
+      "body": [
+        "#4488ff",
+        "#1144cc",
+        "#040c40"
+      ],
+      "wing": [
+        "#c0e0ff",
+        "#60a0ff",
+        "#0828a0"
+      ],
+      "eye": "#80ffff",
+      "leg": "#1144aa",
+      "thorax": [
+        "#88bbff",
+        "#2255dd",
+        "#040c40"
+      ]
+    },
+    {
+      "id": "gilded",
+      "name": "Gilded",
+      "moths": 150,
+      "body": [
+        "#ffd700",
+        "#cc8800",
+        "#3a2000"
+      ],
+      "wing": [
+        "#fff4a0",
+        "#ffc040",
+        "#805800"
+      ],
+      "eye": "#ff8844",
+      "leg": "#aa6600",
+      "thorax": [
+        "#ffe860",
+        "#ddaa00",
+        "#3a2000"
+      ]
+    },
+    {
+      "id": "specter",
+      "name": "Specter",
+      "moths": 200,
+      "body": [
+        "#e8e8ff",
+        "#a0a0cc",
+        "#101018"
+      ],
+      "wing": [
+        "#ffffff",
+        "#c0c0ff",
+        "#404060"
+      ],
+      "eye": "#ff88ff",
+      "leg": "#808099",
+      "thorax": [
+        "#f0f0ff",
+        "#b0b0dd",
+        "#101018"
+      ],
+      "fx": "ghost"
+    },
+    {
+      "id": "obsidian",
+      "name": "Obsidian",
+      "moths": 300,
+      "body": [
+        "#2a1040",
+        "#180828",
+        "#050008"
+      ],
+      "wing": [
+        "#6030a0",
+        "#301060",
+        "#100020"
+      ],
+      "eye": "#cc44ff",
+      "leg": "#180830",
+      "thorax": [
+        "#3a1858",
+        "#200838",
+        "#050008"
+      ]
+    },
+    {
+      "id": "aurora",
+      "name": "Aurora",
+      "moths": 400,
+      "body": [
+        "#40ffb0",
+        "#20a870",
+        "#042818"
+      ],
+      "wing": [
+        "#b0fff0",
+        "#40e8c0",
+        "#10a080"
+      ],
+      "eye": "#ff80ff",
+      "leg": "#20a070",
+      "thorax": [
+        "#80ffd0",
+        "#30c090",
+        "#042818"
+      ],
+      "fx": "aurora"
+    },
+    {
+      "id": "ruby",
+      "name": "Ruby",
+      "moths": 500,
+      "body": [
+        "#ff2266",
+        "#aa0040",
+        "#280010"
+      ],
+      "wing": [
+        "#ffb0d0",
+        "#ff6090",
+        "#880030"
+      ],
+      "eye": "#ffee88",
+      "leg": "#880030",
+      "thorax": [
+        "#ff6090",
+        "#cc1050",
+        "#280010"
+      ]
+    },
+    {
+      "id": "sapphire",
+      "name": "Sapphire",
+      "moths": 600,
+      "body": [
+        "#0066ff",
+        "#0033aa",
+        "#000830"
+      ],
+      "wing": [
+        "#d0e8ff",
+        "#80c0ff",
+        "#003080"
+      ],
+      "eye": "#80ffff",
+      "leg": "#003388",
+      "thorax": [
+        "#60a8ff",
+        "#1155cc",
+        "#000830"
+      ]
+    },
+    {
+      "id": "ember",
+      "name": "Ember",
+      "moths": 700,
+      "body": [
+        "#ff8800",
+        "#cc4400",
+        "#2a0800"
+      ],
+      "wing": [
+        "#ffdd80",
+        "#ff8830",
+        "#882200"
+      ],
+      "eye": "#ffff44",
+      "leg": "#993300",
+      "thorax": [
+        "#ffaa40",
+        "#dd6600",
+        "#2a0800"
+      ],
+      "fx": "fire"
+    },
+    {
+      "id": "venom",
+      "name": "Venom",
+      "moths": 800,
+      "body": [
+        "#88ff00",
+        "#448800",
+        "#0c1800"
+      ],
+      "wing": [
+        "#ccff80",
+        "#88ee00",
+        "#224400"
+      ],
+      "eye": "#ff4444",
+      "leg": "#448800",
+      "thorax": [
+        "#aaff20",
+        "#66cc00",
+        "#0c1800"
+      ]
+    },
+    {
+      "id": "void",
+      "name": "Void Walker",
+      "moths": 900,
+      "body": [
+        "#110022",
+        "#080010",
+        "#000004"
+      ],
+      "wing": [
+        "#440088",
+        "#220044",
+        "#080010"
+      ],
+      "eye": "#ff00ff",
+      "leg": "#220044",
+      "thorax": [
+        "#1a0033",
+        "#0e0022",
+        "#000004"
+      ],
+      "fx": "void"
+    },
+    {
+      "id": "prism",
+      "name": "Prism",
+      "moths": 1000,
+      "body": [
+        "#ff4488",
+        "#8844ff",
+        "#0044ff"
+      ],
+      "wing": [
+        "#ffffff",
+        "#ffccff",
+        "#ccffff"
+      ],
+      "eye": "#ffffff",
+      "leg": "#8844ff",
+      "thorax": [
+        "#ff88cc",
+        "#aa44ff",
+        "#4488ff"
+      ],
+      "fx": "rainbow"
+    },
+    {
+      "id": "copper",
+      "name": "Copper",
+      "moths": 2000,
+      "body": [
+        "#cc7744",
+        "#884422",
+        "#1c0c04"
+      ],
+      "wing": [
+        "#ffcc88",
+        "#cc8844",
+        "#664422"
+      ],
+      "eye": "#44ffcc",
+      "leg": "#774422",
+      "thorax": [
+        "#ddaa66",
+        "#aa6633",
+        "#1c0c04"
+      ]
+    },
+    {
+      "id": "silver",
+      "name": "Silver",
+      "moths": 3000,
+      "body": [
+        "#d0d0e0",
+        "#9090a8",
+        "#101018"
+      ],
+      "wing": [
+        "#f0f0ff",
+        "#c0c0dd",
+        "#606080"
+      ],
+      "eye": "#80ccff",
+      "leg": "#8888aa",
+      "thorax": [
+        "#e0e0f0",
+        "#aaaacc",
+        "#101018"
+      ],
+      "fx": "chrome"
+    },
+    {
+      "id": "neon",
+      "name": "Neon",
+      "moths": 4000,
+      "body": [
+        "#ff00cc",
+        "#aa0088",
+        "#200018"
+      ],
+      "wing": [
+        "#ff88ff",
+        "#ff00cc",
+        "#880088"
+      ],
+      "eye": "#00ffff",
+      "leg": "#cc0099",
+      "thorax": [
+        "#ff44dd",
+        "#cc00aa",
+        "#200018"
+      ],
+      "fx": "glow"
+    },
+    {
+      "id": "arctic",
+      "name": "Arctic",
+      "moths": 5000,
+      "body": [
+        "#e8f8ff",
+        "#a0c8e0",
+        "#101828"
+      ],
+      "wing": [
+        "#ffffff",
+        "#c8eeff",
+        "#5090b0"
+      ],
+      "eye": "#00ccff",
+      "leg": "#80b0cc",
+      "thorax": [
+        "#f0f8ff",
+        "#b8d8f0",
+        "#101828"
+      ]
+    },
+    {
+      "id": "volcanic",
+      "name": "Volcanic",
+      "moths": 6000,
+      "body": [
+        "#1a0800",
+        "#0a0400",
+        "#000000"
+      ],
+      "wing": [
+        "#ff6600",
+        "#cc3300",
+        "#440800"
+      ],
+      "eye": "#ffaa00",
+      "leg": "#441100",
+      "thorax": [
+        "#220800",
+        "#110400",
+        "#000000"
+      ],
+      "fx": "lava"
+    },
+    {
+      "id": "nebula",
+      "name": "Nebula",
+      "moths": 7000,
+      "body": [
+        "#220044",
+        "#440088",
+        "#0a0018"
+      ],
+      "wing": [
+        "#cc44ff",
+        "#8800ff",
+        "#330066"
+      ],
+      "eye": "#ff88ff",
+      "leg": "#440088",
+      "thorax": [
+        "#330066",
+        "#6600cc",
+        "#0a0018"
+      ]
+    },
+    {
+      "id": "toxic",
+      "name": "Toxic",
+      "moths": 8000,
+      "body": [
+        "#002200",
+        "#004400",
+        "#001100"
+      ],
+      "wing": [
+        "#44ff44",
+        "#00cc00",
+        "#004400"
+      ],
+      "eye": "#ff0000",
+      "leg": "#006600",
+      "thorax": [
+        "#003300",
+        "#006600",
+        "#001100"
+      ],
+      "fx": "toxic"
+    },
+    {
+      "id": "storm",
+      "name": "Storm",
+      "moths": 9000,
+      "body": [
+        "#303040",
+        "#181820",
+        "#050508"
+      ],
+      "wing": [
+        "#ffff44",
+        "#cccc00",
+        "#303020"
+      ],
+      "eye": "#ffffff",
+      "leg": "#202030",
+      "thorax": [
+        "#404050",
+        "#202030",
+        "#050508"
+      ],
+      "fx": "lightning"
+    },
+    {
+      "id": "celestial",
+      "name": "Stardust",
+      "moths": 10000,
+      "body": [
+        "#ffc0a0",
+        "#cc8860",
+        "#2a1808"
+      ],
+      "wing": [
+        "#fff0e8",
+        "#ffd0b0",
+        "#aa6040"
+      ],
+      "eye": "#ffddcc",
+      "leg": "#cc8060",
+      "thorax": [
+        "#ffd8b8",
+        "#ddaa80",
+        "#2a1808"
+      ],
+      "fx": "stars"
+    },
+    {
+      "id": "phoenix",
+      "name": "Phoenix",
+      "moths": 5000,
+      "body": [
+        "#ff8800",
+        "#ff4400",
+        "#200800"
+      ],
+      "wing": [
+        "#ffff00",
+        "#ff8800",
+        "#cc2200"
+      ],
+      "eye": "#ffffff",
+      "leg": "#cc4400",
+      "thorax": [
+        "#ffaa00",
+        "#ff6600",
+        "#200800"
+      ],
+      "fx": "flames"
+    },
+    {
+      "id": "ocean",
+      "name": "Ocean Deep",
+      "moths": 6000,
+      "body": [
+        "#003366",
+        "#001a44",
+        "#000410"
+      ],
+      "wing": [
+        "#00ccff",
+        "#0088cc",
+        "#002244"
+      ],
+      "eye": "#80ffee",
+      "leg": "#002255",
+      "thorax": [
+        "#004488",
+        "#002266",
+        "#000410"
+      ]
+    },
+    {
+      "id": "galaxy",
+      "name": "Galaxy",
+      "moths": 8000,
+      "body": [
+        "#080018",
+        "#040010",
+        "#000005"
+      ],
+      "wing": [
+        "#8844ff",
+        "#4422cc",
+        "#100030"
+      ],
+      "eye": "#ffffff",
+      "leg": "#220044",
+      "thorax": [
+        "#100028",
+        "#080018",
+        "#000005"
+      ],
+      "fx": "stars2"
+    },
+    {
+      "id": "legendary",
+      "name": "Legendary",
+      "moths": 10000,
+      "body": [
+        "#ffffff",
+        "#e0e0ff",
+        "#101020"
+      ],
+      "wing": [
+        "#ffffff",
+        "#ffffff",
+        "#ffffff"
+      ],
+      "eye": "#ffffff",
+      "leg": "#ccccff",
+      "thorax": [
+        "#ffffff",
+        "#f0f0ff",
+        "#101020"
+      ],
+      "fx": "legendary"
+    },
+    {
+      "id": "blossom",
+      "name": "Blossom",
+      "moths": 120,
+      "body": [
+        "#ff88bb",
+        "#cc4488",
+        "#280818"
+      ],
+      "wing": [
+        "#ffccee",
+        "#ff88cc",
+        "#aa2266"
+      ],
+      "eye": "#ffee88",
+      "leg": "#cc4488",
+      "thorax": [
+        "#ffaacc",
+        "#ee5599",
+        "#280818"
+      ]
+    },
+    {
+      "id": "midnight",
+      "name": "Midnight",
+      "moths": 180,
+      "body": [
+        "#1a1a3a",
+        "#0a0a20",
+        "#000005"
+      ],
+      "wing": [
+        "#4444aa",
+        "#2222aa",
+        "#080830"
+      ],
+      "eye": "#aaaaff",
+      "leg": "#0a0a30",
+      "thorax": [
+        "#222244",
+        "#111133",
+        "#000005"
+      ],
+      "fx": "ghost"
+    },
+    {
+      "id": "sunset",
+      "name": "Sunset",
+      "moths": 450,
+      "body": [
+        "#ff6622",
+        "#cc3300",
+        "#200800"
+      ],
+      "wing": [
+        "#ffcc44",
+        "#ff8822",
+        "#882200"
+      ],
+      "eye": "#ffff66",
+      "leg": "#aa3300",
+      "thorax": [
+        "#ff9944",
+        "#ee5511",
+        "#200800"
+      ],
+      "fx": "fire"
+    },
+    {
+      "id": "glacial",
+      "name": "Glacial",
+      "moths": 1200,
+      "body": [
+        "#88ddff",
+        "#44aadd",
+        "#082030"
+      ],
+      "wing": [
+        "#eeffff",
+        "#aaeeff",
+        "#2288aa"
+      ],
+      "eye": "#ffffff",
+      "leg": "#44aacc",
+      "thorax": [
+        "#bbeeFF",
+        "#66bbdd",
+        "#082030"
+      ]
+    },
+    {
+      "id": "shadow",
+      "name": "Shadow",
+      "moths": 2500,
+      "body": [
+        "#110011",
+        "#050008",
+        "#000000"
+      ],
+      "wing": [
+        "#550055",
+        "#330033",
+        "#0a000a"
+      ],
+      "eye": "#ff00aa",
+      "leg": "#330033",
+      "thorax": [
+        "#1a001a",
+        "#0d000d",
+        "#000000"
+      ],
+      "fx": "void"
+    },
+    {
+      "id": "boss_owl",
+      "name": "The Great Owl",
+      "moths": 0,
+      "bossReward": true,
+      "bossId": "owl",
+      "body": [
+        "#8B5E2A",
+        "#5C3A10",
+        "#1a0a00"
+      ],
+      "wing": [
+        "#D4A855",
+        "#8B6020",
+        "#3a1a00"
+      ],
+      "eye": "#FFD700",
+      "leg": "#5C3A10",
+      "thorax": [
+        "#C4882A",
+        "#7a4a18",
+        "#1a0a00"
+      ],
+      "fx": "feathers"
+    },
+    {
+      "id": "boss_dragon",
+      "name": "Inferno Drake",
+      "moths": 0,
+      "bossReward": true,
+      "bossId": "dragon",
+      "body": [
+        "#8B0000",
+        "#440000",
+        "#0a0000"
+      ],
+      "wing": [
+        "#FF4400",
+        "#CC1100",
+        "#440000"
+      ],
+      "eye": "#FF8800",
+      "leg": "#440000",
+      "thorax": [
+        "#CC2200",
+        "#660000",
+        "#0a0000"
+      ],
+      "fx": "fire"
+    },
+    {
+      "id": "boss_leviathan",
+      "name": "The Leviathan",
+      "moths": 0,
+      "bossReward": true,
+      "bossId": "leviathan",
+      "body": [
+        "#003344",
+        "#001a22",
+        "#000810"
+      ],
+      "wing": [
+        "#00FFCC",
+        "#00AAAA",
+        "#003333"
+      ],
+      "eye": "#00FFCC",
+      "leg": "#001a22",
+      "thorax": [
+        "#005566",
+        "#002233",
+        "#000810"
+      ],
+      "fx": "abyss"
+    },
+    {
+      "id": "boss_tempest",
+      "name": "The Tempest",
+      "moths": 0,
+      "bossReward": true,
+      "bossId": "tempest",
+      "body": [
+        "#202040",
+        "#101020",
+        "#050510"
+      ],
+      "wing": [
+        "#C0D0FF",
+        "#8090CC",
+        "#101030"
+      ],
+      "eye": "#FFFFFF",
+      "leg": "#101020",
+      "thorax": [
+        "#303060",
+        "#181838",
+        "#050510"
+      ],
+      "fx": "lightning"
+    },
+    {
+      "id": "boss_jeanjacket",
+      "name": "Alpha Grey",
+      "moths": 0,
+      "bossReward": true,
+      "bossId": "jeanjacket",
+      "body": [
+        "#3D2E1A",
+        "#221A0E",
+        "#0A0804"
+      ],
+      "wing": [
+        "#FFD080",
+        "#CC9940",
+        "#664820"
+      ],
+      "eye": "#FFD080",
+      "leg": "#221A0E",
+      "thorax": [
+        "#5C4422",
+        "#3A2A14",
+        "#0A0804"
+      ],
+      "fx": "shimmer"
+    },
+    {
+      "id": "boss_alien",
+      "name": "The Alien",
+      "moths": 0,
+      "bossReward": true,
+      "bossId": "grey",
+      "body": [
+        "#0A1A08",
+        "#050E04",
+        "#000200"
+      ],
+      "wing": [
+        "#00FF60",
+        "#00AA40",
+        "#003310"
+      ],
+      "eye": "#00FF80",
+      "leg": "#050E04",
+      "thorax": [
+        "#0E2208",
+        "#081408",
+        "#000200"
+      ],
+      "fx": "toxic"
+    },
+    {
+      "id": "fest_ember",
+      "name": "Ember Wings",
+      "moths": 0,
+      "festival": "fire",
+      "body": [
+        "#ffb060",
+        "#e04000",
+        "#300800"
+      ],
+      "wing": [
+        "#ffe0a0",
+        "#ff7020",
+        "#a01800"
+      ],
+      "eye": "#ffe060",
+      "leg": "#601000",
+      "thorax": [
+        "#ffc080",
+        "#e05010",
+        "#300800"
+      ],
+      "fx": "flames"
+    },
+    {
+      "id": "fest_frost",
+      "name": "Frost Wings",
+      "moths": 0,
+      "festival": "frost",
+      "body": [
+        "#e8fbff",
+        "#70c0f0",
+        "#0a2a50"
+      ],
+      "wing": [
+        "#ffffff",
+        "#b0e8ff",
+        "#4090d0"
+      ],
+      "eye": "#ffffff",
+      "leg": "#204070",
+      "thorax": [
+        "#f0fcff",
+        "#80c8f0",
+        "#0a2a50"
+      ],
+      "fx": "aurora"
+    },
+    {
+      "id": "fest_storm",
+      "name": "Storm Wings",
+      "moths": 0,
+      "festival": "storm",
+      "body": [
+        "#c0c8ff",
+        "#5050c0",
+        "#0a0a30"
+      ],
+      "wing": [
+        "#f0f0ff",
+        "#9090ff",
+        "#3020a0"
+      ],
+      "eye": "#fff060",
+      "leg": "#202060",
+      "thorax": [
+        "#d0d8ff",
+        "#6060d0",
+        "#0a0a30"
+      ],
+      "fx": "electric"
+    },
+    {
+      "id": "fest_cosmic",
+      "name": "Cosmic Wings",
+      "moths": 0,
+      "festival": "cosmic",
+      "body": [
+        "#ffb0ff",
+        "#9030c0",
+        "#100020"
+      ],
+      "wing": [
+        "#ffe0ff",
+        "#d070ff",
+        "#5010a0"
+      ],
+      "eye": "#80ffff",
+      "leg": "#400060",
+      "thorax": [
+        "#ffc0ff",
+        "#a040d0",
+        "#100020"
+      ],
+      "fx": "legendary"
+    },
+    {
+      "id": "gem_solar",
+      "name": "Solar Phoenix",
+      "moths": 0,
+      "gems": 50,
+      "trailHue": 35,
+      "body": [
+        "#ffe27a",
+        "#ff8a00",
+        "#3a0e00"
+      ],
+      "wing": [
+        "#fff4c0",
+        "#ffb020",
+        "#c03000"
+      ],
+      "eye": "#ffffff",
+      "leg": "#a03000",
+      "thorax": [
+        "#fff0a0",
+        "#ff9a10",
+        "#3a0e00"
+      ],
+      "fx": "flames"
+    },
+    {
+      "id": "gem_celestial",
+      "name": "Celestial",
+      "moths": 0,
+      "gems": 50,
+      "trailHue": 190,
+      "body": [
+        "#7ad8ff",
+        "#2a60d0",
+        "#040a30"
+      ],
+      "wing": [
+        "#e8fbff",
+        "#80c8ff",
+        "#2030a0"
+      ],
+      "eye": "#ffffff",
+      "leg": "#2040a0",
+      "thorax": [
+        "#b0ecff",
+        "#4080e0",
+        "#040a30"
+      ],
+      "fx": "aurora"
+    },
+    {
+      "id": "gem_prism",
+      "name": "Prism Emperor",
+      "moths": 0,
+      "gems": 50,
+      "trailHue": -1,
+      "body": [
+        "#ffffff",
+        "#d0c0ff",
+        "#200a40"
+      ],
+      "wing": [
+        "#ffffff",
+        "#f0e0ff",
+        "#8040ff"
+      ],
+      "eye": "#ffffff",
+      "leg": "#a080ff",
+      "thorax": [
+        "#ffffff",
+        "#e0d0ff",
+        "#200a40"
+      ],
+      "fx": "legendary"
+    },
+    {
+      "id": "nyx_riptide",
+      "name": "Riptide",
+      "body": [
+        "#8ae8ff",
+        "#1a7ac0",
+        "#04203a"
+      ],
+      "wing": [
+        "#e0fbff",
+        "#60d0f0",
+        "#1a6a9a"
+      ],
+      "eye": "#c0ffff",
+      "leg": "#0a3050",
+      "thorax": [
+        "#a0f0ff",
+        "#2a8ad0",
+        "#04203a"
+      ],
+      "fx": "glow",
+      "moths": 0,
+      "tidewing": true,
+      "fireproof": true
+    },
+    {
+      "id": "nyx_frostbite",
+      "name": "Frostbite",
+      "body": [
+        "#ffffff",
+        "#a8d8f0",
+        "#3a6a90"
+      ],
+      "wing": [
+        "#ffffff",
+        "#d0f0ff",
+        "#7ab0d8"
+      ],
+      "eye": "#e8ffff",
+      "leg": "#4a7aa0",
+      "thorax": [
+        "#ffffff",
+        "#b8e0f8",
+        "#3a6a90"
+      ],
+      "fx": "glow",
+      "moths": 0,
+      "tidewing": true,
+      "fireproof": true
+    },
+    {
+      "id": "nyx_fizzwing",
+      "name": "Fizzwing",
+      "body": [
+        "#ffe0ff",
+        "#c090e8",
+        "#4a2a7a"
+      ],
+      "wing": [
+        "#fff0ff",
+        "#b0fff0",
+        "#c0a0ff"
+      ],
+      "eye": "#a0fff0",
+      "leg": "#5a3a8a",
+      "thorax": [
+        "#ffe8ff",
+        "#d0a0f0",
+        "#4a2a7a"
+      ],
+      "fx": "rainbow",
+      "moths": 0,
+      "tidewing": true,
+      "fireproof": true
+    },
+    {
+      "id": "nyx_depthcharge",
+      "name": "Depth Charge",
+      "body": [
+        "#6a8ad0",
+        "#1a3a7a",
+        "#06102a"
+      ],
+      "wing": [
+        "#c0d8ff",
+        "#ff9a40",
+        "#a04000"
+      ],
+      "eye": "#ffb060",
+      "leg": "#06102a",
+      "thorax": [
+        "#7a9ad8",
+        "#1a3a7a",
+        "#06102a"
+      ],
+      "fx": "glow",
+      "moths": 0,
+      "tidewing": true,
+      "fireproof": true
+    },
+    {
+      "id": "nyx_nimbus",
+      "name": "Nimbus",
+      "body": [
+        "#e8eef4",
+        "#8090a0",
+        "#2a323c"
+      ],
+      "wing": [
+        "#ffffff",
+        "#c0c8d8",
+        "#6a7488"
+      ],
+      "eye": "#e0f0ff",
+      "leg": "#2a323c",
+      "thorax": [
+        "#f0f4f8",
+        "#9aa4b0",
+        "#2a323c"
+      ],
+      "fx": "electric",
+      "moths": 0,
+      "tidewing": true,
+      "fireproof": true
+    },
+    {
+      "id": "nyx_voltage",
+      "name": "Voltage",
+      "body": [
+        "#fff6a0",
+        "#e0b020",
+        "#4a3400"
+      ],
+      "wing": [
+        "#ffffff",
+        "#fff0a0",
+        "#a08a20"
+      ],
+      "eye": "#fff060",
+      "leg": "#2a2400",
+      "thorax": [
+        "#fff8c0",
+        "#e8c020",
+        "#4a3400"
+      ],
+      "fx": "electric",
+      "moths": 0,
+      "stormset": true,
+      "waterproof": true
+    },
+    {
+      "id": "nyx_thunderclap",
+      "name": "Thunderclap",
+      "body": [
+        "#8a9ad0",
+        "#2a3a6a",
+        "#0a1028"
+      ],
+      "wing": [
+        "#e0e8ff",
+        "#a0b0e0",
+        "#3a4a80"
+      ],
+      "eye": "#fff060",
+      "leg": "#0a1028",
+      "thorax": [
+        "#9aaae0",
+        "#2a3a6a",
+        "#0a1028"
+      ],
+      "fx": "lightning",
+      "moths": 0,
+      "stormset": true,
+      "waterproof": true
+    },
+    {
+      "id": "nyx_glowstorm",
+      "name": "Glowstorm",
+      "body": [
+        "#e0b0ff",
+        "#8040d0",
+        "#200840"
+      ],
+      "wing": [
+        "#e0ffff",
+        "#80e0f0",
+        "#4060c0"
+      ],
+      "eye": "#c0ffff",
+      "leg": "#200840",
+      "thorax": [
+        "#e8c0ff",
+        "#9050d8",
+        "#200840"
+      ],
+      "fx": "glow",
+      "moths": 0,
+      "stormset": true,
+      "waterproof": true
+    },
+    {
+      "id": "nyx_stormguard",
+      "name": "Stormguard",
+      "body": [
+        "#b8cce0",
+        "#4a6a8a",
+        "#142434"
+      ],
+      "wing": [
+        "#f0f6ff",
+        "#c0d0e0",
+        "#6a7a8a"
+      ],
+      "eye": "#ffd060",
+      "leg": "#142434",
+      "thorax": [
+        "#c8d8e8",
+        "#5a7a9a",
+        "#142434"
+      ],
+      "fx": "electric",
+      "moths": 0,
+      "stormset": true,
+      "waterproof": true
+    },
+    {
+      "id": "nyx_skystrike",
+      "name": "Skystrike",
+      "body": [
+        "#ffffff",
+        "#b0d0ff",
+        "#3a5a90"
+      ],
+      "wing": [
+        "#ffffff",
+        "#d0f0ff",
+        "#60a0e0"
+      ],
+      "eye": "#a0f0ff",
+      "leg": "#3a5a90",
+      "thorax": [
+        "#ffffff",
+        "#c0dcff",
+        "#3a5a90"
+      ],
+      "fx": "lightning",
+      "moths": 0,
+      "stormset": true,
+      "waterproof": true
+    },
+    {
+      "id": "nyx_gust",
+      "name": "Gust",
+      "body": [
+        "#e8fbff",
+        "#8ad8f0",
+        "#1a5a7a"
+      ],
+      "wing": [
+        "#ffffff",
+        "#e0f8ff",
+        "#80c0e0"
+      ],
+      "eye": "#ffffff",
+      "leg": "#1a5a7a",
+      "thorax": [
+        "#f0fcff",
+        "#a0e0f4",
+        "#1a5a7a"
+      ],
+      "fx": "glow",
+      "moths": 0,
+      "galeset": true,
+      "iceproof": true
+    },
+    {
+      "id": "nyx_twister",
+      "name": "Twister",
+      "body": [
+        "#d0dce4",
+        "#5a7a8e",
+        "#141e28"
+      ],
+      "wing": [
+        "#f0faff",
+        "#b0d0e0",
+        "#5a7a90"
+      ],
+      "eye": "#a8f0e0",
+      "leg": "#141e28",
+      "thorax": [
+        "#e0eaf0",
+        "#6a8a9e",
+        "#141e28"
+      ],
+      "fx": "glow",
+      "moths": 0,
+      "galeset": true,
+      "iceproof": true
+    },
+    {
+      "id": "nyx_frostwind",
+      "name": "Frostwind",
+      "body": [
+        "#ffffff",
+        "#b0dcff",
+        "#3a6aa0"
+      ],
+      "wing": [
+        "#ffffff",
+        "#e0f4ff",
+        "#90c8f0"
+      ],
+      "eye": "#60e0ff",
+      "leg": "#3a6aa0",
+      "thorax": [
+        "#ffffff",
+        "#c0e4ff",
+        "#3a6aa0"
+      ],
+      "fx": "glow",
+      "moths": 0,
+      "galeset": true,
+      "iceproof": true
+    },
+    {
+      "id": "nyx_cyclone",
+      "name": "Cyclone",
+      "body": [
+        "#b8f0e4",
+        "#3aa090",
+        "#08302a"
+      ],
+      "wing": [
+        "#e8fff8",
+        "#a8e8d8",
+        "#40a090"
+      ],
+      "eye": "#fff0a0",
+      "leg": "#08302a",
+      "thorax": [
+        "#c8f4ea",
+        "#4ab0a0",
+        "#08302a"
+      ],
+      "fx": "glow",
+      "moths": 0,
+      "galeset": true,
+      "iceproof": true
+    },
+    {
+      "id": "nyx_jetstream",
+      "name": "Jetstream",
+      "body": [
+        "#ffffff",
+        "#c0d0ff",
+        "#3a4a90"
+      ],
+      "wing": [
+        "#ffffff",
+        "#e0eaff",
+        "#8090e0"
+      ],
+      "eye": "#80e0ff",
+      "leg": "#3a4a90",
+      "thorax": [
+        "#ffffff",
+        "#d0dcff",
+        "#3a4a90"
+      ],
+      "fx": "glow",
+      "moths": 0,
+      "galeset": true,
+      "iceproof": true
+    },
+    {
+      "id": "nyx_starshot",
+      "name": "Star Shot",
+      "body": [
+        "#fff4c0",
+        "#e0b030",
+        "#4a3000"
+      ],
+      "wing": [
+        "#fffbe8",
+        "#ffe89a",
+        "#c09020"
+      ],
+      "eye": "#ffffff",
+      "leg": "#4a3000",
+      "thorax": [
+        "#fff8d0",
+        "#f0c040",
+        "#4a3000"
+      ],
+      "fx": "glow",
+      "moths": 0,
+      "starset": true
+    },
+    {
+      "id": "nyx_meteor",
+      "name": "Meteor",
+      "body": [
+        "#ffb080",
+        "#d04a20",
+        "#3a0a00"
+      ],
+      "wing": [
+        "#ffe0c0",
+        "#ff9a60",
+        "#a03010"
+      ],
+      "eye": "#fff0a0",
+      "leg": "#3a0a00",
+      "thorax": [
+        "#ffc8a0",
+        "#e06030",
+        "#3a0a00"
+      ],
+      "fx": "glow",
+      "moths": 0,
+      "starset": true
+    },
+    {
+      "id": "nyx_moonbeam",
+      "name": "Moonbeam",
+      "body": [
+        "#f0f4ff",
+        "#a8b4e8",
+        "#2a3470"
+      ],
+      "wing": [
+        "#ffffff",
+        "#e0e8ff",
+        "#9aa8e0"
+      ],
+      "eye": "#d0e0ff",
+      "leg": "#2a3470",
+      "thorax": [
+        "#f4f6ff",
+        "#b8c4f0",
+        "#2a3470"
+      ],
+      "fx": "glow",
+      "moths": 0,
+      "starset": true
+    },
+    {
+      "id": "nyx_orbit",
+      "name": "Orbit",
+      "body": [
+        "#d8c8ff",
+        "#8a60d8",
+        "#1e0a50"
+      ],
+      "wing": [
+        "#f0e8ff",
+        "#c8b0ff",
+        "#7050c0"
+      ],
+      "eye": "#ffe080",
+      "leg": "#1e0a50",
+      "thorax": [
+        "#e0d0ff",
+        "#9a70e0",
+        "#1e0a50"
+      ],
+      "fx": "glow",
+      "moths": 0,
+      "starset": true
+    },
+    {
+      "id": "nyx_nova",
+      "name": "Nova",
+      "body": [
+        "#ffffff",
+        "#a0e8ff",
+        "#1a5a8a"
+      ],
+      "wing": [
+        "#ffffff",
+        "#f0d0f8",
+        "#a070c0"
+      ],
+      "eye": "#a0ffe0",
+      "leg": "#1a5a8a",
+      "thorax": [
+        "#ffffff",
+        "#b0f0ff",
+        "#1a5a8a"
+      ],
+      "fx": "glow",
+      "moths": 0,
+      "starset": true
+    },
+    {
+      "id": "nyx_phoenixform",
+      "name": "Phoenix Nyx",
+      "moths": 0,
+      "w5": true,
+      "body": [
+        "#fff0a0",
+        "#ff8a20",
+        "#a01810"
+      ],
+      "wing": [
+        "#fff6c0",
+        "#ffb040",
+        "#d03010"
+      ],
+      "eye": "#fff8d0",
+      "leg": "#5a1000",
+      "thorax": [
+        "#ffe080",
+        "#ff7020",
+        "#6a1000"
+      ],
+      "fx": "glow"
+    }
+  ],
+  "FLEX_SKINS": [
+    {
+      "id": "classic",
+      "name": "Classic",
+      "weapon": null,
+      "wdesc": "The original armor",
+      "pal": null
+    },
+    {
+      "id": "riptide",
+      "name": "Riptide",
+      "set": "Tidewing",
+      "weapon": "jet",
+      "ic": "💧",
+      "wdesc": "Water jet: rapid water bolts",
+      "pal": {
+        "g": [
+          "#a8f0ff",
+          "#1e8ad0",
+          "#06305a"
+        ],
+        "m": [
+          "#d8e8f0",
+          "#5a7a90",
+          "#1a2a3a"
+        ],
+        "t": [
+          "#e0fff8",
+          "#40e0d0",
+          "#0a5a60"
+        ],
+        "v": "120,230,255"
+      }
+    },
+    {
+      "id": "frostbite",
+      "name": "Frostbite",
+      "set": "Tidewing",
+      "weapon": "ice",
+      "ic": "❄️",
+      "wdesc": "Ice shards freeze enemies into blocks",
+      "pal": {
+        "g": [
+          "#ffffff",
+          "#b8e0f8",
+          "#4a7aa0"
+        ],
+        "m": [
+          "#e8f0f8",
+          "#8aa0b8",
+          "#2a3a50"
+        ],
+        "t": [
+          "#ffffff",
+          "#a0d8ff",
+          "#3a6a9a"
+        ],
+        "v": "190,240,255"
+      }
+    },
+    {
+      "id": "fizzwing",
+      "name": "Fizzwing",
+      "set": "Tidewing",
+      "weapon": "bubble",
+      "ic": "🫧",
+      "wdesc": "Bubbles trap enemies and float them away",
+      "pal": {
+        "g": [
+          "#ffe0ff",
+          "#d0a0f0",
+          "#6a4a9a"
+        ],
+        "m": [
+          "#f0f0ff",
+          "#a0a8d0",
+          "#3a3a6a"
+        ],
+        "t": [
+          "#c0fff0",
+          "#60e0c0",
+          "#1a6a5a"
+        ],
+        "v": "255,180,255"
+      }
+    },
+    {
+      "id": "depthcharge",
+      "name": "Depth Charge",
+      "set": "Tidewing",
+      "weapon": "grenade",
+      "ic": "💣",
+      "wdesc": "Water grenades burst in a big splash",
+      "pal": {
+        "g": [
+          "#7a9ad0",
+          "#1a3a7a",
+          "#06102a"
+        ],
+        "m": [
+          "#c8d0e0",
+          "#5a6478",
+          "#1a1e2a"
+        ],
+        "t": [
+          "#ffd0a0",
+          "#ff8a20",
+          "#7a3000"
+        ],
+        "v": "255,150,60"
+      }
+    },
+    {
+      "id": "nimbus",
+      "name": "Nimbus",
+      "set": "Tidewing",
+      "weapon": "rain",
+      "ic": "🌧️",
+      "wdesc": "Summons a rain cloud that soaks everything below",
+      "pal": {
+        "g": [
+          "#e0e8f0",
+          "#7a8898",
+          "#2a323c"
+        ],
+        "m": [
+          "#f0f4f8",
+          "#9aa4b0",
+          "#3a424c"
+        ],
+        "t": [
+          "#ffffff",
+          "#c8d8f0",
+          "#5a6a8a"
+        ],
+        "v": "220,240,255"
+      }
+    },
+    {
+      "id": "voltage",
+      "name": "Voltage",
+      "set": "Storm",
+      "weapon": "chain",
+      "ic": "⚡",
+      "wdesc": "Chain zap: lightning jumps between enemies",
+      "pal": {
+        "g": [
+          "#fff6a0",
+          "#f0c820",
+          "#5a4400"
+        ],
+        "m": [
+          "#5a5a6a",
+          "#2a2a34",
+          "#0a0a10"
+        ],
+        "t": [
+          "#ffffff",
+          "#a0e0ff",
+          "#2a6a9a"
+        ],
+        "v": "255,240,120"
+      }
+    },
+    {
+      "id": "thunderclap",
+      "name": "Thunderclap",
+      "set": "Storm",
+      "weapon": "slam",
+      "ic": "💥",
+      "wdesc": "Thunder slam: a shockwave on the ground",
+      "pal": {
+        "g": [
+          "#a0b0d8",
+          "#2a3a6a",
+          "#0a1028"
+        ],
+        "m": [
+          "#e0e6f0",
+          "#8a94a8",
+          "#2a3040"
+        ],
+        "t": [
+          "#fff6a0",
+          "#f0c820",
+          "#5a4400"
+        ],
+        "v": "200,220,255"
+      }
+    },
+    {
+      "id": "glowstorm",
+      "name": "Glowstorm",
+      "set": "Storm",
+      "weapon": "orb",
+      "ic": "🔮",
+      "wdesc": "Ball lightning that zaps everything nearby",
+      "pal": {
+        "g": [
+          "#e8c0ff",
+          "#8a40d0",
+          "#2a0a50"
+        ],
+        "m": [
+          "#d0f0ff",
+          "#60c0e0",
+          "#0a3a5a"
+        ],
+        "t": [
+          "#c0ffff",
+          "#40e0f0",
+          "#0a5a6a"
+        ],
+        "v": "200,160,255"
+      }
+    },
+    {
+      "id": "stormguard",
+      "name": "Stormguard",
+      "set": "Storm",
+      "weapon": "shield",
+      "ic": "🛡️",
+      "wdesc": "Storm shield: enemies that touch you get zapped",
+      "pal": {
+        "g": [
+          "#b0c8e0",
+          "#4a6a8a",
+          "#142434"
+        ],
+        "m": [
+          "#e8eef4",
+          "#9aa8b8",
+          "#2a3440"
+        ],
+        "t": [
+          "#ffe8a0",
+          "#e0a820",
+          "#6a4800"
+        ],
+        "v": "180,230,255"
+      }
+    },
+    {
+      "id": "skystrike",
+      "name": "Skystrike",
+      "set": "Storm",
+      "weapon": "strike",
+      "ic": "🌩️",
+      "wdesc": "Calls lightning down on the nearest enemy",
+      "pal": {
+        "g": [
+          "#ffffff",
+          "#c8e0ff",
+          "#4a6aa0"
+        ],
+        "m": [
+          "#f0f4ff",
+          "#a0b0d8",
+          "#3a4a70"
+        ],
+        "t": [
+          "#a0f0ff",
+          "#30c0ff",
+          "#0a4a7a"
+        ],
+        "v": "160,230,255"
+      }
+    },
+    {
+      "id": "gust",
+      "name": "Gust",
+      "set": "Gale",
+      "weapon": "gust",
+      "ic": "🌬️",
+      "wdesc": "Wind blast: blows away everything in front of you",
+      "pal": {
+        "g": [
+          "#e8fbff",
+          "#8ad8f0",
+          "#1a5a7a"
+        ],
+        "m": [
+          "#f0f6fa",
+          "#a8c0d0",
+          "#3a5060"
+        ],
+        "t": [
+          "#ffffff",
+          "#b0f0ff",
+          "#3a8ab0"
+        ],
+        "v": "200,245,255"
+      }
+    },
+    {
+      "id": "twister",
+      "name": "Twister",
+      "set": "Gale",
+      "weapon": "twister",
+      "ic": "🌪️",
+      "wdesc": "Sends a tornado rolling along the ground",
+      "pal": {
+        "g": [
+          "#d8e4ec",
+          "#6a8a9e",
+          "#1a2a36"
+        ],
+        "m": [
+          "#a8f0e0",
+          "#30b090",
+          "#0a4a3a"
+        ],
+        "t": [
+          "#ffffff",
+          "#c8e8f0",
+          "#5a7a8a"
+        ],
+        "v": "190,230,230"
+      }
+    },
+    {
+      "id": "frostwind",
+      "name": "Frostwind",
+      "set": "Gale",
+      "weapon": "frost",
+      "ic": "❄️",
+      "wdesc": "Icy wind freezes enemies solid and puts out fire",
+      "pal": {
+        "g": [
+          "#ffffff",
+          "#c0e4ff",
+          "#4a7ab0"
+        ],
+        "m": [
+          "#e0f4ff",
+          "#80b8e8",
+          "#1a3a6a"
+        ],
+        "t": [
+          "#e8ffff",
+          "#60e0ff",
+          "#0a5a8a"
+        ],
+        "v": "220,245,255"
+      }
+    },
+    {
+      "id": "cyclone",
+      "name": "Cyclone",
+      "set": "Gale",
+      "weapon": "cyclone",
+      "ic": "🌀",
+      "wdesc": "A spinning wind ring flings away anything that touches you",
+      "pal": {
+        "g": [
+          "#c8f0e8",
+          "#4ab0a0",
+          "#0a3a34"
+        ],
+        "m": [
+          "#e8f8f4",
+          "#9ad0c8",
+          "#2a5a54"
+        ],
+        "t": [
+          "#fff8c0",
+          "#e0d070",
+          "#6a5a10"
+        ],
+        "v": "180,255,235"
+      }
+    },
+    {
+      "id": "jetstream",
+      "name": "Jetstream",
+      "set": "Gale",
+      "weapon": "dash",
+      "ic": "💨",
+      "wdesc": "Dash forward on a jet of wind, plowing through enemies",
+      "pal": {
+        "g": [
+          "#ffffff",
+          "#d0e0ff",
+          "#4a5aa0"
+        ],
+        "m": [
+          "#f4f6ff",
+          "#b0b8e0",
+          "#3a4070"
+        ],
+        "t": [
+          "#c0f8ff",
+          "#50d0ff",
+          "#0a4a80"
+        ],
+        "v": "210,230,255"
+      }
+    },
+    {
+      "id": "starshot",
+      "name": "Star Shot",
+      "set": "Starforge",
+      "weapon": "starshot",
+      "ic": "⭐",
+      "wdesc": "Fires a spread of three stars",
+      "pal": {
+        "g": [
+          "#fff8d0",
+          "#f0c040",
+          "#5a3a08"
+        ],
+        "m": [
+          "#e8e0ff",
+          "#8a7ad0",
+          "#241a50"
+        ],
+        "t": [
+          "#ffffff",
+          "#ffe070",
+          "#8a5a00"
+        ],
+        "v": "255,230,120"
+      }
+    },
+    {
+      "id": "meteor",
+      "name": "Meteor",
+      "set": "Starforge",
+      "weapon": "meteor",
+      "ic": "☄️",
+      "wdesc": "Calls down a meteor that smashes everything nearby",
+      "pal": {
+        "g": [
+          "#ffd0a0",
+          "#e06a30",
+          "#4a1406"
+        ],
+        "m": [
+          "#3a2a4a",
+          "#1a1028",
+          "#06040c"
+        ],
+        "t": [
+          "#fff0c0",
+          "#ff9a40",
+          "#7a2a00"
+        ],
+        "v": "255,160,90"
+      }
+    },
+    {
+      "id": "moonbeam",
+      "name": "Moonbeam",
+      "set": "Starforge",
+      "weapon": "moonbeam",
+      "ic": "🌙",
+      "wdesc": "A pillar of moonlight strikes the ground ahead",
+      "pal": {
+        "g": [
+          "#f4f6ff",
+          "#b8c4f0",
+          "#3a4680"
+        ],
+        "m": [
+          "#e8ecff",
+          "#9aa4d8",
+          "#20284e"
+        ],
+        "t": [
+          "#ffffff",
+          "#d8e0ff",
+          "#5a6aa8"
+        ],
+        "v": "210,220,255"
+      }
+    },
+    {
+      "id": "orbit",
+      "name": "Orbit",
+      "set": "Starforge",
+      "weapon": "orbit",
+      "ic": "🪐",
+      "wdesc": "Two little moons circle you and knock enemies away",
+      "pal": {
+        "g": [
+          "#e0d0ff",
+          "#9a70e0",
+          "#2a1060"
+        ],
+        "m": [
+          "#d0f0ff",
+          "#70b0e0",
+          "#103050"
+        ],
+        "t": [
+          "#ffe8a0",
+          "#e0b040",
+          "#6a4a00"
+        ],
+        "v": "200,170,255"
+      }
+    },
+    {
+      "id": "nova",
+      "name": "Nova",
+      "set": "Starforge",
+      "weapon": "nova",
+      "ic": "💫",
+      "wdesc": "A ring of starlight bursts out around you",
+      "pal": {
+        "g": [
+          "#ffffff",
+          "#a8f0ff",
+          "#2a6a9a"
+        ],
+        "m": [
+          "#fff0fa",
+          "#f0a8e0",
+          "#5a1a50"
+        ],
+        "t": [
+          "#ffffff",
+          "#a0ffe0",
+          "#1a7a60"
+        ],
+        "v": "200,255,240"
+      }
+    },
+    {
+      "id": "ironknight",
+      "name": "Iron Knight",
+      "set": "Galaxy",
+      "weapon": "sword",
+      "ic": "⚔️",
+      "wdesc": "Knight armor look · sword slash",
+      "pal": {
+        "g": [
+          "#f0f4f8",
+          "#9aa4b0",
+          "#2a3038"
+        ],
+        "m": [
+          "#d8dee6",
+          "#7a8490",
+          "#1a2028"
+        ],
+        "t": [
+          "#fff0c0",
+          "#d8b050",
+          "#6a4a10"
+        ],
+        "v": "230,236,245"
+      }
+    }
+  ],
+  "FLEX_COL": {
+    "beetle": "#5a3a8a",
+    "crab": "#e05a3a",
+    "frog": "#3a9a3a",
+    "wasp": "#f0c020",
+    "skim": "#c06a20",
+    "hopowl": "#8a6038",
+    "babyowl": "#d8ccb8",
+    "sala": "#ff5a1a",
+    "bigsala": "#c0300c",
+    "slug": "#3a1a10",
+    "gdrag": "#ff8a3a",
+    "odrag": "#9a1a10",
+    "bdrag": "#ffb060",
+    "spark": "#ffd060",
+    "ebat": "#2a0e08",
+    "hcrab": "#e0a070",
+    "pbear": "#e8f0f8",
+    "scoil": "#1aa0b0",
+    "sleap": "#1aa0b0",
+    "puff": "#ffc040",
+    "jelly": "#ff80d0",
+    "gull": "#ffffff",
+    "wisp": "#a0ffe0",
+    "hailpuff": "#e8f0ff",
+    "crow": "#30304a",
+    "sprite": "#c0f0ff",
+    "stormling": "#8090c0",
+    "goat": "#d8e4f0",
+    "crystal": "#a0e8ff",
+    "mite": "#a0a8b8",
+    "mgrey": "#9aa2ac",
+    "gscout": "#c0c8d0",
+    "csprite": "#ffd080",
+    "drone": "#c0c8d0"
+  },
+  "VEX_PAL": {
+    "g": [
+      "#b8ffb0",
+      "#3cc85a",
+      "#0e4a1c"
+    ],
+    "m": [
+      "#c8d0e0",
+      "#5a6478",
+      "#1a1e2a"
+    ],
+    "t": [
+      "#fff2b0",
+      "#f0b830",
+      "#6a4000"
+    ],
+    "v": "255,190,60"
+  },
+  "GEM_TRAILS": [
+    {
+      "id": "fire",
+      "name": "Fire Trail",
+      "ic": "🔥",
+      "gems": 15,
+      "desc": "Blazing embers follow your wings"
+    },
+    {
+      "id": "ice",
+      "name": "Frost Trail",
+      "ic": "❄️",
+      "gems": 15,
+      "desc": "Glittering ice crystals"
+    },
+    {
+      "id": "rainbow",
+      "name": "Rainbow Trail",
+      "ic": "🌈",
+      "gems": 25,
+      "desc": "A shimmering rainbow ribbon"
+    },
+    {
+      "id": "golden",
+      "name": "Golden Trail",
+      "ic": "✨",
+      "gems": 0,
+      "exclusive": true,
+      "desc": "Ultimate Collector exclusive"
+    }
+  ],
+  "NYX_PREVIEW": [
+    "nyx_riptide",
+    "nyx_frostbite",
+    "nyx_fizzwing",
+    "nyx_depthcharge",
+    "nyx_nimbus",
+    "nyx_voltage",
+    "nyx_thunderclap",
+    "nyx_glowstorm",
+    "nyx_stormguard",
+    "nyx_skystrike",
+    "nyx_gust",
+    "nyx_twister",
+    "nyx_frostwind",
+    "nyx_cyclone",
+    "nyx_jetstream",
+    "nyx_starshot",
+    "nyx_meteor",
+    "nyx_moonbeam",
+    "nyx_orbit",
+    "nyx_nova"
+  ],
+  "PHX": {
+    "t": 0,
+    "hp": 0,
+    "form": false,
+    "auto": false,
+    "dur": 480,
+    "lid": null,
+    "at": 0,
+    "box": null,
+    "done": false,
+    "trail": [],
+    "parts": [],
+    "emo": [],
+    "burnT": 0
+  }
+}

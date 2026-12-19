@@ -1,0 +1,1934 @@
+{
+  "STORY": {
+    "intro": {
+      "title": "Prologue: The Fall",
+      "panels": [
+        {
+          "art": "ljship",
+          "w": "galaxy",
+          "tx": "Far above the Wild drifts the mothership of the Greys. They hunt anything that shines."
+        },
+        {
+          "art": "lab",
+          "w": "galaxy",
+          "tx": "Strapped to a table, a boy they call F-1 opens his eyes. Above him hum five Heartglows, and they hum back at him."
+        },
+        {
+          "art": "escape",
+          "w": "galaxy",
+          "sp": "FLEX",
+          "tx": "Okay. Not today."
+        },
+        {
+          "art": "escape2",
+          "w": "galaxy",
+          "tx": "He grabs the Heartglows, smashes a window, and jumps."
+        },
+        {
+          "art": "fall",
+          "w": "intro",
+          "tx": "Halfway down, the Heartglows tear loose and scatter across the five realms."
+        },
+        {
+          "art": "crash",
+          "w": "earth",
+          "tx": "He crashes into a forest no map has ever shown."
+        },
+        {
+          "art": "crash",
+          "w": "earth",
+          "bond": 1,
+          "tx": "Nearby, a small dragonfly was out alone, practicing her flying under the stars like she did every night."
+        },
+        {
+          "art": "crash",
+          "w": "earth",
+          "bond": 1,
+          "tx": "She saw a light fall from the sky. Everyone else stayed hidden. She followed it."
+        },
+        {
+          "art": "meet",
+          "w": "earth",
+          "sp": "NYX",
+          "tx": "You fell out of the SKY. Are you okay? Is the sky okay? Do you do that a lot?"
+        },
+        {
+          "art": "meet",
+          "w": "earth",
+          "sp": "FLEX",
+          "tx": "First time. Hopefully the last. I'm Flex. I need to find five lights before the Greys do."
+        },
+        {
+          "art": "ride",
+          "w": "intro",
+          "sp": "NYX",
+          "tx": "I'm Nyx! I'm small but I'm fast, and I've never left this forest, so this is GREAT. Hop on, Fell-From-The-Sky."
+        }
+      ]
+    },
+    "world_earth": {
+      "title": "Chapter 1: The Hidden Forest",
+      "panels": [
+        {
+          "art": "realm",
+          "w": "earth",
+          "tx": "Without the Heartglows, even the hidden forest is fading to gray."
+        },
+        {
+          "art": "trail",
+          "w": "earth",
+          "sp": "NYX",
+          "tx": "Every moth we catch brings a little color back. The forest just needs reminding."
+        },
+        {
+          "art": "far",
+          "w": "earth",
+          "sp": "FLEX",
+          "tx": "One of them landed at the top of that giant tree. I can feel it. ...That's weird, right? That I can feel it?"
+        },
+        {
+          "art": "far",
+          "w": "earth",
+          "sp": "NYX",
+          "tx": "Very weird. I love it."
+        }
+      ]
+    },
+    "before_e7": {
+      "title": "The Great Owl",
+      "panels": [
+        {
+          "art": "reveal",
+          "w": "earth",
+          "boss": "owl",
+          "tx": "At the top of the giant tree, the Great Owl wraps her wings around a fallen Heartglow."
+        },
+        {
+          "art": "talk",
+          "w": "earth",
+          "boss": "owl",
+          "sp": "THE GREAT OWL",
+          "tx": "This tree has been empty for so long, little stranger. The light kept me company."
+        },
+        {
+          "art": "talk",
+          "w": "earth",
+          "boss": "owl",
+          "sp": "THE GREAT OWL",
+          "tx": "...You smell like this forest. Why do you smell like this forest?"
+        },
+        {
+          "art": "face",
+          "w": "earth",
+          "boss": "owl",
+          "sp": "FLEX",
+          "tx": "No idea. But that light isn't yours. Let's go, Nyx!"
+        }
+      ]
+    },
+    "after_e7": {
+      "title": "The Forest Wakes",
+      "panels": [
+        {
+          "art": "returns",
+          "w": "earth",
+          "gi": 0,
+          "tx": "The Heartglow bursts free, and the forest floods back into color."
+        },
+        {
+          "art": "calm",
+          "w": "earth",
+          "boss": "owl",
+          "sp": "THE GREAT OWL",
+          "tx": "Forgive me. I was lonely. Another light fell toward the Fire Realm, and a dark ship followed it."
+        },
+        {
+          "art": "off",
+          "w": "fire",
+          "sp": "NYX",
+          "tx": "One Heartglow! Four to go! Flex, I left the forest. I LEFT THE FOREST."
+        },
+        {
+          "art": "off",
+          "w": "fire",
+          "sp": "FLEX",
+          "tx": "You did. ...Not bad for your first day out."
+        }
+      ]
+    },
+    "world_fire": {
+      "title": "Chapter 2: The Cold Volcano",
+      "panels": [
+        {
+          "art": "realm",
+          "w": "fire",
+          "tx": "The Fire Realm. Its lava rivers have cooled to cold black stone."
+        },
+        {
+          "art": "trail",
+          "w": "fire",
+          "sp": "FLEX",
+          "tx": "Volcano. Two out of ten. Not even hot."
+        },
+        {
+          "art": "trail",
+          "w": "fire",
+          "sp": "NYX",
+          "tx": "Did you just make a joke? Was that a joke? Flex made a JOKE!"
+        },
+        {
+          "art": "far",
+          "w": "fire",
+          "sp": "FLEX",
+          "tx": "Don't make it weird, Wings. The Heartglow crashed right into that volcano."
+        },
+        {
+          "art": "far",
+          "w": "fire",
+          "sp": "NYX",
+          "tx": "...Wings. I like that."
+        }
+      ]
+    },
+    "before_f6": {
+      "title": "The Inferno Drake",
+      "panels": [
+        {
+          "art": "reveal",
+          "w": "fire",
+          "boss": "drake",
+          "tx": "The Inferno Drake has coiled itself around the fallen Heartglow."
+        },
+        {
+          "art": "talk",
+          "w": "fire",
+          "boss": "drake",
+          "sp": "THE INFERNO DRAKE",
+          "tx": "Mine. The brightest fire in the realm must be MINE."
+        },
+        {
+          "art": "talk",
+          "w": "fire",
+          "boss": "drake",
+          "sp": "THE INFERNO DRAKE",
+          "tx": "...Hm. Those lights answered to a Keeper once, little spark. And Keepers don't fall from the stars."
+        },
+        {
+          "art": "face",
+          "w": "fire",
+          "boss": "drake",
+          "sp": "FLEX",
+          "tx": "Never heard of one. Hold on, Wings!"
+        }
+      ]
+    },
+    "after_f6": {
+      "title": "The Fires Return",
+      "panels": [
+        {
+          "art": "returns",
+          "w": "fire",
+          "gi": 1,
+          "tx": "The Heartglow blazes free, and the lava rivers glow again."
+        },
+        {
+          "art": "memory",
+          "w": "fire",
+          "tx": "As Flex touches it, he sees a flash: a glowing tree, and a warm voice humming."
+        },
+        {
+          "art": "calm",
+          "w": "fire",
+          "boss": "drake",
+          "sp": "NYX",
+          "tx": "Flex? You went somewhere just now."
+        },
+        {
+          "art": "calm",
+          "w": "fire",
+          "boss": "drake",
+          "sp": "FLEX",
+          "tx": "...I don't know. Probably nothing. Where's the next one?"
+        },
+        {
+          "art": "off",
+          "w": "water",
+          "sp": "THE INFERNO DRAKE",
+          "tx": "The water. Another light sank into the deep sea. Take care, little Keeper."
+        }
+      ]
+    },
+    "world_water": {
+      "title": "Chapter 3: The Still Sea",
+      "panels": [
+        {
+          "art": "realm",
+          "w": "water",
+          "tx": "The Water Realm. The tides have stopped, and the reefs have faded to white."
+        },
+        {
+          "art": "trail",
+          "w": "water",
+          "sp": "NYX",
+          "tx": "It's so quiet. Like the whole sea is holding its breath."
+        },
+        {
+          "art": "trail",
+          "w": "water",
+          "sp": "FLEX",
+          "tx": "...The Drake said \"Keeper.\" Like it meant something."
+        },
+        {
+          "art": "far",
+          "w": "water",
+          "sp": "NYX",
+          "tx": "You can talk to me about it, you know."
+        },
+        {
+          "art": "far",
+          "w": "water",
+          "sp": "FLEX",
+          "tx": "Nothing to talk about. There's a light down in the trench. Let's just find it."
+        }
+      ]
+    },
+    "before_w6": {
+      "title": "The Leviathan",
+      "panels": [
+        {
+          "art": "reveal",
+          "w": "water",
+          "boss": "leviathan",
+          "tx": "In the deepest trench, the Leviathan circles the sunken Heartglow."
+        },
+        {
+          "art": "talk",
+          "w": "water",
+          "boss": "leviathan",
+          "sp": "THE LEVIATHAN",
+          "tx": "Down here, no one ever sees me. With this light, they will."
+        },
+        {
+          "art": "talk",
+          "w": "water",
+          "boss": "leviathan",
+          "sp": "THE LEVIATHAN",
+          "tx": "...I knew a Keeper once. She swam these waters with a little child glowing on her back."
+        },
+        {
+          "art": "face",
+          "w": "water",
+          "boss": "leviathan",
+          "sp": "FLEX",
+          "tx": "...Nyx. Stay close. Please."
+        }
+      ]
+    },
+    "after_w6": {
+      "title": "The Tides Turn",
+      "panels": [
+        {
+          "art": "returns",
+          "w": "water",
+          "gi": 2,
+          "tx": "The Heartglow surges upward, and the tides roll again."
+        },
+        {
+          "art": "calm",
+          "w": "water",
+          "boss": "leviathan",
+          "sp": "FLEX",
+          "tx": "I'm sorry. On the ship there was nobody. You're the first somebody. I didn't want to lose you."
+        },
+        {
+          "art": "calm",
+          "w": "water",
+          "boss": "leviathan",
+          "sp": "NYX",
+          "tx": "You won't. ...That's literally my whole job. Being around."
+        },
+        {
+          "art": "calm",
+          "w": "water",
+          "boss": "leviathan",
+          "sp": "THE LEVIATHAN",
+          "tx": "The fourth light flew up into the frozen winds. The Tempest took it."
+        },
+        {
+          "art": "off",
+          "w": "ice",
+          "sp": "NYX",
+          "tx": "Three! Up we go. Together, this time."
+        }
+      ]
+    },
+    "world_ice": {
+      "title": "Chapter 4: The Frozen Sky",
+      "panels": [
+        {
+          "art": "realm",
+          "w": "ice",
+          "tx": "The Air & Wind Realm. The winds have died, and the clouds hang frozen in the sky."
+        },
+        {
+          "art": "trail",
+          "w": "ice",
+          "sp": "NYX",
+          "tx": "No wind under my wings. Everything feels heavy up here."
+        },
+        {
+          "art": "trail",
+          "w": "ice",
+          "sp": "FLEX",
+          "tx": "I've got you. Just say if it gets bad."
+        },
+        {
+          "art": "far",
+          "w": "ice",
+          "sp": "NYX",
+          "tx": "It won't get bad. ...That storm up there isn't moving with the sky, though. It's waiting for us."
+        }
+      ]
+    },
+    "before_i6": {
+      "title": "The Tempest",
+      "panels": [
+        {
+          "art": "reveal",
+          "w": "ice",
+          "boss": "tempest",
+          "tx": "Inside the frozen storm, the Tempest spins around the Heartglow."
+        },
+        {
+          "art": "talk",
+          "w": "ice",
+          "boss": "tempest",
+          "sp": "THE TEMPEST",
+          "tx": "I have to be the fastest. The slow ones get left behind."
+        },
+        {
+          "art": "talk",
+          "w": "ice",
+          "boss": "tempest",
+          "sp": "NYX",
+          "tx": "...Yeah. I know that feeling."
+        },
+        {
+          "art": "face",
+          "w": "ice",
+          "boss": "tempest",
+          "sp": "FLEX",
+          "tx": "Nobody's getting left behind. Watch us."
+        }
+      ]
+    },
+    "after_i6": {
+      "title": "The Winds Sing",
+      "panels": [
+        {
+          "art": "returns",
+          "w": "ice",
+          "gi": 3,
+          "tx": "The Heartglow bursts free, and the winds sing across the sky."
+        },
+        {
+          "art": "calm",
+          "w": "ice",
+          "boss": "tempest",
+          "sp": "THE TEMPEST",
+          "tx": "I saw the night the Greys first came. They took a baby from the giant tree of the hidden forest. The Heartwood."
+        },
+        {
+          "art": "calm",
+          "w": "ice",
+          "boss": "tempest",
+          "sp": "FLEX",
+          "tx": "The giant tree. ...The one we climbed."
+        },
+        {
+          "art": "calm",
+          "w": "ice",
+          "boss": "tempest",
+          "sp": "NYX",
+          "tx": "Flex. That was you. You're from MY forest."
+        },
+        {
+          "art": "calm",
+          "w": "ice",
+          "boss": "tempest",
+          "sp": "THE TEMPEST",
+          "tx": "The last light never landed. The Greys caught it."
+        },
+        {
+          "art": "off",
+          "w": "galaxy",
+          "sp": "FLEX",
+          "tx": "Then I'm going back up to that ship. And this time I know who I am."
+        }
+      ]
+    },
+    "world_galaxy": {
+      "title": "Chapter 5: Return to the Ship",
+      "panels": [
+        {
+          "art": "realm",
+          "w": "galaxy",
+          "tx": "Beyond the sky, the stars go dark wherever the mothership drifts."
+        },
+        {
+          "art": "trail",
+          "w": "galaxy",
+          "sp": "FLEX",
+          "tx": "I can still hear the machines. Every night."
+        },
+        {
+          "art": "trail",
+          "w": "galaxy",
+          "bond": 1,
+          "tx": "Nyx starts to hum. Soft and a little off-key. Bolt's song."
+        },
+        {
+          "art": "trail",
+          "w": "galaxy",
+          "bond": 1,
+          "sp": "FLEX",
+          "tx": "...You learned it."
+        },
+        {
+          "art": "trail",
+          "w": "galaxy",
+          "sp": "NYX",
+          "tx": "Hey. Look at me. You're not going back as F-1. You're going back as Flex. With me."
+        },
+        {
+          "art": "far",
+          "w": "galaxy",
+          "sp": "FLEX",
+          "tx": "...Okay. Okay. Let's go get our light."
+        }
+      ]
+    },
+    "before_g7": {
+      "title": "Grey Commander",
+      "panels": [
+        {
+          "art": "reveal",
+          "w": "galaxy",
+          "boss": "grey",
+          "tx": "Past Mars, a warship drops out of the dark. The Grey Commander has been hunting them."
+        },
+        {
+          "art": "talk",
+          "w": "galaxy",
+          "boss": "grey",
+          "sp": "GREY COMMANDER",
+          "tx": "Specimen F-1. Taken from the Heartwood as an infant. My finest acquisition."
+        },
+        {
+          "art": "face",
+          "w": "galaxy",
+          "boss": "grey",
+          "sp": "FLEX",
+          "tx": "My name's Flex. You don't get to name me anymore."
+        }
+      ]
+    },
+    "after_g7": {
+      "title": "Deeper Into the Dark",
+      "panels": [
+        {
+          "art": "trail",
+          "w": "galaxy",
+          "sp": "NYX",
+          "tx": "He was stalling us. The mothership is out past Saturn."
+        },
+        {
+          "art": "trail",
+          "w": "galaxy",
+          "sp": "FLEX",
+          "tx": "He said \"finest.\" Like I was a trophy."
+        },
+        {
+          "art": "off",
+          "w": "galaxy",
+          "sp": "NYX",
+          "tx": "You're not a trophy. You're my best friend. That's way better."
+        }
+      ]
+    },
+    "before_g6": {
+      "title": "The Alpha Grey",
+      "panels": [
+        {
+          "art": "reveal",
+          "w": "galaxy",
+          "boss": "lj",
+          "tx": "The mothership turns to face them. Under its dome, the last Heartglow burns in its core."
+        },
+        {
+          "art": "talk",
+          "w": "galaxy",
+          "boss": "lj",
+          "sp": "THE ALPHA GREY",
+          "tx": "The little Keeper came home. Only you could carry them. That is why we took you."
+        },
+        {
+          "art": "talk",
+          "w": "galaxy",
+          "boss": "lj",
+          "sp": "THE ALPHA GREY",
+          "tx": "And you brought a dragonfly with a spark in her wings. How generous."
+        },
+        {
+          "art": "face",
+          "w": "galaxy",
+          "boss": "lj",
+          "sp": "NYX",
+          "tx": "He didn't BRING me. I came."
+        },
+        {
+          "art": "face",
+          "w": "galaxy",
+          "boss": "lj",
+          "bond": 1,
+          "sp": "NYX",
+          "tx": "Wing to wing?"
+        },
+        {
+          "art": "face",
+          "w": "galaxy",
+          "boss": "lj",
+          "bond": 1,
+          "sp": "FLEX",
+          "tx": "Wing to wing."
+        },
+        {
+          "art": "face",
+          "w": "galaxy",
+          "boss": "lj",
+          "sp": "FLEX",
+          "tx": "You're not taking anything else from me. This ends now!"
+        }
+      ]
+    },
+    "after_g6": {
+      "title": "Epilogue: Wings of the Wild",
+      "panels": [
+        {
+          "art": "returns",
+          "w": "galaxy",
+          "gi": 4,
+          "tx": "The mothership cracks open, and the last Heartglow shines free."
+        },
+        {
+          "art": "alphafall",
+          "w": "galaxy",
+          "sp": "THE ALPHA GREY",
+          "tx": "You think we gather the light for ourselves? We only pay what is owed. THEY are the ones who hunger."
+        },
+        {
+          "art": "alphafall",
+          "w": "galaxy",
+          "sp": "THE ALPHA GREY",
+          "tx": "And they are already coming."
+        },
+        {
+          "art": "reunion",
+          "w": "intro",
+          "tx": "Five Heartglows, home in the Heartwood at last. Every realm blooms back to life."
+        },
+        {
+          "art": "home",
+          "w": "earth",
+          "sp": "THE GREAT OWL",
+          "tx": "Welcome home, Keeper."
+        },
+        {
+          "art": "home",
+          "w": "earth",
+          "sp": "NYX",
+          "tx": "So. You found where you belong. I guess you don't really need a..."
+        },
+        {
+          "art": "ending",
+          "w": "earth",
+          "sp": "FLEX",
+          "tx": "Keepers need someone to fly with, Wings. ...So where do we fly next?"
+        },
+        {
+          "art": "ending",
+          "w": "earth",
+          "bond": 1,
+          "sp": "NYX",
+          "tx": "Anywhere. Wing to wing."
+        },
+        {
+          "art": "draconian",
+          "w": "galaxy",
+          "tx": "Far beyond the edge of the stars, something vast opens its eyes."
+        },
+        {
+          "art": "draconian",
+          "w": "galaxy",
+          "sp": "???",
+          "tx": "The Greys have failed. Then we will take the light ourselves."
+        },
+        {
+          "art": "part2",
+          "w": "galaxy",
+          "tx": "FLEX & NYX WILL RETURN."
+        }
+      ]
+    },
+    "mid_e10": {
+      "title": "Little Hunters",
+      "panels": [
+        {
+          "art": "owlets",
+          "w": "earth",
+          "tx": "Something rustles in the branches. Small, round, and staring."
+        },
+        {
+          "art": "owlets",
+          "w": "earth",
+          "sp": "NYX",
+          "tx": "Owlets! The Great Owl's little ones. I'm naming that one Gerald."
+        },
+        {
+          "art": "owlets2",
+          "w": "earth",
+          "sp": "FLEX",
+          "tx": "You can't name the enemies."
+        },
+        {
+          "art": "owlets2",
+          "w": "earth",
+          "sp": "NYX",
+          "tx": "Gerald disagrees. Watch for the little flyers, Flex!"
+        }
+      ]
+    },
+    "mid_e6": {
+      "title": "The Owl's Shadow",
+      "panels": [
+        {
+          "art": "owlshadow",
+          "w": "earth",
+          "tx": "A huge shadow sweeps across the moon. The owlets scatter toward the giant tree."
+        },
+        {
+          "art": "owlshadow",
+          "w": "earth",
+          "sp": "NYX",
+          "tx": "She knows we're coming. ...I've never been this close to her tree. Nobody has."
+        },
+        {
+          "art": "far",
+          "w": "earth",
+          "sp": "FLEX",
+          "tx": "Then we'll be the first. Hold on, Nyx."
+        }
+      ]
+    },
+    "grove_enter": {
+      "title": "The Crash Site",
+      "panels": [
+        {
+          "art": "crash",
+          "w": "earth",
+          "tx": "The trail opens onto a scorched field: the spot where Flex fell."
+        },
+        {
+          "art": "crash",
+          "w": "earth",
+          "sp": "NYX",
+          "tx": "So where are you actually from? Before the ship?"
+        },
+        {
+          "art": "crash",
+          "w": "earth",
+          "sp": "FLEX",
+          "tx": "...A cold table and a lot of bright lights. That's all I've got. I don't remember anything before it."
+        },
+        {
+          "art": "armor",
+          "w": "earth",
+          "sp": "FLEX",
+          "tx": "But that's a piece of my old armor. It survived the fall."
+        },
+        {
+          "art": "armor",
+          "w": "earth",
+          "sp": "NYX",
+          "tx": "Clear the Grove's trials and the forest will forge it into new armor. ...And hey. You've got a forest now."
+        }
+      ]
+    },
+    "mid_f7": {
+      "title": "Hatchlings",
+      "panels": [
+        {
+          "art": "hatch",
+          "w": "fire",
+          "tx": "Tiny dragons tumble out of the ash, sneezing sparks."
+        },
+        {
+          "art": "hatch",
+          "w": "fire",
+          "sp": "NYX",
+          "tx": "Drake hatchlings! Watch this, I can outfly ALL of them!"
+        },
+        {
+          "art": "hatch2",
+          "w": "fire",
+          "sp": "FLEX",
+          "tx": "Nyx, wait. Stomp the little ones, stay out of the big ones' fire, and don't show off for..."
+        },
+        {
+          "art": "hatch2",
+          "w": "fire",
+          "tx": "A spark singes her wing. She laughs it off, but she flies a little lower after that."
+        }
+      ]
+    },
+    "mid_f5": {
+      "title": "The Drake Stirs",
+      "panels": [
+        {
+          "art": "drakestir",
+          "w": "fire",
+          "tx": "The volcano rumbles. A huge winged shadow circles the summit."
+        },
+        {
+          "art": "drakestir",
+          "w": "fire",
+          "sp": "FLEX",
+          "tx": "Your wing okay?"
+        },
+        {
+          "art": "drakestir",
+          "w": "fire",
+          "sp": "NYX",
+          "tx": "It's fine! It's totally... it stings. A little."
+        },
+        {
+          "art": "far",
+          "w": "fire",
+          "sp": "FLEX",
+          "tx": "You don't have to be the fastest thing here, you know. Just be next to me."
+        }
+      ]
+    },
+    "caldera_enter": {
+      "title": "The Storm in the Mountain",
+      "panels": [
+        {
+          "art": "caldera",
+          "w": "fire",
+          "tx": "Deep inside the volcano lies a hidden caldera, a lake of lava with a storm crackling above it."
+        },
+        {
+          "art": "caldera",
+          "w": "fire",
+          "sp": "NYX",
+          "tx": "Lightning from fire. The heat is feeding that storm."
+        },
+        {
+          "art": "caldera2",
+          "w": "fire",
+          "sp": "FLEX",
+          "tx": "Eight out of ten. Finally a volcano that tries. Storm armor from up there would be perfect for the Water Realm."
+        }
+      ]
+    },
+    "mid_w7": {
+      "title": "Little Serpents",
+      "panels": [
+        {
+          "art": "serpents",
+          "w": "water",
+          "tx": "Baby sea serpents leap and splash between the rock pools."
+        },
+        {
+          "art": "serpents",
+          "w": "water",
+          "sp": "NYX",
+          "tx": "Aww! That one's Gerald Two. Hey! Gerald Two just snapped at you!"
+        },
+        {
+          "art": "serpents2",
+          "w": "water",
+          "sp": "FLEX",
+          "tx": "They don't belong this close to shore. Something drove them up from the deep."
+        }
+      ]
+    },
+    "mid_w4": {
+      "title": "The Deep Stirs",
+      "panels": [
+        {
+          "art": "deepstir",
+          "w": "water",
+          "tx": "A huge shadow glides beneath them. The water turns dark as ink."
+        },
+        {
+          "art": "deepstir",
+          "w": "water",
+          "tx": "One by one, the baby serpents dive down toward it."
+        },
+        {
+          "art": "deepstir2",
+          "w": "water",
+          "sp": "NYX",
+          "tx": "Their mother's down there. With the Heartglow."
+        },
+        {
+          "art": "deepstir2",
+          "w": "water",
+          "sp": "FLEX",
+          "tx": "...Yeah. I know."
+        }
+      ]
+    },
+    "chase_w6": {
+      "title": "Into the Trench",
+      "panels": [
+        {
+          "art": "deepstir2",
+          "w": "water",
+          "sp": "FLEX",
+          "tx": "Stop. I'm going down alone. It's too deep for you."
+        },
+        {
+          "art": "deepstir2",
+          "w": "water",
+          "sp": "NYX",
+          "tx": "Too deep for ME? I've carried you through two whole realms!"
+        },
+        {
+          "art": "deepstir",
+          "w": "water",
+          "sp": "FLEX",
+          "tx": "Everything I touch ends up gray, Nyx! The forest, the volcano, all of it! That's on me. I'm not adding you to the list."
+        },
+        {
+          "art": "deepstir",
+          "w": "water",
+          "sp": "NYX",
+          "tx": "You don't get to decide that for me. ...I'm coming. You can be mad about it on the way."
+        },
+        {
+          "art": "deepstir2",
+          "w": "water",
+          "tx": "The Leviathan roars and plunges into the black trench, the Heartglow shining in its coils."
+        },
+        {
+          "art": "deepstir2",
+          "w": "water",
+          "sp": "FLEX",
+          "tx": "...Fine. Through the rings, Wings. Every one hits it."
+        }
+      ]
+    },
+    "grotto_enter": {
+      "title": "The Wind Beneath the Sea",
+      "panels": [
+        {
+          "art": "grotto",
+          "w": "water",
+          "tx": "Behind the coral lies a hidden sea cave. Light falls through a crack in its roof onto a glowing pool."
+        },
+        {
+          "art": "grotto",
+          "w": "water",
+          "sp": "NYX",
+          "tx": "Flex, feel that? There's wind down here. Under the water!"
+        },
+        {
+          "art": "grotto2",
+          "w": "water",
+          "sp": "FLEX",
+          "tx": "Wind armor. That's exactly what we'll need in the frozen skies. ...Thanks for coming, Wings."
+        }
+      ]
+    },
+    "chase_i6": {
+      "title": "Eye of the Storm",
+      "panels": [
+        {
+          "art": "tempchase",
+          "w": "ice",
+          "tx": "The Tempest shrieks into the heart of its storm, the Heartglow crackling under its wing."
+        },
+        {
+          "art": "tempchase",
+          "w": "ice",
+          "sp": "NYX",
+          "tx": "She's running! She's faster than me!"
+        },
+        {
+          "art": "tempchase",
+          "w": "ice",
+          "sp": "FLEX",
+          "tx": "Nobody's faster than you, Wings. Every ring is a lightning strike. Go!"
+        }
+      ]
+    },
+    "mid_i7": {
+      "title": "The Still Sky",
+      "panels": [
+        {
+          "art": "stillsky",
+          "w": "ice",
+          "tx": "Not a breath of wind. Frost creeps across the clouds, and across Nyx's wings."
+        },
+        {
+          "art": "stillsky",
+          "w": "ice",
+          "sp": "NYX",
+          "tx": "Flex, my wings are stiff. I can't... they won't..."
+        },
+        {
+          "art": "carry",
+          "w": "ice",
+          "tx": "She drops. Flex catches her and holds the Heartglows close until the frost melts away."
+        },
+        {
+          "art": "carry",
+          "w": "ice",
+          "sp": "FLEX",
+          "tx": "You always carry me. My turn. I'll hop the clouds. Some are solid ice, some are just puff. You rest."
+        },
+        {
+          "art": "carry",
+          "w": "ice",
+          "sp": "NYX",
+          "tx": "...Okay. But I'm still steering. From your shoulder."
+        }
+      ]
+    },
+    "mid_i9": {
+      "title": "Stormlings",
+      "panels": [
+        {
+          "art": "stormlings",
+          "w": "ice",
+          "tx": "Little black birds crackle through the windmills, sparks snapping off their feathers."
+        },
+        {
+          "art": "stormlings",
+          "w": "ice",
+          "sp": "NYX",
+          "tx": "Stormlings. Baby Tempests. If they're this jumpy, she's close. ...Flex? Thanks. For before."
+        },
+        {
+          "art": "stormlings",
+          "w": "ice",
+          "sp": "FLEX",
+          "tx": "That's literally my whole job now. Being around. Let's get these windmills turning."
+        }
+      ]
+    },
+    "mid_i13": {
+      "title": "The Frozen Spire",
+      "panels": [
+        {
+          "art": "spire",
+          "w": "ice",
+          "tx": "A spire of black ice pierces the clouds. At its top, the storm spins in an endless circle."
+        },
+        {
+          "art": "spire",
+          "w": "ice",
+          "tx": "The stormlings stream upward, one by one, into the eye of the storm."
+        },
+        {
+          "art": "spire",
+          "w": "ice",
+          "sp": "NYX",
+          "tx": "She's calling them home. Flex... when this is over, and you find where you're from..."
+        },
+        {
+          "art": "spire",
+          "w": "ice",
+          "sp": "FLEX",
+          "tx": "Finish that sentence later. We're going straight up. Hold on."
+        }
+      ]
+    },
+    "aurora_enter": {
+      "title": "Where the Sky Meets the Stars",
+      "panels": [
+        {
+          "art": "aurorapeak",
+          "w": "ice",
+          "tx": "Above the singing winds, a peak rises into the night, wrapped in aurora light."
+        },
+        {
+          "art": "aurorapeak",
+          "w": "ice",
+          "sp": "NYX",
+          "tx": "The stars up here feel close enough to touch."
+        },
+        {
+          "art": "aurorapeak",
+          "w": "ice",
+          "sp": "FLEX",
+          "tx": "Starlight armor. If the Greys are out among the stars, that's what we'll need. Nine out of ten view."
+        }
+      ]
+    },
+    "rest_nyx": {
+      "title": "Under the Embers",
+      "panels": [
+        {
+          "art": "far",
+          "w": "fire",
+          "tx": "That night they rest on a warm ledge above the waking lava rivers."
+        },
+        {
+          "art": "trail",
+          "w": "fire",
+          "sp": "FLEX",
+          "tx": "You said you'd never left the forest. Why not?"
+        },
+        {
+          "art": "trail",
+          "w": "fire",
+          "sp": "NYX",
+          "tx": "I'm the smallest in my swarm. Every summer they fly to the Glowmeadow. Every summer they say I'm too slow to keep up."
+        },
+        {
+          "art": "trail",
+          "w": "fire",
+          "sp": "NYX",
+          "tx": "So I practice. Every night, alone, under the giant tree. That's how I saw you fall."
+        },
+        {
+          "art": "far",
+          "w": "fire",
+          "sp": "NYX",
+          "tx": "The old dragonflies say I hatched under that tree the night it went dark. The last flicker of light touched my egg. They call it my spark."
+        },
+        {
+          "art": "far",
+          "w": "fire",
+          "sp": "FLEX",
+          "tx": "...The night it went dark. That's the night the Greys took me."
+        },
+        {
+          "art": "trail",
+          "w": "fire",
+          "sp": "NYX",
+          "tx": "So we both lost something that night. And found each other later. That's kind of nice, right?"
+        },
+        {
+          "art": "trail",
+          "w": "fire",
+          "sp": "FLEX",
+          "tx": "Yeah, Wings. That's kind of nice."
+        }
+      ]
+    },
+    "rest_flex": {
+      "title": "Bolt",
+      "panels": [
+        {
+          "art": "far",
+          "w": "water",
+          "tx": "The tide carries them to a quiet shore. Flex hums while he watches the stars."
+        },
+        {
+          "art": "trail",
+          "w": "water",
+          "sp": "NYX",
+          "tx": "What's that song? You hum it when you think nobody's listening."
+        },
+        {
+          "art": "trail",
+          "w": "water",
+          "sp": "FLEX",
+          "tx": "On the ship there was a little broken drone. It was supposed to clean the floors. I named it Bolt."
+        },
+        {
+          "art": "trail",
+          "w": "water",
+          "sp": "FLEX",
+          "tx": "Bolt hummed that tune every night. It was the only kind thing up there."
+        },
+        {
+          "art": "memory",
+          "w": "water",
+          "sp": "FLEX",
+          "tx": "...And it's the same song from that flash. I think somebody sang it to me first. A long time ago."
+        },
+        {
+          "art": "far",
+          "w": "water",
+          "sp": "FLEX",
+          "tx": "Bolt opened the window when I jumped. ...It didn't make it out."
+        },
+        {
+          "art": "far",
+          "w": "water",
+          "sp": "NYX",
+          "tx": "That's why you tried to go into the trench alone."
+        },
+        {
+          "art": "trail",
+          "w": "water",
+          "sp": "FLEX",
+          "tx": "The last friend I had didn't make it. I couldn't let that be you."
+        },
+        {
+          "art": "trail",
+          "w": "water",
+          "sp": "NYX",
+          "tx": "Then teach me the song. That way Bolt's still flying with us."
+        }
+      ]
+    },
+    "promise": {
+      "title": "Wing to Wing",
+      "panels": [
+        {
+          "art": "far",
+          "w": "ice",
+          "tx": "Before the long climb to the stars, they stop on the last cloud."
+        },
+        {
+          "art": "trail",
+          "w": "ice",
+          "sp": "NYX",
+          "tx": "Flex. Hold out your hand."
+        },
+        {
+          "art": "trail",
+          "w": "ice",
+          "sp": "NYX",
+          "tx": "When two dragonflies choose each other, they touch wingtips and say it. \"Wing to wing.\" It means you never fly alone again."
+        },
+        {
+          "art": "trail",
+          "w": "ice",
+          "sp": "FLEX",
+          "tx": "Is that real, or did you just make it up?"
+        },
+        {
+          "art": "trail",
+          "w": "ice",
+          "sp": "NYX",
+          "tx": "...It's real now."
+        },
+        {
+          "art": "carry",
+          "w": "ice",
+          "tx": "Her wingtip touches his palm."
+        },
+        {
+          "art": "carry",
+          "w": "ice",
+          "sp": "FLEX & NYX",
+          "tx": "Wing to wing."
+        }
+      ]
+    }
+  },
+  "STORY_ORDER": [
+    "intro",
+    "world_earth",
+    "mid_e10",
+    "mid_e6",
+    "before_e7",
+    "after_e7",
+    "grove_enter",
+    "world_fire",
+    "mid_f7",
+    "mid_f5",
+    "before_f6",
+    "after_f6",
+    "rest_nyx",
+    "caldera_enter",
+    "world_water",
+    "mid_w7",
+    "mid_w4",
+    "before_w6",
+    "chase_w6",
+    "after_w6",
+    "rest_flex",
+    "grotto_enter",
+    "world_ice",
+    "mid_i7",
+    "mid_i9",
+    "mid_i13",
+    "before_i6",
+    "chase_i6",
+    "after_i6",
+    "promise",
+    "aurora_enter",
+    "world_galaxy",
+    "before_g7",
+    "after_g7",
+    "before_g6",
+    "after_g6"
+  ],
+  "STORY_FOLLOW": {
+    "after_f6": "rest_nyx",
+    "after_w6": "rest_flex",
+    "after_i6": "promise"
+  },
+  "STORY_GLOWS": [
+    "150,255,140",
+    "255,150,60",
+    "90,220,255",
+    "210,240,255",
+    "230,180,255"
+  ],
+  "STORY_PAL": {
+    "intro": {
+      "sky": [
+        "#120830",
+        "#3a2a7a",
+        "#7a5ab0"
+      ],
+      "hill": [
+        "#2a1a5a",
+        "#1a1040"
+      ],
+      "glow": "200,170,255"
+    },
+    "earth": {
+      "sky": [
+        "#0e2a1e",
+        "#2e6a4a",
+        "#9ad0a0"
+      ],
+      "hill": [
+        "#2a6a2a",
+        "#14401a"
+      ],
+      "glow": "150,255,140"
+    },
+    "fire": {
+      "sky": [
+        "#1a0404",
+        "#7a1a0a",
+        "#f08a3a"
+      ],
+      "hill": [
+        "#4a140a",
+        "#200604"
+      ],
+      "glow": "255,150,60"
+    },
+    "water": {
+      "sky": [
+        "#02142a",
+        "#0a4a7a",
+        "#4ac0e0"
+      ],
+      "hill": [
+        "#0a3a5a",
+        "#041a2a"
+      ],
+      "glow": "90,220,255"
+    },
+    "ice": {
+      "sky": [
+        "#1a2a4a",
+        "#4a7ab0",
+        "#d0e8ff"
+      ],
+      "hill": [
+        "#8aa8c8",
+        "#4a6a8a"
+      ],
+      "glow": "210,240,255"
+    },
+    "galaxy": {
+      "sky": [
+        "#020008",
+        "#14062a",
+        "#3a1a6a"
+      ],
+      "hill": [
+        "#1a0a3a",
+        "#0a0418"
+      ],
+      "glow": "230,180,255"
+    }
+  },
+  "BANTER": {
+    "any": {
+      "last": [
+        [
+          "NYX",
+          "Flex, careful!"
+        ],
+        [
+          "FLEX",
+          "Careful's my middle name."
+        ],
+        [
+          "NYX",
+          "You don't have a middle name."
+        ]
+      ],
+      "combo": [
+        [
+          "FLEX",
+          "Okay, that was cool."
+        ],
+        [
+          "NYX",
+          "Say it louder."
+        ]
+      ],
+      "jar": [
+        [
+          "NYX",
+          "I'M MADE OF LIGHTNING!"
+        ]
+      ]
+    },
+    "earth": {
+      "start": [
+        [
+          [
+            "NYX",
+            "Left! Your other left!"
+          ],
+          [
+            "FLEX",
+            "I only have one left."
+          ]
+        ],
+        [
+          [
+            "NYX",
+            "That's Gerald's cousin."
+          ],
+          [
+            "FLEX",
+            "Stop naming them."
+          ]
+        ],
+        [
+          [
+            "NYX",
+            "This is the farthest I've ever flown!"
+          ],
+          [
+            "FLEX",
+            "We're like ten trees from your house."
+          ]
+        ],
+        [
+          [
+            "FLEX",
+            "You talk a lot."
+          ],
+          [
+            "NYX",
+            "You talk a little. It evens out."
+          ]
+        ]
+      ],
+      "near": [
+        [
+          [
+            "NYX",
+            "WHOA. Too close!"
+          ],
+          [
+            "FLEX",
+            "Plenty of room. Like an inch."
+          ]
+        ],
+        [
+          [
+            "FLEX",
+            "Nice dodge."
+          ],
+          [
+            "NYX",
+            "I know!"
+          ]
+        ]
+      ]
+    },
+    "fire": {
+      "start": [
+        [
+          [
+            "FLEX",
+            "Lava. Three out of ten."
+          ],
+          [
+            "NYX",
+            "Rating things is your whole personality."
+          ]
+        ],
+        [
+          [
+            "NYX",
+            "Did you see that dodge?!"
+          ],
+          [
+            "FLEX",
+            "I was there, Wings."
+          ]
+        ],
+        [
+          [
+            "NYX",
+            "My wing still stings."
+          ],
+          [
+            "FLEX",
+            "Fly low. I've got the rest."
+          ]
+        ],
+        [
+          [
+            "FLEX",
+            "Hot. Finally."
+          ],
+          [
+            "NYX",
+            "Six out of ten?"
+          ],
+          [
+            "FLEX",
+            "Seven. Don't push it."
+          ]
+        ],
+        [
+          [
+            "NYX",
+            "That hatchling is named Spark."
+          ],
+          [
+            "FLEX",
+            "Stop naming them."
+          ]
+        ]
+      ],
+      "near": [
+        [
+          [
+            "NYX",
+            "Toasty!"
+          ],
+          [
+            "FLEX",
+            "That was way too close."
+          ]
+        ],
+        [
+          [
+            "FLEX",
+            "You okay?"
+          ],
+          [
+            "NYX",
+            "Perfectly crispy."
+          ]
+        ]
+      ]
+    },
+    "water": {
+      "start": [
+        [
+          [
+            "NYX",
+            "Holding my breath!"
+          ],
+          [
+            "FLEX",
+            "You're a dragonfly. We're above the water."
+          ]
+        ],
+        [
+          [
+            "NYX",
+            "That fish is Gerald Three."
+          ],
+          [
+            "FLEX",
+            "The Geralds are taking over."
+          ]
+        ],
+        [
+          [
+            "FLEX",
+            "Sea. Six out of ten."
+          ],
+          [
+            "NYX",
+            "Only six?"
+          ],
+          [
+            "FLEX",
+            "Too wet."
+          ]
+        ],
+        [
+          [
+            "NYX",
+            "Bubbles! Can I pop them?"
+          ],
+          [
+            "FLEX",
+            "Focus, Wings."
+          ]
+        ]
+      ],
+      "near": [
+        [
+          [
+            "NYX",
+            "Splashy!"
+          ],
+          [
+            "FLEX",
+            "My boots are full of ocean."
+          ]
+        ],
+        [
+          [
+            "FLEX",
+            "...You okay?"
+          ],
+          [
+            "NYX",
+            "Ask me again after this level."
+          ]
+        ]
+      ]
+    },
+    "ice": {
+      "start": [
+        [
+          [
+            "NYX",
+            "Wings are cold."
+          ],
+          [
+            "FLEX",
+            "I've got the Heartglows. Stay close."
+          ]
+        ],
+        [
+          [
+            "FLEX",
+            "Clouds. Four out of ten."
+          ],
+          [
+            "NYX",
+            "They're FROZEN clouds!"
+          ],
+          [
+            "FLEX",
+            "Five."
+          ]
+        ],
+        [
+          [
+            "NYX",
+            "That stormling is Gerald Four."
+          ],
+          [
+            "FLEX",
+            "How many Geralds are there?"
+          ]
+        ],
+        [
+          [
+            "NYX",
+            "I can steer from up here."
+          ],
+          [
+            "FLEX",
+            "You're on my shoulder."
+          ],
+          [
+            "NYX",
+            "Steering!"
+          ]
+        ]
+      ],
+      "near": [
+        [
+          [
+            "NYX",
+            "Brrr! That was close!"
+          ],
+          [
+            "FLEX",
+            "My eyebrows are frozen."
+          ]
+        ],
+        [
+          [
+            "FLEX",
+            "You okay up there?"
+          ],
+          [
+            "NYX",
+            "Never better. Mostly."
+          ]
+        ]
+      ]
+    },
+    "galaxy": {
+      "start": [
+        [
+          [
+            "FLEX",
+            "Stars. Nine out of ten."
+          ],
+          [
+            "NYX",
+            "What's the one missing?"
+          ],
+          [
+            "FLEX",
+            "Greys."
+          ]
+        ],
+        [
+          [
+            "NYX",
+            "That UFO is Gerald Five."
+          ],
+          [
+            "FLEX",
+            "Gerald Five is shooting at us."
+          ]
+        ],
+        [
+          [
+            "NYX",
+            "You okay?"
+          ],
+          [
+            "FLEX",
+            "Getting there. Keep talking."
+          ],
+          [
+            "NYX",
+            "I can ALWAYS keep talking."
+          ]
+        ],
+        [
+          [
+            "FLEX",
+            "Space is quiet."
+          ],
+          [
+            "NYX",
+            "Not anymore!"
+          ]
+        ]
+      ],
+      "near": [
+        [
+          [
+            "NYX",
+            "Space is so CLOSE!"
+          ],
+          [
+            "FLEX",
+            "That was a meteor, Wings."
+          ]
+        ],
+        [
+          [
+            "FLEX",
+            "Easy."
+          ],
+          [
+            "NYX",
+            "Says the boy screaming."
+          ],
+          [
+            "FLEX",
+            "I wasn't screaming."
+          ]
+        ]
+      ]
+    }
+  },
+  "TUT_STEPS": [
+    {
+      "icon": "👆",
+      "title": "TAP TO FLY",
+      "lines": [
+        "Tap anywhere on screen to flap your",
+        "wings and fly upward. Gravity pulls",
+        "you down — keep tapping to stay up!"
+      ],
+      "hint": "👆 Tap the screen 5 times to continue",
+      "action": "taps",
+      "need": 5,
+      "spawn": "none"
+    },
+    {
+      "icon": "👇",
+      "title": "HOLD TO DIVE",
+      "lines": [
+        "Hold your finger down to dive fast!",
+        "Use it to swoop under obstacles.",
+        "Release to flap back up!"
+      ],
+      "hint": "👇 Hold the screen for 1 second to dive",
+      "action": "dive",
+      "need": 1,
+      "spawn": "none"
+    },
+    {
+      "icon": "🦋",
+      "title": "COLLECT A MOTH",
+      "lines": [
+        "A moth is flying toward you!",
+        "Fly into it to collect it.",
+        "Moths are your in-game currency."
+      ],
+      "hint": "🦋 Fly into the moth to collect it",
+      "action": "moths",
+      "need": 1,
+      "spawn": "oneMoth"
+    },
+    {
+      "icon": "🦋",
+      "title": "COLLECT MORE MOTHS",
+      "lines": [
+        "Moths appear at different heights.",
+        "You must fly up and down to reach them.",
+        "Explore the whole screen!"
+      ],
+      "hint": "🦋 Collect 4 more moths to continue",
+      "action": "moths",
+      "need": 4,
+      "spawn": "mothsStaggered"
+    },
+    {
+      "icon": "🌟",
+      "title": "GOLDEN MOTH",
+      "lines": [
+        "A golden moth is coming — it counts",
+        "as 3 regular moths when collected!",
+        "Collect enough moths to earn ⭐ stars."
+      ],
+      "hint": "⭐ Collect the golden moth",
+      "action": "moths",
+      "need": 1,
+      "spawn": "goldenMoth"
+    },
+    {
+      "icon": "🛡️",
+      "title": "DODGE OBSTACLES",
+      "lines": [
+        "An obstacle is coming! Fly through",
+        "the gap between the top and bottom.",
+        "Hit it and you lose a life!"
+      ],
+      "hint": "🛡️ Fly through the gap to dodge it",
+      "action": "obstacles",
+      "need": 1,
+      "spawn": "oneObstacle"
+    },
+    {
+      "icon": "🛡️",
+      "title": "KEEP DODGING",
+      "lines": [
+        "Two more obstacles are coming.",
+        "Look for the gap and fly through it.",
+        "Stay in control - you can do this!"
+      ],
+      "hint": "🛡️ Dodge 2 more obstacles to continue",
+      "action": "obstacles",
+      "need": 2,
+      "spawn": "twoObstacles"
+    },
+    {
+      "icon": "🪲",
+      "title": "YOUR LIVES",
+      "lines": [
+        "You have 3 lives shown top right.",
+        "Lose all 3 and the level ends.",
+        "Collect 100 moths = earn a FREE life!"
+      ],
+      "hint": "🪲 Lives shown top right — fly freely",
+      "action": "time",
+      "need": 420,
+      "spawn": "none"
+    },
+    {
+      "icon": "⏱️",
+      "title": "SLOW-MO ORB",
+      "lines": [
+        "A blue orb is coming your way!",
+        "Collect it to slow all obstacles",
+        "while you fly at full speed!"
+      ],
+      "hint": "⏱️ Collect the blue orb",
+      "action": "slowmoExpired",
+      "need": 1,
+      "spawn": "slowmoOrb"
+    },
+    {
+      "icon": "👻",
+      "title": "GHOST ORB",
+      "lines": [
+        "A purple ghost orb is coming!",
+        "Collect it — then fly straight into",
+        "an obstacle to phase right through!"
+      ],
+      "hint": "👻 Collect the ghost orb then phase through!",
+      "action": "ghostUsed",
+      "need": 1,
+      "spawn": "ghostOrb"
+    },
+    {
+      "icon": "⚡",
+      "title": "INFINITE DRAGONFLY",
+      "lines": [
+        "Your ULTIMATE power! Grab the Infinite",
+        "Lightning Jar to become INVINCIBLE —",
+        "smash through everything in your path!"
+      ],
+      "hint": "⚡ Grab the Infinite Lightning Jar and DESTROY!",
+      "action": "time",
+      "need": 600,
+      "spawn": "infMothDemo"
+    },
+    {
+      "icon": "👑",
+      "title": "BOSS BATTLES",
+      "lines": [
+        "Every world ends with a boss monster.",
+        "Fly close to it and tap to attack.",
+        "Dodge its attacks - it fights back!"
+      ],
+      "hint": "👑 Defeat the boss to unlock the next world",
+      "action": "time",
+      "need": 420,
+      "spawn": "none"
+    },
+    {
+      "icon": "🚀",
+      "title": "YOU'RE READY!",
+      "lines": [
+        "Complete levels, defeat 6 bosses,",
+        "unlock 33 skins and find all 82",
+        "achievements. Good luck, Dragonfly!"
+      ],
+      "hint": "🚀 Tutorial complete — 3 stars awarded!",
+      "action": "time",
+      "need": 240,
+      "spawn": "none"
+    }
+  ]
+}

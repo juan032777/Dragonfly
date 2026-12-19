@@ -1,0 +1,49 @@
+# Flex & Nyx: Wings of the Wild (Unity remake)
+
+Unity 6.7 LTS (6000.7.0f1) project for iPhone and Android. The live HTML game
+(`../index8.html`) is the design reference and is never changed from here.
+
+## Layout
+
+| Path | What it holds |
+| --- | --- |
+| `Assets/FlexNyx/Data/Exported/` | JSON exported from index8.html. Generated: do not hand-edit, re-run the exporter. |
+| `Assets/FlexNyx/Data/` (other folders) | Unity data assets (worlds, levels, skins, shop, story) built from the JSON. |
+| `Assets/FlexNyx/Scripts/` | Game code: Core, Player, Levels, Flight, Combat, Story, Shop, UI, Services. |
+| `Assets/FlexNyx/Editor/` | Editor-only tools. `PackageBootstrap.cs` installs required packages on first open. |
+| `Assets/FlexNyx/Art`, `Audio`, `Prefabs`, `Scenes`, `Cutscenes`, `Input`, `Settings` | Content. |
+| `Tools/exporter/` | Node + headless Chrome script that exports index8.html's data. Unity ignores this folder. |
+
+## Exported data
+
+| File | Tables from index8.html |
+| --- | --- |
+| Worlds.json | WORLDS (10 worlds, 90 levels), BIOMES, SECRETS, world map order/info, DIFF_SET |
+| OnFootLayouts.json | W1_SEQ to W5_SEQ, FIRE_SEQ, WATER_SEQ (chunk names per on-foot level) |
+| Flight3D.json | F3_THEMES and the per-world 3D tables |
+| Story.json | STORY, STORY_ORDER, STORY_FOLLOW, STORY_GLOWS, BANTER, TUT_STEPS |
+| Skins.json | SKINS (Nyx), FLEX_SKINS, palettes |
+| Shop.json | IAP_PRODUCTS, deals, revives, first-buy packs |
+| Rewards.json | Daily rewards and challenges, milestones, festival goals |
+| MusicReference.json | The code-generated melodies, as reference for a composer |
+| _manifest.json | Source file hash, counts, skipped fields, page errors |
+
+Fields that were functions in the HTML game (drawing code, purchase effects) are
+written as an `__fn` placeholder with the function name; their behavior gets rebuilt in C#.
+Dev cheats and test switches are never exported.
+
+## Re-running the exporter
+
+Needs Node 18 or newer.
+
+    cd unity/Tools/exporter
+    npm install
+    npx playwright install chromium
+    npm run export
+
+The export is repeatable: same index8.html in, same files out.
+
+## Git
+
+`unity/.gitignore` keeps Unity's generated folders (Library, Temp, Logs,
+UserSettings, builds) out of Git. Always commit `.meta` files.
