@@ -1,0 +1,28 @@
+{
+    "name": "FlexNyx.Editor.Import",
+    "rootNamespace": "FlexNyx.EditorTools",
+    "references": [
+        "FlexNyx.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "Newtonsoft.Json.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "FLEXNYX_NEWTONSOFT"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.nuget.newtonsoft-json",
+            "expression": "1.0.0",
+            "define": "FLEXNYX_NEWTONSOFT"
+        }
+    ],
+    "noEngineReferences": false
+}

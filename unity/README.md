@@ -32,6 +32,16 @@ Fields that were functions in the HTML game (drawing code, purchase effects) are
 written as an `__fn` placeholder with the function name; their behavior gets rebuilt in C#.
 Dev cheats and test switches are never exported.
 
+## Unity menu: Flex and Nyx
+
+| Item | What it does |
+| --- | --- |
+| Install Required Packages | Adds URP, Input System, Cinemachine, Splines, Timeline, Addressables, uGUI, Newtonsoft JSON. Runs by itself on open. |
+| Import Exported Data | Builds `Data/GameDatabase.asset`, `Data/Worlds/*.asset` and `Data/Levels/<world>/*.asset` from Worlds.json. Runs by itself when Worlds.json changes. |
+| Set Up Mobile Graphics (URP) | Creates `Settings/URP_Mobile.asset` and makes the project use it. Runs by itself once URP is installed. |
+
+Generated data assets are overwritten on every import: change the source (index8.html, then re-export) or the code, not the assets.
+
 ## Re-running the exporter
 
 Needs Node 18 or newer.
