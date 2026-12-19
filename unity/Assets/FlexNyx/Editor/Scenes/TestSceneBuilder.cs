@@ -1,9 +1,10 @@
-// Builds the test scenes (one camera + one test-level component each), puts them first in the
+// Builds the test scenes (flying, on foot, 3D flight) (one camera + one test-level component each), puts them first in the
 // build (flying, then on foot) and sets portrait orientation. Runs by itself for any test scene
 // that is missing; menu Flex and Nyx > Build Test Scenes rebuilds both.
 using System.Collections.Generic;
 using System.IO;
 using FlexNyx.Data;
+using FlexNyx.Gameplay.Flight3D;
 using FlexNyx.Gameplay.Flying;
 using FlexNyx.Gameplay.OnFoot;
 using UnityEditor;
@@ -17,6 +18,7 @@ namespace FlexNyx.EditorTools
     {
         const string FlyingPath = "Assets/FlexNyx/Scenes/Test_Flying.unity";
         const string OnFootPath = "Assets/FlexNyx/Scenes/Test_OnFoot.unity";
+        const string Flight3DPath = "Assets/FlexNyx/Scenes/Test_Flight3D.unity";
         const string DatabasePath = "Assets/FlexNyx/Data/GameDatabase.asset";
 
         static TestSceneBuilder()
@@ -24,8 +26,8 @@ namespace FlexNyx.EditorTools
             EditorApplication.delayCall += () =>
             {
                 if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-                bool needOnFoot = !File.Exists(OnFootPath), needFlying = !File.Exists(FlyingPath);
-                if (!needOnFoot && !needFlying) return;
+                bool needOnFoot = !File.Exists(OnFootPath), needFlying = !File.Exists(FlyingPath), need3D = !File.Exists(Flight3DPath);
+                if (!needOnFoot && !needFlying && !need3D) return;
                 // Never close a scene with unsaved work: ask for the menu item instead.
                 for (int i = 0; i < EditorSceneManager.sceneCount; i++)
                 {
@@ -36,6 +38,7 @@ namespace FlexNyx.EditorTools
                     }
                 }
                 string previous = EditorSceneManager.GetActiveScene().path;
+                if (need3D) BuildFlight3D();
                 if (needOnFoot) BuildOnFoot();
                 if (needFlying) BuildFlying();
                 UpdateBuildList();
@@ -47,6 +50,7 @@ namespace FlexNyx.EditorTools
         static void BuildFromMenu()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            BuildFlight3D();
             BuildOnFoot();
             BuildFlying(); // ends with the flying scene open
             UpdateBuildList();
@@ -79,10 +83,20 @@ namespace FlexNyx.EditorTools
             Debug.Log("[Flex & Nyx] Built " + OnFootPath);
         }
 
+        static void BuildFlight3D()
+        {
+            NewSceneWithCamera();
+            var level = new GameObject("Flight3DTestLevel").AddComponent<Flight3DTestLevel>();
+            if (Db != null) level.level = Db.FindLevel("e8");
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), Flight3DPath);
+            Debug.Log("[Flex & Nyx] Built " + Flight3DPath);
+        }
+
         static void UpdateBuildList()
         {
             var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            scenes.RemoveAll(s => s.path == FlyingPath || s.path == OnFootPath);
+            scenes.RemoveAll(s => s.path == FlyingPath || s.path == OnFootPath || s.path == Flight3DPath);
+            scenes.Insert(0, new EditorBuildSettingsScene(Flight3DPath, true));
             scenes.Insert(0, new EditorBuildSettingsScene(OnFootPath, true));
             scenes.Insert(0, new EditorBuildSettingsScene(FlyingPath, true));
             EditorBuildSettings.scenes = scenes.ToArray();

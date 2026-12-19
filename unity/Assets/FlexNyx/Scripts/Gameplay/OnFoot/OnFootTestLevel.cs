@@ -19,7 +19,7 @@ namespace FlexNyx.Gameplay.OnFoot
         public string[] chunks = { "pit", "beetle", "step", "float", "vine", "crates", "mover", "thorn", "log", "pit", "beetle", "float", "beetle" };
 
         const float Dt = 1f / 60f;
-        const string OtherTestScene = "Test_Flying";
+        const string OtherTestScene = "Test_Flight3D";
 
         enum Phase { Playing, Goal, GameOver }
 
@@ -496,7 +496,7 @@ namespace FlexNyx.Gameplay.OnFoot
             GUI.Label(new Rect(16, 40, 320, 24), name.ToUpperInvariant(), label);
             GUI.Label(new Rect(16, 62, 360, 24), $"{secs / 60}:{secs % 60:00}   Lives {lives}   Moths {moths}   Nyx {feed}/{tuning.snacksPerOneUp}", label);
 
-            if (GUI.Button(new Rect(w - 120, 40, 104, 30), "FLY TEST ▶")) SceneManager.LoadScene(OtherTestScene);
+            if (GUI.Button(new Rect(w - 120, 40, 104, 30), "3D TEST ▶")) SceneManager.LoadScene(OtherTestScene);
 
             // Joystick (drawn where the thumb is).
             if (input.StickActive)

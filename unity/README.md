@@ -38,7 +38,7 @@ Dev cheats and test switches are never exported.
 | --- | --- |
 | Install Required Packages | Adds URP, Input System, Cinemachine, Splines, Timeline, Addressables, uGUI, Newtonsoft JSON. Runs by itself on open. |
 | Import Exported Data | Builds `Data/GameDatabase.asset`, `Data/Worlds/*.asset` and `Data/Levels/<world>/*.asset` from Worlds.json. Runs by itself when Worlds.json changes. |
-| Build Test Scenes | Creates `Scenes/Test_Flying.unity` and `Scenes/Test_OnFoot.unity` (first in the build, portrait). Runs by itself for a missing scene unless you have unsaved changes. |
+| Build Test Scenes | Creates `Scenes/Test_Flying.unity`, `Test_OnFoot.unity` and `Test_Flight3D.unity` (first in the build, portrait). Runs by itself for a missing scene unless you have unsaved changes. |
 | Apply App Identity | 4E Labs, "Flex & Nyx", bundle ID com.fourelabs.flexnyx on iPhone and Android. Runs by itself. |
 | Set Up Mobile Graphics (URP) | Creates `Settings/URP_Mobile.asset` and makes the project use it. Runs by itself once URP is installed. |
 
@@ -62,7 +62,17 @@ Nyx swoops down to eat; 8 = 1-UP. 5:00 clock. Falling: Nyx carries Flex back to 
 Controller: left stick, A jump, X or right trigger fire. Editor: arrows/WASD, Space, F.
 Numbers in `Scripts/Gameplay/OnFoot/OnFootTuning.cs`; movement checked frame by frame against
 index8.html (identical over 700 frames covering every move above).
-Each test level has a button (top right) to switch to the other.
+Each test level has a button (top right) to go to the next one: Fly, Foot, 3D, Fly.
+
+## 3D flight test level
+
+`Scenes/Test_Flight3D.unity`: the Hollow Tree tunnel (a real mesh along the HTML game's exact path),
+roots to dodge, rings to fly through, moths. Drag anywhere to steer: Nyx's offset follows your
+finger's movement within a circle and stays put when you let go. Controller stick / arrow keys
+nudge the offset (new, for a future console port). Camera lens matches the HTML projection
+(focal length 1.15 x screen width, horizon at 44%). Base tunnel only; the per-level modes
+(fork, rescue, deliver, current, outrun, shoot) come later.
+Steering, camera and speed ramp match index8.html exactly over 480 frames.
 
 ## Re-running the exporter
 
