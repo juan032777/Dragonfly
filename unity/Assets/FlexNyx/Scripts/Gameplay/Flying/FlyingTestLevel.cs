@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FlexNyx.Data;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace FlexNyx.Gameplay.Flying
 {
@@ -425,6 +426,8 @@ namespace FlexNyx.Gameplay.Flying
 
             GUI.Label(new Rect(16, 40, 300, 24), LevelName.ToUpperInvariant(), label);
             GUI.Label(new Rect(16, 62, 300, 24), $"{Mathf.CeilToInt(framesLeft / 60f)}s   Lives {lives}   Score {score}", label);
+
+            if (GUI.Button(new Rect(w - 120, 40, 104, 30), "FOOT TEST ▶")) SceneManager.LoadScene("Test_OnFoot");
 
             // Heat bar.
             GUI.Box(new Rect(16, 90, 120, 10), GUIContent.none);

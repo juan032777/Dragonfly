@@ -38,7 +38,8 @@ Dev cheats and test switches are never exported.
 | --- | --- |
 | Install Required Packages | Adds URP, Input System, Cinemachine, Splines, Timeline, Addressables, uGUI, Newtonsoft JSON. Runs by itself on open. |
 | Import Exported Data | Builds `Data/GameDatabase.asset`, `Data/Worlds/*.asset` and `Data/Levels/<world>/*.asset` from Worlds.json. Runs by itself when Worlds.json changes. |
-| Build Flying Test Scene | Creates `Scenes/Test_Flying.unity` (first scene in the build, portrait). Runs by itself once if missing. |
+| Build Test Scenes | Creates `Scenes/Test_Flying.unity` and `Scenes/Test_OnFoot.unity` (first in the build, portrait). Runs by itself for a missing scene unless you have unsaved changes. |
+| Apply App Identity | 4E Labs, "Flex & Nyx", bundle ID com.fourelabs.flexnyx on iPhone and Android. Runs by itself. |
 | Set Up Mobile Graphics (URP) | Creates `Settings/URP_Mobile.asset` and makes the project use it. Runs by itself once URP is installed. |
 
 Generated data assets are overwritten on every import: change the source (index8.html, then re-export) or the code, not the assets.
@@ -50,6 +51,18 @@ Tap to flap, hold to dive, FIRE bottom right (hold for rapid fire; it overheats)
 Controller: A flaps, X or right trigger fires. Editor: Space flaps, F fires, mouse click works like a tap.
 All numbers live in `Scripts/Gameplay/Flying/FlyingTuning.cs`. The flight and FIRE logic was checked
 frame by frame against index8.html (same results to 0.0001 px over 200 frames).
+
+## On-foot test level
+
+`Scenes/Test_OnFoot.unity`: Flex (placeholder shapes) on a short course of basic chunks: practice
+pyramid, pits, beetles, ledge, floating platform, vine wall, crates, moving leaf, thorns, log, goal.
+Left 45% of the screen: floating joystick. Right side: jump (tap = hop, hold = high jump, tap again
+in the air = double jump). FIRE: Riptide water jet as a test weapon. Stomped bugs drop snacks that
+Nyx swoops down to eat; 8 = 1-UP. 5:00 clock. Falling: Nyx carries Flex back to safe ground.
+Controller: left stick, A jump, X or right trigger fire. Editor: arrows/WASD, Space, F.
+Numbers in `Scripts/Gameplay/OnFoot/OnFootTuning.cs`; movement checked frame by frame against
+index8.html (identical over 700 frames covering every move above).
+Each test level has a button (top right) to switch to the other.
 
 ## Re-running the exporter
 
