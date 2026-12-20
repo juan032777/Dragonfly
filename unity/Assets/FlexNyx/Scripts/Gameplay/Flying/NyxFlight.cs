@@ -3,7 +3,7 @@ using UnityEngine;
 namespace FlexNyx.Gameplay.Flying
 {
     /// <summary>
-    /// Nyx's side-scroll flight, step for step the same as index8.html.
+    /// Nyx's side-scroll flight, based step for step on index8.html; flap and dive are tuned for the remake (see FlyingTuning).
     /// Coordinates are HTML pixels with y pointing down from the top of the playfield.
     /// Call Step() 60 times per second.
     /// </summary>
@@ -55,7 +55,7 @@ namespace FlexNyx.Gameplay.Flying
             if (Holding)
             {
                 holdFrames++;
-                if (holdFrames > t.holdDiveThresholdFrames) VY += t.holdDivePush;
+                if (holdFrames > t.holdDiveThresholdFrames) VY = Mathf.Max(VY + t.holdDivePush, t.diveSpeed); // straight down, fast
             }
             VY = Mathf.Clamp(VY, -t.maxRiseSpeed, t.maxFallSpeed);
             Y += VY;

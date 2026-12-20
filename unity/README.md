@@ -47,10 +47,10 @@ Generated data assets are overwritten on every import: change the source (index8
 ## Flying test level
 
 `Scenes/Test_Flying.unity`: Nyx (placeholder shapes) with the HTML game's side-scroll controls.
-Tap to flap, hold to dive, FIRE bottom right (hold for rapid fire; it overheats).
+Tap to flap (rapid taps climb faster), hold to drop straight down, FIRE bottom right (hold for rapid fire; it overheats).
 Controller: A flaps, X or right trigger fires. Editor: Space flaps, F fires, mouse click works like a tap.
 All numbers live in `Scripts/Gameplay/Flying/FlyingTuning.cs`. The flight and FIRE logic was checked
-frame by frame against index8.html (same results to 0.0001 px over 200 frames).
+frame by frame against index8.html (same results to 0.0001 px over 200 frames), then tuned for the remake: flap 5.6 (HTML 5.2), top climb speed 10.5 (8), flap gap 2 frames (3), dive after 7 frames (18) straight down at 11 px/frame.
 
 ## On-foot test level
 
@@ -72,6 +72,8 @@ finger's movement within a circle and stays put when you let go. Controller stic
 nudge the offset (new, for a future console port). Camera lens matches the HTML projection
 (focal length 1.15 x screen width, horizon at 44%). Base tunnel only; the per-level modes
 (fork, rescue, deliver, current, outrun, shoot) come later.
+FIRE works here too: same heat and overheat as side-scroll, shots fly down the tunnel at 1,100 units/s
+and pop glowing target bugs (+2 moths). Controller X / right trigger, keys F or X.
 Steering, camera and speed ramp match index8.html exactly over 480 frames.
 
 ## Save system

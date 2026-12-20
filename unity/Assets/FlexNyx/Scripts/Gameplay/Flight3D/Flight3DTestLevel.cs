@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FlexNyx.Data;
+using FlexNyx.Gameplay.Flying;
 using FlexNyx.Save;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -24,6 +25,10 @@ namespace FlexNyx.Gameplay.Flight3D
 
         Phase phase;
         NyxFlight3D sim;
+        FlexFire fire;
+        readonly List<Obj3D> killed = new List<Obj3D>();
+        int targetsHit;
+        Material shotMaterial, targetMaterial;
         Flight3DInput input;
         Camera cam;
         float accumulator;
@@ -46,8 +51,13 @@ namespace FlexNyx.Gameplay.Flight3D
         void Awake()
         {
             Application.targetFrameRate = 60;
-            sim = new NyxFlight3D(tuning) { Spawned = MakeView, Removed = o => { if (o.view != null) Destroy(o.view.gameObject); } };
-            input = new Flight3DInput { tuning = tuning, sim = sim, UiScale = () => UiScale, IsOnButton = OnHudButton };
+            sim = new NyxFlight3D(tuning)
+            {
+                Spawned = MakeView, Removed = o => { if (o.view != null) Destroy(o.view.gameObject); },
+                ShotSpawned = MakeShotView, ShotRemoved = sh => { if (sh.view != null) Destroy(sh.view.gameObject); },
+            };
+            fire = new FlexFire(new FlyingTuning()); // same heat / overheat rules as side-scroll (ffTryFire)
+            input = new Flight3DInput { tuning = tuning, sim = sim, UiScale = () => UiScale, IsOnButton = OnHudButton, IsOnFireButton = OnFireButton };
             cam = Camera.main;
             if (cam == null)
             {
@@ -65,6 +75,12 @@ namespace FlexNyx.Gameplay.Flight3D
             RenderSettings.ambientLight = new Color(0.35f, 0.3f, 0.25f);
 
             ringMesh = TorusMesh(tuning.ringRadius / S, 0.07f, 28, 8);
+            var glowSrc = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            shotMaterial = new Material(glowSrc.GetComponent<Renderer>().sharedMaterial) { color = new Color(1f, 0.85f, 0.3f) };
+            shotMaterial.EnableKeyword("_EMISSION"); shotMaterial.SetColor("_EmissionColor", new Color(1f, 0.6f, 0.1f) * 3f);
+            targetMaterial = new Material(glowSrc.GetComponent<Renderer>().sharedMaterial) { color = new Color(0.55f, 1f, 0.35f) };
+            targetMaterial.EnableKeyword("_EMISSION"); targetMaterial.SetColor("_EmissionColor", new Color(0.3f, 0.9f, 0.2f) * 1.5f);
+            Destroy(glowSrc);
             var tmp = GameObject.CreatePrimitive(PrimitiveType.Sphere); // borrow the pipeline's default material
             ringMaterial = new Material(tmp.GetComponent<Renderer>().sharedMaterial) { color = new Color(1f, 0.85f, 0.25f) };
             Destroy(tmp);
@@ -76,6 +92,7 @@ namespace FlexNyx.Gameplay.Flight3D
         void Restart()
         {
             sim.Reset(seed++);
+            fire.Reset(); targetsHit = 0;
             frames = 0; lives = startingLives; moths = 0; invincible = 0; flash = 0f; accumulator = 0f;
             phase = Phase.Playing;
         }
@@ -218,6 +235,22 @@ namespace FlexNyx.Gameplay.Flight3D
                     o.view = go.transform;
                     break;
                 }
+                case Obj3DKind.Target:
+                {
+                    var t = Prim(PrimitiveType.Sphere, transform, Color.white);
+                    t.GetComponent<Renderer>().sharedMaterial = targetMaterial;
+                    t.localScale = Vector3.one * 0.45f;
+                    t.position = U(o.x, o.y, o.z);
+                    for (int s2 = -1; s2 <= 1; s2 += 2)
+                    {
+                        var w = Prim(PrimitiveType.Cube, t, new Color(0.85f, 0.95f, 1f));
+                        w.localPosition = new Vector3(0.7f * s2, 0.2f, 0f);
+                        w.localScale = new Vector3(0.9f, 0.05f, 0.5f);
+                        w.localRotation = Quaternion.Euler(0f, 0f, 20f * s2);
+                    }
+                    o.view = t;
+                    break;
+                }
                 default:
                 {
                     var t = Prim(PrimitiveType.Sphere, transform, o.golden ? new Color(1f, 0.85f, 0.2f) : new Color(0.6f, 0.8f, 1f));
@@ -227,6 +260,18 @@ namespace FlexNyx.Gameplay.Flight3D
                     break;
                 }
             }
+        }
+
+        void MakeShotView(NyxFlight3D.Shot sh)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            var col = go.GetComponent<Collider>(); if (col != null) Destroy(col);
+            go.GetComponent<Renderer>().sharedMaterial = shotMaterial;
+            go.transform.SetParent(transform, false);
+            go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // long axis down the tunnel
+            go.transform.localScale = new Vector3(0.12f, 0.45f, 0.12f);
+            go.transform.position = U(sh.x, sh.y, sh.z);
+            sh.view = go.transform;
         }
 
         // ---------------------------------------------------------------- loop
@@ -253,8 +298,20 @@ namespace FlexNyx.Gameplay.Flight3D
         {
             if (invincible > 0) invincible--;
             if (flash > 0f) flash -= Dt;
-            hits.Clear(); got.Clear();
+            hits.Clear(); got.Clear(); killed.Clear();
+            fire.Held = input.FireHeld;
+            if (input.FirePressed) fire.TryFire(0f, 0f);
+            input.ConsumeEvents();
+            fire.Step(0f, 0f, float.MaxValue);
+            for (int i = 0; i < fire.Shots.Count; i++) sim.FireShot(); // each FIRE shot becomes a 3D shot
+            fire.Shots.Clear();
             sim.Step(hits, got);
+            sim.StepShots(killed);
+            foreach (var o in killed)
+            {
+                targetsHit++; moths += 2;
+                if (o.view != null) o.view.gameObject.SetActive(false);
+            }
             foreach (var o in got)
             {
                 moths += o.kind == Obj3DKind.Ring ? 1 : (o.golden ? 3 : 1);
@@ -292,6 +349,7 @@ namespace FlexNyx.Gameplay.Flight3D
             for (int i = 0; i < wings.Count; i++) wings[i].localRotation = Quaternion.Euler(0f, 0f, i == 0 ? flap : -flap);
             bool visible = invincible == 0 || (invincible / 4) % 2 == 0;
             foreach (var r in nyxRenderers) r.enabled = visible;
+            foreach (var sh in sim.Shots) if (sh.view != null) sh.view.position = U(sh.x, sh.y, sh.z);
             nyxLight.intensity = flash > 0f ? 6f : 3f;
             nyxLight.color = flash > 0f ? new Color(1f, 0.3f, 0.2f) : new Color(190 / 255f, 120 / 255f, 1f);
         }
@@ -299,6 +357,10 @@ namespace FlexNyx.Gameplay.Flight3D
         // ---------------------------------------------------------------- HUD
 
         Rect NextButtonGui => new Rect(Screen.width / UiScale - 120, 40, 104, 30);
+        // FIRE button at the same spot as side-scroll: (W-66, H-150), touch radius 48.
+        Vector2 FireCenterScreen => new Vector2(Screen.width - 66f * UiScale, 150f * UiScale);
+        bool OnFireButton(Vector2 p) => Vector2.Distance(p, FireCenterScreen) < 48f * UiScale;
+
         bool OnHudButton(Vector2 screenPos)
         {
             float s = UiScale;
@@ -326,6 +388,14 @@ namespace FlexNyx.Gameplay.Flight3D
             GUI.Label(new Rect(16, 62, 360, 24), $"{secs}s   Lives {lives}   Rings {sim.Rings}   Moths {moths}", label);
             GUI.Label(new Rect(16, 84, 360, 24), $"Saved moths {GameState.Data.wallet.moths}", label);
             if (GUI.Button(NextButtonGui, "FLY TEST ▶")) SceneManager.LoadScene(NextScene);
+            GUI.Label(new Rect(16, 106, 360, 24), $"Bugs hit {targetsHit}", label);
+            GUI.Box(new Rect(16, 130, 120, 10), GUIContent.none);
+            var prevC = GUI.color;
+            GUI.color = fire.Overheated ? Color.red : Color.Lerp(Color.cyan, new Color(1f, 0.5f, 0f), fire.Heat);
+            GUI.DrawTexture(new Rect(16, 130, 120 * fire.Heat, 10), Texture2D.whiteTexture);
+            GUI.color = fire.Overheated ? new Color(1f, 0.4f, 0.4f, 0.9f) : new Color(1f, 1f, 1f, 0.85f);
+            GUI.Box(new Rect(w - 66 - 34, h - 150 - 34, 68, 68), fire.Overheated ? "HOT" : "FIRE");
+            GUI.color = prevC;
 
             if (input.Dragging)
             {
@@ -334,7 +404,7 @@ namespace FlexNyx.Gameplay.Flight3D
                 GUI.Box(new Rect(o.x - 40, o.y - 40, 80, 80), GUIContent.none);
                 GUI.Box(new Rect(k.x - 16, k.y - 16, 32, 32), GUIContent.none);
             }
-            if (phase == Phase.Playing && frames < 240) GUI.Label(new Rect(0, h * 0.7f, w, 30), "Drag anywhere to steer · fly through the rings", center);
+            if (phase == Phase.Playing && frames < 240) GUI.Label(new Rect(0, h * 0.7f, w, 30), "Drag to steer · fly through rings · FIRE at the bugs", center);
             if (phase == Phase.Cleared) GUI.Label(new Rect(0, h * 0.4f, w, 80), "LEVEL CLEAR\n<size=16>tap to fly again</size>", big);
             if (phase == Phase.GameOver) GUI.Label(new Rect(0, h * 0.4f, w, 80), "GAME OVER\n<size=16>tap to try again</size>", big);
         }

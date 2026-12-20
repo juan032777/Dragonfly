@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace FlexNyx.Save
@@ -56,7 +57,8 @@ namespace FlexNyx.Save
     /// GameState.Data, call MarkDirty(); it saves when the app goes to the background or quits,
     /// and whenever Save() is called (level end, purchase).
     /// </summary>
-    public static class GameState
+    [NoAutoStaticsCleanup] // keep state across Play mode; nothing here should reset
+    public static partial class GameState
     {
         static ISaveStorage storage;
         static SaveData data;

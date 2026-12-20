@@ -16,15 +16,20 @@ namespace FlexNyx.Gameplay.Flying
         public float riseDamping = 0.94f;
         [Tooltip("Speed multiplier each frame while falling.")]
         public float fallDamping = 0.88f;
-        public float flapImpulse = 5.2f;
-        public float maxRiseSpeed = 8f;
+        [Tooltip("Tuned for the remake (HTML: 5.2). Rapid taps stack up to maxRiseSpeed.")]
+        public float flapImpulse = 5.6f;
+        [Tooltip("Tuned for the remake (HTML: 8) so rapid tapping climbs faster.")]
+        public float maxRiseSpeed = 10.5f;
         public float maxFallSpeed = 13f;
-        public int flapCooldownFrames = 3;
+        [Tooltip("Tuned for the remake (HTML: 3).")]
+        public int flapCooldownFrames = 2;
         [Tooltip("Taps in the first 300 ms of a level are ignored.")]
         public int startIgnoreFrames = 18;
-        [Tooltip("Frames a press must be held before the dive kicks in (~0.3 s).")]
-        public int holdDiveThresholdFrames = 18;
+        [Tooltip("Frames a press must be held before the dive kicks in (~0.12 s; HTML waited ~0.3 s). Shorter than a tap would cut taps short.")]
+        public int holdDiveThresholdFrames = 7;
         public float holdDivePush = 1.4f;
+        [Tooltip("While diving, Nyx drops straight down at least this fast (px per frame).")]
+        public float diveSpeed = 11f;
         public float startHeightFraction = 0.42f;
         public float nyxScreenXFraction = 0.22f;
         [Tooltip("Touching within this many pixels of the floor counts as a hit.")]

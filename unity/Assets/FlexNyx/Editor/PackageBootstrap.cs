@@ -5,6 +5,7 @@
 // Menu: Flex and Nyx > Install Required Packages runs it again by hand.
 using System.Collections.Generic;
 using System.Linq;
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEditor.PackageManager;
 using UnityEditor.PackageManager.Requests;
@@ -13,7 +14,8 @@ using UnityEngine;
 namespace FlexNyx.EditorTools
 {
     [InitializeOnLoad]
-    static class PackageBootstrap
+    [NoAutoStaticsCleanup] // keep state across Play mode; nothing here should reset
+    static partial class PackageBootstrap
     {
         static readonly string[] Required =
         {

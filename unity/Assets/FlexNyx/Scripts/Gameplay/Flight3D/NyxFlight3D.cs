@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace FlexNyx.Gameplay.Flight3D
 {
-    public enum Obj3DKind { Root, Ring, Moth }
+    public enum Obj3DKind { Root, Ring, Moth, Target }
 
     public class Obj3D
     {
@@ -11,6 +11,7 @@ namespace FlexNyx.Gameplay.Flight3D
         public float z, x, y;      // ring and moth position
         public float angle, nx, ny, offset; // root: crossing bar along angle, at offset along its normal
         public bool golden, done, collected;
+        public bool alive = true; // targets
         public Transform view;
     }
 
@@ -30,6 +31,10 @@ namespace FlexNyx.Gameplay.Flight3D
         public int Rings;
         public readonly List<Obj3D> Objects = new List<Obj3D>();
 
+        public class Shot { public float x, y, z; public Transform view; }
+        public readonly List<Shot> Shots = new List<Shot>();
+        public System.Action<Shot> ShotSpawned, ShotRemoved;
+
         public System.Action<Obj3D> Spawned;
         public System.Action<Obj3D> Removed;
 
@@ -45,6 +50,8 @@ namespace FlexNyx.Gameplay.Flight3D
             CamX = PX; CamY = PY; VX = 0f; Progress = 0f; Rings = 0;
             foreach (var o in Objects) Removed?.Invoke(o);
             Objects.Clear();
+            foreach (var sh in Shots) ShotRemoved?.Invoke(sh);
+            Shots.Clear();
             Built = t.firstObjectZ;
         }
 
@@ -74,6 +81,11 @@ namespace FlexNyx.Gameplay.Flight3D
                         Add(new Obj3D { kind = Obj3DKind.Moth, z = mz, x = TunnelPath.X(mz) - nx * f, y = TunnelPath.Y(mz) - ny * f, golden = k == 2 && Rnd() < 0.12f });
                     }
                 }
+                if (Rnd() < t.targetChance)
+                {
+                    float tz = z + t.gap * 0.78f, ta = Rnd() * 6.2832f, tr = Rnd() * t.targetSpread;
+                    Add(new Obj3D { kind = Obj3DKind.Target, z = tz, x = TunnelPath.X(tz) + Mathf.Cos(ta) * tr, y = TunnelPath.Y(tz) + Mathf.Sin(ta) * tr });
+                }
                 Built += t.gap * (1f - prog * 0.18f);
             }
         }
@@ -97,6 +109,7 @@ namespace FlexNyx.Gameplay.Flight3D
 
             foreach (var o in Objects)
             {
+                if (o.kind == Obj3DKind.Target) continue; // targets are shot, not flown into
                 if (o.done || o.z > pz || o.z < pz - spd * Dt * 1.6f) continue;
                 o.done = true;
                 if (o.kind == Obj3DKind.Ring)
@@ -117,6 +130,34 @@ namespace FlexNyx.Gameplay.Flight3D
             for (int i = Objects.Count - 1; i >= 0; i--)
             {
                 if (Objects[i].z <= CamZ - 20f) { Removed?.Invoke(Objects[i]); Objects.RemoveAt(i); }
+            }
+        }
+
+        /// <summary>Flex fires straight ahead from Nyx (HTML: {x: px, y: py - 3, z: camZ + DIST + 4}).</summary>
+        public void FireShot()
+        {
+            var sh = new Shot { x = PX, y = PY - 3f, z = CamZ + t.nyxDistance + 4f };
+            Shots.Add(sh);
+            ShotSpawned?.Invoke(sh);
+        }
+
+        /// <summary>Move shots forward and hit target bugs. Returns targets destroyed this step.</summary>
+        public void StepShots(List<Obj3D> destroyed)
+        {
+            for (int i = Shots.Count - 1; i >= 0; i--)
+            {
+                var sh = Shots[i];
+                sh.z += t.shotSpeed * Dt;
+                bool hit = false;
+                foreach (var o in Objects)
+                {
+                    if (o.kind != Obj3DKind.Target || !o.alive) continue;
+                    if (Mathf.Abs(o.z - sh.z) < t.shotHitDepth && Dist(o.x - sh.x, o.y - sh.y) < t.shotHitRadius)
+                    {
+                        o.alive = false; destroyed.Add(o); hit = true; break;
+                    }
+                }
+                if (hit || sh.z > CamZ + t.buildAhead) { ShotRemoved?.Invoke(sh); Shots.RemoveAt(i); }
             }
         }
 

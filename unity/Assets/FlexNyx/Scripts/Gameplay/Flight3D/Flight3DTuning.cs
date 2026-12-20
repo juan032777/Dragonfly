@@ -39,6 +39,15 @@ namespace FlexNyx.Gameplay.Flight3D
         [Tooltip("Controller/keyboard only (not in the HTML game): offset units per second at full stick.")]
         public float stickSteerSpeed = 120f;
 
+        [Header("Flex FIRE in 3D (ffTryFire + shoot mode)")]
+        [Tooltip("Shots fly forward this fast (units per second).")]
+        public float shotSpeed = 1100f;
+        public float shotHitRadius = 12f;
+        public float shotHitDepth = 40f;
+        [Tooltip("Chance of a target bug after each ring.")]
+        public float targetChance = 0.6f;
+        public float targetSpread = 28f;
+
         [Header("Hits and pickups")]
         public float ringRadius = 15f;
         public float mothRadius = 12f;

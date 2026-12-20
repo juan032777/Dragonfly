@@ -389,8 +389,12 @@ namespace FlexNyx.Gameplay.Flying
 
             while (shotViews.Count < fire.Shots.Count)
             {
-                var v = Prim(PrimitiveType.Sphere, shotRoot, new Color(1f, 0.9f, 0.55f));
-                v.localScale = Vector3.one * 0.1f;
+                var v = Prim(PrimitiveType.Capsule, shotRoot, new Color(1f, 0.85f, 0.3f));
+                v.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                v.localScale = new Vector3(0.09f, 0.16f, 0.09f);
+                var r = v.GetComponent<Renderer>();
+                r.material.EnableKeyword("_EMISSION");
+                r.material.SetColor("_EmissionColor", new Color(1f, 0.6f, 0.1f) * 2.5f);
                 shotViews.Add(v);
             }
             for (int i = 0; i < shotViews.Count; i++)
