@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c68006b77bd867bfc34b6a4c9cc730f, type: 3}
+  m_Name: w7
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.LevelData
+  id: w7
+  worldId: water
+  displayName: Tide Pools
+  description: "ON FOOT \xB7 Rock pools, hermit crabs and rolling waves"
+  icon: "\U0001F980"
+  playType: 1
+  durationSeconds: 0
+  biomeIndex: 16
+  theme: 
+  flightStyle: 0
+  flightSpeedMultiplier: 1
+  groundTheme: tidepool
+  chunks:
+  - rocks
+  - hcrab
+  - sleap
+  - tidesteps
+  - urchin2
+  - wave
+  - gull
+  - sleap2
+  - tidestairs
+  - puff2
+  - spout
+  - hcrab2
+  - tide
+  - scoil
+  - sleap
+  - current
+  - wave
+  - gull2
+  - tidesteps
+  - urchin2
+  - hcrab
+  bossType: 
+  isTutorial: 0
+  isHard: 0
+  rewardSkinId: 

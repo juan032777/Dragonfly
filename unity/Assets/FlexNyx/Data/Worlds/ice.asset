@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e441471455059e4d20c00b3f225bcef, type: 3}
+  m_Name: ice
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.WorldData
+  id: ice
+  displayName: AIR & WIND REALM
+  element: Air & Wind
+  icon: "\U0001F32C\uFE0F"
+  color: {r: 0, g: 0.09411765, b: 0.15686275, a: 1}
+  borderColor: {r: 0.5019608, g: 0.84705883, b: 1, a: 1}
+  glowColor: {r: 0.5019608, g: 0.84705883, b: 1, a: 1}
+  unlockedAtStart: 0
+  isSecret: 0
+  unlockHint: Defeat the Leviathan
+  levels:
+  - {fileID: 11400000, guid: 1f006369eaca04a46a5744d25bb83233, type: 2}
+  - {fileID: 11400000, guid: a916e2c1ba87145d8b6b66105789bc3c, type: 2}
+  - {fileID: 11400000, guid: c29eb62d34cb743f4a98ba2bbe446be5, type: 2}
+  - {fileID: 11400000, guid: be9b0b9a0ef974d30bcf4eff7f108735, type: 2}
+  - {fileID: 11400000, guid: 5c67846e3cb5f44e089b007b7b8ae261, type: 2}
+  - {fileID: 11400000, guid: dd2fe17de142940ae844dadaacc2ea6a, type: 2}
+  - {fileID: 11400000, guid: 316f9ea5302a7472eb9f424afab7df5f, type: 2}
+  - {fileID: 11400000, guid: e29d1abd7a3cc464eb44dd5eba150b32, type: 2}
+  - {fileID: 11400000, guid: 83678f80e18a247c5b5208ee9b90133e, type: 2}
+  - {fileID: 11400000, guid: feaa9aece5308429fa3100d2c919cd24, type: 2}
+  - {fileID: 11400000, guid: 47c2587a535724725b18caadf6242cc4, type: 2}
+  - {fileID: 11400000, guid: 6d9988a01d4be453fafe035a480c1eaa, type: 2}
+  - {fileID: 11400000, guid: f684259b57c564a0eb60a9e05e9294d7, type: 2}

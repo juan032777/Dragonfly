@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c68006b77bd867bfc34b6a4c9cc730f, type: 3}
+  m_Name: w11
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.LevelData
+  id: w11
+  worldId: water
+  displayName: Glacier Shelf
+  description: "ON FOOT \xB7 Thin ice, icicles and polar bears"
+  icon: "\U0001F43B\u200D\u2744\uFE0F"
+  playType: 1
+  durationSeconds: 0
+  biomeIndex: 16
+  theme: 
+  flightStyle: 0
+  flightSpeedMultiplier: 1
+  groundTheme: glacier
+  chunks:
+  - thinice
+  - pbear
+  - icicle
+  - iceclimb
+  - gull
+  - thinice2
+  - spout
+  - scoil
+  - icicle
+  - pbear2
+  - strider
+  - sleap2
+  - gull2
+  - icebridge
+  - pbear
+  - icicle
+  - iceclimb
+  - sleap
+  - thinice2
+  - gull
+  - pbear2
+  bossType: 
+  isTutorial: 0
+  isHard: 0
+  rewardSkinId: 

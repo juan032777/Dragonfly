@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e441471455059e4d20c00b3f225bcef, type: 3}
+  m_Name: caldera
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.WorldData
+  id: caldera
+  displayName: SECRET CALDERA
+  element: Hidden
+  icon: "\U0001F30B"
+  color: {r: 0.16470589, g: 0.03137255, b: 0.023529412, a: 1}
+  borderColor: {r: 1, g: 0.6039216, b: 0.2509804, a: 1}
+  glowColor: {r: 1, g: 0.6039216, b: 0.2509804, a: 1}
+  unlockedAtStart: 0
+  isSecret: 1
+  unlockHint: Find the 3 hidden keys in World 2
+  levels:
+  - {fileID: 11400000, guid: 04bd9da062eb44c79ba3aae6eacd051f, type: 2}
+  - {fileID: 11400000, guid: 1b044c86361014a829da12a171168f3a, type: 2}
+  - {fileID: 11400000, guid: af71a1cd2172c4d43b4392bdb03c10d1, type: 2}
+  - {fileID: 11400000, guid: 3a12d6809db2a4976b1ca2648469bfb0, type: 2}
+  - {fileID: 11400000, guid: 66b1ee22d86f945dcb8566b0ad703d70, type: 2}

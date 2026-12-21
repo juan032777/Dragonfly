@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c68006b77bd867bfc34b6a4c9cc730f, type: 3}
+  m_Name: f13
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.LevelData
+  id: f13
+  worldId: fire
+  displayName: Magma Falls
+  description: "ON FOOT \xB7 Pouring lava falls and the oldest dragons"
+  icon: "\U0001F30A"
+  playType: 1
+  durationSeconds: 0
+  biomeIndex: 2
+  theme: 
+  flightStyle: 0
+  flightSpeedMultiplier: 1
+  groundTheme: magma
+  chunks:
+  - lavafall
+  - sala
+  - updraft
+  - lavafall2
+  - gdrag
+  - firebeetle
+  - lavapool
+  - risinglava
+  - bdrag
+  - updraft2
+  - odrag
+  - geyser
+  - lavafall
+  - salaBig
+  - spark
+  - bdrag2
+  - firewall
+  - odrag
+  bossType: 
+  isTutorial: 0
+  isHard: 0
+  rewardSkinId: 

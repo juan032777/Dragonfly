@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e441471455059e4d20c00b3f225bcef, type: 3}
+  m_Name: fire
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.WorldData
+  id: fire
+  displayName: FIRE REALM
+  element: Fire & Lava
+  icon: "\U0001F525"
+  color: {r: 0.36078432, g: 0.101960786, b: 0, a: 1}
+  borderColor: {r: 1, g: 0.4, b: 0, a: 1}
+  glowColor: {r: 1, g: 0.4, b: 0, a: 1}
+  unlockedAtStart: 0
+  isSecret: 0
+  unlockHint: Defeat the Great Owl
+  levels:
+  - {fileID: 11400000, guid: f732e3d844f5642faa099c5e33a57f7c, type: 2}
+  - {fileID: 11400000, guid: c3762c06e90e641b29b81b1eb248802d, type: 2}
+  - {fileID: 11400000, guid: c80b6df7327af449a8fc9e3f827295f5, type: 2}
+  - {fileID: 11400000, guid: 21ceaef482a4a4b3e952a732c5d21406, type: 2}
+  - {fileID: 11400000, guid: f47e09ece8507430b90a3edeccbd343f, type: 2}
+  - {fileID: 11400000, guid: f04d0dce40e7d4334bf29fc271efc2bd, type: 2}
+  - {fileID: 11400000, guid: a19c0810ec66340129735afcdcc0af49, type: 2}
+  - {fileID: 11400000, guid: 17a1335a37355418db99fc085cdd10d1, type: 2}
+  - {fileID: 11400000, guid: 5b0518d66fdef42c29d2fcab81637658, type: 2}
+  - {fileID: 11400000, guid: 801616816a0fc45128146e7a22fae140, type: 2}
+  - {fileID: 11400000, guid: 5b9b053ca4fac4201b16deb83358b883, type: 2}
+  - {fileID: 11400000, guid: 94a3f33f3ad2d496d8a745be1cd7a5a1, type: 2}
+  - {fileID: 11400000, guid: fb2aee7db921144e08c400b643a56a9c, type: 2}

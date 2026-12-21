@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c68006b77bd867bfc34b6a4c9cc730f, type: 3}
+  m_Name: e3
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.LevelData
+  id: e3
+  worldId: earth
+  displayName: Frog Bog
+  description: "ON FOOT \xB7 Hop lily pads and stomp leaping frogs"
+  icon: "\U0001F438"
+  playType: 1
+  durationSeconds: 80
+  biomeIndex: 9
+  theme: 
+  flightStyle: 0
+  flightSpeedMultiplier: 1
+  groundTheme: bog
+  chunks:
+  - lily
+  - frog
+  - spider1
+  - skim
+  - sinkLong
+  - frogs3
+  - chute
+  - highbranches
+  - spider2
+  - tree
+  - lilyFrog
+  - skim2
+  - spider3
+  - crateBridge
+  - thorn
+  bossType: 
+  isTutorial: 0
+  isHard: 0
+  rewardSkinId: 

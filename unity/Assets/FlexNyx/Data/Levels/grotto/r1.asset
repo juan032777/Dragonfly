@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c68006b77bd867bfc34b6a4c9cc730f, type: 3}
+  m_Name: r1
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.LevelData
+  id: r1
+  worldId: grotto
+  displayName: Coral Labyrinth
+  description: "ON FOOT \xB7 Tides, crabs and serpents, all at once"
+  icon: "\U0001FAB8"
+  playType: 1
+  durationSeconds: 0
+  biomeIndex: 16
+  theme: 
+  flightStyle: 0
+  flightSpeedMultiplier: 1
+  groundTheme: tidepool
+  chunks:
+  - hcrab2
+  - sleap2
+  - tide
+  - gull2
+  - urchin2
+  - tidesteps
+  - puff2
+  - wave
+  - scoil
+  - sleap2
+  - current
+  - hcrab2
+  - tidestairs
+  - jelly2
+  - wave
+  - urchin2
+  - sleap
+  - step
+  bossType: 
+  isTutorial: 0
+  isHard: 0
+  rewardSkinId: gust

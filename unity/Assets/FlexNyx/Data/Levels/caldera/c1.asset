@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c68006b77bd867bfc34b6a4c9cc730f, type: 3}
+  m_Name: c1
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.LevelData
+  id: c1
+  worldId: caldera
+  displayName: Ashfall Ridge
+  description: "ON FOOT \xB7 Vents, walls and dragons, all at once"
+  icon: "\U0001F32B\uFE0F"
+  playType: 1
+  durationSeconds: 0
+  biomeIndex: 2
+  theme: 
+  flightStyle: 0
+  flightSpeedMultiplier: 1
+  groundTheme: cinder
+  chunks:
+  - vent2
+  - sala
+  - firewall
+  - gdrag
+  - crumble2
+  - salaBig
+  - vent
+  - odrag
+  - spark
+  - firewall
+  - pit
+  - bdrag2
+  - vent2
+  - slug
+  - crumble
+  - odrag
+  - firewall
+  - gdrag
+  - step
+  bossType: 
+  isTutorial: 0
+  isHard: 0
+  rewardSkinId: voltage

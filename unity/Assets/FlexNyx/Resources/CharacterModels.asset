@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23296ba8eaa313181c8f3fa26e9d0a34, type: 3}
+  m_Name: CharacterModels
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.CharacterModelSet
+  flex: {fileID: 919132149155446097, guid: 6065a6f58a63ea0280f856d025e4318d, type: 3}
+  nyx: {fileID: 919132149155446097, guid: bdaeb2bfc76b3b42b9e3d1bce6cb4f1f, type: 3}

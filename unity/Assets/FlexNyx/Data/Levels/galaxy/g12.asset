@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c68006b77bd867bfc34b6a4c9cc730f, type: 3}
+  m_Name: g12
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.LevelData
+  id: g12
+  worldId: galaxy
+  displayName: Asteroid Belt
+  description: "ON FOOT \xB7 Drifting rocks, meteor showers, barely any gravity"
+  icon: "\U0001FAA8"
+  playType: 1
+  durationSeconds: 85
+  biomeIndex: 32
+  theme: 
+  flightStyle: 0
+  flightSpeedMultiplier: 1
+  groundTheme: asteroid
+  chunks:
+  - asterstart
+  - rocks
+  - meteors
+  - mites
+  - rocks2
+  - scout
+  - minigrey
+  - meteors2
+  - rocks
+  - moonboots
+  - rocks2
+  - moonstep
+  bossType: 
+  isTutorial: 0
+  isHard: 0
+  rewardSkinId: 

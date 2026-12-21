@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e441471455059e4d20c00b3f225bcef, type: 3}
+  m_Name: galaxy
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.WorldData
+  id: galaxy
+  displayName: GALAXY REALM
+  element: Legendary
+  icon: "\U0001F30C"
+  color: {r: 0.03137255, g: 0, b: 0.09411765, a: 1}
+  borderColor: {r: 1, g: 0.84313726, b: 0, a: 1}
+  glowColor: {r: 1, g: 0.84313726, b: 0, a: 1}
+  unlockedAtStart: 0
+  isSecret: 0
+  unlockHint: Defeat the Tempest
+  levels:
+  - {fileID: 11400000, guid: 1f21b8bdedfc84ec0819c572ee3f2b6e, type: 2}
+  - {fileID: 11400000, guid: cbf1c96a9203e4692afdb2996cc9dd45, type: 2}
+  - {fileID: 11400000, guid: 52b7bb7fc4f5345ab952ca312774c81d, type: 2}
+  - {fileID: 11400000, guid: faf291fca53c8445799c6eaf6c97d8f2, type: 2}
+  - {fileID: 11400000, guid: e801ff5a9384c4ac58cad62a09c224d4, type: 2}
+  - {fileID: 11400000, guid: 5af52cf45072d461b98ef3a8d293554e, type: 2}
+  - {fileID: 11400000, guid: 6b39803a81a6d46359f2aa4bedf81211, type: 2}
+  - {fileID: 11400000, guid: 6a72fa952352c456c8785878d9cb0735, type: 2}
+  - {fileID: 11400000, guid: 72cd31928e70046ab803e3ce5c3fde0f, type: 2}
+  - {fileID: 11400000, guid: 084f75d4dc31d45d0b7e167f0da0565b, type: 2}
+  - {fileID: 11400000, guid: f7cc895124c5e4d939915811874804f7, type: 2}
+  - {fileID: 11400000, guid: 7c3dd9e76806d447aa0b356ada2d1303, type: 2}
+  - {fileID: 11400000, guid: 2e7dbb1d0dd484b9a8a8384d30bfd83c, type: 2}
+  - {fileID: 11400000, guid: bd24b5237feba4a74901c7b530021559, type: 2}
+  - {fileID: 11400000, guid: d5e86296c6782402dbae627ed483e33d, type: 2}
+  - {fileID: 11400000, guid: 2ca40265ef1a4431ba5c50936126c29e, type: 2}
+  - {fileID: 11400000, guid: d9b5765a8a70d470b8fef5228995239c, type: 2}

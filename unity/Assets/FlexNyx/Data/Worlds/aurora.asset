@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e441471455059e4d20c00b3f225bcef, type: 3}
+  m_Name: aurora
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.WorldData
+  id: aurora
+  displayName: AURORA SUMMIT
+  element: Hidden
+  icon: "\U0001F30C"
+  color: {r: 0.023529412, g: 0.03137255, b: 0.11764706, a: 1}
+  borderColor: {r: 0.5019608, g: 1, b: 0.7529412, a: 1}
+  glowColor: {r: 0.5019608, g: 1, b: 0.7529412, a: 1}
+  unlockedAtStart: 0
+  isSecret: 1
+  unlockHint: Find the 3 hidden keys in World 4
+  levels:
+  - {fileID: 11400000, guid: cb59b64541a934ad3819fdf113a449b8, type: 2}
+  - {fileID: 11400000, guid: 353933fdbd5f144a0a511be4c532e198, type: 2}
+  - {fileID: 11400000, guid: 0b3103bfd21cc4a99bbbd8a467bb36c1, type: 2}
+  - {fileID: 11400000, guid: 87beb059c0de9437d98d6797bbdea92c, type: 2}
+  - {fileID: 11400000, guid: bbad7f11875bb4c839f3575ef4ebaedb, type: 2}

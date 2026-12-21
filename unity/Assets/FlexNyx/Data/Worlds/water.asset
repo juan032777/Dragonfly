@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e441471455059e4d20c00b3f225bcef, type: 3}
+  m_Name: water
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.WorldData
+  id: water
+  displayName: WATER REALM
+  element: Water & Ice
+  icon: "\U0001F499"
+  color: {r: 0, g: 0.101960786, b: 0.2901961, a: 1}
+  borderColor: {r: 0, g: 0.53333336, b: 1, a: 1}
+  glowColor: {r: 0, g: 0.53333336, b: 1, a: 1}
+  unlockedAtStart: 0
+  isSecret: 0
+  unlockHint: Defeat the Inferno Drake
+  levels:
+  - {fileID: 11400000, guid: 3233cc7aa1c7b4b31af607a0fea19e0c, type: 2}
+  - {fileID: 11400000, guid: 94dcd5b6348ab46e3ba7eb3904dad0a8, type: 2}
+  - {fileID: 11400000, guid: f2985bb5688274ca4bf38dd0bc4e69c5, type: 2}
+  - {fileID: 11400000, guid: 1a03abd99a6ae4d768702c47cb727691, type: 2}
+  - {fileID: 11400000, guid: 4611d16667ec34746be1b4d959bb08ff, type: 2}
+  - {fileID: 11400000, guid: afea61c5bdf154c88b20f20b0c829b87, type: 2}
+  - {fileID: 11400000, guid: f9f0e379a81464dad9c953389d828a30, type: 2}
+  - {fileID: 11400000, guid: 41149316035104e07b7101a4eda754c5, type: 2}
+  - {fileID: 11400000, guid: 3c911d05a516e47bbb1ee8334347ceba, type: 2}
+  - {fileID: 11400000, guid: 947a0e521577e439794ce107206ce34d, type: 2}
+  - {fileID: 11400000, guid: 3603b6d8aee4c442cac20ebd4e828b26, type: 2}
+  - {fileID: 11400000, guid: a34e39c9e9ec54705b3f1234864f73df, type: 2}
+  - {fileID: 11400000, guid: a4d1643855c9b408da7fa0c7d8682efa, type: 2}

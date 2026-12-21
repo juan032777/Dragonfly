@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c68006b77bd867bfc34b6a4c9cc730f, type: 3}
+  m_Name: c3
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.LevelData
+  id: c3
+  worldId: caldera
+  displayName: Obsidian Depths
+  description: "ON FOOT \xB7 Crumbling stone over a sea of lava"
+  icon: "\U0001FAA8"
+  playType: 1
+  durationSeconds: 0
+  biomeIndex: 2
+  theme: 
+  flightStyle: 0
+  flightSpeedMultiplier: 1
+  groundTheme: obsidian
+  chunks:
+  - crumble2
+  - geyser
+  - lavapool
+  - bdrag
+  - crumble
+  - salaBig
+  - geyser
+  - crumble2
+  - odrag
+  - firebeetle
+  - lavapool
+  - geyser
+  - brock
+  - crumble2
+  - spark
+  - lavapool
+  - odrag
+  - firewall
+  bossType: 
+  isTutorial: 0
+  isHard: 0
+  rewardSkinId: glowstorm

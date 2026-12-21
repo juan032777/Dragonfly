@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c68006b77bd867bfc34b6a4c9cc730f, type: 3}
+  m_Name: a5
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.LevelData
+  id: a5
+  worldId: aurora
+  displayName: The Starforge
+  description: "3D SHOOTOUT \xB7 The Summit's final test, inside the Starforge"
+  icon: "\U0001F4AB"
+  playType: 2
+  durationSeconds: 72
+  biomeIndex: 37
+  theme: starforge
+  flightStyle: 2
+  flightSpeedMultiplier: 1
+  groundTheme: 
+  chunks: []
+  bossType: 
+  isTutorial: 0
+  isHard: 0
+  rewardSkinId: nova
