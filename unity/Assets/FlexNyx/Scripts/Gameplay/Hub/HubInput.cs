@@ -12,13 +12,16 @@ namespace FlexNyx.Gameplay.Hub
     {
         public HubTuning tuning;
         public System.Func<float> UiScale = () => 1f;
-        public System.Func<Vector2, bool> IsOnBoostButton = _ => false;
+        public System.Func<Vector2, bool> IsOnBoostButton = _ => false;   // BOOST in flight, JUMP on foot
+        public System.Func<Vector2, bool> IsOnActionButton = _ => false;  // LAND / FLY
         public System.Func<Vector2, bool> IsOnButton = _ => false;
 
         public Vector2 Steer { get; private set; }
         public float LookDelta { get; private set; }  // degrees to turn the camera this frame
         public bool Looking { get; private set; }
-        public bool Boost { get; private set; }
+        public bool Boost { get; private set; }        // held: BOOST button, Shift, right trigger
+        public bool JumpPressed { get; private set; }  // tapped: BOOST/JUMP button, Space, controller A
+        public bool ActionPressed { get; private set; } // tapped: LAND/FLY button, L or Enter, controller Y
 
         // For drawing the stick.
         public bool StickActive => stickId != NoId;
@@ -34,6 +37,8 @@ namespace FlexNyx.Gameplay.Hub
             float s = UiScale();
             Vector2 steer = Vector2.zero;
             float look = 0f;
+            JumpPressed = false;
+            ActionPressed = false;
             bool boost = false, stillStick = false, stillLook = false, stillBoost = false;
 
             var ts = Touchscreen.current;
@@ -71,6 +76,8 @@ namespace FlexNyx.Gameplay.Hub
                 float rx = pad.rightStick.ReadValue().x;
                 if (Mathf.Abs(rx) > 0.15f) { look += rx * tuning.camLookSpeed * dt; looking = true; }
                 boost |= pad.rightTrigger.isPressed || pad.buttonEast.isPressed;
+                if (pad.buttonSouth.wasPressedThisFrame) JumpPressed = true;
+                if (pad.buttonNorth.wasPressedThisFrame) ActionPressed = true;
             }
             var kb = Keyboard.current;
             if (kb != null)
@@ -84,6 +91,8 @@ namespace FlexNyx.Gameplay.Hub
                 if (kb.qKey.isPressed) { look -= tuning.camLookSpeed * dt; looking = true; }
                 if (kb.eKey.isPressed) { look += tuning.camLookSpeed * dt; looking = true; }
                 boost |= kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+                if (kb.spaceKey.wasPressedThisFrame) JumpPressed = true;
+                if (kb.lKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) ActionPressed = true;
             }
 
             Steer = steer;
@@ -96,7 +105,8 @@ namespace FlexNyx.Gameplay.Hub
         {
             if (began)
             {
-                if (boostId == NoId && IsOnBoostButton(pos)) { boostId = id; }
+                if (boostId == NoId && IsOnBoostButton(pos)) { boostId = id; JumpPressed = true; }
+                else if (IsOnActionButton(pos)) { ActionPressed = true; }
                 else if (IsOnButton(pos)) { }
                 else if (stickId == NoId && pos.x < Screen.width * 0.5f) { stickId = id; StickOrigin = pos; StickNow = pos; }
                 else if (lookId == NoId && pos.x >= Screen.width * 0.5f) { lookId = id; lookLast = pos; }

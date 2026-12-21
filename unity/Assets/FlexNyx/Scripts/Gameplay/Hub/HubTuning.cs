@@ -38,5 +38,21 @@ namespace FlexNyx.Gameplay.Hub
 
         // Character size in the hub
         public float nyxLength = 3.2f;
+        public float flexHeight = 1.6f;         // Nyx is drawn 1.25x Flex, as in the concept art
+
+        // Landing and walking as Flex
+        public float landMaxAltitude = 14f;     // LAND shows when this low over flat ground
+        public float landMaxSlope = 3f;         // metres of rise across 4 m, both ways added
+        public float landTime = 0.8f;           // seconds for Nyx to settle
+        public float mountTime = 0.6f;          // seconds for Nyx to swoop in and pick Flex up
+        public float walkSpeed = 4.6f;
+        public float walkAccel = 30f;
+        public float turnSpeed = 720f;          // degrees per second Flex turns to face where he walks
+        public float jumpSpeed = 6.2f;
+        public float gravity = 18f;
+        public float shoreHeight = 0.3f;        // Flex can't walk into water below this ground height
+        public float nyxParkHover = 1.3f;       // Nyx hovers this high next to the landing spot
+        public float walkCamBack = 4.8f, walkCamUp = 2.1f, walkCamLookUp = 1.1f;
+        public float walkCamFollowYaw = 1.4f;   // how fast the camera swings behind Flex while he walks
     }
 }

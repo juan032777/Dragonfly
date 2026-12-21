@@ -6,8 +6,9 @@ using UnityEngine.SceneManagement;
 namespace FlexNyx.Gameplay.Hub
 {
     /// <summary>
-    /// Hub step 1: a gray-box Earth island to fly around freely. Joystick flight, follow camera, edge wind,
-    /// and one landmark per Earth level (not enterable yet). Built in code; placeholder art.
+    /// Hub steps 1-2: a gray-box Earth island to fly around freely (joystick flight, follow camera, edge wind),
+    /// land on flat ground and walk around as Flex, then take off again. One landmark per Earth level
+    /// (not enterable yet). Built in code; placeholder art.
     /// </summary>
     public class HubTestLevel : MonoBehaviour
     {
@@ -20,7 +21,15 @@ namespace FlexNyx.Gameplay.Hub
         const int GridCells = 160;
 
         class Landmark { public string title; public Vector3 pos; }
+        enum Mode { Fly, Landing, Walk, Mounting }
 
+        Mode mode = Mode.Fly;
+        float modeT;
+        Vector3 transFrom, transTo;
+        HubWalk walk;
+        CharacterRig rider, flexRig;
+        Transform flexView;
+        float walkCamYaw;
         HubFlight sim;
         HubInput input;
         Camera cam;
@@ -56,7 +65,8 @@ namespace FlexNyx.Gameplay.Hub
             if (lit == null) lit = Shader.Find("Standard");
 
             sim = new HubFlight(tuning) { GroundHeight = Height };
-            input = new HubInput { tuning = tuning, UiScale = () => UiScale, IsOnBoostButton = OnBoostButton, IsOnButton = OnGuiButton };
+            walk = new HubWalk(tuning) { GroundHeight = Height, Pillars = sim.Pillars };
+            input = new HubInput { tuning = tuning, UiScale = () => UiScale, IsOnBoostButton = OnBoostButton, IsOnActionButton = OnActionButton, IsOnButton = OnGuiButton };
 
             SetUpCameraAndSky();
             BuildTerrain();
@@ -285,12 +295,23 @@ namespace FlexNyx.Gameplay.Hub
             nyxView = new GameObject("Nyx").transform;
             nyxView.SetParent(transform, false);
             nyxRig = CharacterRig.SpawnNyx(nyxView, tuning.nyxLength, Vector3.forward);
+            flexView = new GameObject("Flex (on foot)").transform;
+            flexView.SetParent(transform, false);
             if (nyxRig != null)
             {
-                CharacterRig.SeatRider(nyxRig);
+                rider = CharacterRig.SeatRider(nyxRig);
                 nyxRig.Play("Glide", 0f);
+                flexRig = CharacterRig.SpawnFlex(flexView, tuning.flexHeight, Vector3.forward);
+                flexView.gameObject.SetActive(false);
                 return;
             }
+            var fb = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            Destroy(fb.GetComponent<Collider>());
+            fb.transform.SetParent(flexView, false);
+            fb.transform.localPosition = Vector3.up * tuning.flexHeight / 2f;
+            fb.transform.localScale = new Vector3(0.6f, tuning.flexHeight / 2f, 0.6f);
+            fb.GetComponent<Renderer>().sharedMaterial = Mat(new Color(0.18f, 0.45f, 0.25f));
+            flexView.gameObject.SetActive(false);
             var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             Destroy(body.GetComponent<Collider>());
             body.transform.SetParent(nyxView, false);
@@ -305,8 +326,33 @@ namespace FlexNyx.Gameplay.Hub
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             input.Poll(dt);
-            sim.Step(input.Steer, input.Boost, dt);
+            switch (mode)
+            {
+                case Mode.Fly: UpdateFly(dt); break;
+                case Mode.Landing: UpdateLanding(dt); break;
+                case Mode.Walk: UpdateWalk(dt); break;
+                case Mode.Mounting: UpdateMounting(dt); break;
+            }
+        }
 
+        void SetMode(Mode m) { mode = m; modeT = 0f; }
+
+        /// <summary>LAND is offered when Nyx is low over flat, dry ground.</summary>
+        bool CanLand
+        {
+            get
+            {
+                Vector3 p = sim.Position;
+                float g = Height(p.x, p.z);
+                if (g < 0.5f || p.y - g > tuning.landMaxAltitude) return false;
+                float slope = Mathf.Abs(Height(p.x + 2f, p.z) - Height(p.x - 2f, p.z)) + Mathf.Abs(Height(p.x, p.z + 2f) - Height(p.x, p.z - 2f));
+                return slope < tuning.landMaxSlope;
+            }
+        }
+
+        void UpdateFly(float dt)
+        {
+            sim.Step(input.Steer, input.Boost, dt);
             nyxView.SetPositionAndRotation(sim.Position, Quaternion.Euler(-sim.Pitch, sim.Yaw, sim.Bank));
             if (nyxRig != null)
             {
@@ -315,6 +361,104 @@ namespace FlexNyx.Gameplay.Hub
                 else nyxRig.Play("Glide", 0.3f);
             }
             UpdateCamera(dt);
+            if (input.ActionPressed && CanLand)
+            {
+                transFrom = sim.Position;
+                transTo = new Vector3(sim.Position.x, Height(sim.Position.x, sim.Position.z) + tuning.nyxParkHover, sim.Position.z);
+                SetMode(Mode.Landing);
+            }
+        }
+
+        void UpdateLanding(float dt)
+        {
+            modeT += dt;
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(modeT / tuning.landTime));
+            nyxView.SetPositionAndRotation(Vector3.Lerp(transFrom, transTo, k),
+                Quaternion.Euler(Mathf.Lerp(-sim.Pitch, 0f, k), sim.Yaw, Mathf.Lerp(sim.Bank, 0f, k)));
+            if (nyxRig != null) nyxRig.Play("Hover", 0.2f);
+            sim.Position = nyxView.position;
+            UpdateCamera(dt);
+            if (modeT < tuning.landTime) return;
+
+            // Flex hops off to Nyx's right side.
+            Vector3 right = Quaternion.Euler(0f, sim.Yaw, 0f) * Vector3.right;
+            Vector3 spot = transTo + right * 1.8f;
+            if (Height(spot.x, spot.z) < tuning.shoreHeight) spot = transTo;
+            walk.Reset(spot, sim.Yaw);
+            walkCamYaw = sim.Yaw;
+            camYawOffset = 0f;
+            if (rider != null) rider.SetVisible(false);
+            flexView.gameObject.SetActive(true);
+            SyncFlexView();
+            if (flexRig != null) flexRig.Play("Idle", 0f);
+            SetMode(Mode.Walk);
+        }
+
+        void UpdateWalk(float dt)
+        {
+            // The stick moves Flex relative to the camera.
+            Vector2 stick = input.Steer;
+            float c = Mathf.Cos(walkCamYaw * Mathf.Deg2Rad), sn = Mathf.Sin(walkCamYaw * Mathf.Deg2Rad);
+            Vector2 move = new Vector2(stick.x * c + stick.y * sn, -stick.x * sn + stick.y * c);
+            bool wasAir = !walk.OnGround;
+            walk.Step(move, input.JumpPressed, dt);
+            SyncFlexView();
+            if (flexRig != null)
+            {
+                if (walk.JustJumped) flexRig.Restart("Jump");
+                else if (!walk.OnGround) { if (walk.VY < -1f) flexRig.Play("Fall", 0.2f); }
+                else if (walk.HorizontalSpeed > 0.4f) flexRig.Play("Run", 0.12f, Mathf.Clamp(walk.HorizontalSpeed / tuning.walkSpeed * 1.2f, 0.5f, 1.3f));
+                else flexRig.Play("Idle", wasAir ? 0.05f : 0.2f);
+            }
+            // Nyx waits where she landed, hovering and facing Flex.
+            Vector3 toFlex = walk.Position - nyxView.position; toFlex.y = 0f;
+            if (toFlex.sqrMagnitude > 0.01f)
+                nyxView.rotation = Quaternion.RotateTowards(nyxView.rotation, Quaternion.LookRotation(toFlex), 90f * dt);
+            nyxView.position = transTo + Vector3.up * Mathf.Sin(Time.time * 2.2f) * 0.15f;
+            if (nyxRig != null) nyxRig.Play("Hover", 0.2f);
+
+            // Camera: drag/stick looks around; while walking it swings back behind Flex.
+            if (input.Looking) walkCamYaw += input.LookDelta;
+            else if (walk.HorizontalSpeed > 0.5f)
+                walkCamYaw = Mathf.LerpAngle(walkCamYaw, walk.Yaw, 1f - Mathf.Exp(-tuning.walkCamFollowYaw * dt));
+            Vector3 dir = Quaternion.Euler(0f, walkCamYaw, 0f) * Vector3.forward;
+            Vector3 target = walk.Position + Vector3.up * tuning.walkCamLookUp;
+            Vector3 want = target - dir * tuning.walkCamBack + Vector3.up * tuning.walkCamUp;
+            float floor = Mathf.Max(Height(want.x, want.z), 0f) + tuning.camGroundClearance;
+            if (want.y < floor) want.y = floor;
+            camPos = Vector3.Lerp(camPos, want, 1f - Mathf.Exp(-8f * dt));
+            if (camPos.y < floor) camPos.y = floor;
+            cam.transform.SetPositionAndRotation(camPos, Quaternion.LookRotation(target - camPos, Vector3.up));
+
+            if (input.ActionPressed)
+            {
+                transFrom = nyxView.position;
+                SetMode(Mode.Mounting);
+            }
+        }
+
+        void UpdateMounting(float dt)
+        {
+            // Nyx swoops to Flex, he climbs on, and they lift off facing the way he was facing.
+            modeT += dt;
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(modeT / tuning.mountTime));
+            Vector3 pick = walk.Position + Vector3.up * tuning.nyxParkHover;
+            nyxView.SetPositionAndRotation(Vector3.Lerp(transFrom, pick, k),
+                Quaternion.Slerp(nyxView.rotation, Quaternion.Euler(0f, walk.Yaw, 0f), k));
+            if (nyxRig != null) nyxRig.Play("Fly", 0.15f, 1.4f);
+            if (modeT < tuning.mountTime) return;
+
+            flexView.gameObject.SetActive(false);
+            if (rider != null) rider.SetVisible(true);
+            sim.Reset(pick + Vector3.up * 1.5f, walk.Yaw);
+            sim.Pitch = 20f;
+            camYawOffset = 0f;
+            SetMode(Mode.Fly);
+        }
+
+        void SyncFlexView()
+        {
+            flexView.SetPositionAndRotation(walk.Position, Quaternion.Euler(0f, walk.Yaw, 0f));
         }
 
         void UpdateCamera(float dt)
@@ -338,6 +482,9 @@ namespace FlexNyx.Gameplay.Hub
 
         Vector2 BoostCenterScreen => new Vector2(Screen.width - 80f * UiScale, 170f * UiScale);
         bool OnBoostButton(Vector2 p) => Vector2.Distance(p, BoostCenterScreen) < 52f * UiScale;
+        Vector2 ActionCenterScreen => new Vector2(Screen.width - 80f * UiScale, 290f * UiScale);
+        bool ActionShown => (mode == Mode.Fly && CanLand) || mode == Mode.Walk;
+        bool OnActionButton(Vector2 p) => ActionShown && Vector2.Distance(p, ActionCenterScreen) < 44f * UiScale;
         Rect NextButtonGui => new Rect(Screen.width / UiScale - 120, 40, 104, 30);
         bool OnGuiButton(Vector2 screen)
         {
@@ -362,21 +509,23 @@ namespace FlexNyx.Gameplay.Hub
             float w = Screen.width / s, h = tuning.referenceScreenHeight;
             string title = world != null ? world.displayName : "EARTH";
             GUI.Label(new Rect(16, 40, 360, 24), $"{title} HUB · gray box", label);
-            GUI.Label(new Rect(16, 62, 360, 24), $"Speed {sim.Speed:0} m/s   Height {sim.Position.y:0} m", label);
+            if (mode == Mode.Walk) GUI.Label(new Rect(16, 62, 360, 24), "On foot as Flex · FLY to take off", label);
+            else GUI.Label(new Rect(16, 62, 360, 24), $"Speed {sim.Speed:0} m/s   Height {sim.Position.y:0} m", label);
             if (GUI.Button(NextButtonGui, "FLY TEST ▶")) SceneManager.LoadScene(NextScene);
 
             // Nearest landmark.
             Landmark near = null;
             float best = 30f;
+            Vector3 me = mode == Mode.Walk ? walk.Position : sim.Position;
             foreach (var l in landmarks)
             {
-                float d = Vector2.Distance(new Vector2(l.pos.x, l.pos.z), new Vector2(sim.Position.x, sim.Position.z));
+                float d = Vector2.Distance(new Vector2(l.pos.x, l.pos.z), new Vector2(me.x, me.z));
                 if (d < best) { best = d; near = l; }
             }
             if (near != null) GUI.Label(new Rect(w / 2 - 170, 110, 340, 48), near.title, center);
             if (sim.Wind > 0.05f) GUI.Label(new Rect(w / 2 - 170, 160, 340, 24), "The wind turns you back toward the island", center);
             if (Time.timeSinceLevelLoad < 6f)
-                GUI.Label(new Rect(w / 2 - 170, h * 0.62f, 340, 48), "Left side: joystick to fly · right side: drag to look · hold BOOST", center);
+                GUI.Label(new Rect(w / 2 - 170, h * 0.62f, 340, 48), "Left side: joystick to fly · right side: drag to look · hold BOOST · LAND over flat ground", center);
 
             // Joystick.
             var prev = GUI.color;
@@ -390,12 +539,21 @@ namespace FlexNyx.Gameplay.Hub
                 GUI.color = new Color(1f, 1f, 1f, 0.6f);
                 GUI.DrawTexture(new Rect(n.x - 24, n.y - 24, 48, 48), disc);
             }
-            // BOOST.
+            // BOOST (flying) / JUMP (on foot).
+            bool walking = mode == Mode.Walk;
             Vector2 b = new Vector2(w - 80f, h - 170f);
             GUI.color = input.Boost ? new Color(1f, 0.75f, 0.3f, 0.85f) : new Color(1f, 1f, 1f, 0.45f);
             GUI.DrawTexture(new Rect(b.x - 52, b.y - 52, 104, 104), disc);
+            // LAND / FLY.
+            Vector2 a = new Vector2(w - 80f, h - 290f);
+            if (ActionShown)
+            {
+                GUI.color = walking ? new Color(0.6f, 0.85f, 1f, 0.8f) : new Color(0.55f, 1f, 0.55f, 0.8f);
+                GUI.DrawTexture(new Rect(a.x - 44, a.y - 44, 88, 88), disc);
+            }
             GUI.color = prev;
-            GUI.Label(new Rect(b.x - 52, b.y - 12, 104, 24), "BOOST", center);
+            GUI.Label(new Rect(b.x - 52, b.y - 12, 104, 24), walking ? "JUMP" : "BOOST", center);
+            if (ActionShown) GUI.Label(new Rect(a.x - 44, a.y - 12, 88, 24), walking ? "FLY" : "LAND", center);
         }
 
         static Texture2D MakeDisc(int size)
