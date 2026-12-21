@@ -1,0 +1,415 @@
+using System.Collections.Generic;
+using FlexNyx.Data;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace FlexNyx.Gameplay.Hub
+{
+    /// <summary>
+    /// Hub step 1: a gray-box Earth island to fly around freely. Joystick flight, follow camera, edge wind,
+    /// and one landmark per Earth level (not enterable yet). Built in code; placeholder art.
+    /// </summary>
+    public class HubTestLevel : MonoBehaviour
+    {
+        [Tooltip("World whose levels become landmarks (Earth by default).")]
+        public WorldData world;
+        [System.NonSerialized] public HubTuning tuning = new HubTuning();
+
+        const string NextScene = "Test_Flying";
+        const float MapHalf = 350f;
+        const int GridCells = 160;
+
+        class Landmark { public string title; public Vector3 pos; }
+
+        HubFlight sim;
+        HubInput input;
+        Camera cam;
+        Transform nyxView;
+        CharacterRig nyxRig;
+        Vector3 camPos;
+        float camYawOffset;
+        readonly List<Landmark> landmarks = new List<Landmark>();
+        Shader lit;
+
+        float UiScale => Screen.height / tuning.referenceScreenHeight;
+
+        // ---------------------------------------------------------------- island shape
+
+        /// <summary>Height of the island at (x, z) in metres. Below 0 is sea.</summary>
+        public static float Height(float x, float z)
+        {
+            float r = Mathf.Sqrt(x * x + z * z);
+            float p = 1f - (r / 270f) * (r / 270f);
+            float h = 26f * p - 4f;
+            h += 45f * Mathf.Exp(-(r / 60f) * (r / 60f));                       // central peak: boss gate
+            float hills = 6f * Mathf.Sin(x * 0.031f) * Mathf.Cos(z * 0.027f) + 3f * Mathf.Sin(x * 0.07f + 1.3f) * Mathf.Sin(z * 0.063f);
+            h += hills * Mathf.Clamp01(p * 1.5f);
+            return h;
+        }
+
+        // ---------------------------------------------------------------- setup
+
+        void Awake()
+        {
+            Application.targetFrameRate = 60;
+            lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (lit == null) lit = Shader.Find("Standard");
+
+            sim = new HubFlight(tuning) { GroundHeight = Height };
+            input = new HubInput { tuning = tuning, UiScale = () => UiScale, IsOnBoostButton = OnBoostButton, IsOnButton = OnGuiButton };
+
+            SetUpCameraAndSky();
+            BuildTerrain();
+            BuildWater();
+            BuildStartPad();
+            BuildLandmarks();
+            BuildNyx();
+
+            float startZ = -205f;
+            sim.Reset(new Vector3(0f, Mathf.Max(Height(0f, startZ), 0f) + 10f, startZ), 0f);
+            camPos = sim.Position - sim.Forward * tuning.camBack + Vector3.up * tuning.camUp;
+        }
+
+        Material Mat(Color c, float smooth = 0.15f)
+        {
+            var m = new Material(lit) { color = c };
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+            return m;
+        }
+
+        void SetUpCameraAndSky()
+        {
+            cam = Camera.main;
+            if (cam == null) cam = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
+            var sky = new Color(0.55f, 0.75f, 0.95f);
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = sky;
+            cam.fieldOfView = 62f;
+            cam.nearClipPlane = 0.3f;
+            cam.farClipPlane = 900f;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = sky;
+            RenderSettings.fogStartDistance = 160f;
+            RenderSettings.fogEndDistance = 520f;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.5f, 0.55f, 0.6f);
+
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.25f;
+            sun.color = new Color(1f, 0.96f, 0.88f);
+            sun.shadows = LightShadows.None;
+            sun.transform.rotation = Quaternion.Euler(48f, -35f, 0f);
+            sun.transform.SetParent(transform, false);
+        }
+
+        void BuildTerrain()
+        {
+            int n = GridCells + 1;
+            var verts = new Vector3[n * n];
+            var uvs = new Vector2[n * n];
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    float x = -MapHalf + 2f * MapHalf * i / GridCells, z = -MapHalf + 2f * MapHalf * j / GridCells;
+                    verts[j * n + i] = new Vector3(x, Height(x, z), z);
+                    uvs[j * n + i] = new Vector2((float)i / GridCells, (float)j / GridCells);
+                }
+            var tris = new int[GridCells * GridCells * 6];
+            int t = 0;
+            for (int j = 0; j < GridCells; j++)
+                for (int i = 0; i < GridCells; i++)
+                {
+                    int a = j * n + i, b = a + 1, c = a + n, d = c + 1;
+                    tris[t++] = a; tris[t++] = c; tris[t++] = b;
+                    tris[t++] = b; tris[t++] = c; tris[t++] = d;
+                }
+            var mesh = new Mesh { name = "HubTerrain", vertices = verts, uv = uvs, triangles = tris };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+
+            // Colour by height: sand at the shore, grass, rock high up.
+            const int size = 256;
+            var tex = new Texture2D(size, size, TextureFormat.RGB24, true) { wrapMode = TextureWrapMode.Clamp, name = "HubTerrainColour" };
+            var px = new Color[size * size];
+            for (int j = 0; j < size; j++)
+                for (int i = 0; i < size; i++)
+                {
+                    float x = -MapHalf + 2f * MapHalf * (i + 0.5f) / size, z = -MapHalf + 2f * MapHalf * (j + 0.5f) / size;
+                    float h = Height(x, z);
+                    float slope = Mathf.Abs(Height(x + 2f, z) - Height(x - 2f, z)) + Mathf.Abs(Height(x, z + 2f) - Height(x, z - 2f));
+                    float noise = Mathf.PerlinNoise(x * 0.05f, z * 0.05f);
+                    Color c;
+                    if (h < -0.5f) c = new Color(0.55f, 0.5f, 0.38f);
+                    else if (h < 1.2f) c = new Color(0.88f, 0.8f, 0.58f);
+                    else if (h < 36f && slope < 4.5f) c = Color.Lerp(new Color(0.3f, 0.56f, 0.24f), new Color(0.42f, 0.66f, 0.28f), noise);
+                    else if (h < 58f) c = Color.Lerp(new Color(0.48f, 0.45f, 0.4f), new Color(0.58f, 0.55f, 0.5f), noise);
+                    else c = new Color(0.82f, 0.82f, 0.8f);
+                    px[j * size + i] = c;
+                }
+            tex.SetPixels(px);
+            tex.Apply(true);
+
+            var go = new GameObject("Island (gray box)");
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var m = Mat(Color.white, 0.05f);
+            m.mainTexture = tex;
+            if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
+            go.AddComponent<MeshRenderer>().sharedMaterial = m;
+        }
+
+        void BuildWater()
+        {
+            var w = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            Destroy(w.GetComponent<Collider>());
+            w.name = "Sea";
+            w.transform.SetParent(transform, false);
+            w.transform.localScale = new Vector3(120f, 1f, 120f); // 1200 m
+            w.GetComponent<Renderer>().sharedMaterial = Mat(new Color(0.18f, 0.45f, 0.62f), 0.8f);
+        }
+
+        Transform Box(string name, Vector3 pos, Vector3 size, Color c, Transform parent = null)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(go.GetComponent<Collider>());
+            go.name = name;
+            go.transform.SetParent(parent != null ? parent : transform, false);
+            go.transform.position = pos;
+            go.transform.localScale = size;
+            go.GetComponent<Renderer>().sharedMaterial = Mat(c);
+            return go.transform;
+        }
+
+        Transform Cylinder(string name, Vector3 basePos, float radius, float height, Color c, Transform parent)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Destroy(go.GetComponent<Collider>());
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.position = basePos + Vector3.up * height / 2f;
+            go.transform.localScale = new Vector3(radius * 2f, height / 2f, radius * 2f);
+            go.GetComponent<Renderer>().sharedMaterial = Mat(c);
+            return go.transform;
+        }
+
+        void BuildStartPad()
+        {
+            float z = -205f, y = Mathf.Max(Height(0f, z), 0f);
+            var root = new GameObject("Start pad").transform;
+            root.SetParent(transform, false);
+            Cylinder("Pad", new Vector3(0f, y - 1f, z), 9f, 1.4f, new Color(0.85f, 0.78f, 0.6f), root);
+            Box("Shop hut (step 5)", new Vector3(14f, Mathf.Max(Height(14f, z), 0f) + 2.5f, z + 4f), new Vector3(6f, 5f, 6f), new Color(0.75f, 0.45f, 0.25f), root);
+            landmarks.Add(new Landmark { title = "Start pad · shop hut comes in step 5", pos = new Vector3(0f, y, z) });
+        }
+
+        void BuildLandmarks()
+        {
+            var root = new GameObject("Landmarks").transform;
+            root.SetParent(transform, false);
+            var levels = world != null ? world.levels : null;
+            int count = levels != null && levels.Count > 0 ? levels.Count : 13;
+            int normal = 0;
+            for (int i = 0; i < count; i++)
+                if (!(levels != null && levels[i].playType == PlayType.Boss)) normal++;
+
+            // Normal levels spiral inward toward the peak in play order; the boss gate sits on top.
+            int k = 0;
+            for (int i = 0; i < count; i++)
+            {
+                LevelData lv = levels != null && i < levels.Count ? levels[i] : null;
+                PlayType type = lv != null ? lv.playType : (i == count - 1 ? PlayType.Boss : (PlayType)(i % 3));
+                string name = lv != null ? lv.displayName : "Level " + (i + 1);
+                if (type == PlayType.Boss)
+                {
+                    float peak = Height(0f, 0f);
+                    Cylinder("Boss gate: " + name, new Vector3(0f, peak - 2f, 0f), 6f, 26f, new Color(0.32f, 0.28f, 0.36f), root);
+                    Box("Gate glow", new Vector3(0f, peak + 25f, 0f), new Vector3(8f, 2f, 8f), new Color(1f, 0.75f, 0.3f), root);
+                    sim.Pillars.Add(new HubFlight.Pillar { xz = Vector2.zero, radius = 6f, top = peak + 25f });
+                    landmarks.Add(new Landmark { title = $"Boss gate · {name}", pos = new Vector3(0f, peak, 0f) });
+                    continue;
+                }
+                float f = normal > 1 ? (float)k / (normal - 1) : 0f;
+                float ang = (200f + f * 560f) * Mathf.Deg2Rad;          // a spiral that circles the island ~1.5 times
+                float rad = Mathf.Lerp(215f, 95f, f);
+                float x = Mathf.Sin(ang) * rad, z = Mathf.Cos(ang) * rad;
+                float y = Mathf.Max(Height(x, z), 0f);
+                float faceYaw = Mathf.Atan2(-x, -z) * Mathf.Rad2Deg + 90f;  // side-on to the centre, so you can fly through
+                var at = new Vector3(x, y, z);
+                var lm = new GameObject($"{i + 1:00} {name}").transform;
+                lm.SetParent(root, false);
+                lm.position = at;
+                lm.rotation = Quaternion.Euler(0f, faceYaw, 0f);
+                string kind;
+                switch (type)
+                {
+                    case PlayType.OnFoot:
+                        kind = "On foot";
+                        Box("Door", at + Vector3.up * 3.5f, new Vector3(7f, 9f, 4f), new Color(0.55f, 0.42f, 0.3f), lm).localRotation = Quaternion.identity;
+                        Box("Doorway", at + lm.forward * 2.05f + Vector3.up * 2.5f, new Vector3(3f, 5f, 0.2f), new Color(0.08f, 0.06f, 0.05f), lm).localRotation = Quaternion.identity;
+                        sim.Pillars.Add(new HubFlight.Pillar { xz = new Vector2(x, z), radius = 4f, top = y + 8f });
+                        break;
+                    case PlayType.Flight3D:
+                        kind = "3D flight";
+                        Cylinder("Stilt", at - Vector3.up, 0.7f, 6f, new Color(0.45f, 0.35f, 0.25f), lm);
+                        for (int s = 0; s < 16; s++)
+                        {
+                            float a = s / 16f * Mathf.PI * 2f;
+                            var seg = Box("Ring", Vector3.zero, new Vector3(1.4f, 2.6f, 1.2f), new Color(1f, 0.8f, 0.25f), lm);
+                            seg.localPosition = new Vector3(Mathf.Cos(a) * 6f, 11f + Mathf.Sin(a) * 6f, 0f);
+                            seg.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg);
+                        }
+                        break;
+                    default:
+                        kind = "Side-scroll";
+                        foreach (float side in new[] { -6f, 6f })
+                        {
+                            var post = Box("Arch post", Vector3.zero, new Vector3(2.2f, 13f, 2.2f), new Color(0.7f, 0.66f, 0.56f), lm);
+                            post.localPosition = new Vector3(side, 5.5f, 0f);
+                            var w = post.position;
+                            sim.Pillars.Add(new HubFlight.Pillar { xz = new Vector2(w.x, w.z), radius = 1.6f, top = y + 12f });
+                        }
+                        var top = Box("Arch top", Vector3.zero, new Vector3(15f, 2.2f, 2.6f), new Color(0.7f, 0.66f, 0.56f), lm);
+                        top.localPosition = new Vector3(0f, 12.5f, 0f);
+                        break;
+                }
+                landmarks.Add(new Landmark { title = $"Level {i + 1} · {name} ({kind}) · entering comes in step 3", pos = at });
+                k++;
+            }
+        }
+
+        void BuildNyx()
+        {
+            nyxView = new GameObject("Nyx").transform;
+            nyxView.SetParent(transform, false);
+            nyxRig = CharacterRig.SpawnNyx(nyxView, tuning.nyxLength, Vector3.forward);
+            if (nyxRig != null)
+            {
+                CharacterRig.SeatRider(nyxRig);
+                nyxRig.Play("Glide", 0f);
+                return;
+            }
+            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            Destroy(body.GetComponent<Collider>());
+            body.transform.SetParent(nyxView, false);
+            body.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            body.transform.localScale = new Vector3(0.6f, 1.6f, 0.6f);
+            body.GetComponent<Renderer>().sharedMaterial = Mat(new Color(0.55f, 0.25f, 0.85f));
+        }
+
+        // ---------------------------------------------------------------- loop
+
+        void Update()
+        {
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            input.Poll(dt);
+            sim.Step(input.Steer, input.Boost, dt);
+
+            nyxView.SetPositionAndRotation(sim.Position, Quaternion.Euler(-sim.Pitch, sim.Yaw, sim.Bank));
+            if (nyxRig != null)
+            {
+                if (sim.Pitch < -14f) nyxRig.Play("Dive", 0.15f);
+                else if (sim.Pitch > 8f || sim.Boosting) nyxRig.Play("Fly", 0.1f, sim.Boosting ? 1.7f : 1.3f);
+                else nyxRig.Play("Glide", 0.3f);
+            }
+            UpdateCamera(dt);
+        }
+
+        void UpdateCamera(float dt)
+        {
+            if (input.Looking) camYawOffset = Mathf.Repeat(camYawOffset + input.LookDelta + 180f, 360f) - 180f;
+            else camYawOffset = Mathf.Lerp(camYawOffset, 0f, 1f - Mathf.Exp(-tuning.camLookReturn * dt));
+
+            float boostT = Mathf.InverseLerp(tuning.cruiseSpeed, tuning.cruiseSpeed * tuning.boostMultiplier, sim.Speed);
+            float back = tuning.camBack + tuning.camBoostBack * boostT;
+            Vector3 dir = HubFlight.Dir(sim.Yaw + camYawOffset, sim.Pitch * 0.4f);
+            Vector3 want = sim.Position - dir * back + Vector3.up * tuning.camUp;
+            float floor = Mathf.Max(Height(want.x, want.z), 0f) + tuning.camGroundClearance;
+            if (want.y < floor) want.y = floor;
+            camPos = Vector3.Lerp(camPos, want, 1f - Mathf.Exp(-tuning.camFollow * dt));
+            if (camPos.y < floor) camPos.y = floor;
+            Vector3 lookAt = sim.Position + HubFlight.Dir(sim.Yaw + camYawOffset, 0f) * tuning.camLookAhead;
+            cam.transform.SetPositionAndRotation(camPos, Quaternion.LookRotation(lookAt - camPos, Vector3.up));
+        }
+
+        // ---------------------------------------------------------------- HUD
+
+        Vector2 BoostCenterScreen => new Vector2(Screen.width - 80f * UiScale, 170f * UiScale);
+        bool OnBoostButton(Vector2 p) => Vector2.Distance(p, BoostCenterScreen) < 52f * UiScale;
+        Rect NextButtonGui => new Rect(Screen.width / UiScale - 120, 40, 104, 30);
+        bool OnGuiButton(Vector2 screen)
+        {
+            var g = new Vector2(screen.x / UiScale, (Screen.height - screen.y) / UiScale);
+            return NextButtonGui.Contains(g);
+        }
+
+        GUIStyle label, center;
+        Texture2D disc;
+
+        void OnGUI()
+        {
+            float s = UiScale;
+            if (label == null)
+            {
+                label = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold };
+                label.normal.textColor = new Color(0.1f, 0.15f, 0.1f);
+                center = new GUIStyle(label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                disc = MakeDisc(64);
+            }
+            GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
+            float w = Screen.width / s, h = tuning.referenceScreenHeight;
+            string title = world != null ? world.displayName : "EARTH";
+            GUI.Label(new Rect(16, 40, 360, 24), $"{title} HUB · gray box", label);
+            GUI.Label(new Rect(16, 62, 360, 24), $"Speed {sim.Speed:0} m/s   Height {sim.Position.y:0} m", label);
+            if (GUI.Button(NextButtonGui, "FLY TEST ▶")) SceneManager.LoadScene(NextScene);
+
+            // Nearest landmark.
+            Landmark near = null;
+            float best = 30f;
+            foreach (var l in landmarks)
+            {
+                float d = Vector2.Distance(new Vector2(l.pos.x, l.pos.z), new Vector2(sim.Position.x, sim.Position.z));
+                if (d < best) { best = d; near = l; }
+            }
+            if (near != null) GUI.Label(new Rect(w / 2 - 170, 110, 340, 48), near.title, center);
+            if (sim.Wind > 0.05f) GUI.Label(new Rect(w / 2 - 170, 160, 340, 24), "The wind turns you back toward the island", center);
+            if (Time.timeSinceLevelLoad < 6f)
+                GUI.Label(new Rect(w / 2 - 170, h * 0.62f, 340, 48), "Left side: joystick to fly · right side: drag to look · hold BOOST", center);
+
+            // Joystick.
+            var prev = GUI.color;
+            if (input.StickActive)
+            {
+                Vector2 o = new Vector2(input.StickOrigin.x / s, (Screen.height - input.StickOrigin.y) / s);
+                Vector2 n = new Vector2(input.StickNow.x / s, (Screen.height - input.StickNow.y) / s);
+                float r = tuning.stickRadius;
+                GUI.color = new Color(1f, 1f, 1f, 0.25f);
+                GUI.DrawTexture(new Rect(o.x - r, o.y - r, r * 2, r * 2), disc);
+                GUI.color = new Color(1f, 1f, 1f, 0.6f);
+                GUI.DrawTexture(new Rect(n.x - 24, n.y - 24, 48, 48), disc);
+            }
+            // BOOST.
+            Vector2 b = new Vector2(w - 80f, h - 170f);
+            GUI.color = input.Boost ? new Color(1f, 0.75f, 0.3f, 0.85f) : new Color(1f, 1f, 1f, 0.45f);
+            GUI.DrawTexture(new Rect(b.x - 52, b.y - 52, 104, 104), disc);
+            GUI.color = prev;
+            GUI.Label(new Rect(b.x - 52, b.y - 12, 104, 24), "BOOST", center);
+        }
+
+        static Texture2D MakeDisc(int size)
+        {
+            var t = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float c = (size - 1) / 2f;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
+                    t.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(c - d)));
+                }
+            t.Apply();
+            return t;
+        }
+    }
+}

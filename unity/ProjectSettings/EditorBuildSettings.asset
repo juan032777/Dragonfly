@@ -14,4 +14,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/FlexNyx/Scenes/Test_Flight3D.unity
     guid: 29828321913954552a5b068b12cd62b8
+  - enabled: 1
+    path: Assets/FlexNyx/Scenes/Test_Hub.unity
+    guid: bcdc285d39e984ca38936834cd54a1f9
   m_configObjects: {}

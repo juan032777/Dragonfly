@@ -19,7 +19,7 @@ namespace FlexNyx.Gameplay.Flight3D
         public int startingLives = 3;
 
         const float Dt = 1f / 60f;
-        const string NextScene = "Test_Flying";
+        const string NextScene = "Test_Hub";
 
         enum Phase { Playing, Cleared, GameOver }
 
@@ -403,7 +403,7 @@ namespace FlexNyx.Gameplay.Flight3D
             GUI.Label(new Rect(16, 40, 320, 24), name.ToUpperInvariant(), label);
             GUI.Label(new Rect(16, 62, 360, 24), $"{secs}s   Lives {lives}   Rings {sim.Rings}   Moths {moths}", label);
             GUI.Label(new Rect(16, 84, 360, 24), $"Saved moths {GameState.Data.wallet.moths}", label);
-            if (GUI.Button(NextButtonGui, "FLY TEST ▶")) SceneManager.LoadScene(NextScene);
+            if (GUI.Button(NextButtonGui, "HUB TEST ▶")) SceneManager.LoadScene(NextScene);
             GUI.Label(new Rect(16, 106, 360, 24), $"Bugs hit {targetsHit}", label);
             GUI.Box(new Rect(16, 130, 120, 10), GUIContent.none);
             var prevC = GUI.color;
