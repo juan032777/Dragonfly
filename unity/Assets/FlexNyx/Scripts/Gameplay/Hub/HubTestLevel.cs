@@ -7,15 +7,18 @@ using UnityEngine.SceneManagement;
 namespace FlexNyx.Gameplay.Hub
 {
     /// <summary>
-    /// Hub steps 1-4: a gray-box Earth island to fly around freely (joystick flight, follow camera, edge wind),
+    /// Hub steps 1-5: a gray-box Earth island to fly around freely (joystick flight, follow camera, edge wind),
     /// land on flat ground and walk around as Flex, then take off again. One landmark per Earth level
     /// that opens its level; landmarks unlock in play order, a path of glowing moths leads to the next one,
-    /// and the boss gate opens once every level is cleared. Built in code; placeholder art.
+    /// and the boss gate opens once every level is cleared. Moths to collect (placed + daily), a shop hut
+    /// Flex walks into, and a lives spot by the start pad. Built in code; placeholder art.
     /// </summary>
     public class HubTestLevel : MonoBehaviour
     {
         [Tooltip("World whose levels become landmarks (Earth by default).")]
         public WorldData world;
+        [Tooltip("Exported Skins.json, for the shop hut's prices.")]
+        public TextAsset skinsJson;
         [System.NonSerialized] public HubTuning tuning = new HubTuning();
 
         const string NextScene = "Test_Flying";
@@ -42,7 +45,12 @@ namespace FlexNyx.Gameplay.Hub
         float enterableSince;
         readonly List<Transform> lights = new List<Transform>();
         Material lightMaterial;
-        string WorldId => world != null ? world.id : "earth";   // time the card was last in reach; it stays up a moment after you pass
+        string WorldId => world != null ? world.id : "earth";
+        HubMoths moths;
+        HubShop shop;
+        Vector3 shopDoor, livesSpot;
+        bool nearShop, nearLives;
+        float mothFlash;   // time the card was last in reach; it stays up a moment after you pass
         string toast;
         float toastT;
         HubFlight sim;
@@ -93,6 +101,10 @@ namespace FlexNyx.Gameplay.Hub
             float startZ = -205f;
             sim.Reset(new Vector3(0f, Mathf.Max(Height(0f, startZ), 0f) + 10f, startZ), 0f);
             ApplyProgress();
+            shop = new HubShop(skinsJson);
+            moths = new HubMoths(WorldId, Height);
+            moths.Build(transform, MothMaterial(), tuning.islandRadius);
+            moths.Collected += daily => mothFlash = 0.6f;
             if (HubSession.HasReturn) RestoreReturn();
             else RestoreSavedSpot();
             camPos = sim.Position - sim.Forward * tuning.camBack + Vector3.up * tuning.camUp;
@@ -231,8 +243,20 @@ namespace FlexNyx.Gameplay.Hub
             var root = new GameObject("Start pad").transform;
             root.SetParent(transform, false);
             Cylinder("Pad", new Vector3(0f, y - 1f, z), 9f, 1.4f, new Color(0.85f, 0.78f, 0.6f), root);
-            Box("Shop hut (step 5)", new Vector3(14f, Mathf.Max(Height(14f, z), 0f) + 2.5f, z + 4f), new Vector3(6f, 5f, 6f), new Color(0.75f, 0.45f, 0.25f), root);
-            landmarks.Add(new Landmark { title = "Start pad · shop hut comes in step 5", pos = new Vector3(0f, y, z) });
+            // Shop hut beside the pad, door facing the pad.
+            Vector3 hut = new Vector3(16f, Mathf.Max(Height(16f, z + 4f), 0f), z + 4f);
+            Box("Shop hut", hut + Vector3.up * 2.6f, new Vector3(7f, 5.2f, 7f), new Color(0.75f, 0.45f, 0.25f), root);
+            var roof = Box("Shop roof", hut + Vector3.up * 5.9f, new Vector3(8.4f, 1.2f, 8.4f), new Color(0.55f, 0.2f, 0.15f), root);
+            roof.rotation = Quaternion.Euler(0f, 45f, 0f);
+            Box("Shop door", hut + new Vector3(-3.55f, 1.6f, 0f), new Vector3(0.2f, 3.2f, 2.2f), new Color(0.1f, 0.07f, 0.05f), root);
+            Box("Shop sign", hut + new Vector3(-3.7f, 4.1f, 0f), new Vector3(0.2f, 0.9f, 3.2f), new Color(1f, 0.85f, 0.3f), root);
+            shopDoor = hut + new Vector3(-5f, 0f, 0f);
+            sim.Pillars.Add(new HubFlight.Pillar { xz = new Vector2(hut.x, hut.z), radius = 4.6f, top = hut.y + 6.5f });
+            // Lives spot: a big flower on the other side of the pad.
+            livesSpot = new Vector3(-15f, Mathf.Max(Height(-15f, z + 2f), 0f), z + 2f);
+            Cylinder("Lives flower stem", livesSpot, 0.35f, 2.4f, new Color(0.25f, 0.6f, 0.25f), root);
+            Cylinder("Lives flower", livesSpot + Vector3.up * 2.4f, 2.4f, 0.4f, new Color(1f, 0.45f, 0.6f), root);
+            landmarks.Add(new Landmark { title = "Start pad · shop hut and lives flower", pos = new Vector3(0f, y, z) });
         }
 
         void BuildLandmarks()
@@ -348,6 +372,7 @@ namespace FlexNyx.Gameplay.Hub
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             input.Poll(dt);
+            if (shop.Open) { var kb0 = UnityEngine.InputSystem.Keyboard.current; if (kb0 != null && kb0.escapeKey.wasPressedThisFrame) shop.Open = false; return; }
             switch (mode)
             {
                 case Mode.Fly: UpdateFly(dt); break;
@@ -360,6 +385,12 @@ namespace FlexNyx.Gameplay.Hub
             else if (enterable != null && (Time.time - enterableSince > 3f || (mode != Mode.Fly && mode != Mode.Walk))) enterable = null;
             if (enterable != null && enterable.level != null && enterable.open && PlayPressed()) EnterLevel(enterable);
             AnimateLights();
+            if (mode == Mode.Walk) moths.Check(walk.Position + Vector3.up * 0.8f, HubMoths.WalkReach, Time.time);
+            else if (mode == Mode.Fly) moths.Check(sim.Position, HubMoths.FlyReach, Time.time);
+            if (mothFlash > 0f) mothFlash -= dt;
+            nearShop = mode == Mode.Walk && FlatDistance(walk.Position, shopDoor) < 3.5f;
+            nearLives = mode == Mode.Walk && FlatDistance(walk.Position, livesSpot) < 4f;
+            if (nearShop && PlayPressed()) shop.Open = true;
             if (toastT > 0f) toastT -= dt;
 #if UNITY_EDITOR
             DebugJump();
@@ -369,11 +400,18 @@ namespace FlexNyx.Gameplay.Hub
 #if UNITY_EDITOR
         int debugIndex = -1;
         /// <summary>Testing shortcuts (Unity editor only): T flies you to the next landmark,
-        /// K marks the next unplayed level as cleared.</summary>
+        /// K marks the next unplayed level as cleared, O opens the shop, M flies to the nearest moth.</summary>
         void DebugJump()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb == null) return;
+            if (kb.oKey.wasPressedThisFrame) { shop.Open = true; return; }   // O: open the shop from anywhere
+            if (kb.mKey.wasPressedThisFrame && mode == Mode.Fly)                // M: fly to the nearest moth
+            {
+                var m = moths.Nearest(sim.Position);
+                if (m.HasValue) sim.Position = m.Value - sim.Forward * 1f;
+                return;
+            }
             if (kb.kKey.wasPressedThisFrame)
             {
                 // K: mark the next unplayed level as cleared and reload (tests unlocking without playing).
@@ -400,6 +438,17 @@ namespace FlexNyx.Gameplay.Hub
 #endif
 
         // ---------------------------------------------------------------- progress
+
+        static float FlatDistance(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+
+        Material MothMaterial()
+        {
+            var glow = new Color(0.85f, 1f, 0.45f);
+            var m = Mat(glow, 0.6f);
+            m.EnableKeyword("_EMISSION");
+            if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", glow * 1.6f);
+            return m;
+        }
 
         static bool Cleared(LevelData lv) => lv != null && GameState.Data.progress.Level(lv.id) != null;
 
@@ -768,7 +817,9 @@ namespace FlexNyx.Gameplay.Hub
         bool OnGuiButton(Vector2 screen)
         {
             var g = new Vector2(screen.x / UiScale, (Screen.height - screen.y) / UiScale);
-            return NextButtonGui.Contains(g) || (enterable != null && enterable.open && PlayButtonGui.Contains(g));
+            if (shop != null && shop.Open) return true;   // the shop panel takes every touch
+            return NextButtonGui.Contains(g) || (enterable != null && enterable.open && PlayButtonGui.Contains(g))
+                || (nearShop && PlayButtonGui.Contains(g));
         }
 
         GUIStyle label, center;
@@ -788,6 +839,9 @@ namespace FlexNyx.Gameplay.Hub
             float w = Screen.width / s, h = tuning.referenceScreenHeight;
             string title = world != null ? world.displayName : "EARTH";
             GUI.Label(new Rect(16, 40, 360, 24), $"{title} HUB · gray box", label);
+            GUI.Label(new Rect(16, 84, 420, 24), $"Moths here {moths.PlacedFound}/{HubMoths.PlacedCount}   Today {moths.DailyFound}/{HubMoths.DailyCount}   Wallet {GameState.Data.wallet.moths}", label);
+            if (mothFlash > 0f) GUI.Label(new Rect(w / 2 - 60, h * 0.42f, 120, 30), "+1 moth", center);
+            if (shop.Open) { shop.Draw(w, h, label, center); return; }
             if (mode == Mode.Walk) GUI.Label(new Rect(16, 62, 360, 24), "On foot as Flex · FLY to take off", label);
             else GUI.Label(new Rect(16, 62, 360, 24), $"Speed {sim.Speed:0} m/s   Height {sim.Position.y:0} m", label);
             if (GUI.Button(NextButtonGui, "FLY TEST ▶")) SceneManager.LoadScene(NextScene);
@@ -801,7 +855,24 @@ namespace FlexNyx.Gameplay.Hub
                 float d = Vector2.Distance(new Vector2(l.pos.x, l.pos.z), new Vector2(me.x, me.z));
                 if (d < best) { best = d; near = l; }
             }
-            if (enterable != null)
+            if (nearShop)
+            {
+                GUI.Box(new Rect(w / 2 - 170, h - 210, 340, 116), GUIContent.none);
+                GUI.Label(new Rect(w / 2 - 160, h - 204, 320, 48), "Shop hut · Nyx skins for moths", center);
+                if (GUI.Button(PlayButtonGui, "ENTER")) shop.Open = true;
+            }
+            else if (nearLives)
+            {
+                var lives = GameState.Data.lives;
+                long now = GameState.NowMs;
+                int cur = lives.Current(now);
+                long ms = lives.MsToNext(now);
+                string next = cur >= FlexNyx.Save.Lives.Max ? "Lives full" : $"Next life in {ms / 60000}:{(ms / 1000) % 60:00}";
+                GUI.Box(new Rect(w / 2 - 170, h - 210, 340, 116), GUIContent.none);
+                GUI.Label(new Rect(w / 2 - 160, h - 204, 320, 48), $"Lives flower · {cur}/{FlexNyx.Save.Lives.Max} lives", center);
+                GUI.Label(new Rect(w / 2 - 160, h - 150, 320, 44), next, center);
+            }
+            else if (enterable != null)
             {
                 GUI.Box(new Rect(w / 2 - 170, h - 210, 340, 116), GUIContent.none);
                 GUI.Label(new Rect(w / 2 - 160, h - 204, 320, 48), enterable.title, center);

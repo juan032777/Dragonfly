@@ -38,6 +38,9 @@ namespace FlexNyx.Save
         public float x, y, z, yaw;
         public bool walking;
         public float nyxX, nyxY, nyxZ; // where Nyx waits when Flex is on foot
+        public List<string> mothsFound = new List<string>();  // placed hub moths taken, "earth:17"
+        public string dailyDay = "";                           // yyyy-MM-dd the daily moths belong to
+        public List<string> dailyFound = new List<string>();  // daily hub moths taken that day, "earth:3"
     }
 
     [Serializable]
