@@ -26,7 +26,7 @@ namespace FlexNyx.Gameplay.OnFoot
         public float x, y, w, ax, range, speed, phase, prevX, prevY;
         public MoverKind kind;
         public float baseY, sink, st, dvy, rt;
-        public bool stood, drop;
+        public bool stood, drop, leaf;
         public void Step(float dt)
         {
             prevX = x; prevY = y;
@@ -73,6 +73,19 @@ namespace FlexNyx.Gameplay.OnFoot
     /// <summary>A wave (t:'wave') that rolls in from the right when Flex gets close. Jump it.</summary>
     public class Wave { public float x, y, wx; public int state; }   // 0 waiting, 1 rolling, 2 gone
     public class Thorn { public float x, y, w; }
+    /// <summary>Cave stalactite (HTML obs t:'stalac'): shakes when Flex walks under, then falls and breaks. y is the tip.</summary>
+    public class Stalactite { public float x, y, y0, vy, shake; public int state; }   // 0 hang, 1 shake, 2 fall, 3 broken
+    /// <summary>Bounce mushroom (HTML obs t:'mush'): landing on it throws Flex high.</summary>
+    public class Mush { public float x, y, w, sq; }
+    /// <summary>Glowshroom door (HTML puz k:'shrooms'): bounce the four shrooms in the order shown on the door.</summary>
+    public class ShroomPuzzle
+    {
+        public class Shroom { public float x, y, sq, cd; public int col; public bool lit; }
+        public readonly List<Shroom> sh = new List<Shroom>();
+        public int[] order; public int step;
+        public Solid gate; public float gateY0, open, flash;
+        public bool hinted, told;
+    }
     public class Moth { public float x, y; public bool golden, got; }
 
     public enum WaspState { Hover, Dive, Rise }
@@ -128,12 +141,17 @@ namespace FlexNyx.Gameplay.OnFoot
         public readonly List<CocoTree> cocoTrees = new List<CocoTree>();
         public readonly List<Coconut> coconuts = new List<Coconut>();
         public readonly List<Wave> waves = new List<Wave>();
+        public readonly List<Stalactite> stalacs = new List<Stalactite>();
+        public readonly List<Mush> mushes = new List<Mush>();
+        public readonly List<ShroomPuzzle> shroomPuzzles = new List<ShroomPuzzle>();
         float cliffTop = float.NaN;
         float CliffTop => float.IsNaN(cliffTop) ? groundY - 470f : cliffTop;
         /// <summary>Bog levels: the gaps are water (Flex splashes in) and lily pads float at ground level.</summary>
         public bool bog;
         /// <summary>Beach levels (Crab Cove): sand and sea instead of grass and forest. Looks only.</summary>
         public bool beachLook;
+        /// <summary>Cave levels (Glowshroom Caves): dark stone, glowing moss and crystals. Looks only.</summary>
+        public bool caveLook;
         float bogHigh = float.NaN;
         float treeTop = float.NaN;
         float TreeTop => float.IsNaN(treeTop) ? groundY - 520f : treeTop;
@@ -146,9 +164,9 @@ namespace FlexNyx.Gameplay.OnFoot
 
         float Rnd() => (float)rng.NextDouble();
 
-        public static OnFootMap Build(IList<string> chunks, OnFootTuning t, bool practicePyramid, int seed = 1, bool bog = false, bool beach = false)
+        public static OnFootMap Build(IList<string> chunks, OnFootTuning t, bool practicePyramid, int seed = 1, bool bog = false, bool beach = false, bool cave = false)
         {
-            var m = new OnFootMap { rng = new System.Random(seed), lenForRamp = t.levelLengthForRamp, screenHeight = t.screenHeight, bog = bog, beachLook = beach };
+            var m = new OnFootMap { rng = new System.Random(seed), lenForRamp = t.levelLengthForRamp, screenHeight = t.screenHeight, bog = bog, beachLook = beach, caveLook = cave };
             m.groundY = Mathf.Round(t.screenHeight * t.groundFraction);
             m.x = -300f;
             m.Ground(1000f);
@@ -290,6 +308,7 @@ namespace FlexNyx.Gameplay.OnFoot
         }
         void Beetle(float bx, float by, float a = float.NaN, float b = float.NaN) => beetles.Add(new Beetle { x = bx, y = by, vx = -35f, minX = a, maxX = b });
         void WaspAt(float wx, float wy) => wasps.Add(new Wasp { x = wx, y = wy, hx = wx, hy = wy, ph = Rnd() * 6f });
+        void Stalac(float sx, float sy) => stalacs.Add(new Stalactite { x = sx, y = sy, y0 = sy });
         void Branch(float bx, float by, float w) => solids.Add(new Solid { x = bx, y = by, w = w, h = 22f, kind = SolidKind.Branch });
 
         bool WorldOneChunk(string type)
@@ -534,6 +553,55 @@ namespace FlexNyx.Gameplay.OnFoot
                         AddMoths(x + 30f, gy - h - 50f, 2, false, 50f); x += w;
                     }
                     Ground(200f);
+                    return true;
+                }
+                // ---------- Glowshroom Caves (W1_SEQ.e13) ----------
+                case "stalac":
+                {
+                    Ground(420f); int n3 = 2 + (d > 0.5f ? 1 : 0);
+                    for (int k = 0; k < n3; k++) Stalac(x - 360f + k * 110f + Rnd() * 30f, gy - 330f);
+                    AddMoths(x - 380f, gy - 50f, 5, false, 60f);
+                    return true;
+                }
+                case "mush":
+                    Ground(80f); mushes.Add(new Mush { x = x + 30f, w = 40f, y = gy }); Ground(160f);
+                    solids.Add(new Solid { x = x, y = gy - 150f, w = 260f, h = screenHeight, kind = SolidKind.Ledge });
+                    AddMoths(x + 40f, gy - 190f, 4, false); x += 260f; Ground(180f);
+                    return true;
+                case "shroomclimb":
+                {
+                    Ground(90f); x0 = x; mushes.Add(new Mush { x = x0 + 10f, w = 40f, y = gy });
+                    foreach (var (dx, h, w, m) in new[] { (100f, 200f, 200f, true), (320f, 400f, 200f, true), (540f, 600f, 280f, false) })
+                    {
+                        solids.Add(new Solid { x = x0 + dx, y = gy - h, w = w, h = screenHeight + 700f, kind = SolidKind.Ledge });
+                        AddMoths(x0 + dx + 30f, gy - h - 50f, 3, false, 40f);
+                        if (m) mushes.Add(new Mush { x = x0 + dx + w - 60f, w = 40f, y = gy - h });
+                    }
+                    WaspAt(x0 + 430f, gy - 520f);
+                    solids.Add(new Solid { x = x0 + 700f, y = gy - 600f - 125f, w = 40f, h = 40f, kind = SolidKind.Crate });
+                    x = x0 + 820f; Ground(200f);
+                    return true;
+                }
+                case "liftpit":
+                case "liftpit2":
+                {
+                    Ground(100f); x0 = x; float lw = type == "liftpit2" ? 640f : 520f;
+                    movers.Add(new Mover { x = x0 + 40f, y = gy - 50f, w = 84f, ax = x0 + 40f, range = lw * 0.55f, speed = 0.8f, phase = 0f, leaf = true });
+                    if (type == "liftpit2") movers.Add(new Mover { x = x0 + lw - 200f, y = gy - 130f, w = 84f, ax = x0 + lw * 0.45f, range = lw * 0.4f, speed = 1.1f, phase = 2f, leaf = true });
+                    for (int k = 0; k < 3; k++) Stalac(x0 + 120f + k * (lw / 3.2f), gy - 330f);
+                    AddMoths(x0 + 60f, gy - 110f, 6, true, lw / 7f); x += lw; Ground(200f);
+                    return true;
+                }
+                case "shroomdoor":
+                {
+                    Ground(100f); x0 = x; Ground(1000f);
+                    var order = new[] { 0, 1, 2, 3 };
+                    for (int i = 3; i > 0; i--) { int j = (int)(Rnd() * (i + 1)); if (j > i) j = i; (order[i], order[j]) = (order[j], order[i]); }
+                    var door = new Solid { x = x0 + 820f, y = gy - 480f, w = 50f, h = 480f, kind = SolidKind.Gate };
+                    solids.Add(door);
+                    var pz = new ShroomPuzzle { order = order, gate = door, gateY0 = door.y };
+                    for (int k = 0; k < 4; k++) pz.sh.Add(new ShroomPuzzle.Shroom { x = x0 + 90f + k * 180f, y = gy, col = k });
+                    shroomPuzzles.Add(pz); AddMoths(x0 + 40f, gy - 250f, 8, true, 90f);
                     return true;
                 }
                 // ---------- shared chunks (gBuild) ----------

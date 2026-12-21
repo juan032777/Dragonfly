@@ -15,6 +15,7 @@ P = {
     'stone': '#5f675a', 'stonedk': '#3c423a', 'iron': '#3c434c', 'rune': '#7dffb0', 'silk': '#f4f6ff', 'spider': '#e8e8f0',
     'spidereye': '#202030', 'perch': '#a04ce8', 'petal': '#d8a8ff', 'acorn': '#8a5a24', 'acorncap': '#5a3a18',
     'thorn': '#c03040', 'sand': '#c8a868', 'sandlt': '#e0c890', 'palm': '#8a6a3a', 'palmdk': '#5a4020', 'frond': '#3a8a30', 'coco': '#6a4020', 'crab': '#e05a3a', 'crabdk': '#a03020', 'sea': '#2a6a9a', 'foam': '#e8f4ff', 'shell': '#f0d8c8', 'star': '#ff8a50', 'weed': '#2a6a4a', 'lily': '#3c8a2c', 'lilylt': '#6cc04a', 'lotus': '#ff9ad0', 'reed': '#4a6a28', 'cattail': '#5a3418', 'skim': '#d07020', 'skimwing': '#d8f0ff', 'bramble': '#3a5a20', 'banner': '#a04ce8', 'pole': '#d8d0c0', 'glow': '#ffe08a',
+    'cave': '#3e3850', 'cavedk': '#241f30', 'cavelt': '#5a5270', 'crystal': '#60e0ff', 'glowmoss': '#7dff9a', 'stem': '#d8d0c0', 'shroomcap': '#ffffff', 'shroomdot': '#ffffff', 'leaflift': '#3a9a30', 'leafvein': '#7ed05a',
 }
 E.P.update(P)
 M = E.M
@@ -288,13 +289,96 @@ def seaweed(seed=31):
         for j in range(4):
             blob('weed', (x + 0.05 * math.sin(j), rnd.uniform(-0.1, 0.1), 0.12 + j * 0.2), (0.05, 0.02, 0.12), M('weed'), seed + k * 5 + j, rough=0.1, sub=1)
 
+# ---------- Glowshroom Caves ----------
+def stalactite(seed=32):
+    # Tip at the origin, hanging rock climbing up to z = 1.6 (about 0.5 wide at the top).
+    rnd = random.Random(seed)
+    for k in range(6):
+        t = k / 5
+        r = 0.04 + 0.22 * t
+        blob('rock', (rnd.uniform(-0.02, 0.02), 0, 0.08 + t * 1.45), (r, r * 0.9, 0.2), M('cavelt' if k % 2 else 'cave', rough=0.85), seed + k, rough=0.12, sub=1)
+    blob('drip', (0, 0.02, 0.02), (0.035, 0.035, 0.06), M('crystal', emit=P['crystal'], emit_str=0.6), seed + 9, rough=0.0, sub=1)
+
+def glow_shroom(seed=33):
+    # Bounce mushroom about 1 wide, 0.9 tall: pale stem, glowing white cap (tinted per use in Unity), bright dots.
+    cyl('stem', (0, 0, 0), 0.14, 0.11, 0.42, M('stem', rough=0.7), segs=10)
+    blob('cap', (0, 0, 0.5), (0.5, 0.45, 0.24), M('shroomcap', emit=P['shroomcap'], emit_str=0.9, rough=0.4), seed, rough=0.05, sub=2)
+    blob('gill', (0, 0, 0.42), (0.44, 0.4, 0.06), M('stem'), seed + 1, rough=0.02, sub=1)
+    for k, (x, y) in enumerate([(-0.25, 0.2), (0.05, 0.32), (0.27, 0.15), (-0.05, 0.05)]):
+        blob('dot', (x, y, 0.62 + 0.06 * (k % 2)), (0.06, 0.06, 0.04), M('shroomdot', emit='#ffffff', emit_str=1.5), seed + 2 + k, rough=0.0, sub=1)
+
+def cave_cap(seed=34):
+    # Ground top for caves (unit box): dark stone with glowing moss specks along the lip.
+    boxm('stone', (0, 0, 0.55), (1.0, 1.0, 0.5), M('cave', rough=0.9))
+    rnd = random.Random(seed)
+    for k in range(10):
+        x = -0.5 + (k + 0.5) / 10
+        blob('lip', (x, 0.48, 0.42), (0.07, 0.05, 0.14), M('cavelt' if k % 2 else 'cave'), seed + k, rough=0.2, sub=1)
+        if rnd.random() < 0.45:
+            blob('moss', (x + rnd.uniform(-0.03, 0.03), 0.5, 0.82), (0.04, 0.03, 0.02), M('glowmoss', emit=P['glowmoss'], emit_str=1.2), seed + 20 + k, rough=0.1, sub=1)
+
+def cave_face(seed=35):
+    # A tile of cave stone for cliff, ledge and ground fronts, with the odd crystal.
+    rnd = random.Random(seed)
+    for k in range(7):
+        x, z = rnd.uniform(-0.38, 0.38), rnd.uniform(0.15, 0.85)
+        s = rnd.uniform(0.18, 0.3)
+        blob('stone', (x, 0.0, z), (s, 0.18, s * 0.8), M('cavedk' if k % 2 else 'cave', rough=0.9), seed + k, rough=0.15, sub=1)
+    if rnd.random() < 0.9:
+        x, z = rnd.uniform(-0.3, 0.3), rnd.uniform(0.3, 0.7)
+        for j in range(3):
+            blob('crystal', (x + 0.05 * (j - 1), 0.12, z + 0.04 * j), (0.03, 0.03, 0.1), M('crystal', emit=P['crystal'], emit_str=0.8), seed + 30 + j, rough=0.0, sub=1)
+
+def leaf_lift(seed=36):
+    # The floating leaf lift (HTML mover k:'leaf'), unit box: a curled leaf with a vein and stem.
+    blob('leaf', (0, 0, 0.6), (0.52, 0.5, 0.16), M('leaflift', rough=0.6), seed, rough=0.04, sub=2)
+    boxm('vein', (0, 0, 0.74), (0.9, 0.04, 0.02), M('leafvein', emit=P['leafvein'], emit_str=0.3))
+    for k in range(4):
+        boxm('rib', (-0.3 + k * 0.2, 0.12, 0.74), (0.03, 0.3, 0.02), M('leafvein', emit=P['leafvein'], emit_str=0.3), rot=R(30, 'Z'))
+    cyl('stalk', (0.5, 0, 0.6), 0.03, 0.02, 0.2, M('leafvein'), segs=5, rot=R(70, 'Y'))
+
+def shroom_door(seed=37):
+    # Stone door (unit box) with four empty sockets; the coloured lights are added in Unity.
+    boxm('slab', (0, 0, 0.5), (1.0, 0.8, 1.0), M('cavelt', rough=0.85))
+    for k in range(9):
+        boxm('seam', (0, 0.41, 0.06 + k * 0.11), (1.0, 0.02, 0.012), M('cavedk'))
+    boxm('lintel', (0, 0, 0.99), (1.3, 0.9, 0.04), M('cavedk'))
+    blob('cap', (0, 0, 1.05), (0.7, 0.5, 0.06), M('shroomcap', emit='#c080ff', emit_str=0.6), seed, rough=0.05, sub=2)
+
+def crystal_cluster(seed=38):
+    rnd = random.Random(seed)
+    for k in range(6):
+        a = rnd.uniform(-35, 35)
+        h = rnd.uniform(0.35, 0.9)
+        cyl('crystal', (rnd.uniform(-0.25, 0.25), rnd.uniform(-0.15, 0.15), 0), 0.08, 0.01, h, M('crystal', emit=P['crystal'], emit_str=1.1, rough=0.1), segs=6, smooth=False, rot=R(a, 'Y'))
+    blob('base', (0, 0, 0.02), (0.35, 0.25, 0.08), M('cavedk'), seed, rough=0.2, sub=1)
+
+def stalagmite(seed=39):
+    rnd = random.Random(seed)
+    for k in range(5):
+        t = k / 4
+        r = 0.3 - 0.24 * t
+        blob('rock', (rnd.uniform(-0.02, 0.02), 0, 0.1 + t * 0.9), (r, r * 0.9, 0.2), M('cavelt' if k % 2 else 'cave', rough=0.85), seed + k, rough=0.12, sub=1)
+
+def cave_pillar(seed=40):
+    # Background column: a stalactite meeting a stalagmite, about 1 wide and 4 tall, with glowing moss.
+    rnd = random.Random(seed)
+    for k in range(14):
+        t = k / 13
+        r = 0.12 + 0.4 * (1 - math.sin(t * math.pi)) ** 1.5
+        blob('rock', (rnd.uniform(-0.04, 0.04), 0, t * 4.0), (r, r * 0.9, 0.25), M('cavedk' if k % 3 else 'cave', rough=0.9), seed + k, rough=0.12, sub=1)
+        if rnd.random() < 0.3:
+            blob('moss', (r * 0.7, 0.2, t * 4.0), (0.05, 0.04, 0.05), M('glowmoss', emit=P['glowmoss'], emit_str=1.2), seed + 40 + k, rough=0.1, sub=1)
+
 PROPS = {'Stump': stump, 'TrunkWall': trunk, 'Branch': branch, 'GrassCap': grass_cap, 'Crate': crate, 'StoneBlock': stone_block,
          'Boulder': boulder, 'Gate': gate, 'Plate': plate, 'Spider': spider, 'Perch': perch, 'Anchor': anchor,
          'OakBough': oak_bough, 'Acorn': acorn, 'Thorns': thorns, 'GoalFlag': goal_flag,
          'RockFace': rock_face, 'SoilFace': soil_face, 'VineSegment': vine_segment,
          'LilyPad': lily_pad, 'SinkStep': sink_step, 'Skimmer': skimmer, 'Reeds': reeds,
          'SandCap': sand_cap, 'PalmTree': palm_tree, 'Coconut': coconut, 'Crab': crab, 'WaveCrest': wave_crest,
-         'Shell': shell, 'Starfish': starfish, 'Seaweed': seaweed}
+         'Shell': shell, 'Starfish': starfish, 'Seaweed': seaweed,
+         'Stalactite': stalactite, 'GlowShroom': glow_shroom, 'CaveCap': cave_cap, 'CaveFace': cave_face, 'LeafLift': leaf_lift,
+         'ShroomDoor': shroom_door, 'Crystal': crystal_cluster, 'Stalagmite': stalagmite, 'CavePillar': cave_pillar}
 
 if __name__ == '__main__':
     out = sys.argv[-1]

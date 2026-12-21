@@ -781,6 +781,176 @@
    ],
    "emissionStrength": 0.0,
    "alpha": 1.0
+  },
+  {
+   "name": "Env_cave",
+   "color": [
+    0.2431,
+    0.2196,
+    0.3137
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.09,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_cavelt",
+   "color": [
+    0.3529,
+    0.3216,
+    0.4392
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.09,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_crystal",
+   "color": [
+    0.3765,
+    0.8784,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    0.3765,
+    0.8784,
+    1.0
+   ],
+   "emissionStrength": 0.6,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_shroomcap",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.36,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.9,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_shroomdot",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 1.5,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_stem",
+   "color": [
+    0.8471,
+    0.8157,
+    0.7529
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.18,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_glowmoss",
+   "color": [
+    0.4902,
+    1.0,
+    0.6039
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    0.4902,
+    1.0,
+    0.6039
+   ],
+   "emissionStrength": 1.2,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_cavedk",
+   "color": [
+    0.1412,
+    0.1216,
+    0.1882
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.06,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_leaflift",
+   "color": [
+    0.2275,
+    0.6039,
+    0.1882
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.24,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_leafvein",
+   "color": [
+    0.4941,
+    0.8157,
+    0.3529
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    0.4941,
+    0.8157,
+    0.3529
+   ],
+   "emissionStrength": 0.3,
+   "alpha": 1.0
   }
  ]
 }
