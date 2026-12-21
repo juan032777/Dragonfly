@@ -159,9 +159,37 @@ def goal_flag(seed=16):
     bm.faces.new(vs)
     E.obj_from_bm('banner', bm, M('banner', emit=P['banner'], emit_str=0.5), False)
 
+def rock_face(seed=17):
+    # A tile of mossy stones for cliff and ledge fronts (about 1 x 1, flat at the back).
+    rnd = random.Random(seed)
+    for k in range(7):
+        x, z = rnd.uniform(-0.38, 0.38), rnd.uniform(0.15, 0.85)
+        s = rnd.uniform(0.18, 0.3)
+        blob('stone', (x, 0.0, z), (s, 0.18, s * 0.8), M('stonedk' if k % 2 else 'stone', rough=0.9), seed + k, rough=0.15, sub=1)
+        if rnd.random() < 0.5:
+            blob('moss', (x, 0.06, z + s * 0.6), (s * 0.8, 0.12, 0.05), M('moss'), seed + 20 + k, rough=0.3, sub=1)
+
+def soil_face(seed=18):
+    # Dark soil under the grass with pebbles and hanging roots.
+    rnd = random.Random(seed)
+    for k in range(4):
+        blob('pebble', (rnd.uniform(-0.4, 0.4), 0.0, rnd.uniform(0.25, 0.75)), (0.09, 0.06, 0.07), M('stone'), seed + k, rough=0.2, sub=1)
+    for k in range(3):
+        x = rnd.uniform(-0.4, 0.4)
+        cyl('root', (x, 0.02, 0.3), 0.03, 0.01, 0.7, M('bark2'), segs=5, rot=R(rnd.uniform(-20, 20), 'Y'))
+
+def vine_segment(seed=19):
+    # One stretch of climbing vine (1 tall); the level stacks them up a wall.
+    cyl('stem', (0, 0, 0), 0.05, 0.05, 1.0, M('leaf', rough=0.6), segs=6, rot=R(8, 'Y'))
+    for k in range(3):
+        z = 0.15 + k * 0.33; sx = -1 if k % 2 else 1
+        blob('leaf', (0.13 * sx, 0.05, z), (0.13, 0.04, 0.08), M('leaf'), seed + k, rough=0.2, sub=1)
+        blob('leaf2', (0.07 * sx, 0.07, z + 0.1), (0.08, 0.03, 0.06), M('mosslt'), seed + 9 + k, rough=0.2, sub=1)
+
 PROPS = {'Stump': stump, 'TrunkWall': trunk, 'Branch': branch, 'GrassCap': grass_cap, 'Crate': crate, 'StoneBlock': stone_block,
          'Boulder': boulder, 'Gate': gate, 'Plate': plate, 'Spider': spider, 'Perch': perch, 'Anchor': anchor,
-         'OakBough': oak_bough, 'Acorn': acorn, 'Thorns': thorns, 'GoalFlag': goal_flag}
+         'OakBough': oak_bough, 'Acorn': acorn, 'Thorns': thorns, 'GoalFlag': goal_flag,
+         'RockFace': rock_face, 'SoilFace': soil_face, 'VineSegment': vine_segment}
 
 if __name__ == '__main__':
     out = sys.argv[-1]

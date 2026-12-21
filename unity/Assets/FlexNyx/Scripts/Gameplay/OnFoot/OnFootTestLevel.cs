@@ -72,6 +72,7 @@ namespace FlexNyx.Gameplay.OnFoot
             input = new OnFootInput { tuning = tuning, IsOnFireButton = OnFireButton, UiScale = () => UiScale };
             SetUpCamera();
             mossy = PropSet.Load("mossytrail"); forest = PropSet.Load("ancientforest");
+            fx = gameObject.AddComponent<FlexNyx.Gameplay.LevelFx>();
             if (FindAnyObjectByType<Light>() == null)
             {
                 // Moonlight (the Ancient Forest look): soft green-white key from the upper left, a cool rim from behind.
@@ -125,7 +126,7 @@ namespace FlexNyx.Gameplay.OnFoot
             flex.Reset(map);
             flex.CrateBroken = OnCrateBroken;
             flex.RideEnded = () => Toast("Thanks, Nyx!");
-            flex.SwingStarted = () => { if (!swingHint) { swingHint = true; Toast("Push ◀ ▶ to swing · tap jump to let go"); } };
+            flex.SwingStarted = () => { fx.Play("Shot", 0.6f, 0.1f); if (!swingHint) { swingHint = true; Toast("Push ◀ ▶ to swing · tap jump to let go"); } };
             BuildLevelViews();
 
             if (resetLives) { lives = startingLives; moths = 0; }
@@ -136,11 +137,15 @@ namespace FlexNyx.Gameplay.OnFoot
             nyxX = flex.X; nyxY = flex.Y - 140f;
             accumulator = 0f;
             phase = Phase.Playing;
+            fx.Play("LevelStart", 0.8f, 0f);
+            fx.PlayMusic("AncientForest");
         }
 
         // ---------------------------------------------------------------- Blender props (Art/Environments/MossyTrail, AncientForest)
 
         PropSet mossy, forest;
+        FlexNyx.Gameplay.LevelFx fx;
+        Vector3 W(float x, float y) => ToWorld(x, y, -0.4f);
 
         /// <summary>A Blender prop under a holder (so the holder can be moved and stretched); null if not imported.</summary>
         Transform Model(string name, Transform parent)
@@ -270,7 +275,11 @@ namespace FlexNyx.Gameplay.OnFoot
             }
             foreach (var vn in map.vines)
             {
-                var leaves = Box(levelRoot, vn.x - 6f, vn.y0, 10f, vn.y1 - vn.y0, 0.7f, mossy != null ? new Color(0.13f, 0.36f, 0.12f) : new Color(0.2f, 0.75f, 0.25f));
+                bool tiled = false;
+                for (float y = vn.y0; y < vn.y1 - 4f; y += 44f)
+                    tiled |= Stretch("VineSegment", levelRoot, vn.x - 30f, y, 60f, 46f, 0.6f, -0.8f) != null;
+                if (tiled) continue;
+                var leaves = Box(levelRoot, vn.x - 6f, vn.y0, 10f, vn.y1 - vn.y0, 0.7f, new Color(0.2f, 0.75f, 0.25f));
                 leaves.position += new Vector3(0f, 0f, -0.05f);
             }
             foreach (var t in map.thorns)
@@ -334,7 +343,7 @@ namespace FlexNyx.Gameplay.OnFoot
             perchViews.Clear(); spiderViews.Clear(); anchorGlows.Clear();
             foreach (var p in map.perches)
             {
-                var pm = Place("Perch", levelRoot, p.x, p.y, 0.8f, -0.1f);
+                var pm = Place("Perch", levelRoot, p.x, p.y, 1.4f, -0.1f);
                 if (pm != null) { perchViews[p] = pm; continue; }
                 // A glowing purple wing-mark where Nyx waits for Flex.
                 var v = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.7f, 0.35f, 1f));
@@ -401,6 +410,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 if (!p.got && flex.Carry <= 0f && Mathf.Abs(p.x - flex.X) < 30f && p.y > flex.Y - tuning.bodyHeight - 20f && p.y < flex.Y + 20f)
                 {
                     p.got = true; p.cool = 0f; flex.StartRide();
+                    fx.Play("Wind", 0.8f, 0f); fx.Burst(W(p.x, p.y), new Color(0.75f, 0.5f, 1f), 18, 2.4f, 0.12f, 0.5f);
                     Toast("Nyx grabs you! Hold JUMP to fly up, let go to glide");
                 }
                 if (p.got && flex.Ride <= 0f) { p.cool += Dt; if (p.cool > 2.5f) p.got = false; }
@@ -411,6 +421,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 if (Mathf.Abs(sp.x - flex.X) < 26f && sp.y > hy0 - 10f && sp.y < hy1 + 10f)
                 {
                     sp.got = true; flex.Silk = 25f;
+                    fx.Play("Chime", 0.7f, 0f); fx.Burst(W(sp.x, sp.y), Color.white, 16, 2f, 0.1f, 0.5f);
                     Toast("Spider silk! Tap jump in the air near a glowing branch to swing");
                 }
             }
@@ -455,13 +466,13 @@ namespace FlexNyx.Gameplay.OnFoot
                 if (float.IsNaN(top) || top > b.y + b.h + 0.5f)
                 {
                     p.vy += 1500f * Dt; b.y += p.vy * Dt;
-                    if (!float.IsNaN(top) && b.y + b.h >= top) { b.y = top - b.h; if (p.vy > 300f) Toast("THUD!"); p.vy = 0f; }
+                    if (!float.IsNaN(top) && b.y + b.h >= top) { b.y = top - b.h; if (p.vy > 300f) { Toast("THUD!"); fx.Play("Boom", 0.5f, 0.05f); fx.Burst(W(b.x + b.w / 2f, b.y + b.h), new Color(0.6f, 0.55f, 0.45f), 18, 2.2f, 0.12f, 0.5f); } p.vy = 0f; }
                     if (b.y > H + 200f) { b.y = p.startY; b.x = p.startX; p.vy = 0f; }
                 }
                 bool bOn = b.x + b.w / 2f > p.plateX0 && b.x + b.w / 2f < p.plateX1 && Mathf.Abs(b.y + b.h - gy) < 3f;
                 bool fOn = flex.OnGround && Mathf.Abs(flex.Y - gy) < 3f && flex.X > p.plateX0 && flex.X < p.plateX1;
                 p.down = bOn || fOn;
-                if (bOn && !p.solved) { p.solved = true; Toast("✨ GATE OPEN!"); }
+                if (bOn && !p.solved) { p.solved = true; Toast("✨ GATE OPEN!"); fx.Play("Chime", 0.9f, 0f); fx.Burst(W(p.gate.x + 22f, map.groundY - 200f), new Color(0.5f, 1f, 0.7f), 26, 2.6f, 0.14f, 0.7f); }
                 if (!p.hinted && Mathf.Abs(flex.X - p.gate.x) < 260f) { p.hinted = true; if (!p.solved) Toast("The gate needs something heavy on the stone plate..."); }
                 p.open = Mathf.Clamp01(p.open + (p.down ? 2f : -1.5f) * Dt);
                 p.gate.y = p.gateY0 - p.open * 470f;
@@ -529,11 +540,22 @@ namespace FlexNyx.Gameplay.OnFoot
                         s.kind == SolidKind.Ground ? new Color(0.16f, 0.1f, 0.055f) : new Color(0.11f, 0.12f, 0.1f));
                     Stretch("GrassCap", levelRoot, s.x - 4f, s.y - 6f, s.w + 8f, 20f, s.kind == SolidKind.Ground ? 2.05f : 0.85f);
                     if (s.kind == SolidKind.Ground) DressGround(s);
+                    // Front faces: pebbles and roots in the soil, stacked mossy stones on ledges and cliffs.
+                    float front = s.kind == SolidKind.Ground ? -1.02f : -0.42f;
+                    if (s.kind == SolidKind.Ground)
+                        for (float x = s.x + 10f; x < s.x + s.w - 30f; x += 64f) Stretch("SoilFace", levelRoot, x, s.y + 10f, 60f, 46f, 0.1f, front);
+                    else
+                    {
+                        float bottom = Mathf.Min(s.y + h, map.groundY + 60f);
+                        for (float y = s.y + 12f; y < bottom - 20f; y += 62f)
+                            for (float x = s.x + 4f; x < s.x + s.w - 20f; x += 64f)
+                                Stretch("RockFace", levelRoot, x, y, Mathf.Min(68f, s.x + s.w - x), 64f, 0.2f, front);
+                    }
                     return true;
                 }
                 case SolidKind.Stump: v = Stretch("Stump", levelRoot, s.x - 4f, s.y, s.w + 8f, s.h, 0.7f); break;
                 case SolidKind.Trunk: v = Stretch("TrunkWall", levelRoot, s.x, s.y, s.w, h, 1.4f); if (v != null) Stretch("GrassCap", levelRoot, s.x - 6f, s.y - 6f, s.w + 12f, 20f, 1.45f); break;
-                case SolidKind.Branch: v = Stretch("Branch", levelRoot, s.x - 6f, s.y, s.w + 12f, s.h + 4f, 0.45f); break;
+                case SolidKind.Branch: v = Stretch("Branch", levelRoot, s.x - 6f, s.y - 2f, s.w + 12f, s.h + 14f, 0.5f); break;   // a bit chunkier than its 22 px top
                 case SolidKind.Crate: v = Stretch("Crate", levelRoot, s.x, s.y, s.w, s.h, 0.42f); if (v != null) crateViews[s] = v; break;
                 case SolidKind.Block: v = Stretch("StoneBlock", levelRoot, s.x, s.y, s.w, s.h, 0.42f); break;
                 case SolidKind.Log: v = Stretch("Branch", levelRoot, s.x, s.y, s.w, s.h, 0.5f); break;
@@ -691,7 +713,18 @@ namespace FlexNyx.Gameplay.OnFoot
             if (invincible > 0) invincible--;
             if (toastT > 0f) toastT -= Dt;
 
-            foreach (var press in input.JumpEvents) { if (press) flex.Press(); else flex.Release(); }
+            foreach (var press in input.JumpEvents)
+            {
+                if (press)
+                {
+                    bool wasGround = flex.OnGround, wasSwing = flex.SwingOn != null;
+                    float vy0 = flex.VY;
+                    flex.Press();
+                    if (wasSwing && flex.SwingOn == null) fx.Play("Whoosh", 0.35f, 0.05f);
+                    else if (flex.VY < vy0 - 1f) fx.Play("Flap", wasGround ? 0.7f : 0.85f, 0.06f, 0.04f);   // jump / double jump
+                }
+                else flex.Release();
+            }
             bool firePressed = input.FirePressed, fireHeld = input.FireHeld;
             input.ConsumeEvents();
 
@@ -713,6 +746,7 @@ namespace FlexNyx.Gameplay.OnFoot
             if (flex.X >= map.goalX)
             {
                 phase = Phase.Goal;
+                fx.Play("LevelClear", 0.9f, 0f); fx.StopMusic(1.2f);
                 Toast("GOAL!  Time bonus +" + Mathf.FloorToInt(timeLeft) * 5);
                 GameState.AddMoths(moths);
                 GameState.RecordLevel(level != null ? level.id : "test_foot", Mathf.FloorToInt(timeLeft) * 50, 0, moths);
@@ -815,6 +849,7 @@ namespace FlexNyx.Gameplay.OnFoot
                     if (flex.VY > 0f && prevY - tuning.bodyHeight < f.y - 4f && flex.Y < f.y + 12f)
                     {
                         f.alive = false; flex.VY = -480f; flex.OnGround = false; moths += 3; Toast("WASP +3");
+                        fx.Play("Pop", 0.85f, 0.06f); fx.Burst(W(f.x, f.y), new Color(1f, 0.8f, 0.2f), 12, 2.6f, 0.13f, 0.5f);
                         AddSnack(f.x, f.y);
                     }
                     else if (Hurt() && phase != Phase.Playing) return;
@@ -844,6 +879,7 @@ namespace FlexNyx.Gameplay.OnFoot
             b.alive = false;
             moths += 2;
             Toast(msg);
+            fx.Play("Crack", 0.8f, 0.06f); fx.Burst(W(b.x, b.y - 12f), new Color(0.4f, 0.65f, 1f), 14, 2.6f, 0.13f, 0.5f);
             var sn = new Snack { x = b.x, y = b.y - 26f, vy = -160f };
             sn.view = Prim(PrimitiveType.Sphere, transform, new Color(0.9f, 0.8f, 0.4f));
             sn.view.localScale = Vector3.one * 0.09f;
@@ -852,6 +888,7 @@ namespace FlexNyx.Gameplay.OnFoot
 
         void OnCrateBroken(Solid c)
         {
+            fx.Play("Crack", 0.75f, 0.08f); fx.Burst(W(c.x + c.w / 2f, c.y + c.h / 2f), new Color(0.85f, 0.6f, 0.3f), 14, 2.4f, 0.12f, 0.5f);
             moths += 3;
             Toast("+3");
             if (crateViews.TryGetValue(c, out var v)) v.gameObject.SetActive(false);
@@ -897,6 +934,8 @@ namespace FlexNyx.Gameplay.OnFoot
                 {
                     mo.got = true;
                     moths += mo.golden ? 3 : 1;
+                    fx.Play(mo.golden ? "MothGold" : "Moth", 0.7f, 0.04f);
+                    fx.Burst(W(mo.x, mo.y), mo.golden ? new Color(1f, 0.8f, 0.25f) : new Color(0.7f, 0.55f, 1f), mo.golden ? 12 : 6, 1.8f, 0.1f, 0.4f);
                     mothViews[mo].gameObject.SetActive(false);
                 }
             }
@@ -921,6 +960,7 @@ namespace FlexNyx.Gameplay.OnFoot
                     diving = null;
                     feed++;
                     Toast("CHOMP!");
+                    fx.Play("Pop", 0.5f, 0.1f);
                     if (feed >= tuning.snacksPerOneUp) { feed = 0; lives++; Toast("Nyx made you a 1-UP! +1 Life"); }
                 }
             }
@@ -934,8 +974,9 @@ namespace FlexNyx.Gameplay.OnFoot
             if (invincible > 0 || phase != Phase.Playing) return false;
             if (god) { invincible = tuning.invincibleFrames; return false; }
             lives--;
+            fx.Play("Hurt", 0.85f, 0.02f); fx.Burst(W(flex.X, flex.Y - 30f), new Color(1f, 0.35f, 0.4f), 14, 2.4f, 0.12f, 0.45f);
             invincible = tuning.invincibleFrames;
-            if (lives <= 0) phase = Phase.GameOver;
+            if (lives <= 0) { phase = Phase.GameOver; fx.Play("GameOver", 0.9f, 0f); fx.StopMusic(0.8f); }
             return true;
         }
 
