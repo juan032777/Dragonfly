@@ -815,6 +815,91 @@
    ],
    "emissionStrength": 0.25,
    "alpha": 1.0
+  },
+  {
+   "name": "Env_jarbolt",
+   "color": [
+    1.0,
+    0.902,
+    0.2353
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    0.902,
+    0.2353
+   ],
+   "emissionStrength": 3.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_jarcore",
+   "color": [
+    1.0,
+    0.902,
+    0.2353
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    0.902,
+    0.2353
+   ],
+   "emissionStrength": 0.6,
+   "alpha": 0.18
+  },
+  {
+   "name": "Env_jarglass",
+   "color": [
+    0.6275,
+    0.8627,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.57,
+   "emission": [
+    0.6275,
+    0.8627,
+    1.0
+   ],
+   "emissionStrength": 0.15,
+   "alpha": 0.18
+  },
+  {
+   "name": "Env_jarlid",
+   "color": [
+    0.4706,
+    0.7843,
+    1.0
+   ],
+   "metallic": 0.5,
+   "smoothness": 0.45,
+   "emission": [
+    0.4706,
+    0.7843,
+    1.0
+   ],
+   "emissionStrength": 0.8,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_jarshine",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 1.0,
+   "alpha": 0.5
   }
  ]
 }

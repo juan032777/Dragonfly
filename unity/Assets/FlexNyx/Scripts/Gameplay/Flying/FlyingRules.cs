@@ -35,6 +35,8 @@ namespace FlexNyx.Gameplay.Flying
         public class Wind { public float x, y, ph; public Transform view; }
         public enum PickupKind { SlowMo, Ghost, Magnet }
         public class Pickup { public PickupKind kind; public float x, y, ph; public Transform view; public float Bob => Mathf.Sin(ph) * 8f; }
+        /// <summary>The Infinite Lightning Jar (index8.html infMoth): catch it to become Infinite Dragonfly.</summary>
+        public class Jar { public float x, y, ph; public Transform view; public float Bob => Mathf.Sin(ph) * 12f; }
 
         public readonly List<Tree> trees = new List<Tree>();
         public readonly List<Foe> foes = new List<Foe>();
@@ -42,6 +44,7 @@ namespace FlexNyx.Gameplay.Flying
         public readonly List<Moth> moths = new List<Moth>();
         public readonly List<Wind> winds = new List<Wind>();
         public readonly List<Pickup> pickups = new List<Pickup>();
+        public Jar jar;
 
         /// <summary>A view whose thing is gone; the level destroys or hides it. Pop text and bursts use the other events.</summary>
         public event System.Action<Transform> Removed;
@@ -59,6 +62,8 @@ namespace FlexNyx.Gameplay.Flying
         public event System.Action<float, float, PickupKind> PickupGrabbed;
         public event System.Action<float, float> GhostUsed;            // phased through a tree
         public event System.Action<PickupKind> PowerFaded;
+        public event System.Action InfiniteStarted, InfiniteEnded;
+        public event System.Action<float, float> Smashed;              // Infinite Nyx broke through something (+1 moth)
 
         // ------------------------------------------------------------ state
 
@@ -91,6 +96,13 @@ namespace FlexNyx.Gameplay.Flying
         public bool MagnetActive => magnetT > 0;
         public float MagnetLeft => magnetT / (float)MagnetDuration;
         public const int SlowMoDuration = 480, MagnetDuration = 360;
+        // Infinite Dragonfly: 1.35x speed, nothing hurts, trees and enemies shatter for +1 moth each. Lasts the rest of
+        // the level (a jar: at least 1 s; a tapped charge: at least 30 s). The first 3 s are the transformation.
+        public bool Infinite => infT > 0;
+        public float InfiniteLeft => infTotal > 0 ? infT / (float)infTotal : 0f;
+        public int InfiniteSecondsLeft => Mathf.CeilToInt(infT / 60f);
+        public int InfiniteFrame => infTotal - infT;                    // frames since it started
+        public const int TransformFrames = 180;
         /// <summary>Editor testing only: hits do nothing.</summary>
         public bool God;
 
@@ -99,6 +111,7 @@ namespace FlexNyx.Gameplay.Flying
         int obstTimer, obstInterval = 180, mothTimer, mothInterval = 160, windTimer, windInterval = 1800, windActiveT;
         int comboT, foeSpawnT, foeCombo, foeComboT;
         bool windIntroShown;
+        int infT, infTotal;
         int slowT, magnetT, slowSpawnT, slowEvery = 2200, ghostSpawnT, ghostEvery = 3000, magSpawnT, magEvery = 2200;
 
         const int WindDuration = 420, ComboWindow = 180;
@@ -140,7 +153,7 @@ namespace FlexNyx.Gameplay.Flying
                 interval = Mathf.Round(Mathf.Max(110f, Mathf.Floor(180f - p * 80f)) * DiffGap * 1.3f);
             }
             obstInterval = (int)interval;
-            Speed = speed * DiffSpeed * (SlowMo ? 0.4f : 1f);
+            Speed = speed * DiffSpeed * (SlowMo ? 0.4f : 1f) * (Infinite ? 1.35f : 1f);
             float s = Speed;
 
             if (p > 0.44f && p < 0.46f && winds.Count == 0 && !WindActive)
@@ -153,6 +166,8 @@ namespace FlexNyx.Gameplay.Flying
             StepMoths(s, nyxX, nyxY);
             StepWind(s, nyxX, nyxY);
             StepPickups(s, nyxX, nyxY);
+            StepJar(nyxX, nyxY);
+            if (infT > 0 && --infT == 0) { Toast?.Invoke("Infinite power faded"); InfiniteEnded?.Invoke(); }
             StepFrogs(s, nyxX, nyxY);
             StepFoes(s, nyxX, nyxY, shots);
             CheckTreesAndFrogs(nyxX, nyxY);
@@ -360,6 +375,52 @@ namespace FlexNyx.Gameplay.Flying
             }
         }
 
+        // ------------------------------------------------------------ Infinite Dragonfly and the Lightning Jar
+
+        /// <summary>Puts a Lightning Jar in the air ahead (index8.html spawnInfMoth). Ancient Forest never spawns one by
+        /// itself: the HTML game introduces the jar on a later level. The level's test key and later levels call this.</summary>
+        public void SpawnJar()
+        {
+            if (jar != null || Infinite) return;
+            jar = new Jar { x = gameW + 40f, y = gameH * (0.4f + R() * 0.2f) };
+            Toast?.Invoke("An Infinite Lightning Jar! Catch it!");
+        }
+
+        void StepJar(float nx, float ny)
+        {
+            if (jar == null) return;
+            jar.x -= Speed / (Infinite ? 1.35f : 1f); jar.ph += 0.06f;
+            float jy = jar.y + jar.Bob;
+            if (nx - 20f < jar.x + 20f && nx + 20f > jar.x - 20f && ny - 15f < jy + 20f && ny + 15f > jy - 20f)
+            {
+                Removed?.Invoke(jar.view); jar = null;
+                StartInfinite(60);
+                return;
+            }
+            if (jar.x < -60f) { Removed?.Invoke(jar.view); jar = null; }
+        }
+
+        /// <summary>activateInfinite: clears the trees and frogs in the way and turns Nyx Infinite.</summary>
+        public void StartInfinite(int minFrames)
+        {
+            if (Infinite) return;
+            infTotal = infT = Mathf.Max(minFrames, TotalFrames - Frame);
+            foreach (var o in trees) Smashed?.Invoke(o.Cx, o.Cy);
+            foreach (var f in frogs) Smashed?.Invoke(f.x, f.y);
+            foreach (var o in trees) Removed?.Invoke(o.view);
+            foreach (var f in frogs) Removed?.Invoke(f.view);
+            trees.Clear(); frogs.Clear();
+            Toast?.Invoke("⚡ INFINITE DRAGONFLY!");
+            InfiniteStarted?.Invoke();
+        }
+
+        void Smash(float x, float y)
+        {
+            RunMoths++;
+            Popup?.Invoke(x, y, "+1", true);
+            Smashed?.Invoke(x, y);
+        }
+
         // ------------------------------------------------------------ wasps and beetles (Flex shoots them)
 
         void StepFoes(float s, float nx, float ny, List<Vector2> shots)
@@ -415,7 +476,13 @@ namespace FlexNyx.Gameplay.Flying
             for (int i = foes.Count - 1; i >= 0; i--)
             {
                 var e = foes[i];
-                if (Invincible <= 0 && !GhostArmed && e.x + e.r > hx && e.x - e.r < hx + 28f && e.y + e.r > hy && e.y - e.r < hy + 16f)
+                if (Infinite && e.x + e.r > hx && e.x - e.r < hx + 28f && e.y + e.r > hy && e.y - e.r < hy + 16f)
+                {
+                    Smash(e.x, e.y);
+                    Removed?.Invoke(e.view); foes.RemoveAt(i);
+                    continue;
+                }
+                if (Invincible <= 0 && !GhostArmed && !Infinite && e.x + e.r > hx && e.x - e.r < hx + 28f && e.y + e.r > hy && e.y - e.r < hy + 16f)
                 {
                     Removed?.Invoke(e.view); foes.RemoveAt(i);
                     LoseLife(e.beetle ? "beetle" : "wasp");
@@ -429,8 +496,17 @@ namespace FlexNyx.Gameplay.Flying
 
         void CheckTreesAndFrogs(float nx, float ny)
         {
-            if (Invincible > 0) return;
             float hw = t.hitbox.x, hh = t.hitbox.y, hx = nx - hw / 2f, hy = ny - hh / 2f;
+            if (Infinite)
+            {
+                // Infinite Nyx bursts through trees and frogs; the floor and ceiling only stop her.
+                for (int i = trees.Count - 1; i >= 0; i--)
+                    if (TreeHit(trees[i], hx, hy, hw, hh)) { Smash(trees[i].Cx, ny); Removed?.Invoke(trees[i].view); trees.RemoveAt(i); }
+                for (int i = frogs.Count - 1; i >= 0; i--)
+                    if (Mathf.Abs(nx - frogs[i].x) < 18f && Mathf.Abs(ny - frogs[i].y) < 18f) { Smash(frogs[i].x, frogs[i].y); Removed?.Invoke(frogs[i].view); frogs.RemoveAt(i); }
+                return;
+            }
+            if (Invincible > 0) return;
             if (hy < 0f || hy + hh > gameH - 4f) { LoseLife("floor"); return; }
             for (int i = trees.Count - 1; i >= 0; i--)
             {
@@ -483,6 +559,7 @@ namespace FlexNyx.Gameplay.Flying
             foreach (var o in moths) Removed?.Invoke(o.view);
             foreach (var o in winds) Removed?.Invoke(o.view);
             foreach (var o in pickups) Removed?.Invoke(o.view);
+            if (jar != null) { Removed?.Invoke(jar.view); jar = null; }
             trees.Clear(); foes.Clear(); frogs.Clear(); moths.Clear(); winds.Clear(); pickups.Clear();
         }
     }

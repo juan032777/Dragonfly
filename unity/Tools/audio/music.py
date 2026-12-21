@@ -110,6 +110,56 @@ def write_ogg(x, path):
 
 def rest(p, beats): return p + [(None, beats)]
 
+# ---- Infinite Dragonfly: the HTML game's 'infinite' track (IL / IBL / IL_P at 168 bpm), with drums
+IL = [(587, .25), (659, .25), (587, .25), (523, .25), (587, .5), (494, .5), (523, .25), (587, .25), (523, .25), (466, .25), (523, .5), (440, .5),
+      (494, .25), (523, .25), (587, .25), (659, .25), (698, .5), (587, .5), (523, .25), (466, .25), (494, .25), (523, .25), (587, 1.0)]
+IBL = [(147, .5), (0, .25), (147, .25), (130, .5), (0, .5), (116, .5), (0, .25), (116, .25), (123, .5), (0, .5),
+       (147, .5), (0, .25), (147, .25), (155, .5), (0, .5), (130, .5), (0, .25), (110, .25), (123, 1.0)]
+IL_P = [(294, .25), (0, .25)] * 4 + [(261, .25), (0, .25), (261, .25), (0, .25), (261, .5), (0, .5)] + \
+       [(294, .25), (0, .25), (294, .25), (0, .25), (311, .25), (0, .25), (294, .25), (0, .25)] + [(261, .25), (0, .25), (247, .25), (0, .25), (246, 1.0)]
+
+def lead(f, d, v):   # OD: a bright detuned saw lead
+    t = t_(d); x = sum(2 * ((t * f * 2 ** (c / 1200)) % 1) - 1 for c in (-9, 0, 8)) / 3
+    env = np.minimum(1, t / 0.01) * np.minimum(1, (d - t) / 0.04).clip(0, 1)
+    return lp(x, 4200) * env * v
+def opad(f, d, v):
+    t = t_(d); return np.sin(2 * np.pi * f * t) * np.minimum(1, t / 0.03) * np.minimum(1, (d - t) / 0.06).clip(0, 1) * v
+def boom(f, d, v):   # BOOM: punchy sine bass with a little drop
+    t = t_(d); ph = 2 * np.pi * np.cumsum(f * (1 + 0.5 * np.exp(-t * 40))) / SR
+    return np.tanh(np.sin(ph) * 1.6) * np.exp(-t * 2.2) * np.minimum(1, (d - t) / 0.03).clip(0, 1) * v
+def opulse(f, d, v):  # OP: short square pluck
+    t = t_(d); return np.sign(np.sin(2 * np.pi * f * t)) * np.exp(-t * 9) * v
+def snare(v):
+    t = t_(0.18); return (bp(rng.standard_normal(len(t)), 1500, 7000) * np.exp(-t * 22) + np.sin(2 * np.pi * 190 * t) * np.exp(-t * 30) * 0.6) * v
+
+def infinite_track(reps=8):
+    beat = 60 / 168; L = int(8 * beat * SR); total = L * reps
+    out = np.zeros(total + SR)
+    def put(x, at):
+        i = int(at * SR); out[i:i + len(x)] += x
+    for r in range(reps):
+        t0 = r * 8 * beat
+        intro = r == 0
+        for seq, kind in ((IL, 'mel'), (IBL, 'bas'), (IL_P, 'pls')):
+            c = 0.0
+            for f, d in seq:
+                dur = d * beat
+                if f > 0:
+                    if kind == 'mel' and not intro:
+                        oct_ = 2 if r in (4, 5) else 1
+                        put(lead(f * oct_, dur * 0.9, 0.16), t0 + c); put(opad(f * 2 * oct_, dur * 0.85, 0.04), t0 + c)
+                    elif kind == 'bas': put(boom(f, dur * 0.85, 0.42), t0 + c); put(opad(f * 1.5, dur * 0.7, 0.05), t0 + c)
+                    elif kind == 'pls': put(opulse(f, dur * 0.5, 0.06), t0 + c)
+                c += dur
+        for b in range(8):
+            put(kick(0.55), t0 + b * beat)
+            if b % 2 == 1: put(snare(0.32), t0 + b * beat)
+            put(shaker(0.8), t0 + (b + 0.5) * beat)
+    out[:SR] += out[total:total + SR]   # wrap the tail into the start for a seamless loop
+    out = out[:total]
+    out = out + fftconvolve(out, IR)[:total] * 0.25
+    return out / np.max(np.abs(out)) * 0.9
+
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
     pad_end = lambda p: p + [(62, 24 - phrase_len(p))] if phrase_len(p) < 24 else p
@@ -129,5 +179,7 @@ if __name__ == '__main__':
         (A, CHORDS, 'box8', {'waltz', 'shaker', 'kick', 'arp'}),
     ], beat=0.42)
     write_ogg(forest, os.path.join(out, 'AncientForest.ogg'))
-    for f in ('BoltsLullaby.ogg', 'AncientForest.ogg'):
+    # Infinite Dragonfly power: fast, electric, gold (about 23 s, loops).
+    write_ogg(infinite_track(), os.path.join(out, 'Infinite.ogg'))
+    for f in ('BoltsLullaby.ogg', 'AncientForest.ogg', 'Infinite.ogg'):
         print(f, os.path.getsize(os.path.join(out, f)) // 1024, 'KB')

@@ -138,10 +138,32 @@ def ghost_pass():  # sfxGhostPassthrough: phasing through a tree
 def magnet():  # sfxShieldActivate (the HTML game's sound for the magnet)
     b = buf(0.4); S(b, 200, 800, 0, 0.25, 0.35); O(b, 660, 'sine', 0.1, 0.15, 0.2); O(b, 880, 'sine', 0.18, 0.15, 0.2); return b
 
+def infinite_on():  # sfxInfiniteActivate: rising sweep, crackle, four bright notes and a held top note
+    b = buf(1.0); S(b, 150, 1400, 0, 0.35, 0.5); N(b, 0, 0.08, 0.2, lowpass=3000, seed=31)
+    for i, f in enumerate([880, 1100, 1320, 1568]): O(b, f, 'sine', 0.1 + i * 0.07, 0.18, 0.25)
+    O(b, 1568, 'sine', 0.42, 0.35, 0.4); return b
+
+def shatter():  # Nyx's white shell breaking off: a glassy crack and a shimmer of falling pieces
+    b = buf(1.2); N(b, 0, 0.06, 0.6, seed=41); N(b, 0.02, 0.5, 0.18, lowpass=5000, seed=42)
+    rnd = np.random.default_rng(43)
+    for k in range(14): O(b, float(rnd.uniform(2400, 5200)), 'sine', 0.03 + k * 0.045, 0.25, 0.08)
+    return b
+
+def thunder():  # the lightning strike: a sharp crack, then a rolling rumble
+    b = buf(2.4); N(b, 0, 0.05, 0.9, seed=51)
+    n = int(2.2 * SR); x = np.random.default_rng(52).uniform(-1, 1, n).astype(np.float32)
+    a = math.exp(-2 * math.pi * 180 / SR); y = np.empty_like(x); acc = 0.0
+    for k in range(n): acc = (1 - a) * x[k] + a * acc; y[k] = acc
+    t = np.arange(n) / SR
+    roll = (0.6 + 0.4 * np.sin(2 * np.pi * 3.1 * t) * np.sin(2 * np.pi * 1.3 * t))
+    b[int(0.03 * SR):int(0.03 * SR) + n] += y * 7 * roll * env_exp(n, 1.0, 0.01)
+    O(b, 55, 'sine', 0.0, 0.6, 0.5, 35); return b
+
 SOUNDS = {'Flap': flap, 'Moth': moth, 'MothGold': moth_gold, 'Hurt': lose_life, 'LevelStart': level_start, 'LevelClear': level_clear,
           'Star': star, 'GameOver': game_over, 'Shot': shot, 'Pop': pop, 'Crack': crack, 'Armor': armor, 'Wind': wind, 'Croak': croak,
           'Boom': boom, 'Whoosh': whoosh, 'Chime': chime,
-          'SlowMo': slowmo, 'Ghost': ghost, 'GhostPass': ghost_pass, 'Magnet': magnet}
+          'SlowMo': slowmo, 'Ghost': ghost, 'GhostPass': ghost_pass, 'Magnet': magnet,
+          'InfiniteOn': infinite_on, 'Shatter': shatter, 'Thunder': thunder}
 
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)

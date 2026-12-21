@@ -14,7 +14,7 @@ P = {
     'moss': '#4f9a2c', 'wasp': '#f2b81c', 'waspdk': '#1c140a', 'wing': '#d8f0ff', 'beetle': '#2c4f8c', 'beetlehi': '#6aa0ff',
     'frog': '#3a8a20', 'froglt': '#9ad860', 'eye': '#ffff44', 'pupil': '#111111', 'tongue': '#ff3366',
     'moth': '#c9b2ff', 'mothglow': '#a070ff', 'gold': '#ffd23a', 'wind': '#bfefff', 'moon': '#c8ffb0',
-    'slowmo': '#64c8ff', 'ghost': '#dcb4ff', 'ghostlt': '#f4ecff', 'magnet': '#ff9a40', 'magred': '#e8303a', 'steel': '#dfe6ee',
+    'jar': '#a0dcff', 'jarlid': '#78c8ff', 'bolt': '#ffe63c', 'slowmo': '#64c8ff', 'ghost': '#dcb4ff', 'ghostlt': '#f4ecff', 'magnet': '#ff9a40', 'magred': '#e8303a', 'steel': '#dfe6ee',
     'bgtree': '#14361a', 'fern': '#2f7a2a', 'cap': '#7dff5a', 'stem': '#e8e0c8', 'stone': '#5a6650',
 }
 E.P.update(P)
@@ -296,11 +296,36 @@ def magnet_orb(seed=23):
     for k in range(3):   # little field sparks under the poles
         blob('spark', (-0.1 + k * 0.1, -0.02, -0.3), (0.025, 0.025, 0.025), M('magnet' + 'rim'), seed + k, rough=0.0, sub=1)
 
+def lightning_jar(seed=24):
+    # The HTML game's Infinite Lightning Jar: a glass jar, blue lid, a gold bolt inside. About 1 tall.
+    glass = M('jarglass', color=P['jar'], emit=P['jar'], emit_str=0.15, alpha=0.18, rough=0.05)
+    cyl('body', (0, 0, -0.42), 0.3, 0.3, 0.55, glass, segs=28)
+    blob('bottom', (0, 0, -0.42), (0.3, 0.3, 0.06), glass, seed, rough=0.0, sub=3)
+    blob('shoulder', (0, 0, 0.13), (0.3, 0.3, 0.1), glass, seed + 1, rough=0.0, sub=3)
+    cyl('neck', (0, 0, 0.16), 0.2, 0.2, 0.12, glass, segs=24)
+    lid = M('jarlid', metal=0.5, rough=0.25, emit=P['jarlid'], emit_str=0.8)
+    cyl('lid', (0, 0, 0.27), 0.23, 0.23, 0.1, lid, segs=24)
+    torus_m('lidrim', Vector((0, 0, 0.32)), 0.21, 0.025, lid, maj=24, mnr=6)
+    bolt = M('jarbolt', color=P['bolt'], emit=P['bolt'], emit_str=3.0)
+    pts = [(x * 1.45, z * 1.3) for x, z in [(0.05, 0.22), (-0.1, 0.0), (0.02, 0.0), (-0.07, -0.3), (0.12, 0.04), (0.0, 0.04), (0.1, 0.22)]]
+    bm = bmesh.new()
+    vs = [bm.verts.new((x, -0.04, z - 0.08)) for x, z in pts] + [bm.verts.new((x, 0.04, z - 0.08)) for x, z in pts]
+    n = len(pts)
+    bm.faces.new(vs[:n]); bm.faces.new(list(reversed(vs[n:])))
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((vs[i], vs[j], vs[n + j], vs[n + i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    E.obj_from_bm('bolt', bm, bolt, False)
+    blob('glow', (0, -0.12, -0.1), (0.2, 0.02, 0.26), M('jarcore', color=P['bolt'], emit=P['bolt'], emit_str=0.6, alpha=0.18), seed + 2, rough=0.0, sub=2)
+    boxm('shine', (-0.2, -0.27, -0.15), (0.03, 0.01, 0.32), M('jarshine', color='#ffffff', emit='#ffffff', emit_str=1.0, alpha=0.5))
+
 PROPS = {'TreeTrunk': tree_trunk, 'TreeCrown': tree_crown, 'TreeRoots': tree_roots, 'Wasp': wasp, 'Beetle': beetle,
          'Frog': frog, 'Moth': moth, 'MothGold': lambda: moth(17, True), 'WindOrb': wind_orb, 'Moon': moon,
          'BgTree': bg_tree, 'BgTreeTall': lambda: bg_tree(20, True), 'Fern': fern, 'Mushrooms': mushrooms, 'Rock': rock,
          'Crater': crater, 'BigTree': big_tree, 'FallenLog': fallen_log, 'GrassTuft': grass_tuft,
-         'SlowMoOrb': slowmo_orb, 'GhostOrb': ghost_orb, 'MagnetOrb': magnet_orb}
+         'SlowMoOrb': slowmo_orb, 'GhostOrb': ghost_orb, 'MagnetOrb': magnet_orb,
+         'LightningJar': lightning_jar}
 
 if __name__ == '__main__':
     out = sys.argv[-1]
