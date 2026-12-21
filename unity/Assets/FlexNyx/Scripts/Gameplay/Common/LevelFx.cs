@@ -162,6 +162,41 @@ namespace FlexNyx.Gameplay
             return tex;
         }
 
+        /// <summary>A soft additive glow (a camera-facing quad) under <paramref name="parent"/>; tint it with SetGlow.</summary>
+        public Renderer Glow(Transform parent, Color color, float size)
+        {
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            q.name = "Glow";
+            Destroy(q.GetComponent<Collider>());
+            q.transform.SetParent(parent, false);
+            q.transform.localScale = Vector3.one * size;
+            var r = q.GetComponent<MeshRenderer>();
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            r.sharedMaterial = new Material(sparks.GetComponent<ParticleSystemRenderer>().sharedMaterial);
+            SetGlow(r, color);
+            return r;
+        }
+
+        public static void SetGlow(Renderer r, Color color)
+        {
+            if (r == null) return;
+            var m = r.sharedMaterial;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
+            m.color = color;
+        }
+
+        /// <summary>Music speed and pitch (Slow-Mo drops it a little).</summary>
+        public void SetMusicPitch(float pitch) { if (music != null) music.pitch = pitch; }
+
+        /// <summary>Sparks that drift without spreading much (auras and trails).</summary>
+        public void Mote(Vector3 pos, Vector3 velocity, Color color, float size, float life)
+        {
+            var p = new ParticleSystem.EmitParams { applyShapeToPosition = false, position = pos, velocity = velocity,
+                startColor = color, startSize = size, startLifetime = life };
+            sparks.Emit(p, 1);
+        }
+
         /// <summary>A burst of glowing sparks flying out from <paramref name="pos"/>.</summary>
         public void Burst(Vector3 pos, Color color, int count, float speed = 2f, float size = 0.12f, float life = 0.5f)
         {

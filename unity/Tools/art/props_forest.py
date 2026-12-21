@@ -14,6 +14,7 @@ P = {
     'moss': '#4f9a2c', 'wasp': '#f2b81c', 'waspdk': '#1c140a', 'wing': '#d8f0ff', 'beetle': '#2c4f8c', 'beetlehi': '#6aa0ff',
     'frog': '#3a8a20', 'froglt': '#9ad860', 'eye': '#ffff44', 'pupil': '#111111', 'tongue': '#ff3366',
     'moth': '#c9b2ff', 'mothglow': '#a070ff', 'gold': '#ffd23a', 'wind': '#bfefff', 'moon': '#c8ffb0',
+    'slowmo': '#64c8ff', 'ghost': '#dcb4ff', 'ghostlt': '#f4ecff', 'magnet': '#ff9a40', 'magred': '#e8303a', 'steel': '#dfe6ee',
     'bgtree': '#14361a', 'fern': '#2f7a2a', 'cap': '#7dff5a', 'stem': '#e8e0c8', 'stone': '#5a6650',
 }
 E.P.update(P)
@@ -238,10 +239,68 @@ def grass_tuft(seed=17):
         o = blob('blade', (0, 0, h / 2), (0.025, 0.01, h / 2), M('fern'), seed + k, rough=0.0, sub=1)
         o.data.transform(Matrix.Translation((rnd.uniform(-0.15, 0.15), rnd.uniform(-0.15, 0.15), 0)) @ (R(math.degrees(a), 'Z') @ R(rnd.uniform(-25, 25), 'Y')).to_4x4())
 
+# ---- power-up orbs (HTML: blue Slow-Mo, violet Ghost, orange Magnet), each about 1 across, facing the camera (+Y)
+
+def face_camera():
+    # These were built facing -Y; the level camera looks at Blender +Y.
+    for o in bpy.data.objects:
+        if o.type == 'MESH': o.data.transform(R(180, 'Z').to_4x4())
+
+def orb_shell(key, seed):
+    blob('shell', (0, 0, 0), (0.46, 0.46, 0.46), M(key + 'sh', color=P[key], emit=P[key], emit_str=0.9, alpha=0.32), seed, rough=0.0, sub=3)
+    torus_m('rim', Vector((0, 0, 0)), 0.47, 0.018, M(key + 'rim', color=P[key], emit=P[key], emit_str=2.2), maj=40, mnr=6, rot=R(90, 'X'))
+
+def slowmo_orb(seed=21):
+    orb_shell('slowmo', seed)
+    face = M('clockface', color='#eaf8ff', emit='#bfe9ff', emit_str=0.8)
+    cyl('face', (0, 0.06, 0), 0.26, 0.26, 0.05, face, segs=28, rot=R(-90, 'X'))
+    torus_m('bezel', Vector((0, 0.08, 0)), 0.27, 0.03, M('bezel', color='#2b6fd0', metal=0.6, rough=0.25, emit='#3a8cff', emit_str=0.6), maj=32, mnr=6, rot=R(90, 'X'))
+    ink = M('clockink', color='#173a66')
+    for k in range(12):
+        a = k * math.pi / 6
+        blob('tick', (0.21 * math.cos(a), -0.115, 0.21 * math.sin(a)), (0.018, 0.01, 0.018), ink, seed + k, rough=0.0, sub=1)
+    boxm('hourhand', (0.0, -0.12, 0.06), (0.03, 0.012, 0.13), ink)
+    boxm('minhand', (0.07, -0.125, 0.0), (0.15, 0.012, 0.022), ink, rot=R(-35, 'Y'))
+    blob('hub', (0, -0.13, 0), (0.03, 0.015, 0.03), M('bezel'), seed, rough=0.0, sub=1)
+    cyl('crown', (0, 0.06, 0.27), 0.04, 0.04, 0.07, M('bezel'), segs=10)
+    face_camera()
+
+def ghost_orb(seed=22):
+    orb_shell('ghost', seed)
+    body = M('ghostb', color=P['ghostlt'], emit=P['ghost'], emit_str=1.0)
+    blob('head', (0, -0.02, 0.06), (0.2, 0.16, 0.2), body, seed, rough=0.02, sub=3)
+    blob('skirt', (0, -0.02, -0.08), (0.2, 0.15, 0.14), body, seed + 1, rough=0.02, sub=2)
+    for k, x in enumerate((-0.14, -0.05, 0.05, 0.14)):
+        blob('tail', (x, -0.02, -0.21 - 0.02 * (k % 2)), (0.055, 0.05, 0.06), body, seed + 2 + k, rough=0.0, sub=2)
+    eye = M('ghosteye', color='#2a1640')
+    for sx in (-1, 1):
+        blob('eye', (0.07 * sx, -0.165, 0.09), (0.035, 0.02, 0.05), eye, seed + 9, rough=0.0, sub=2)
+    blob('mouth', (0, -0.17, -0.01), (0.03, 0.015, 0.025), eye, seed + 10, rough=0.0, sub=1)
+    face_camera()
+
+def magnet_orb(seed=23):
+    orb_shell('magnet', seed)
+    red = M('magred', metal=0.3, rough=0.3, emit=P['magred'], emit_str=0.5)
+    steel = M('steel', metal=0.9, rough=0.2, emit='#ffffff', emit_str=0.25)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.15, minor_radius=0.055, major_segments=28, minor_segments=10)
+    o = bpy.context.object; o.name = 'horseshoe'
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < -0.001], context='VERTS')
+    bm.to_mesh(o.data); bm.free()
+    o.data.transform((Matrix.Translation((0, 0, 0.04)) @ R(90, 'X').to_4x4()))   # arch on top, opening down
+    o.data.materials.append(red)
+    for p in o.data.polygons: p.use_smooth = True
+    for sx in (-1, 1):
+        cyl('leg', (0.15 * sx, 0, -0.1), 0.055, 0.055, 0.14, red, segs=12)
+        cyl('tip', (0.15 * sx, 0, -0.2), 0.057, 0.057, 0.1, steel, segs=12)
+    for k in range(3):   # little field sparks under the poles
+        blob('spark', (-0.1 + k * 0.1, -0.02, -0.3), (0.025, 0.025, 0.025), M('magnet' + 'rim'), seed + k, rough=0.0, sub=1)
+
 PROPS = {'TreeTrunk': tree_trunk, 'TreeCrown': tree_crown, 'TreeRoots': tree_roots, 'Wasp': wasp, 'Beetle': beetle,
          'Frog': frog, 'Moth': moth, 'MothGold': lambda: moth(17, True), 'WindOrb': wind_orb, 'Moon': moon,
          'BgTree': bg_tree, 'BgTreeTall': lambda: bg_tree(20, True), 'Fern': fern, 'Mushrooms': mushrooms, 'Rock': rock,
-         'Crater': crater, 'BigTree': big_tree, 'FallenLog': fallen_log, 'GrassTuft': grass_tuft}
+         'Crater': crater, 'BigTree': big_tree, 'FallenLog': fallen_log, 'GrassTuft': grass_tuft,
+         'SlowMoOrb': slowmo_orb, 'GhostOrb': ghost_orb, 'MagnetOrb': magnet_orb}
 
 if __name__ == '__main__':
     out = sys.argv[-1]

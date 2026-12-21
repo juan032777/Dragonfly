@@ -594,6 +594,227 @@
    ],
    "emissionStrength": 0.0,
    "alpha": 1.0
+  },
+  {
+   "name": "Env_bezel",
+   "color": [
+    0.1686,
+    0.4353,
+    0.8157
+   ],
+   "metallic": 0.6,
+   "smoothness": 0.45,
+   "emission": [
+    0.2275,
+    0.549,
+    1.0
+   ],
+   "emissionStrength": 0.6,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_clockface",
+   "color": [
+    0.9176,
+    0.9725,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    0.749,
+    0.9137,
+    1.0
+   ],
+   "emissionStrength": 0.8,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_clockink",
+   "color": [
+    0.0902,
+    0.2275,
+    0.4
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_slowmorim",
+   "color": [
+    0.3922,
+    0.7843,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    0.3922,
+    0.7843,
+    1.0
+   ],
+   "emissionStrength": 2.2,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_slowmosh",
+   "color": [
+    0.3922,
+    0.7843,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    0.3922,
+    0.7843,
+    1.0
+   ],
+   "emissionStrength": 0.9,
+   "alpha": 0.32
+  },
+  {
+   "name": "Env_ghostb",
+   "color": [
+    0.9569,
+    0.9255,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    0.8627,
+    0.7059,
+    1.0
+   ],
+   "emissionStrength": 1.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_ghosteye",
+   "color": [
+    0.1647,
+    0.0863,
+    0.251
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_ghostrim",
+   "color": [
+    0.8627,
+    0.7059,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    0.8627,
+    0.7059,
+    1.0
+   ],
+   "emissionStrength": 2.2,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_ghostsh",
+   "color": [
+    0.8627,
+    0.7059,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    0.8627,
+    0.7059,
+    1.0
+   ],
+   "emissionStrength": 0.9,
+   "alpha": 0.32
+  },
+  {
+   "name": "Env_magnetrim",
+   "color": [
+    1.0,
+    0.6039,
+    0.251
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    0.6039,
+    0.251
+   ],
+   "emissionStrength": 2.2,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_magnetsh",
+   "color": [
+    1.0,
+    0.6039,
+    0.251
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    0.6039,
+    0.251
+   ],
+   "emissionStrength": 0.9,
+   "alpha": 0.32
+  },
+  {
+   "name": "Env_magred",
+   "color": [
+    0.9098,
+    0.1882,
+    0.2275
+   ],
+   "metallic": 0.3,
+   "smoothness": 0.42,
+   "emission": [
+    0.9098,
+    0.1882,
+    0.2275
+   ],
+   "emissionStrength": 0.5,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_steel",
+   "color": [
+    0.8745,
+    0.902,
+    0.9333
+   ],
+   "metallic": 0.9,
+   "smoothness": 0.48,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.25,
+   "alpha": 1.0
   }
  ]
 }

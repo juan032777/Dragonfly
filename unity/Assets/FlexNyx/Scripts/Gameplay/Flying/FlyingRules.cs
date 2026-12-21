@@ -33,12 +33,15 @@ namespace FlexNyx.Gameplay.Flying
         public class Frog { public float x, y, vx, vy, phase; public FrogState state; public Transform view; }
         public class Moth { public float x, y, ph; public bool golden; public int value; public Transform view; }
         public class Wind { public float x, y, ph; public Transform view; }
+        public enum PickupKind { SlowMo, Ghost, Magnet }
+        public class Pickup { public PickupKind kind; public float x, y, ph; public Transform view; public float Bob => Mathf.Sin(ph) * 8f; }
 
         public readonly List<Tree> trees = new List<Tree>();
         public readonly List<Foe> foes = new List<Foe>();
         public readonly List<Frog> frogs = new List<Frog>();
         public readonly List<Moth> moths = new List<Moth>();
         public readonly List<Wind> winds = new List<Wind>();
+        public readonly List<Pickup> pickups = new List<Pickup>();
 
         /// <summary>A view whose thing is gone; the level destroys or hides it. Pop text and bursts use the other events.</summary>
         public event System.Action<Transform> Removed;
@@ -53,6 +56,9 @@ namespace FlexNyx.Gameplay.Flying
         public event System.Action<float, float> ArmorHit;              // beetle took a shot but lives
         public event System.Action<float, float> WindGrabbed;
         public event System.Action<float, float> FrogLeaped;
+        public event System.Action<float, float, PickupKind> PickupGrabbed;
+        public event System.Action<float, float> GhostUsed;            // phased through a tree
+        public event System.Action<PickupKind> PowerFaded;
 
         // ------------------------------------------------------------ state
 
@@ -77,7 +83,14 @@ namespace FlexNyx.Gameplay.Flying
         public int ComboMult { get; private set; } = 1;
         public bool WindActive => windActiveT > 0;
         public float WindLeft => windActiveT / (float)WindDuration;
-        public float Speed { get; private set; }               // pixels a frame, difficulty included
+        public float Speed { get; private set; }               // pixels a frame, difficulty and Slow-Mo included
+        // Slow-Mo (8 s, world at 40%), Ghost (pass through the next tree), Magnet (6 s): index8.html power-ups.
+        public bool SlowMo => slowT > 0;
+        public float SlowLeft => slowT / (float)SlowMoDuration;
+        public bool GhostArmed { get; private set; }
+        public bool MagnetActive => magnetT > 0;
+        public float MagnetLeft => magnetT / (float)MagnetDuration;
+        public const int SlowMoDuration = 480, MagnetDuration = 360;
         /// <summary>Editor testing only: hits do nothing.</summary>
         public bool God;
 
@@ -86,6 +99,7 @@ namespace FlexNyx.Gameplay.Flying
         int obstTimer, obstInterval = 180, mothTimer, mothInterval = 160, windTimer, windInterval = 1800, windActiveT;
         int comboT, foeSpawnT, foeCombo, foeComboT;
         bool windIntroShown;
+        int slowT, magnetT, slowSpawnT, slowEvery = 2200, ghostSpawnT, ghostEvery = 3000, magSpawnT, magEvery = 2200;
 
         const int WindDuration = 420, ComboWindow = 180;
         const float DiffSpeed = 0.95f, DiffRamp = 0.85f, DiffGap = 1.08f;   // DIFF_SET.normal
@@ -126,7 +140,7 @@ namespace FlexNyx.Gameplay.Flying
                 interval = Mathf.Round(Mathf.Max(110f, Mathf.Floor(180f - p * 80f)) * DiffGap * 1.3f);
             }
             obstInterval = (int)interval;
-            Speed = speed * DiffSpeed;
+            Speed = speed * DiffSpeed * (SlowMo ? 0.4f : 1f);
             float s = Speed;
 
             if (p > 0.44f && p < 0.46f && winds.Count == 0 && !WindActive)
@@ -138,6 +152,7 @@ namespace FlexNyx.Gameplay.Flying
             StepTrees(s);
             StepMoths(s, nyxX, nyxY);
             StepWind(s, nyxX, nyxY);
+            StepPickups(s, nyxX, nyxY);
             StepFrogs(s, nyxX, nyxY);
             StepFoes(s, nyxX, nyxY, shots);
             CheckTreesAndFrogs(nyxX, nyxY);
@@ -258,6 +273,11 @@ namespace FlexNyx.Gameplay.Flying
                     float dx = nx - m.x, dy = ny - m.y, d = Mathf.Sqrt(dx * dx + dy * dy);
                     if (d > 5f) { m.x += dx / d * 4f; m.y += dy / d * 3f; }
                 }
+                else if (MagnetActive)
+                {
+                    float dx = nx - m.x, dy = ny - m.y, d = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (d > 5f) { m.x += dx / d * 5f; m.y += dy / d * 4f; }
+                }
                 else m.x -= s;
 
                 if (hx < m.x + 12f && hx + hw > m.x - 12f && hy < m.y + 10f && hy + hh > m.y - 10f)
@@ -296,6 +316,47 @@ namespace FlexNyx.Gameplay.Flying
                     continue;
                 }
                 if (w.x < -40f) { Removed?.Invoke(w.view); winds.RemoveAt(i); }
+            }
+        }
+
+        // ------------------------------------------------------------ Slow-Mo, Ghost and Magnet orbs
+
+        void SpawnPickup(PickupKind k) => pickups.Add(new Pickup { kind = k, x = gameW + 30f, y = gameH * (0.15f + R() * 0.7f), ph = R() * 6.28f });
+
+        void StepPickups(float s, float nx, float ny)
+        {
+            if (slowT > 0 && --slowT == 0) { Toast?.Invoke("Slow-Mo faded"); PowerFaded?.Invoke(PickupKind.SlowMo); }
+            if (magnetT > 0 && --magnetT == 0) { Toast?.Invoke("Magnet faded..."); PowerFaded?.Invoke(PickupKind.Magnet); }
+
+            // Spawning (updatePowerupItems / updateMagnet). Slow-Mo and Ghost only while not already on.
+            if (++slowSpawnT >= slowEvery && !SlowMo && R() < 0.5f) { SpawnPickup(PickupKind.SlowMo); slowSpawnT = 0; slowEvery = 2000 + (int)(R() * 1200f); }
+            if (++ghostSpawnT >= ghostEvery && !GhostArmed && R() < 0.4f) { SpawnPickup(PickupKind.Ghost); ghostSpawnT = 0; ghostEvery = 2800 + (int)(R() * 1500f); }
+            if (++magSpawnT >= magEvery) { SpawnPickup(PickupKind.Magnet); magSpawnT = 0; magEvery = 1800 + (int)(R() * 800f); }
+
+            for (int i = pickups.Count - 1; i >= 0; i--)
+            {
+                var o = pickups[i];
+                o.x -= s; o.ph += o.kind == PickupKind.Ghost ? 0.04f : o.kind == PickupKind.SlowMo ? 0.05f : 0.06f;
+                float oy = o.y + o.Bob, reach = o.kind == PickupKind.Magnet ? 22f : 24f;
+                if (Mathf.Abs(nx - o.x) < reach && Mathf.Abs(ny - oy) < reach)
+                {
+                    Activate(o.kind);
+                    PickupGrabbed?.Invoke(o.x, oy, o.kind);
+                    Removed?.Invoke(o.view); pickups.RemoveAt(i);
+                    continue;
+                }
+                if (o.x < -40f) { Removed?.Invoke(o.view); pickups.RemoveAt(i); }
+            }
+        }
+
+        /// <summary>Turns a power-up on (an orb grabbed, or a charge tapped on the power-up bar).</summary>
+        public void Activate(PickupKind k)
+        {
+            switch (k)
+            {
+                case PickupKind.SlowMo: slowT = SlowMoDuration; Toast?.Invoke("Slow-Mo! Time slows!"); break;
+                case PickupKind.Ghost: GhostArmed = true; Toast?.Invoke("Ghost! Pass through one obstacle!"); break;
+                case PickupKind.Magnet: magnetT = MagnetDuration; Toast?.Invoke("Magnet! Moths pulled to you for 6 seconds!"); break;
             }
         }
 
@@ -354,7 +415,7 @@ namespace FlexNyx.Gameplay.Flying
             for (int i = foes.Count - 1; i >= 0; i--)
             {
                 var e = foes[i];
-                if (Invincible <= 0 && e.x + e.r > hx && e.x - e.r < hx + 28f && e.y + e.r > hy && e.y - e.r < hy + 16f)
+                if (Invincible <= 0 && !GhostArmed && e.x + e.r > hx && e.x - e.r < hx + 28f && e.y + e.r > hy && e.y - e.r < hy + 16f)
                 {
                     Removed?.Invoke(e.view); foes.RemoveAt(i);
                     LoseLife(e.beetle ? "beetle" : "wasp");
@@ -371,7 +432,21 @@ namespace FlexNyx.Gameplay.Flying
             if (Invincible > 0) return;
             float hw = t.hitbox.x, hh = t.hitbox.y, hx = nx - hw / 2f, hy = ny - hh / 2f;
             if (hy < 0f || hy + hh > gameH - 4f) { LoseLife("floor"); return; }
-            foreach (var o in trees) if (TreeHit(o, hx, hy, hw, hh)) { LoseLife("tree"); return; }
+            for (int i = trees.Count - 1; i >= 0; i--)
+            {
+                var o = trees[i];
+                if (!TreeHit(o, hx, hy, hw, hh)) continue;
+                if (GhostArmed)
+                {
+                    // Ghost: phase through this tree (it is gone) and the charge is used up.
+                    GhostArmed = false;
+                    GhostUsed?.Invoke(o.Cx, o.Cy);
+                    Toast?.Invoke("Ghost mode used!");
+                    Removed?.Invoke(o.view); trees.RemoveAt(i);
+                    return;
+                }
+                LoseLife("tree"); return;
+            }
             foreach (var f in frogs) if (Mathf.Abs(nx - f.x) < 18f && Mathf.Abs(ny - f.y) < 18f) { LoseLife("frog"); return; }
         }
 
@@ -407,7 +482,8 @@ namespace FlexNyx.Gameplay.Flying
             foreach (var o in frogs) Removed?.Invoke(o.view);
             foreach (var o in moths) Removed?.Invoke(o.view);
             foreach (var o in winds) Removed?.Invoke(o.view);
-            trees.Clear(); foes.Clear(); frogs.Clear(); moths.Clear(); winds.Clear();
+            foreach (var o in pickups) Removed?.Invoke(o.view);
+            trees.Clear(); foes.Clear(); frogs.Clear(); moths.Clear(); winds.Clear(); pickups.Clear();
         }
     }
 }

@@ -124,9 +124,24 @@ def chime():  # wonder / magic moment (Heartglows, wing-to-wing)
     for i, f in enumerate([1175, 1480, 1760, 2349]): O(b, f, 'sine', i * 0.07, 1.2, 0.22)
     O(b, 2960, 'sine', 0.3, 0.9, 0.12); return b
 
+def slowmo():  # sfxSlowMoActivate: time warp, pitch bends down then back
+    b = buf(0.7); S(b, 800, 200, 0, 0.4, 0.4); O(b, 220, 'sine', 0.15, 0.3, 0.4); O(b, 330, 'sine', 0.25, 0.2, 0.35); return b
+
+def ghost():  # sfxGhostActivate: ethereal whoosh
+    b = buf(0.45); S(b, 400, 1600, 0, 0.2, 0.3)
+    for i, f in enumerate([880, 1100, 1320]): O(b, f, 'sine', 0.05 + i * 0.05, 0.12 - i * 0.02, 0.25 if i == 0 else 0.2)
+    return b
+
+def ghost_pass():  # sfxGhostPassthrough: phasing through a tree
+    b = buf(0.3); N(b, 0, 0.1, 0.2, lowpass=2000, seed=21); S(b, 800, 200, 0, 0.15, 0.25); O(b, 660, 'sine', 0.05, 0.1, 0.2); return b
+
+def magnet():  # sfxShieldActivate (the HTML game's sound for the magnet)
+    b = buf(0.4); S(b, 200, 800, 0, 0.25, 0.35); O(b, 660, 'sine', 0.1, 0.15, 0.2); O(b, 880, 'sine', 0.18, 0.15, 0.2); return b
+
 SOUNDS = {'Flap': flap, 'Moth': moth, 'MothGold': moth_gold, 'Hurt': lose_life, 'LevelStart': level_start, 'LevelClear': level_clear,
           'Star': star, 'GameOver': game_over, 'Shot': shot, 'Pop': pop, 'Crack': crack, 'Armor': armor, 'Wind': wind, 'Croak': croak,
-          'Boom': boom, 'Whoosh': whoosh, 'Chime': chime}
+          'Boom': boom, 'Whoosh': whoosh, 'Chime': chime,
+          'SlowMo': slowmo, 'Ghost': ghost, 'GhostPass': ghost_pass, 'Magnet': magnet}
 
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)

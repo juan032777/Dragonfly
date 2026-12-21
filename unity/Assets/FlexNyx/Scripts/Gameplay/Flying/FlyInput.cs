@@ -15,6 +15,8 @@ namespace FlexNyx.Gameplay.Flying
     {
         /// <summary>Screen position (pixels, origin bottom-left) is on the FIRE button.</summary>
         public Func<Vector2, bool> IsOnFireButton = _ => false;
+        /// <summary>Screen points over on-screen buttons (pause, power-up bar): a touch there neither flaps nor fires.</summary>
+        public Func<Vector2, bool> IsOnUi = _ => false;
 
         public int FlapPresses { get; private set; }
         public bool FlapHeld { get; private set; }
@@ -42,7 +44,8 @@ namespace FlexNyx.Gameplay.Flying
                     if (touch.press.wasPressedThisFrame)
                     {
                         var pos = touch.position.ReadValue();
-                        if (fireTouch < 0 && IsOnFireButton(pos)) { fireTouch = id; FirePressed = true; }
+                        if (IsOnUi(pos)) { }
+                        else if (fireTouch < 0 && IsOnFireButton(pos)) { fireTouch = id; FirePressed = true; }
                         else if (id != fireTouch) { flapTouches.Add(id); FlapPresses++; }
                     }
                     if (touch.press.isPressed)
@@ -63,7 +66,8 @@ namespace FlexNyx.Gameplay.Flying
             {
                 if (mouse.leftButton.wasPressedThisFrame)
                 {
-                    if (IsOnFireButton(mouse.position.ReadValue())) { mouseFire = true; FirePressed = true; }
+                    if (IsOnUi(mouse.position.ReadValue())) { }
+                    else if (IsOnFireButton(mouse.position.ReadValue())) { mouseFire = true; FirePressed = true; }
                     else { mouseFlap = true; FlapPresses++; }
                 }
                 if (!mouse.leftButton.isPressed) { mouseFlap = false; mouseFire = false; }
