@@ -59,6 +59,8 @@ namespace FlexNyx.Gameplay.Flying
 
         float NyxX => gameW * tuning.nyxScreenXFraction;
         string LevelId => level != null ? level.id : "e1";
+        // Each level's music (Resources/Music). Ancient Forest plays Bolt's lullaby as a forest waltz.
+        string MusicTrack => LevelId == "e1" ? "AncientForest" : null;
         string LevelName => level != null ? level.displayName : "Ancient Forest";
         float LevelSeconds => level != null && level.durationSeconds > 0f ? level.durationSeconds : 80f;
 
@@ -340,6 +342,7 @@ namespace FlexNyx.Gameplay.Flying
             rules.WindGrabbed += (x, y) => { fx.Play("Wind", 0.9f, 0f); fx.Burst(ToWorld(x, y, -0.4f), new Color(0.6f, 0.9f, 1f), 20, 3f, 0.14f, 0.6f); };
             rules.FrogLeaped += (x, y) => fx.Play("Croak", 0.8f, 0.1f);
             fx.Play("LevelStart", 0.8f, 0f);
+            fx.PlayMusic(MusicTrack);
             nyx.Reset(gameH);
             fire.Reset();
             accumulator = 0f;
@@ -410,7 +413,7 @@ namespace FlexNyx.Gameplay.Flying
             rules.Step(NyxX, nyx.Y, fire.Shots);
             ScrollScenery(rules.Speed);
 
-            if (rules.Dead) { phase = Phase.GameOver; fx.Play("GameOver", 0.9f, 0f); return; }
+            if (rules.Dead) { phase = Phase.GameOver; fx.Play("GameOver", 0.9f, 0f); fx.StopMusic(0.8f); return; }
             if (rules.Cleared) Finish();
         }
 
@@ -462,6 +465,7 @@ namespace FlexNyx.Gameplay.Flying
             GameState.AddMoths(endMoths);
             GameState.Save();
             fx.Play("LevelClear", 0.9f, 0f);
+            fx.StopMusic(1.2f);
             StartCoroutine(StarSounds());
         }
 
@@ -473,8 +477,8 @@ namespace FlexNyx.Gameplay.Flying
 
         void SetPaused(bool on)
         {
-            if (on && (phase == Phase.Playing || phase == Phase.Ready)) { resumeTo = phase; phase = Phase.Paused; }
-            else if (!on && phase == Phase.Paused) { phase = resumeTo; accumulator = 0f; }
+            if (on && (phase == Phase.Playing || phase == Phase.Ready)) { resumeTo = phase; phase = Phase.Paused; fx.PauseMusic(true); }
+            else if (!on && phase == Phase.Paused) { phase = resumeTo; accumulator = 0f; fx.PauseMusic(false); }
         }
         Phase resumeTo;
 

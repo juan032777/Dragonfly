@@ -50,6 +50,47 @@ namespace FlexNyx.Gameplay
             src.PlayOneShot(clip, vol * volume);
         }
 
+        // ---------------------------------------------------------------- music
+
+        AudioSource music;
+        float musicTarget, musicFade = 1f;
+
+        /// <summary>Music volume (0..1). The HTML game's default was 45%.</summary>
+        public float musicVolume = 0.45f;
+
+        /// <summary>Starts a looping track from Resources/Music (fades in). Null or empty stops the music.</summary>
+        public void PlayMusic(string track, float fadeSeconds = 1.5f)
+        {
+            if (music == null)
+            {
+                music = gameObject.AddComponent<AudioSource>();
+                music.loop = true; music.playOnAwake = false; music.spatialBlend = 0f;
+            }
+            var clip = string.IsNullOrEmpty(track) ? null : Resources.Load<AudioClip>("Music/" + track);
+            if (clip == null) { StopMusic(fadeSeconds); return; }
+            if (music.clip != clip) { music.clip = clip; music.volume = 0f; music.Play(); }
+            else if (!music.isPlaying) { music.volume = 0f; music.Play(); }
+            musicTarget = 1f; musicFade = Mathf.Max(0.01f, fadeSeconds);
+        }
+
+        public void StopMusic(float fadeSeconds = 1f) { musicTarget = 0f; musicFade = Mathf.Max(0.01f, fadeSeconds); }
+
+        /// <summary>Pause keeps the place in the song.</summary>
+        public void PauseMusic(bool paused)
+        {
+            if (music == null) return;
+            if (paused) music.Pause(); else music.UnPause();
+        }
+
+        void Update()
+        {
+            if (music == null || music.clip == null) return;
+            float full = musicVolume;
+            float step = full / musicFade * Time.unscaledDeltaTime;
+            music.volume = Mathf.MoveTowards(music.volume, musicTarget * full, step);
+            if (musicTarget == 0f && music.volume <= 0.001f && music.isPlaying) music.Stop();
+        }
+
         /// <summary>Plays several sounds one after another (star jingles).</summary>
         public void PlaySequence(string name, int count, float gap, float vol = 1f)
         {
