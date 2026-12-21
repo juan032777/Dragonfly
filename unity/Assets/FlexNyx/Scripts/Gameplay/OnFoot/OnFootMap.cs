@@ -15,16 +15,54 @@ namespace FlexNyx.Gameplay.OnFoot
     public class OneWay { public float x, y, w; }
 
     /// <summary>Leaf platform that slides back and forth (HTML mover k:'leaf').</summary>
+    public enum MoverKind { Slide, Lily, Sink }
+
+    /// <summary>
+    /// A platform that moves. Slide: back and forth. Lily (HTML k:'lily'): bobs on the water and dips when stood on.
+    /// Sink (k:'sink'): a sinking step; stand on it 0.65 s and it drops into the bog, coming back 2.6 s later.
+    /// </summary>
     public class Mover
     {
         public float x, y, w, ax, range, speed, phase, prevX, prevY;
+        public MoverKind kind;
+        public float baseY, sink, st, dvy, rt;
+        public bool stood, drop;
         public void Step(float dt)
         {
             prevX = x; prevY = y;
-            phase += dt * speed;
-            x = ax + (Mathf.Sin(phase) * 0.5f + 0.5f) * range;
+            switch (kind)
+            {
+                case MoverKind.Slide:
+                    phase += dt * speed;
+                    x = ax + (Mathf.Sin(phase) * 0.5f + 0.5f) * range;
+                    break;
+                case MoverKind.Lily:
+                    phase += dt * 2f;
+                    sink = stood ? Mathf.Min(12f, sink + dt * 30f) : Mathf.Max(0f, sink - dt * 20f);
+                    y = baseY + Mathf.Sin(phase) * 2f + sink;
+                    break;
+                case MoverKind.Sink:
+                    if (drop)
+                    {
+                        dvy += 2600f * dt; y += dvy * dt; rt -= dt;
+                        if (rt <= 0f) { drop = false; y = baseY; sink = 0f; st = 0f; }
+                    }
+                    else
+                    {
+                        if (stood) { st += dt; sink = Mathf.Min(70f, sink + dt * 38f); if (st > 0.65f) { drop = true; dvy = 250f; rt = 2.6f; } }
+                        else { st = Mathf.Max(0f, st - dt * 1.5f); sink = Mathf.Max(0f, sink - dt * 20f); }
+                        y = baseY + sink;
+                    }
+                    break;
+            }
+            stood = false;
         }
     }
+
+    /// <summary>Bog frog (HTML obs t:'frog'): hops at Flex when he is near. Stomp it for +3.</summary>
+    public class Frog { public float x, y, baseY, homeX, vx, vy, cool; public bool air, alive = true; }
+    /// <summary>Skimmer bug (flyer t:'skim'): zooms low along the ground once Flex passes its trigger. Jump it or stomp it.</summary>
+    public class Skimmer { public float x, y, hy, trig, ph; public bool go, alive = true; }
 
     public class Vine { public float x, y0, y1; }
 
@@ -80,6 +118,11 @@ namespace FlexNyx.Gameplay.OnFoot
         public readonly List<Spider> spiders = new List<Spider>();
         public readonly List<Anchor> anchors = new List<Anchor>();
         public readonly List<BoulderPuzzle> puzzles = new List<BoulderPuzzle>();
+        public readonly List<Frog> frogs = new List<Frog>();
+        public readonly List<Skimmer> skimmers = new List<Skimmer>();
+        /// <summary>Bog levels: the gaps are water (Flex splashes in) and lily pads float at ground level.</summary>
+        public bool bog;
+        float bogHigh = float.NaN;
         float treeTop = float.NaN;
         float TreeTop => float.IsNaN(treeTop) ? groundY - 520f : treeTop;
         public float groundY, goalX, length, screenHeight;
@@ -91,9 +134,9 @@ namespace FlexNyx.Gameplay.OnFoot
 
         float Rnd() => (float)rng.NextDouble();
 
-        public static OnFootMap Build(IList<string> chunks, OnFootTuning t, bool practicePyramid, int seed = 1)
+        public static OnFootMap Build(IList<string> chunks, OnFootTuning t, bool practicePyramid, int seed = 1, bool bog = false)
         {
-            var m = new OnFootMap { rng = new System.Random(seed), lenForRamp = t.levelLengthForRamp, screenHeight = t.screenHeight };
+            var m = new OnFootMap { rng = new System.Random(seed), lenForRamp = t.levelLengthForRamp, screenHeight = t.screenHeight, bog = bog };
             m.groundY = Mathf.Round(t.screenHeight * t.groundFraction);
             m.x = -300f;
             m.Ground(1000f);
@@ -216,6 +259,23 @@ namespace FlexNyx.Gameplay.OnFoot
 
         // ---------------------------------------------------------------- World 1 chunks (index8.html w1Chunk + gBuild)
 
+        void FrogAt(float fx, float fy, float cool) => frogs.Add(new Frog { x = fx, y = fy, baseY = fy, homeX = fx, cool = cool });
+        void SkimAt(float sx, float sy, float trig) => skimmers.Add(new Skimmer { x = sx, y = sy, hy = sy, trig = trig, ph = Rnd() * 6f });
+        void Lily(float lx, float gy) => movers.Add(new Mover { kind = MoverKind.Lily, x = lx, y = gy + 4f, baseY = gy + 4f, w = 62f, phase = Rnd() * 6f, ax = lx });
+        void Branches(float baseY, (float gap, float w, float dy, string who)[] plan)
+        {
+            foreach (var b in plan)
+            {
+                x += b.gap; float by = baseY + b.dy;
+                Branch(x, by, b.w);
+                AddMoths(x + 20f, by - 40f, Mathf.Max(2, Mathf.RoundToInt(b.w / 60f)), false, 40f);
+                if (b.who == "frog") FrogAt(x + b.w / 2f, by, 1f);
+                else if (b.who == "beetle") Beetle(x + b.w - 40f, by, x + 20f, x + b.w - 20f);
+                else if (b.who == "skim") SkimAt(x + b.w + 120f, by - 24f, x - 200f);
+                else if (b.who == "wasp") WaspAt(x + b.w / 2f, by - 110f);
+                x += b.w;
+            }
+        }
         void Beetle(float bx, float by, float a = float.NaN, float b = float.NaN) => beetles.Add(new Beetle { x = bx, y = by, vx = -35f, minX = a, maxX = b });
         void WaspAt(float wx, float wy) => wasps.Add(new Wasp { x = wx, y = wy, hx = wx, hy = wy, ph = Rnd() * 6f });
         void Branch(float bx, float by, float w) => solids.Add(new Solid { x = bx, y = by, w = w, h = 22f, kind = SolidKind.Branch });
@@ -315,6 +375,93 @@ namespace FlexNyx.Gameplay.OnFoot
                     for (int k = 0; k < 8; k++)
                         for (int r = 0; r <= k; r++) solids.Add(new Solid { x = x0 + 40f + k * 40f, y = gy - 40f * (r + 1), w = 40f, h = 40f, kind = SolidKind.Block });
                     AddMoths(x0 + 60f, gy - 380f, 4, false, 40f);
+                    return true;
+                // ---------- Frog Bog (W1_SEQ.e3; most are the HTML bog chunks in gBuild) ----------
+                case "lily":
+                {
+                    Ground(80f); float lw = 300f + d * 80f; const int np = 3;
+                    for (int k = 0; k < np; k++) Lily(x + 30f + k * (lw - 60f) / np, gy);
+                    AddMoths(x + 40f, gy - 70f, 4, true, (lw - 60f) / 4f); x += lw; Ground(200f);
+                    return true;
+                }
+                case "lilyFrog":
+                    Ground(80f);
+                    for (int k = 0; k < 4; k++) Lily(x + 30f + k * 120f, gy);
+                    FrogAt(x + 30f + 2 * 120f + 31f, gy + 4f, 0.8f);
+                    AddMoths(x + 50f, gy - 80f, 5, true, 110f); x += 520f; Ground(220f);
+                    return true;
+                case "frog":
+                {
+                    Ground(120f); float fx0 = x; Ground(340f); int nf = 1 + (d > 0.45f ? 1 : 0);
+                    for (int k = 0; k < nf; k++) FrogAt(fx0 + 120f + k * 130f, gy, 0.6f + k * 0.7f);
+                    AddMoths(fx0 + 80f, gy - 130f, 3, true);
+                    return true;
+                }
+                case "frogs3":
+                {
+                    Ground(120f); float f3 = x; Ground(520f);
+                    for (int k = 0; k < 3; k++) FrogAt(f3 + 110f + k * 140f, gy, 0.4f + k * 0.5f);
+                    AddMoths(f3 + 80f, gy - 140f, 5, true, 70f);
+                    return true;
+                }
+                case "skim":
+                case "skim2":
+                {
+                    float sl = type == "skim2" ? 720f : 560f; Ground(sl); int ns = type == "skim2" ? 2 : 1;
+                    for (int k = 0; k < ns; k++) SkimAt(x - 60f - k * 170f, gy - 24f, x - 60f - 430f);
+                    AddMoths(x - sl + 80f, gy - 120f, 4, true);
+                    return true;
+                }
+                case "sinkLong":
+                    Ground(80f);
+                    for (int k = 0; k < 4; k++) movers.Add(new Mover { kind = MoverKind.Sink, x = x + 40f + k * 125f, y = gy - 10f, baseY = gy - 10f, w = 76f, ax = x + 40f + k * 125f });
+                    AddMoths(x + 60f, gy - 60f, 6, false, 80f); x += 560f; Ground(220f);
+                    return true;
+                case "spider1":
+                case "spider2":
+                case "spider3":
+                {
+                    Ground(140f); spiders.Add(new Spider { x = x - 70f, y = gy - 46f }); Ground(60f);
+                    float spw = type == "spider1" ? 380f : type == "spider2" ? 540f : 760f;
+                    float[] spa = type == "spider1" ? new[] { 0.5f } : type == "spider2" ? new[] { 0.3f, 0.7f } : new[] { 0.2f, 0.5f, 0.8f };
+                    float[] spy = type == "spider3" ? new[] { 250f, 215f, 250f } : new[] { 250f, 250f };
+                    for (int k = 0; k < spa.Length; k++) anchors.Add(new Anchor { x = x + spw * spa[k], y = gy - spy[k] });
+                    AddMoths(x + spw * 0.15f, gy - 150f, Mathf.RoundToInt(spw / 60f), true, 50f); x += spw; Ground(260f);
+                    return true;
+                }
+                case "tree":
+                {
+                    // Climb a giant tree, then run across the branches high above the swamp.
+                    float TH = Mathf.Max(170f, Mathf.Min(270f, gy - 190f)), ty0 = gy - TH;
+                    Ground(160f);
+                    solids.Add(new Solid { x = x, y = ty0, w = 130f, h = screenHeight, kind = SolidKind.Trunk });
+                    vines.Add(new Vine { x = x, y0 = ty0, y1 = gy });
+                    AddMoths(x - 20f, gy - 90f, 3, false, 0.1f); AddMoths(x + 30f, ty0 - 40f, 3, false); x += 130f;
+                    Branches(ty0, new[] { (100f, 200f, 0f, "frog"), (105f, 150f, -40f, ""), (110f, 230f, 10f, "beetle"), (95f, 140f, -30f, ""), (115f, 260f, 0f, "skim"), (100f, 170f, 30f, ""), (95f, 200f, -10f, "frog") });
+                    Ground(220f);
+                    return true;
+                }
+                case "chute":
+                {
+                    // Nyx carries Flex up the chute past the wasps to the high branches (DKC2 Parrot Chute Panic).
+                    Ground(160f); perches.Add(new Perch { x = x - 70f, y = gy - 40f }); x0 = x; x += 520f;
+                    WaspAt(x0 + 170f, gy - 260f); WaspAt(x0 + 330f, gy - 420f);
+                    AddMoths(x0 + 80f, gy - 160f, 10, false, 40f);
+                    for (int k = 0; k < 6; k++) AddMoths(x0 + 260f, gy - 140f - k * 70f, 1, false);
+                    bogHigh = gy - 540f; Branch(x, gy - 540f, 220f); x += 220f;
+                    return true;
+                }
+                case "highbranches":
+                {
+                    float hy = float.IsNaN(bogHigh) ? gy - 540f : bogHigh;
+                    Branches(hy, new[] { (120f, 140f, 20f, "frog"), (140f, 120f, -30f, ""), (110f, 180f, 10f, "skim") });
+                    solids.Add(new Solid { x = x, y = hy, w = 110f, h = screenHeight + 600f, kind = SolidKind.Trunk }); x += 110f; Ground(200f);
+                    return true;
+                }
+                case "crateBridge":
+                    Ground(80f);
+                    for (int k = 0; k < 4; k++) solids.Add(new Solid { x = x + 40f + k * 95f, y = gy - 30f - (k % 2) * 30f, w = 40f, h = 40f, kind = SolidKind.Crate });
+                    AddMoths(x + 40f, gy - 130f, 6, true, 60f); x += 420f; Ground(240f);
                     return true;
                 // ---------- shared chunks (gBuild) ----------
                 case "wasp":

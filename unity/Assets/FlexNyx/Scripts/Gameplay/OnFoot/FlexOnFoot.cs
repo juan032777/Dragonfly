@@ -170,7 +170,7 @@ namespace FlexNyx.Gameplay.OnFoot
             foreach (var m in map.movers)
             {
                 if (X + t.bodyWidth / 2f > m.x && X - t.bodyWidth / 2f < m.x + m.w && VY >= 0f && PrevY <= m.y + 2f + Mathf.Abs(m.y - m.prevY) && Y >= m.y)
-                { Y = m.y; VY = 0f; landed = true; X += m.x - m.prevX; }
+                { Y = m.y; VY = 0f; landed = true; X += m.x - m.prevX; m.stood = true; }
             }
 
             if (landed)

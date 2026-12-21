@@ -14,7 +14,7 @@ P = {
     'moss': '#4f9a2c', 'mosslt': '#7ed05a', 'leaf': '#2f8c24', 'grass': '#2c6420', 'grasslt': '#4e9a38', 'soil': '#3a2414',
     'stone': '#5f675a', 'stonedk': '#3c423a', 'iron': '#3c434c', 'rune': '#7dffb0', 'silk': '#f4f6ff', 'spider': '#e8e8f0',
     'spidereye': '#202030', 'perch': '#a04ce8', 'petal': '#d8a8ff', 'acorn': '#8a5a24', 'acorncap': '#5a3a18',
-    'thorn': '#c03040', 'bramble': '#3a5a20', 'banner': '#a04ce8', 'pole': '#d8d0c0', 'glow': '#ffe08a',
+    'thorn': '#c03040', 'lily': '#3c8a2c', 'lilylt': '#6cc04a', 'lotus': '#ff9ad0', 'reed': '#4a6a28', 'cattail': '#5a3418', 'skim': '#d07020', 'skimwing': '#d8f0ff', 'bramble': '#3a5a20', 'banner': '#a04ce8', 'pole': '#d8d0c0', 'glow': '#ffe08a',
 }
 E.P.update(P)
 M = E.M
@@ -186,10 +186,52 @@ def vine_segment(seed=19):
         blob('leaf', (0.13 * sx, 0.05, z), (0.13, 0.04, 0.08), M('leaf'), seed + k, rough=0.2, sub=1)
         blob('leaf2', (0.07 * sx, 0.07, z + 0.1), (0.08, 0.03, 0.06), M('mosslt'), seed + 9 + k, rough=0.2, sub=1)
 
+def lily_pad(seed=20):
+    # Floating lily pad: a disc with a notch, veins and a pink flower. Top at z ~0.1, 1 across.
+    cyl('pad', (0, 0, 0.03), 0.5, 0.48, 0.05, M('lily', rough=0.35), segs=28)
+    boxm('notch', (0.3, 0, 0.06), (0.42, 0.05, 0.02), M('lilyvein', color='#2c6a20'), rot=R(-8, 'Z'))
+    for k in range(5):
+        a = math.radians(40 + k * 60)
+        boxm('vein', (0.22 * math.cos(a), 0.22 * math.sin(a), 0.075), (0.42, 0.015, 0.01), M('lilyvein', color='#2c6a20'), rot=R(math.degrees(a), 'Z'))
+    for k in range(6):
+        a = k / 6 * 2 * math.pi
+        blob('petal', (-0.18 + 0.07 * math.cos(a), 0.12 + 0.07 * math.sin(a), 0.13), (0.06, 0.03, 0.03), M('lotus', emit=P['lotus'], emit_str=0.3), seed + k, rough=0.0, sub=1)
+
+def sink_step(seed=21):
+    # A sinking stepping stump in the bog (unit box, top at z = 1).
+    cyl('post', (0, 0, -0.6), 0.5, 0.46, 1.6, M('bark', rough=0.85), segs=12, seed=seed, rough=0.05)
+    cyl('top', (0, 0, 0.99), 0.45, 0.45, 0.03, M('rings'), segs=16)
+    moss_cap(0, 0.85, seed, n=4, z=0.98, depth=0.4)
+    for k in range(3):
+        a = k / 3 * 2 * math.pi
+        blob('slime', (0.45 * math.cos(a), 0.45 * math.sin(a), 0.2), (0.1, 0.06, 0.2), M('moss'), seed + k, rough=0.2, sub=1)
+
+def skimmer(seed=22):
+    # Low-skimming bog bug (faces +X, which is screen left).
+    blob('body', (0, 0, 0), (0.42, 0.14, 0.13), M('skim', rough=0.4), seed, rough=0.05, sub=2)
+    blob('head', (0.38, 0, 0.04), (0.13, 0.12, 0.11), M('barkdk'), seed + 1, rough=0.0, sub=2)
+    for sy in (-1, 1):
+        blob('eye', (0.46, 0.07 * sy, 0.08), (0.04, 0.04, 0.04), M('glow', emit=P['glow'], emit_str=1.2), seed, rough=0.0, sub=1)
+        blob('wing', (0.02, 0.28 * sy, 0.14), (0.28, 0.16, 0.012), M('skimwing', emit=P['skimwing'], emit_str=0.4, alpha=0.55), seed + 3, rough=0.0, sub=2)
+        for k in range(3):
+            cyl('leg', (-0.15 + k * 0.15, 0.1 * sy, -0.05), 0.012, 0.008, 0.22, M('barkdk'), segs=4, rot=R(60 * sy, 'X'))
+
+def reeds(seed=23):
+    rnd = random.Random(seed)
+    for k in range(7):
+        x, y = rnd.uniform(-0.35, 0.35), rnd.uniform(-0.2, 0.2)
+        h = rnd.uniform(0.6, 1.0)
+        cyl('reed', (x, y, 0), 0.02, 0.008, h, M('reed'), segs=4, rot=R(rnd.uniform(-10, 10), 'Y'))
+        if k % 2 == 0:
+            cyl('cattail', (x, y, h * 0.65), 0.05, 0.05, h * 0.22, M('cattail', rough=0.9), segs=6)
+    for k in range(4):
+        blob('blade', (rnd.uniform(-0.3, 0.3), rnd.uniform(-0.2, 0.2), 0.3), (0.03, 0.01, 0.3), M('reed'), seed + k, rough=0.0, sub=1)
+
 PROPS = {'Stump': stump, 'TrunkWall': trunk, 'Branch': branch, 'GrassCap': grass_cap, 'Crate': crate, 'StoneBlock': stone_block,
          'Boulder': boulder, 'Gate': gate, 'Plate': plate, 'Spider': spider, 'Perch': perch, 'Anchor': anchor,
          'OakBough': oak_bough, 'Acorn': acorn, 'Thorns': thorns, 'GoalFlag': goal_flag,
-         'RockFace': rock_face, 'SoilFace': soil_face, 'VineSegment': vine_segment}
+         'RockFace': rock_face, 'SoilFace': soil_face, 'VineSegment': vine_segment,
+         'LilyPad': lily_pad, 'SinkStep': sink_step, 'Skimmer': skimmer, 'Reeds': reeds}
 
 if __name__ == '__main__':
     out = sys.argv[-1]

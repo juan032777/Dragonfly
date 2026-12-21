@@ -19,7 +19,12 @@ namespace FlexNyx.Gameplay.OnFoot
         public int startingLives = 3;
         [Tooltip("Chunks used when no level is set (the hub sets one). Default: Mossy Trail (index8.html W1_SEQ.e10).")]
         public string[] defaultChunks = { "lonebeetle", "bricks", "stumps", "vine", "greattree", "canopy", "perchgap", "canopyswing", "treedown", "boulder", "beetle", "thorn", "acorn", "wasp", "staircase" };
-        const string DefaultName = "Mossy Trail";
+        /// <summary>Frog Bog (index8.html W1_SEQ.e3). In the editor, keys 1 and 2 switch the test scene between the two.</summary>
+        public string[] frogBogChunks = { "lily", "frog", "spider1", "skim", "sinkLong", "frogs3", "chute", "highbranches", "spider2", "tree", "lilyFrog", "skim2", "spider3", "crateBridge", "thorn" };
+        int testLayout;   // 0 Mossy Trail, 1 Frog Bog (when no level came from the hub)
+        bool FromLevel => level != null && level.chunks != null && level.chunks.Count > 0;
+        bool Bog => FromLevel ? level.groundTheme == "bog" : testLayout == 1;
+        string DefaultName => testLayout == 1 ? "Frog Bog" : "Mossy Trail";
 
         const float Dt = 1f / 60f;
         const string OtherTestScene = "Test_Flight3D";
@@ -52,6 +57,9 @@ namespace FlexNyx.Gameplay.OnFoot
         readonly Dictionary<Mover, Transform> moverViews = new Dictionary<Mover, Transform>();
         readonly Dictionary<Wasp, Transform> waspViews = new Dictionary<Wasp, Transform>();
         readonly Dictionary<Acorn, Transform> acornViews = new Dictionary<Acorn, Transform>();
+        readonly Dictionary<Frog, Transform> frogViews = new Dictionary<Frog, Transform>();
+        readonly Dictionary<Skimmer, Transform> skimViews = new Dictionary<Skimmer, Transform>();
+        bool splashed;
         bool god;
         readonly List<Bolt> bolts = new List<Bolt>();
         readonly List<Snack> snacks = new List<Snack>();
@@ -120,8 +128,8 @@ namespace FlexNyx.Gameplay.OnFoot
             foreach (var s in snacks) Destroy(s.view.gameObject);
             bolts.Clear(); snacks.Clear(); diving = null;
 
-            bool fromLevel = level != null && level.chunks != null && level.chunks.Count > 0;
-            map = OnFootMap.Build(fromLevel ? (IList<string>)level.chunks : defaultChunks, tuning, practicePyramid: false);
+            map = OnFootMap.Build(FromLevel ? (IList<string>)level.chunks : testLayout == 1 ? frogBogChunks : defaultChunks, tuning, practicePyramid: false, bog: Bog);
+            frogViews.Clear(); skimViews.Clear(); splashed = false;
             if (map.skipped.Count > 0) Debug.LogWarning("[Flex & Nyx] On-foot test skipped unknown chunks: " + string.Join(", ", map.skipped));
             flex.Reset(map);
             flex.CrateBroken = OnCrateBroken;
@@ -294,7 +302,28 @@ namespace FlexNyx.Gameplay.OnFoot
                     spike.position = ToWorld(t.x + (i + 0.5f) * t.w / n, t.y - 8f);
                 }
             }
-            foreach (var m in map.movers) moverViews[m] = Box(levelRoot, m.x, m.y, m.w, 12f, 0.6f, new Color(0.4f, 0.75f, 0.3f));
+            foreach (var m in map.movers)
+            {
+                Transform mv = null;
+                if (m.kind == MoverKind.Lily) mv = Stretch("LilyPad", levelRoot, m.x - 4f, m.y, m.w + 8f, 60f, 0.95f);
+                else if (m.kind == MoverKind.Sink) mv = Stretch("SinkStep", levelRoot, m.x - 2f, m.y, m.w + 4f, 60f, 0.7f);
+                else mv = Stretch("Branch", levelRoot, m.x, m.y, m.w, 16f, 0.5f);
+                if (mv != null)
+                {
+                    // Stretch puts the pivot at the bottom; movers are tracked by their top, so shift the model up.
+                    var model = mv.GetChild(0); model.localPosition = new Vector3(0f, m.kind == MoverKind.Lily ? -0.1f : -1f, 0f);
+                    if (m.kind == MoverKind.Lily) mv.localScale = new Vector3((m.w + 8f) / Ppu, 0.6f, 0.95f);
+                    moverViews[m] = mv;
+                }
+                else moverViews[m] = Box(levelRoot, m.x, m.y, m.w, 12f, 0.6f, new Color(0.4f, 0.75f, 0.3f));
+            }
+            if (map.bog)
+            {
+                // Murky bog water behind the banks, with a faint lighter surface.
+                Box(levelRoot, -400f, map.groundY + 16f, map.length + 1200f, 420f, 1.9f, new Color(0.015f, 0.045f, 0.045f)).position += new Vector3(0f, 0f, 0.06f);
+                var surf = Box(levelRoot, -400f, map.groundY + 14f, map.length + 1200f, 3f, 1.9f, new Color(0.08f, 0.17f, 0.15f));
+                surf.position += new Vector3(0f, 0f, 0.05f);
+            }
             foreach (var b in map.beetles)
             {
                 var v = Place("Beetle", levelRoot, b.x, b.y, 0.6f);
@@ -568,11 +597,11 @@ namespace FlexNyx.Gameplay.OnFoot
         void DressGround(Solid s)
         {
             var rnd = new System.Random((int)s.x * 31 + 7);
-            string[] kinds = { "GrassTuft", "Fern", "GrassTuft", "Mushrooms", "GrassTuft", "Rock" };
+            string[] kinds = map.bog ? new[] { "Reeds", "GrassTuft", "Reeds", "Mushrooms", "Fern" } : new[] { "GrassTuft", "Fern", "GrassTuft", "Mushrooms", "GrassTuft", "Rock" };
             for (float x = s.x + 20f; x < s.x + s.w - 20f; x += 55f + (float)rnd.NextDouble() * 70f)
             {
                 string k = kinds[rnd.Next(kinds.Length)];
-                float size = k == "Rock" ? 0.35f : k == "Fern" ? 0.7f : 0.55f;
+                float size = k == "Rock" ? 0.35f : k == "Fern" ? 0.7f : k == "Reeds" ? 1.1f : 0.55f;
                 Place(k, levelRoot, x, s.y + 2f, size * (0.8f + (float)rnd.NextDouble() * 0.5f), -0.7f - (float)rnd.NextDouble() * 0.4f, (float)rnd.NextDouble() * 360f);
             }
         }
@@ -687,6 +716,11 @@ namespace FlexNyx.Gameplay.OnFoot
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
             if (kb != null && kb.rightBracketKey.wasPressedThisFrame && phase == Phase.Playing) SkipToNextChunk();
+            if (kb != null && !FromLevel && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame))
+            {
+                testLayout = kb.digit2Key.wasPressedThisFrame ? 1 : 0;
+                StartLevel(true); Toast(DefaultName);
+            }
 #endif
             screenW = H * mainCam.aspect;
             input.Poll();
@@ -855,6 +889,51 @@ namespace FlexNyx.Gameplay.OnFoot
                     else if (Hurt() && phase != Phase.Playing) return;
                 }
             }
+            foreach (var f in map.frogs)
+            {
+                if (!f.alive) continue;
+                if (!f.air)
+                {
+                    f.cool -= Dt;
+                    if (f.cool <= 0f && Mathf.Abs(flex.X - f.x) < 320f) { f.air = true; f.vy = -520f; f.vx = (flex.X < f.x ? -1f : 1f) * 90f; f.cool = 1.3f + Random.value * 0.6f; fx.Play("Croak", 0.5f, 0.15f, 0.2f); }
+                }
+                else
+                {
+                    f.vy += 1500f * Dt; f.x += f.vx * Dt; f.y += f.vy * Dt;
+                    if (f.x < f.homeX - 80f || f.x > f.homeX + 80f) f.vx *= -1f;
+                    if (f.y >= f.baseY) { f.y = f.baseY; f.air = false; f.vy = 0f; }
+                }
+                if (Mathf.Abs(f.x - flex.X) < 24f && hy1 > f.y - 28f && hy0 < f.y)
+                {
+                    if (flex.VY > 0f && prevY <= f.y - 16f)
+                    {
+                        f.alive = false; flex.VY = -500f; flex.OnGround = false; moths += 3; Toast("STOMP +3"); AddSnack(f.x, f.y);
+                        fx.Play("Pop", 0.85f, 0.06f); fx.Burst(W(f.x, f.y - 10f), new Color(0.35f, 0.8f, 0.3f), 14, 2.6f, 0.13f, 0.5f);
+                    }
+                    else if (flex.Carry <= 0f && Hurt() && phase != Phase.Playing) return;
+                }
+            }
+            foreach (var f in map.skimmers)
+            {
+                if (!f.alive) continue;
+                f.ph += Dt * 9f;
+                if (!f.go && flex.X > f.trig && flex.Carry <= 0f) { f.go = true; fx.Play("Whoosh", 0.35f, 0.1f); }
+                if (f.go) f.x -= 175f * Dt;
+                f.y = f.hy + Mathf.Sin(f.ph) * 3f;
+                if (f.x < cam - 120f) { f.alive = false; continue; }
+                if (Mathf.Abs(f.x - flex.X) < 22f && f.y > hy0 - 6f && f.y < hy1)
+                {
+                    if (flex.VY > 0f && prevY - tuning.bodyHeight < f.y - 4f && flex.Y < f.y + 12f)
+                    {
+                        f.alive = false; flex.VY = -480f; moths += 3; Toast("BUG +3"); AddSnack(f.x, f.y);
+                        fx.Play("Pop", 0.8f, 0.06f); fx.Burst(W(f.x, f.y), new Color(1f, 0.55f, 0.2f), 12, 2.4f, 0.12f, 0.5f);
+                    }
+                    else if (flex.Carry <= 0f && Hurt() && phase != Phase.Playing) return;
+                }
+            }
+            // Bog: falling between the pads splashes into the water.
+            if (map.bog && !splashed && flex.Y > map.groundY + 40f) { splashed = true; fx.Play("Pop", 0.7f, 0f); fx.Burst(W(flex.X, map.groundY + 30f), new Color(0.55f, 0.8f, 0.75f), 22, 3f, 0.13f, 0.6f); }
+            if (flex.OnGround) splashed = false;
             foreach (var t in map.acornTrees)
                 if (!t.dropped && flex.X > t.x - 90f) { t.dropped = true; map.acorns.Add(new Acorn { x = t.x + 10f, y = map.groundY - 260f }); }
             foreach (var a in map.acorns)
@@ -1052,7 +1131,34 @@ namespace FlexNyx.Gameplay.OnFoot
                     silkLine.SetPosition(1, ToWorld(flex.X + 6f * flex.Face, flex.Y - 46f, -0.15f));
                 }
             }
-            foreach (var kv in moverViews) kv.Value.position = ToWorld(kv.Key.x + kv.Key.w / 2f, kv.Key.y + 6f);
+            foreach (var kv in moverViews)
+                kv.Value.position = mossy != null ? ToWorld(kv.Key.x + kv.Key.w / 2f, kv.Key.y, 0f) : ToWorld(kv.Key.x + kv.Key.w / 2f, kv.Key.y + 6f);
+            foreach (var f in map.frogs)
+            {
+                if (!frogViews.TryGetValue(f, out var fv))
+                {
+                    fv = Place("Frog", levelRoot, f.x, f.y, 0.55f, -0.1f);
+                    if (fv == null) { fv = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.25f, 0.65f, 0.25f)); fv.localScale = new Vector3(0.32f, 0.24f, 0.28f); }
+                    frogViews[f] = fv;
+                }
+                fv.gameObject.SetActive(f.alive);
+                if (!f.alive) continue;
+                fv.position = ToWorld(f.x, f.y, -0.1f);
+                fv.rotation = Quaternion.Euler(0f, flex.X < f.x ? 0f : 180f, f.air ? (f.vy < 0f ? -15f : 10f) : 0f);
+                float crouch = f.air ? 1f : 1f - Mathf.Clamp(0.25f - f.cool, 0f, 0.25f) * 1.2f;   // squats just before a hop
+                fv.localScale = new Vector3(0.55f, 0.55f * crouch, 0.55f);
+            }
+            foreach (var f in map.skimmers)
+            {
+                if (!skimViews.TryGetValue(f, out var sv))
+                {
+                    sv = Place("Skimmer", levelRoot, f.x, f.y, 0.45f, -0.1f);
+                    if (sv == null) { sv = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.85f, 0.45f, 0.15f)); sv.localScale = new Vector3(0.3f, 0.12f, 0.12f); }
+                    skimViews[f] = sv;
+                }
+                sv.gameObject.SetActive(f.alive);
+                if (f.alive) sv.position = ToWorld(f.x, f.y, -0.1f);
+            }
             foreach (var b in bolts) b.view.position = ToWorld(b.x, b.y, -0.1f);
             foreach (var s in snacks) s.view.position = ToWorld(s.x, s.y, -0.1f);
         }
