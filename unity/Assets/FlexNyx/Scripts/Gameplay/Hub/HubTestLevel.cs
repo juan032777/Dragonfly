@@ -7,9 +7,10 @@ using UnityEngine.SceneManagement;
 namespace FlexNyx.Gameplay.Hub
 {
     /// <summary>
-    /// Hub steps 1-2: a gray-box Earth island to fly around freely (joystick flight, follow camera, edge wind),
+    /// Hub steps 1-4: a gray-box Earth island to fly around freely (joystick flight, follow camera, edge wind),
     /// land on flat ground and walk around as Flex, then take off again. One landmark per Earth level
-    /// (not enterable yet). Built in code; placeholder art.
+    /// that opens its level; landmarks unlock in play order, a path of glowing moths leads to the next one,
+    /// and the boss gate opens once every level is cleared. Built in code; placeholder art.
     /// </summary>
     public class HubTestLevel : MonoBehaviour
     {
@@ -21,7 +22,13 @@ namespace FlexNyx.Gameplay.Hub
         const float MapHalf = 350f;
         const int GridCells = 160;
 
-        class Landmark { public string title; public Vector3 pos; public LevelData level; public PlayType type; }
+        class Landmark
+        {
+            public string title; public Vector3 pos; public LevelData level; public PlayType type;
+            public Transform root;
+            public bool open, cleared;
+            public string lockedBy;   // name of the level to clear first
+        }
         enum Mode { Fly, Landing, Walk, Mounting }
 
         Mode mode = Mode.Fly;
@@ -32,7 +39,10 @@ namespace FlexNyx.Gameplay.Hub
         Transform flexView;
         float walkCamYaw;
         Landmark enterable;
-        float enterableSince;   // time the card was last in reach; it stays up a moment after you pass
+        float enterableSince;
+        readonly List<Transform> lights = new List<Transform>();
+        Material lightMaterial;
+        string WorldId => world != null ? world.id : "earth";   // time the card was last in reach; it stays up a moment after you pass
         string toast;
         float toastT;
         HubFlight sim;
@@ -82,7 +92,9 @@ namespace FlexNyx.Gameplay.Hub
 
             float startZ = -205f;
             sim.Reset(new Vector3(0f, Mathf.Max(Height(0f, startZ), 0f) + 10f, startZ), 0f);
+            ApplyProgress();
             if (HubSession.HasReturn) RestoreReturn();
+            else RestoreSavedSpot();
             camPos = sim.Position - sim.Forward * tuning.camBack + Vector3.up * tuning.camUp;
             if (mode == Mode.Walk)
                 camPos = walk.Position - Quaternion.Euler(0f, walkCamYaw, 0f) * Vector3.forward * tuning.walkCamBack + Vector3.up * tuning.walkCamUp;
@@ -243,10 +255,12 @@ namespace FlexNyx.Gameplay.Hub
                 if (type == PlayType.Boss)
                 {
                     float peak = Height(0f, 0f);
-                    Cylinder("Boss gate: " + name, new Vector3(0f, peak - 2f, 0f), 6f, 26f, new Color(0.32f, 0.28f, 0.36f), root);
-                    Box("Gate glow", new Vector3(0f, peak + 25f, 0f), new Vector3(8f, 2f, 8f), new Color(1f, 0.75f, 0.3f), root);
+                    var gate = new GameObject("Boss gate: " + name).transform;
+                    gate.SetParent(root, false);
+                    Cylinder("Tower", new Vector3(0f, peak - 2f, 0f), 6f, 26f, new Color(0.32f, 0.28f, 0.36f), gate);
+                    Box("Gate glow", new Vector3(0f, peak + 25f, 0f), new Vector3(8f, 2f, 8f), new Color(1f, 0.75f, 0.3f), gate);
                     sim.Pillars.Add(new HubFlight.Pillar { xz = Vector2.zero, radius = 6f, top = peak + 25f });
-                    landmarks.Add(new Landmark { title = $"Boss gate · {name}", pos = new Vector3(0f, peak, 0f), level = lv, type = type });
+                    landmarks.Add(new Landmark { title = $"Boss gate · {name}", pos = new Vector3(0f, peak, 0f), level = lv, type = type, root = gate });
                     continue;
                 }
                 float f = normal > 1 ? (float)k / (normal - 1) : 0f;
@@ -293,7 +307,7 @@ namespace FlexNyx.Gameplay.Hub
                         top.localPosition = new Vector3(0f, 12.5f, 0f);
                         break;
                 }
-                landmarks.Add(new Landmark { title = $"Level {i + 1} · {name} ({kind})", pos = at, level = lv, type = type });
+                landmarks.Add(new Landmark { title = $"Level {i + 1} · {name} ({kind})", pos = at, level = lv, type = type, root = lm });
                 k++;
             }
         }
@@ -344,20 +358,37 @@ namespace FlexNyx.Gameplay.Hub
             var found = FindEnterable();
             if (found != null) { enterable = found; enterableSince = Time.time; }
             else if (enterable != null && (Time.time - enterableSince > 3f || (mode != Mode.Fly && mode != Mode.Walk))) enterable = null;
-            if (enterable != null && enterable.level != null && enterable.type != PlayType.Boss && PlayPressed()) EnterLevel(enterable);
+            if (enterable != null && enterable.level != null && enterable.open && PlayPressed()) EnterLevel(enterable);
+            AnimateLights();
             if (toastT > 0f) toastT -= dt;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR
             DebugJump();
 #endif
         }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR
         int debugIndex = -1;
-        /// <summary>Testing shortcut (editor and development builds only): T flies you to the next landmark.</summary>
+        /// <summary>Testing shortcuts (Unity editor only): T flies you to the next landmark,
+        /// K marks the next unplayed level as cleared.</summary>
         void DebugJump()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb == null || !kb.tKey.wasPressedThisFrame || mode != Mode.Fly || landmarks.Count == 0) return;
+            if (kb == null) return;
+            if (kb.kKey.wasPressedThisFrame)
+            {
+                // K: mark the next unplayed level as cleared and reload (tests unlocking without playing).
+                foreach (var lm in landmarks)
+                    if (lm.level != null && lm.open && !lm.cleared)
+                    {
+                        GameState.RecordLevel(lm.level.id, 1, 0, 0);
+                        SaveSpot();
+                        GameState.Save();
+                        UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+                        return;
+                    }
+                return;
+            }
+            if (!kb.tKey.wasPressedThisFrame || mode != Mode.Fly || landmarks.Count == 0) return;
             debugIndex = (debugIndex + 1) % landmarks.Count;
             var l = landmarks[debugIndex];
             Vector2 toCentre = -new Vector2(l.pos.x, l.pos.z).normalized;
@@ -367,6 +398,115 @@ namespace FlexNyx.Gameplay.Hub
             camPos = sim.Position - sim.Forward * tuning.camBack + Vector3.up * tuning.camUp;
         }
 #endif
+
+        // ---------------------------------------------------------------- progress
+
+        static bool Cleared(LevelData lv) => lv != null && GameState.Data.progress.Level(lv.id) != null;
+
+        /// <summary>
+        /// Levels open in play order: the first is open, each next one opens when the one before is cleared,
+        /// and the boss gate opens when all of them are. Locked landmarks are greyed out, cleared ones get a
+        /// gold flag, and a path of glowing moths leads from the last cleared landmark to the next level.
+        /// </summary>
+        void ApplyProgress()
+        {
+            Landmark prev = null, next = null, lastCleared = null;
+            bool allNormalCleared = true;
+            foreach (var l in landmarks)
+            {
+                if (l.level == null) continue;   // start pad
+                if (l.type == PlayType.Boss) continue;
+                l.cleared = Cleared(l.level);
+                l.open = prev == null || prev.cleared;
+                l.lockedBy = prev != null ? prev.level.displayName : null;
+                if (l.cleared) lastCleared = l;
+                else allNormalCleared = false;
+                if (next == null && l.open && !l.cleared) next = l;
+                prev = l;
+            }
+            foreach (var l in landmarks)
+            {
+                if (l.type != PlayType.Boss || l.level == null) continue;
+                l.cleared = Cleared(l.level);
+                l.open = allNormalCleared;
+                if (next == null && l.open && !l.cleared) next = l;
+            }
+
+            foreach (var l in landmarks)
+            {
+                if (l.root == null) continue;
+                if (!l.open) Tint(l.root, 0.35f);
+                if (l.cleared)
+                {
+                    float top = l.type == PlayType.Boss ? 30f : l.type == PlayType.Flight3D ? 19f : 15f;
+                    Box("Cleared flag", l.pos + Vector3.up * top, new Vector3(1.6f, 1.6f, 1.6f), new Color(1f, 0.82f, 0.2f), l.root)
+                        .rotation = Quaternion.Euler(45f, 45f, 0f);
+                }
+            }
+
+            // Path of lights from the last cleared landmark (or the start pad) to the next level.
+            if (next != null)
+            {
+                Vector3 from = lastCleared != null ? lastCleared.pos : landmarks[0].pos;
+                BuildLightPath(from, next.pos);
+            }
+        }
+
+        void Tint(Transform root, float k)
+        {
+            foreach (var r in root.GetComponentsInChildren<Renderer>())
+            {
+                var m = r.material;   // own copy, so shared colours elsewhere stay
+                Color c = Color.Lerp(new Color(0.35f, 0.35f, 0.38f), m.color, k);
+                m.color = c;
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            }
+        }
+
+        void BuildLightPath(Vector3 from, Vector3 to)
+        {
+            if (lightMaterial == null)
+            {
+                var glow = new Color(1f, 0.85f, 0.35f);
+                lightMaterial = Mat(glow, 0.6f);
+                lightMaterial.EnableKeyword("_EMISSION");
+                if (lightMaterial.HasProperty("_EmissionColor")) lightMaterial.SetColor("_EmissionColor", glow * 2.2f);
+            }
+            var root = new GameObject("Path of lights").transform;
+            root.SetParent(transform, false);
+            Vector2 a = new Vector2(from.x, from.z), b = new Vector2(to.x, to.z);
+            float len = Vector2.Distance(a, b);
+            int n = Mathf.Clamp(Mathf.FloorToInt(len / 9f), 2, 60);
+            for (int i = 1; i < n; i++)   // skip both ends: they sit inside landmarks
+            {
+                Vector2 p = Vector2.Lerp(a, b, (float)i / n);
+                var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(go.GetComponent<Collider>());
+                go.name = "Moth light";
+                go.transform.SetParent(root, false);
+                go.transform.position = new Vector3(p.x, Mathf.Max(Height(p.x, p.y), 0f) + 3f, p.y);
+                go.transform.localScale = Vector3.one * 0.6f;
+                var rend = go.GetComponent<Renderer>();
+                rend.sharedMaterial = lightMaterial;
+                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                lights.Add(go.transform);
+            }
+        }
+
+        void AnimateLights()
+        {
+            float t = Time.time;
+            for (int i = 0; i < lights.Count; i++)
+            {
+                var l = lights[i];
+                var p = l.localPosition;
+                float baseY = Mathf.Max(Height(p.x, p.z), 0f) + 3f;
+                p.y = baseY + Mathf.Sin(t * 2.4f + i * 0.7f) * 0.35f;
+                l.localPosition = p;
+                float pulse = 0.5f + 0.15f * Mathf.Sin(t * 5f - i * 0.5f);   // a wave that runs toward the next level
+                l.localScale = Vector3.one * pulse;
+            }
+        }
 
         // ---------------------------------------------------------------- levels
 
@@ -400,6 +540,7 @@ namespace FlexNyx.Gameplay.Hub
             bool walking = mode == Mode.Walk;
             Vector3 pos = walking ? walk.Position : sim.Position;
             float yaw = walking ? walk.Yaw : sim.Yaw;
+            SaveSpot();
             HubSession.Enter(l.level, pos, yaw, walking, transTo);
         }
 
@@ -407,13 +548,51 @@ namespace FlexNyx.Gameplay.Hub
         /// past the landmark the way she was heading, far enough that its card doesn't pop up again.</summary>
         void RestoreReturn()
         {
+            bool walking = HubSession.ReturnWalking;
             Vector3 pos = HubSession.ReturnPosition;
-            float yaw = HubSession.ReturnWalking ? HubSession.ReturnYaw + 180f : HubSession.ReturnYaw;
-            if (HubSession.ReturnWalking)
+            float yaw = walking ? HubSession.ReturnYaw + 180f : HubSession.ReturnYaw;
+            if (walking)
             {
-                transTo = HubSession.ReturnNyxPark;
                 Vector3 step = HubFlight.Dir(yaw, 0f) * 4f;   // a few steps out so the camera isn't inside the door
                 if (Height(pos.x + step.x, pos.z + step.z) >= tuning.shoreHeight) pos += step;
+            }
+            else pos += HubFlight.Dir(yaw, 0f) * 25f;
+            PlaceAt(pos, yaw, walking, HubSession.ReturnNyxPark);
+            string name = HubSession.LastLevelName ?? "the level";
+            toast = HubSession.LastLevelNewlyCleared ? $"Cleared {name}!" : $"Back from {name}";
+            toastT = 3f;
+            HubSession.ClearReturn();
+        }
+
+        /// <summary>Opening the hub fresh: carry on from the last saved spot on this island.</summary>
+        void RestoreSavedSpot()
+        {
+            var h = GameState.Data.hub;
+            if (!h.hasSpot || h.lastHub != WorldId) return;
+            PlaceAt(new Vector3(h.x, h.y, h.z), h.yaw, h.walking, new Vector3(h.nyxX, h.nyxY, h.nyxZ));
+        }
+
+        void SaveSpot()
+        {
+            var h = GameState.Data.hub;
+            bool walking = mode == Mode.Walk;
+            Vector3 p = walking ? walk.Position : sim.Position;
+            h.lastHub = WorldId; h.hasSpot = true;
+            h.x = p.x; h.y = p.y; h.z = p.z;
+            h.yaw = walking ? walk.Yaw : sim.Yaw;
+            h.walking = walking;
+            h.nyxX = transTo.x; h.nyxY = transTo.y; h.nyxZ = transTo.z;
+            GameState.MarkDirty();
+        }
+
+        void OnApplicationPause(bool paused) { if (paused && (mode == Mode.Fly || mode == Mode.Walk)) SaveSpot(); }
+
+        /// <summary>Put Flex and Nyx at a spot: on foot (Nyx parked at nyxPark) or flying.</summary>
+        void PlaceAt(Vector3 pos, float yaw, bool walking, Vector3 nyxPark)
+        {
+            if (walking)
+            {
+                transTo = nyxPark;
                 walk.Reset(pos, yaw);
                 walkCamYaw = yaw;
                 if (rider != null) rider.SetVisible(false);
@@ -425,14 +604,11 @@ namespace FlexNyx.Gameplay.Hub
             }
             else
             {
-                Vector3 at = pos + HubFlight.Dir(yaw, 0f) * 25f;
+                Vector3 at = pos;
                 at.y = Mathf.Max(at.y, Mathf.Max(Height(at.x, at.z), 0f) + 6f);
                 sim.Reset(at, yaw);
+                SetMode(Mode.Fly);
             }
-            string name = HubSession.LastLevelName ?? "the level";
-            toast = HubSession.LastLevelNewlyCleared ? $"Cleared {name}!" : $"Back from {name}";
-            toastT = 3f;
-            HubSession.ClearReturn();
         }
 
         void SetMode(Mode m) { mode = m; modeT = 0f; }
@@ -492,6 +668,7 @@ namespace FlexNyx.Gameplay.Hub
             SyncFlexView();
             if (flexRig != null) flexRig.Play("Idle", 0f);
             SetMode(Mode.Walk);
+            SaveSpot();
         }
 
         void UpdateWalk(float dt)
@@ -554,6 +731,7 @@ namespace FlexNyx.Gameplay.Hub
             sim.Pitch = 20f;
             camYawOffset = 0f;
             SetMode(Mode.Fly);
+            SaveSpot();
         }
 
         void SyncFlexView()
@@ -590,7 +768,7 @@ namespace FlexNyx.Gameplay.Hub
         bool OnGuiButton(Vector2 screen)
         {
             var g = new Vector2(screen.x / UiScale, (Screen.height - screen.y) / UiScale);
-            return NextButtonGui.Contains(g) || (enterable != null && PlayButtonGui.Contains(g));
+            return NextButtonGui.Contains(g) || (enterable != null && enterable.open && PlayButtonGui.Contains(g));
         }
 
         GUIStyle label, center;
@@ -627,13 +805,10 @@ namespace FlexNyx.Gameplay.Hub
             {
                 GUI.Box(new Rect(w / 2 - 170, h - 210, 340, 116), GUIContent.none);
                 GUI.Label(new Rect(w / 2 - 160, h - 204, 320, 48), enterable.title, center);
-                if (enterable.type == PlayType.Boss)
-                    GUI.Label(new Rect(w / 2 - 160, h - 150, 320, 44), "Sealed until every level here is cleared (step 4)", center);
-                else
-                {
-                    bool done = GameState.Data.progress.Level(enterable.level.id) != null;
-                    if (GUI.Button(PlayButtonGui, done ? "PLAY AGAIN" : "PLAY")) EnterLevel(enterable);
-                }
+                if (!enterable.open)
+                    GUI.Label(new Rect(w / 2 - 160, h - 150, 320, 44),
+                        enterable.type == PlayType.Boss ? "Sealed until every level here is cleared" : $"Locked · clear {enterable.lockedBy} first", center);
+                else if (GUI.Button(PlayButtonGui, enterable.cleared ? "PLAY AGAIN" : "PLAY")) EnterLevel(enterable);
             }
             else if (near != null) GUI.Label(new Rect(w / 2 - 170, 110, 340, 48), near.title, center);
             if (toastT > 0f) GUI.Label(new Rect(w / 2 - 170, 200, 340, 30), toast, center);

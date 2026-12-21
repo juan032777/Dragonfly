@@ -26,6 +26,18 @@ namespace FlexNyx.Save
         public Settings settings = new Settings();
         public Stats stats = new Stats();
         public Lives lives = new Lives();
+        public HubSave hub = new HubSave();   // Unity hub islands (new; no HTML equivalent)
+    }
+
+    /// <summary>Where you were on a hub island, so the game puts you back there. Older saves load with this empty.</summary>
+    [Serializable]
+    public class HubSave
+    {
+        public string lastHub = "";   // world id, e.g. earth
+        public bool hasSpot;
+        public float x, y, z, yaw;
+        public bool walking;
+        public float nyxX, nyxY, nyxZ; // where Nyx waits when Flex is on foot
     }
 
     [Serializable]
