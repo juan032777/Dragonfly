@@ -14,7 +14,7 @@ P = {
     'moss': '#4f9a2c', 'mosslt': '#7ed05a', 'leaf': '#2f8c24', 'grass': '#2c6420', 'grasslt': '#4e9a38', 'soil': '#3a2414',
     'stone': '#5f675a', 'stonedk': '#3c423a', 'iron': '#3c434c', 'rune': '#7dffb0', 'silk': '#f4f6ff', 'spider': '#e8e8f0',
     'spidereye': '#202030', 'perch': '#a04ce8', 'petal': '#d8a8ff', 'acorn': '#8a5a24', 'acorncap': '#5a3a18',
-    'thorn': '#c03040', 'lily': '#3c8a2c', 'lilylt': '#6cc04a', 'lotus': '#ff9ad0', 'reed': '#4a6a28', 'cattail': '#5a3418', 'skim': '#d07020', 'skimwing': '#d8f0ff', 'bramble': '#3a5a20', 'banner': '#a04ce8', 'pole': '#d8d0c0', 'glow': '#ffe08a',
+    'thorn': '#c03040', 'sand': '#c8a868', 'sandlt': '#e0c890', 'palm': '#8a6a3a', 'palmdk': '#5a4020', 'frond': '#3a8a30', 'coco': '#6a4020', 'crab': '#e05a3a', 'crabdk': '#a03020', 'sea': '#2a6a9a', 'foam': '#e8f4ff', 'shell': '#f0d8c8', 'star': '#ff8a50', 'weed': '#2a6a4a', 'lily': '#3c8a2c', 'lilylt': '#6cc04a', 'lotus': '#ff9ad0', 'reed': '#4a6a28', 'cattail': '#5a3418', 'skim': '#d07020', 'skimwing': '#d8f0ff', 'bramble': '#3a5a20', 'banner': '#a04ce8', 'pole': '#d8d0c0', 'glow': '#ffe08a',
 }
 E.P.update(P)
 M = E.M
@@ -227,11 +227,74 @@ def reeds(seed=23):
     for k in range(4):
         blob('blade', (rnd.uniform(-0.3, 0.3), rnd.uniform(-0.2, 0.2), 0.3), (0.03, 0.01, 0.3), M('reed'), seed + k, rough=0.0, sub=1)
 
+def sand_cap(seed=24):
+    boxm('sand', (0, 0, 0.55), (1.0, 1.0, 0.5), M('sand', rough=0.95))
+    rnd = random.Random(seed)
+    for k in range(14):
+        x = -0.5 + (k + 0.5) / 14
+        blob('lip', (x, 0.48, 0.35), (0.05, 0.05, 0.18), M('sandlt' if k % 3 else 'sand'), seed + k, rough=0.2, sub=1)
+
+def palm_tree(seed=25):
+    # Curved trunk leaning toward screen right (-X), fronds and a coconut cluster; about 1 wide, 1.6 tall.
+    for k in range(9):
+        t = k / 8
+        cyl('seg', (-0.25 * t * t, 0, t * 1.4), 0.09 - 0.03 * t, 0.085 - 0.03 * t, 0.18, M('palm' if k % 2 else 'palmdk', rough=0.8), segs=8, rot=R(10 * t, 'Y'))
+    top = (-0.25, 0, 1.55)
+    for k in range(7):
+        a = k / 7 * 2 * math.pi
+        blob('frond', (top[0] + 0.35 * math.cos(a), 0.35 * math.sin(a) * 0.6, top[2] - 0.08), (0.36, 0.08, 0.03), M('frond'), seed + k, rough=0.2, sub=1)
+    for k in range(3):
+        blob('coco', (top[0] + 0.06 * (k - 1), 0.05, top[2] - 0.12), (0.06, 0.06, 0.06), M('coco'), seed + 10 + k, rough=0.05, sub=1)
+
+def coconut(seed=26):
+    blob('coco', (0, 0, 0), (0.5, 0.5, 0.48), M('coco', rough=0.9), seed, rough=0.1, sub=2)
+    for k in range(3):
+        a = k / 3 * 2 * math.pi
+        blob('eye', (0.18 * math.cos(a), 0.4, 0.18 * math.sin(a)), (0.06, 0.04, 0.06), M('palmdk'), seed + k, rough=0.0, sub=1)
+
+def crab(seed=27):
+    # Faces the camera, scuttles sideways. About 1 wide.
+    blob('shell', (0, 0, 0.25), (0.38, 0.28, 0.2), M('crab', rough=0.5), seed, rough=0.08, sub=2)
+    for sx in (-1, 1):
+        cyl('stalk', (0.1 * sx, 0.12, 0.38), 0.02, 0.02, 0.14, M('crab'), segs=5)
+        blob('eye', (0.1 * sx, 0.12, 0.54), (0.045, 0.045, 0.045), M('spidereye'), seed, rough=0.0, sub=1)
+        blob('claw', (0.46 * sx, 0.12, 0.34), (0.14, 0.1, 0.1), M('crabdk'), seed + 3, rough=0.1, sub=2)
+        blob('pincer', (0.56 * sx, 0.14, 0.42), (0.07, 0.05, 0.08), M('crabdk'), seed + 4, rough=0.1, sub=1)
+        for k in range(3):
+            cyl('leg', (0.28 * sx, -0.05 + k * 0.08, 0.2), 0.025, 0.015, 0.25, M('crabdk'), segs=4, rot=R(-60 * sx, 'Y'))
+
+def wave_crest(seed=28):
+    # A rolling wave travelling left (screen) = toward +X here: body plus a curling foam lip. Unit box.
+    blob('body', (0, 0, 0.32), (0.5, 0.45, 0.34), M('sea', emit=P['sea'], emit_str=0.25, rough=0.1), seed + 9, rough=0.05, sub=2)
+    boxm('base', (0, 0, 0.08), (1.0, 0.9, 0.16), M('sea', emit=P['sea'], emit_str=0.25, rough=0.1))
+    blob('curl', (0.25, 0, 0.75), (0.35, 0.45, 0.22), M('sea', emit=P['sea'], emit_str=0.25), seed, rough=0.05, sub=2)
+    for k in range(6):
+        blob('foam', (0.35 - k * 0.12, 0.05 * (k % 2), 0.9 - k * 0.05), (0.12, 0.42, 0.06), M('foam', emit=P['foam'], emit_str=0.5), seed + k, rough=0.2, sub=1)
+
+def shell(seed=29):
+    for k in range(6):
+        a = math.radians(-60 + k * 24)
+        blob('rib', (0.35 * math.sin(a), 0, 0.15 + 0.3 * math.cos(a)), (0.12, 0.2, 0.2), M('shell'), seed + k, rough=0.05, sub=1)
+
+def starfish(seed=30):
+    for k in range(5):
+        a = k / 5 * 2 * math.pi
+        blob('arm', (0.25 * math.cos(a), 0.25 * math.sin(a), 0.03), (0.22, 0.08, 0.04), M('star'), seed + k, rough=0.1, sub=1)
+
+def seaweed(seed=31):
+    rnd = random.Random(seed)
+    for k in range(5):
+        x = rnd.uniform(-0.3, 0.3)
+        for j in range(4):
+            blob('weed', (x + 0.05 * math.sin(j), rnd.uniform(-0.1, 0.1), 0.12 + j * 0.2), (0.05, 0.02, 0.12), M('weed'), seed + k * 5 + j, rough=0.1, sub=1)
+
 PROPS = {'Stump': stump, 'TrunkWall': trunk, 'Branch': branch, 'GrassCap': grass_cap, 'Crate': crate, 'StoneBlock': stone_block,
          'Boulder': boulder, 'Gate': gate, 'Plate': plate, 'Spider': spider, 'Perch': perch, 'Anchor': anchor,
          'OakBough': oak_bough, 'Acorn': acorn, 'Thorns': thorns, 'GoalFlag': goal_flag,
          'RockFace': rock_face, 'SoilFace': soil_face, 'VineSegment': vine_segment,
-         'LilyPad': lily_pad, 'SinkStep': sink_step, 'Skimmer': skimmer, 'Reeds': reeds}
+         'LilyPad': lily_pad, 'SinkStep': sink_step, 'Skimmer': skimmer, 'Reeds': reeds,
+         'SandCap': sand_cap, 'PalmTree': palm_tree, 'Coconut': coconut, 'Crab': crab, 'WaveCrest': wave_crest,
+         'Shell': shell, 'Starfish': starfish, 'Seaweed': seaweed}
 
 if __name__ == '__main__':
     out = sys.argv[-1]

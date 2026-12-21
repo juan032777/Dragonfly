@@ -21,10 +21,12 @@ namespace FlexNyx.Gameplay.OnFoot
         public string[] defaultChunks = { "lonebeetle", "bricks", "stumps", "vine", "greattree", "canopy", "perchgap", "canopyswing", "treedown", "boulder", "beetle", "thorn", "acorn", "wasp", "staircase" };
         /// <summary>Frog Bog (index8.html W1_SEQ.e3). In the editor, keys 1 and 2 switch the test scene between the two.</summary>
         public string[] frogBogChunks = { "lily", "frog", "spider1", "skim", "sinkLong", "frogs3", "chute", "highbranches", "spider2", "tree", "lilyFrog", "skim2", "spider3", "crateBridge", "thorn" };
-        int testLayout;   // 0 Mossy Trail, 1 Frog Bog (when no level came from the hub)
+        public string[] crabCoveChunks = { "crab", "coconut", "wave", "cliffs", "clifftop", "perchcanyon", "cliffdown", "crab", "wave", "crates", "crab", "wave", "coconut", "step" };
+        int testLayout;   // 0 Mossy Trail, 1 Frog Bog, 2 Crab Cove (when no level came from the hub)
+        bool Beach => FromLevel ? level.groundTheme == "beach" : testLayout == 2;
         bool FromLevel => level != null && level.chunks != null && level.chunks.Count > 0;
         bool Bog => FromLevel ? level.groundTheme == "bog" : testLayout == 1;
-        string DefaultName => testLayout == 1 ? "Frog Bog" : "Mossy Trail";
+        string DefaultName => testLayout == 1 ? "Frog Bog" : testLayout == 2 ? "Crab Cove" : "Mossy Trail";
 
         const float Dt = 1f / 60f;
         const string OtherTestScene = "Test_Flight3D";
@@ -60,6 +62,50 @@ namespace FlexNyx.Gameplay.OnFoot
         readonly Dictionary<Frog, Transform> frogViews = new Dictionary<Frog, Transform>();
         readonly Dictionary<Skimmer, Transform> skimViews = new Dictionary<Skimmer, Transform>();
         bool splashed;
+        readonly Dictionary<Coconut, Transform> cocoViews = new Dictionary<Coconut, Transform>();
+        readonly Dictionary<Wave, Transform> waveViews = new Dictionary<Wave, Transform>();
+
+        /// <summary>gSurface: the top of the highest solid at x below y (for bouncing coconuts); NaN if none.</summary>
+        float Surface(float x, float y)
+        {
+            float best = float.NaN;
+            foreach (var so in map.solids) if (map.IsSolid(so) && x > so.x && x < so.x + so.w && so.y >= y && (float.IsNaN(best) || so.y < best)) best = so.y;
+            return best;
+        }
+
+        /// <summary>Crab Cove: palm trees throw coconuts (bounce, stomp +1, they hurt) and waves roll in (jump them).</summary>
+        void StepBeach(float prevY, float hy0, float hy1)
+        {
+            foreach (var t in map.cocoTrees)
+                if (t.n > 0 && t.x - flex.X < 380f && t.x > flex.X + 60f)
+                {
+                    t.timer -= Dt;
+                    if (t.timer <= 0f) { t.timer = 1.1f; t.n--; map.coconuts.Add(new Coconut { x = t.x - 10f, y = t.y - 150f, vx = -150f }); fx.Play("Whoosh", 0.3f, 0.15f); }
+                }
+            foreach (var c in map.coconuts)
+            {
+                if (!c.alive) continue;
+                c.vy += 1500f * Dt; c.x += c.vx * Dt; c.y += c.vy * Dt; c.rot -= Dt * 8f;
+                float cs = Surface(c.x, c.y - 30f);
+                if (!float.IsNaN(cs) && c.y >= cs - 9f && c.vy > 0f) { c.y = cs - 9f; if (c.vy > 300f) fx.Play("Pop", 0.3f, 0.2f); c.vy = c.vy > 300f ? -c.vy * 0.3f : 0f; }
+                if (c.y > H + 40f) c.alive = false;
+                if (Mathf.Abs(c.x - flex.X) < 20f && c.y > hy0 && c.y < hy1 + 4f)
+                {
+                    if (flex.VY > 0f && prevY <= c.y - 8f) { c.alive = false; flex.VY = -420f; moths += 1; fx.Play("Crack", 0.7f, 0.1f); fx.Burst(W(c.x, c.y), new Color(0.5f, 0.32f, 0.15f), 12, 2.4f, 0.12f, 0.5f); }
+                    else if (flex.Carry <= 0f) { c.alive = false; if (Hurt() && phase != Phase.Playing) return; }
+                }
+            }
+            foreach (var w in map.waves)
+            {
+                if (w.state == 0 && w.x - flex.X < 330f) { w.state = 1; w.wx = w.x; Toast("🌊 Wave! Jump!"); fx.Play("Wind", 0.8f, 0f); }
+                if (w.state == 1)
+                {
+                    w.wx -= 230f * Dt;
+                    if (w.wx < cam - 200f) w.state = 2;
+                    if (Mathf.Abs(w.wx - flex.X) < 30f && hy1 > w.y - 46f && flex.Carry <= 0f) { if (Hurt() && phase != Phase.Playing) return; }
+                }
+            }
+        }
         bool god;
         readonly List<Bolt> bolts = new List<Bolt>();
         readonly List<Snack> snacks = new List<Snack>();
@@ -128,8 +174,8 @@ namespace FlexNyx.Gameplay.OnFoot
             foreach (var s in snacks) Destroy(s.view.gameObject);
             bolts.Clear(); snacks.Clear(); diving = null;
 
-            map = OnFootMap.Build(FromLevel ? (IList<string>)level.chunks : testLayout == 1 ? frogBogChunks : defaultChunks, tuning, practicePyramid: false, bog: Bog);
-            frogViews.Clear(); skimViews.Clear(); splashed = false;
+            map = OnFootMap.Build(FromLevel ? (IList<string>)level.chunks : testLayout == 1 ? frogBogChunks : testLayout == 2 ? crabCoveChunks : defaultChunks, tuning, practicePyramid: false, bog: Bog, beach: Beach);
+            frogViews.Clear(); skimViews.Clear(); splashed = false; cocoViews.Clear(); waveViews.Clear();
             if (map.skipped.Count > 0) Debug.LogWarning("[Flex & Nyx] On-foot test skipped unknown chunks: " + string.Join(", ", map.skipped));
             flex.Reset(map);
             flex.CrateBroken = OnCrateBroken;
@@ -182,6 +228,32 @@ namespace FlexNyx.Gameplay.OnFoot
         }
 
         /// <summary>A prop scaled evenly, centred on an HTML point.</summary>
+        readonly Dictionary<Material, Material> sandMats = new Dictionary<Material, Material>();
+        /// <summary>Beach cliffs: re-tint the mossy rock kit to warm sandstone (one shared copy per material).</summary>
+        void Sandstone(Transform t)
+        {
+            if (t == null) return;
+            foreach (var r in t.GetComponentsInChildren<Renderer>())
+            {
+                var ms = r.sharedMaterials;
+                for (int i = 0; i < ms.Length; i++)
+                {
+                    if (ms[i] == null) continue;
+                    if (!sandMats.TryGetValue(ms[i], out var sm))
+                    {
+                        sm = new Material(ms[i]);
+                        Color c = ms[i].HasProperty("_BaseColor") ? ms[i].GetColor("_BaseColor") : Color.gray;
+                        float l = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
+                        Color sand = new Color(0.62f, 0.5f, 0.34f) * (0.5f + l * 1.6f); sand.a = 1f;
+                        if (sm.HasProperty("_BaseColor")) sm.SetColor("_BaseColor", sand);
+                        sandMats[ms[i]] = sm;
+                    }
+                    ms[i] = sm;
+                }
+                r.sharedMaterials = ms;
+            }
+        }
+
         Transform Place(string name, Transform parent, float x, float y, float size, float z = 0f, float yaw = 0f)
         {
             var v = Model(name, parent);
@@ -273,6 +345,8 @@ namespace FlexNyx.Gameplay.OnFoot
                 }
                 waspViews[w] = v;
             }
+            foreach (var ct in map.cocoTrees)
+                Place("PalmTree", levelRoot, ct.x + 20f, ct.y, 150f / Ppu / 1.5f, 0.15f, 180f);
             foreach (var at in map.acornTrees)
             {
                 // An oak bough hanging into the screen top (the acorn drops from it).
@@ -326,7 +400,7 @@ namespace FlexNyx.Gameplay.OnFoot
             }
             foreach (var b in map.beetles)
             {
-                var v = Place("Beetle", levelRoot, b.x, b.y, 0.6f);
+                var v = Place(b.crab ? "Crab" : "Beetle", levelRoot, b.x, b.y, b.crab ? 0.5f : 0.6f);
                 if (v == null) { v = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.15f, 0.45f, 0.3f)); v.localScale = new Vector3(0.4f, 0.26f, 0.3f); }
                 beetleViews[b] = v;
             }
@@ -566,19 +640,22 @@ namespace FlexNyx.Gameplay.OnFoot
                 case SolidKind.Wall:
                 {
                     var body = Box(levelRoot, s.x, s.y + 6f, s.w, h - 6f, s.kind == SolidKind.Ground ? 2f : 0.8f,
-                        s.kind == SolidKind.Ground ? new Color(0.16f, 0.1f, 0.055f) : new Color(0.11f, 0.12f, 0.1f));
-                    Stretch("GrassCap", levelRoot, s.x - 4f, s.y - 6f, s.w + 8f, 20f, s.kind == SolidKind.Ground ? 2.05f : 0.85f);
+                        s.kind == SolidKind.Ground ? (map.beachLook ? new Color(0.3f, 0.24f, 0.15f) : new Color(0.16f, 0.1f, 0.055f)) : new Color(0.11f, 0.12f, 0.1f));
+                    Stretch(map.beachLook ? "SandCap" : "GrassCap", levelRoot, s.x - 4f, s.y - 6f, s.w + 8f, 20f, s.kind == SolidKind.Ground ? 2.05f : 0.85f);
                     if (s.kind == SolidKind.Ground) DressGround(s);
                     // Front faces: pebbles and roots in the soil, stacked mossy stones on ledges and cliffs.
                     float front = s.kind == SolidKind.Ground ? -1.02f : -0.42f;
-                    if (s.kind == SolidKind.Ground)
+                    if (s.kind == SolidKind.Ground && !map.beachLook)
                         for (float x = s.x + 10f; x < s.x + s.w - 30f; x += 64f) Stretch("SoilFace", levelRoot, x, s.y + 10f, 60f, 46f, 0.1f, front);
-                    else
+                    else if (s.kind != SolidKind.Ground)
                     {
                         float bottom = Mathf.Min(s.y + h, map.groundY + 60f);
                         for (float y = s.y + 12f; y < bottom - 20f; y += 62f)
                             for (float x = s.x + 4f; x < s.x + s.w - 20f; x += 64f)
-                                Stretch("RockFace", levelRoot, x, y, Mathf.Min(68f, s.x + s.w - x), 64f, 0.2f, front);
+                            {
+                                var rf = Stretch("RockFace", levelRoot, x, y, Mathf.Min(68f, s.x + s.w - x), 64f, 0.2f, front);
+                                if (map.beachLook) Sandstone(rf);
+                            }
                     }
                     return true;
                 }
@@ -597,11 +674,11 @@ namespace FlexNyx.Gameplay.OnFoot
         void DressGround(Solid s)
         {
             var rnd = new System.Random((int)s.x * 31 + 7);
-            string[] kinds = map.bog ? new[] { "Reeds", "GrassTuft", "Reeds", "Mushrooms", "Fern" } : new[] { "GrassTuft", "Fern", "GrassTuft", "Mushrooms", "GrassTuft", "Rock" };
+            string[] kinds = map.beachLook ? new[] { "Shell", "Starfish", "Seaweed", "Rock", "Shell" } : map.bog ? new[] { "Reeds", "GrassTuft", "Reeds", "Mushrooms", "Fern" } : new[] { "GrassTuft", "Fern", "GrassTuft", "Mushrooms", "GrassTuft", "Rock" };
             for (float x = s.x + 20f; x < s.x + s.w - 20f; x += 55f + (float)rnd.NextDouble() * 70f)
             {
                 string k = kinds[rnd.Next(kinds.Length)];
-                float size = k == "Rock" ? 0.35f : k == "Fern" ? 0.7f : k == "Reeds" ? 1.1f : 0.55f;
+                float size = k == "Rock" ? 0.35f : k == "Fern" ? 0.7f : k == "Reeds" ? 1.1f : k == "Shell" || k == "Starfish" ? 0.22f : k == "Seaweed" ? 0.5f : 0.55f;
                 Place(k, levelRoot, x, s.y + 2f, size * (0.8f + (float)rnd.NextDouble() * 0.5f), -0.7f - (float)rnd.NextDouble() * 0.4f, (float)rnd.NextDouble() * 360f);
             }
         }
@@ -613,7 +690,16 @@ namespace FlexNyx.Gameplay.OnFoot
             var moon = Model("Moon", root);
             if (moon != null) { moon.localScale = Vector3.one * 5f; moon.position = new Vector3(14f, 9f, 45f); }
             var rnd = new System.Random(5);
-            string[] kinds = { "BgTree", "BgTreeTall" };
+            string[] kinds = map.beachLook ? new[] { "PalmTree", "PalmTree" } : new[] { "BgTree", "BgTreeTall" };
+            if (map.beachLook)
+            {
+                // The night sea behind the beach, with a pale strip where the moon catches it.
+                var sea = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(sea.GetComponent<Collider>());
+                sea.transform.SetParent(root, false);
+                sea.transform.position = new Vector3(map.length / Ppu / 2f, -1.6f, 30f);
+                sea.transform.localScale = new Vector3(map.length / Ppu + 200f, 0.2f, 60f);
+                sea.GetComponent<Renderer>().material.color = new Color(0.03f, 0.08f, 0.14f);
+            }
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             for (int layer = 0; layer < 3; layer++)
             {
@@ -624,8 +710,8 @@ namespace FlexNyx.Gameplay.OnFoot
                 {
                     var v = Model(kinds[rnd.Next(2)], root);
                     if (v == null) return;
-                    float size = 5f + (float)rnd.NextDouble() * 3f + layer * 2.5f;
-                    v.localScale = Vector3.one * size;
+                    float size = (map.beachLook ? 2.5f : 5f) + (float)rnd.NextDouble() * 3f + layer * 2.5f;
+                    v.localScale = Vector3.one * (map.beachLook ? size * 0.55f : size);
                     v.position = new Vector3(x, -1.2f, z);
                     v.rotation = Quaternion.Euler(0f, (float)rnd.NextDouble() * 360f, 0f);
                     foreach (var r in v.GetComponentsInChildren<Renderer>())
@@ -716,9 +802,9 @@ namespace FlexNyx.Gameplay.OnFoot
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
             if (kb != null && kb.rightBracketKey.wasPressedThisFrame && phase == Phase.Playing) SkipToNextChunk();
-            if (kb != null && !FromLevel && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame))
+            if (kb != null && !FromLevel && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame))
             {
-                testLayout = kb.digit2Key.wasPressedThisFrame ? 1 : 0;
+                testLayout = kb.digit2Key.wasPressedThisFrame ? 1 : kb.digit3Key.wasPressedThisFrame ? 2 : 0;
                 StartLevel(true); Toast(DefaultName);
             }
 #endif
@@ -853,6 +939,8 @@ namespace FlexNyx.Gameplay.OnFoot
                 }
             }
             StepWaspsAndAcorns(prevY, hx0, hx1, hy0, hy1);
+            if (phase != Phase.Playing) return;
+            StepBeach(prevY, hy0, hy1);
             if (phase != Phase.Playing) return;
             foreach (var t in map.thorns)
             {
@@ -1086,7 +1174,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 if (kv.Key.alive)
                 {
                     kv.Value.position = ToWorld(kv.Key.x, kv.Key.y - (mossy != null ? 0f : 12f));
-                    kv.Value.rotation = Quaternion.Euler(0f, kv.Key.vx > 0f ? 180f : 0f, 0f);
+                    kv.Value.rotation = kv.Key.crab ? Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 16f) * 4f) : Quaternion.Euler(0f, kv.Key.vx > 0f ? 180f : 0f, 0f);
                 }
             }
             foreach (var kv in waspViews)
@@ -1147,6 +1235,28 @@ namespace FlexNyx.Gameplay.OnFoot
                 fv.rotation = Quaternion.Euler(0f, flex.X < f.x ? 0f : 180f, f.air ? (f.vy < 0f ? -15f : 10f) : 0f);
                 float crouch = f.air ? 1f : 1f - Mathf.Clamp(0.25f - f.cool, 0f, 0.25f) * 1.2f;   // squats just before a hop
                 fv.localScale = new Vector3(0.55f, 0.55f * crouch, 0.55f);
+            }
+            foreach (var c in map.coconuts)
+            {
+                if (!cocoViews.TryGetValue(c, out var cv))
+                {
+                    cv = Place("Coconut", levelRoot, c.x, c.y, 0.2f, -0.1f);
+                    if (cv == null) { cv = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.45f, 0.28f, 0.12f)); cv.localScale = Vector3.one * 0.18f; }
+                    cocoViews[c] = cv;
+                }
+                cv.gameObject.SetActive(c.alive);
+                if (c.alive) { cv.position = ToWorld(c.x, c.y, -0.1f); cv.rotation = Quaternion.Euler(0f, 0f, -c.rot * Mathf.Rad2Deg); }
+            }
+            foreach (var w in map.waves)
+            {
+                if (!waveViews.TryGetValue(w, out var wv))
+                {
+                    wv = Stretch("WaveCrest", levelRoot, w.x - 45f, w.y - 60f, 90f, 64f, 1.6f, -0.2f);
+                    if (wv == null) wv = Box(levelRoot, w.x - 40f, w.y - 46f, 80f, 46f, 1.2f, new Color(0.2f, 0.45f, 0.75f));
+                    waveViews[w] = wv;
+                }
+                wv.gameObject.SetActive(w.state == 1);
+                if (w.state == 1) wv.position = ToWorld(w.wx, w.y + 4f, -0.2f);
             }
             foreach (var f in map.skimmers)
             {

@@ -66,7 +66,12 @@ namespace FlexNyx.Gameplay.OnFoot
 
     public class Vine { public float x, y0, y1; }
 
-    public class Beetle { public float x, y, vx, minX = float.NaN, maxX = float.NaN; public bool alive = true; }
+    public class Beetle { public float x, y, vx, minX = float.NaN, maxX = float.NaN; public bool alive = true, crab; }
+    /// <summary>Palm tree (HTML obs t:'cocoTree') that throws coconuts at Flex as he comes near.</summary>
+    public class CocoTree { public float x, y, timer; public int n; }
+    public class Coconut { public float x, y, vx, vy, rot; public bool alive = true; }
+    /// <summary>A wave (t:'wave') that rolls in from the right when Flex gets close. Jump it.</summary>
+    public class Wave { public float x, y, wx; public int state; }   // 0 waiting, 1 rolling, 2 gone
     public class Thorn { public float x, y, w; }
     public class Moth { public float x, y; public bool golden, got; }
 
@@ -120,8 +125,15 @@ namespace FlexNyx.Gameplay.OnFoot
         public readonly List<BoulderPuzzle> puzzles = new List<BoulderPuzzle>();
         public readonly List<Frog> frogs = new List<Frog>();
         public readonly List<Skimmer> skimmers = new List<Skimmer>();
+        public readonly List<CocoTree> cocoTrees = new List<CocoTree>();
+        public readonly List<Coconut> coconuts = new List<Coconut>();
+        public readonly List<Wave> waves = new List<Wave>();
+        float cliffTop = float.NaN;
+        float CliffTop => float.IsNaN(cliffTop) ? groundY - 470f : cliffTop;
         /// <summary>Bog levels: the gaps are water (Flex splashes in) and lily pads float at ground level.</summary>
         public bool bog;
+        /// <summary>Beach levels (Crab Cove): sand and sea instead of grass and forest. Looks only.</summary>
+        public bool beachLook;
         float bogHigh = float.NaN;
         float treeTop = float.NaN;
         float TreeTop => float.IsNaN(treeTop) ? groundY - 520f : treeTop;
@@ -134,9 +146,9 @@ namespace FlexNyx.Gameplay.OnFoot
 
         float Rnd() => (float)rng.NextDouble();
 
-        public static OnFootMap Build(IList<string> chunks, OnFootTuning t, bool practicePyramid, int seed = 1, bool bog = false)
+        public static OnFootMap Build(IList<string> chunks, OnFootTuning t, bool practicePyramid, int seed = 1, bool bog = false, bool beach = false)
         {
-            var m = new OnFootMap { rng = new System.Random(seed), lenForRamp = t.levelLengthForRamp, screenHeight = t.screenHeight, bog = bog };
+            var m = new OnFootMap { rng = new System.Random(seed), lenForRamp = t.levelLengthForRamp, screenHeight = t.screenHeight, bog = bog, beachLook = beach };
             m.groundY = Mathf.Round(t.screenHeight * t.groundFraction);
             m.x = -300f;
             m.Ground(1000f);
@@ -463,6 +475,67 @@ namespace FlexNyx.Gameplay.OnFoot
                     for (int k = 0; k < 4; k++) solids.Add(new Solid { x = x + 40f + k * 95f, y = gy - 30f - (k % 2) * 30f, w = 40f, h = 40f, kind = SolidKind.Crate });
                     AddMoths(x + 40f, gy - 130f, 6, true, 60f); x += 420f; Ground(240f);
                     return true;
+                // ---------- Crab Cove (W1_SEQ.e9) ----------
+                case "crab":
+                {
+                    Ground(100f); float cx1 = x; Ground(330f); int nc = 1 + (d > 0.4f ? 1 : 0);
+                    for (int k = 0; k < nc; k++) beetles.Add(new Beetle { x = cx1 + 90f + k * 120f, y = gy, vx = k % 2 == 1 ? 60f : -60f, minX = cx1 + 40f, maxX = cx1 + 300f, crab = true });
+                    AddMoths(cx1 + 60f, gy - 110f, 3, true);
+                    return true;
+                }
+                case "coconut":
+                    Ground(500f); cocoTrees.Add(new CocoTree { x = x - 120f, y = gy, n = 2 + (d > 0.5f ? 1 : 0) });
+                    AddMoths(x - 420f, gy - 60f, 4, false);
+                    return true;
+                case "wave":
+                    Ground(560f); waves.Add(new Wave { x = x - 40f, y = gy });
+                    AddMoths(x - 460f, gy - 140f, 4, true);
+                    return true;
+                case "cliffs":
+                {
+                    Ground(100f);
+                    var t = new (float h, float w, bool crab)[] { (90f, 200f, false), (180f, 190f, true), (270f, 170f, false), (380f, 220f, true), (470f, 200f, false) };
+                    for (int i = 0; i < t.Length; i++)
+                    {
+                        float ly = gy - t[i].h;
+                        solids.Add(new Solid { x = x, y = ly, w = t[i].w, h = screenHeight + 500f, kind = SolidKind.Ledge });
+                        AddMoths(x + 30f, ly - 50f, 3, false, 40f);
+                        if (t[i].crab) beetles.Add(new Beetle { x = x + t[i].w / 2f, y = ly, vx = 50f, minX = x + 20f, maxX = x + t[i].w - 20f, crab = true });
+                        if (i == 3) vines.Add(new Vine { x = x, y0 = ly, y1 = gy - 270f });
+                        x += t[i].w;
+                    }
+                    cliffTop = gy - 470f;
+                    return true;
+                }
+                case "clifftop":
+                {
+                    float ct = CliffTop;
+                    solids.Add(new Solid { x = x, y = ct, w = 520f, h = screenHeight + 600f, kind = SolidKind.Ledge });
+                    cocoTrees.Add(new CocoTree { x = x + 260f, y = ct, n = 2 });
+                    WaspAt(x + 380f, ct - 150f); AddMoths(x + 40f, ct - 60f, 6, false, 60f); x += 520f;
+                    return true;
+                }
+                case "perchcanyon":
+                {
+                    float ct2 = CliffTop;
+                    perches.Add(new Perch { x = x - 60f, y = ct2 - 34f }); x0 = x; x += 700f;
+                    WaspAt(x0 + 250f, ct2 - 80f); WaspAt(x0 + 470f, ct2 - 190f); AddMoths(x0 + 80f, ct2 - 120f, 9, true, 66f);
+                    solids.Add(new Solid { x = x, y = ct2 + 40f, w = 300f, h = screenHeight + 600f, kind = SolidKind.Ledge });
+                    spiders.Add(new Spider { x = x + 240f, y = ct2 - 6f }); x += 300f;
+                    return true;
+                }
+                case "cliffdown":
+                {
+                    float ct3 = CliffTop + 40f; x0 = x;
+                    anchors.Add(new Anchor { x = x0 + 160f, y = ct3 - 150f }); anchors.Add(new Anchor { x = x0 + 380f, y = ct3 - 60f }); x += 470f;
+                    foreach (var (h, w) in new[] { (300f, 160f), (190f, 160f), (90f, 180f) })
+                    {
+                        solids.Add(new Solid { x = x, y = gy - h, w = w, h = screenHeight + 400f, kind = SolidKind.Ledge });
+                        AddMoths(x + 30f, gy - h - 50f, 2, false, 50f); x += w;
+                    }
+                    Ground(200f);
+                    return true;
+                }
                 // ---------- shared chunks (gBuild) ----------
                 case "wasp":
                     Ground(400f); WaspAt(x - 200f, gy - 170f); if (d > 0.4f) WaspAt(x - 60f, gy - 210f);
