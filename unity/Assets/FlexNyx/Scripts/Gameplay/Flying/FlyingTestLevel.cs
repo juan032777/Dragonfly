@@ -40,6 +40,7 @@ namespace FlexNyx.Gameplay.Flying
 
         Camera cam;
         Transform nyxRoot, flexBody;
+        CharacterRig nyxRig, flexRig;
         readonly List<Transform> wings = new List<Transform>();
         readonly List<Renderer> nyxRenderers = new List<Renderer>();
         readonly List<Obstacle> obstacles = new List<Obstacle>();
@@ -140,8 +141,16 @@ namespace FlexNyx.Gameplay.Flying
 
         void BuildNyx()
         {
-            nyxRoot = new GameObject("Nyx (placeholder)").transform;
+            nyxRoot = new GameObject("Nyx").transform;
             nyxRoot.SetParent(transform, false);
+            // Blender models (Art/Characters) when imported; simple shapes otherwise.
+            nyxRig = CharacterRig.SpawnNyx(nyxRoot, 0.8f, Vector3.right);
+            if (nyxRig != null)
+            {
+                flexRig = CharacterRig.SeatRider(nyxRig);
+                nyxRenderers.AddRange(nyxRoot.GetComponentsInChildren<Renderer>());
+                return;
+            }
             var body = Prim(PrimitiveType.Capsule, nyxRoot, new Color(0.55f, 0.25f, 0.85f));
             body.localRotation = Quaternion.Euler(0f, 0f, 90f);
             body.localScale = new Vector3(0.16f, 0.32f, 0.16f);
@@ -381,6 +390,13 @@ namespace FlexNyx.Gameplay.Flying
                 wings[i].localRotation = Quaternion.Euler(i % 2 == 0 ? flap : -flap, 0f, 0f);
             bool visible = invincible == 0 || (invincible / 4) % 2 == 0;
             foreach (var r in nyxRenderers) r.enabled = visible;
+            if (nyxRig != null)
+            {
+                // Holding dives, rising flaps hard, otherwise she glides down.
+                if (nyx.Holding && nyx.VY > 3f) nyxRig.Play("Dive", 0.1f);
+                else if (nyx.VY < -0.5f) nyxRig.Play("Fly", 0.08f, 1.4f);
+                else nyxRig.Play("Glide", 0.25f);
+            }
 
             foreach (var o in obstacles)
                 o.view.position = ToWorld(o.x, o.y + o.h / 2f);

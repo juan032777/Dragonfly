@@ -1,0 +1,148 @@
+using FlexNyx.Data;
+using UnityEngine;
+
+namespace FlexNyx.Gameplay
+{
+    /// <summary>
+    /// One spawned character model (Flex or Nyx): sizing, facing, animation clips and bones.
+    /// Models come from Blender (unity/Tools/art). After import, Flex faces +Z and Nyx faces -X.
+    /// </summary>
+    public class CharacterRig : MonoBehaviour
+    {
+        // Sizes in Blender metres, used to keep proportions when models are scaled to fit a level.
+        public const float FlexBlenderHeight = 2.18f, FlexHipsHeight = 0.98f;
+        public const float NyxBlenderLength = 3.53f;
+        public const float FlexScaleOnNyx = 0.8f;                       // Nyx is drawn 1.25x Flex's size
+        static readonly Vector3 SaddleBlender = new Vector3(0.08f, 0f, -0.43f); // where Flex's feet-origin sits on Nyx
+
+        public Animation Anim { get; private set; }
+        public Renderer[] Renderers { get; private set; }
+        public Transform Model { get; private set; }
+        /// <summary>Unity units per Blender metre inside the model, before fitting.</summary>
+        public float UnitsPerMetre { get; private set; }
+        string current;
+
+        public static CharacterModelSet Models => CharacterModelSet.Load();
+
+        /// <summary>Spawns Flex so he is `height` units tall and faces `forward` in the parent's space.</summary>
+        public static CharacterRig SpawnFlex(Transform parent, float height, Vector3 forward)
+        {
+            var m = Models;
+            if (m == null || m.flex == null) return null;
+            return Spawn(m.flex, parent, Vector3.forward, forward, height, FlexBlenderHeight, b => b.size.y);
+        }
+
+        /// <summary>Spawns Nyx so her body is `length` units long and her head points along `forward`.</summary>
+        public static CharacterRig SpawnNyx(Transform parent, float length, Vector3 forward)
+        {
+            var m = Models;
+            if (m == null || m.nyx == null) return null;
+            return Spawn(m.nyx, parent, Vector3.left, forward, length, NyxBlenderLength, b => b.size.x);
+        }
+
+        static CharacterRig Spawn(GameObject prefab, Transform parent, Vector3 modelForward, Vector3 viewForward,
+                                  float size, float blenderSize, System.Func<Bounds, float> measure)
+        {
+            var model = Instantiate(prefab);
+            model.name = prefab.name;
+            var b = WorldBounds(model);
+            float measured = Mathf.Max(1e-4f, measure(b));
+
+            var pivot = new GameObject(prefab.name + " (model)").transform;
+            pivot.SetParent(parent, false);
+            pivot.localRotation = Quaternion.LookRotation(viewForward, Vector3.up) *
+                                  Quaternion.Inverse(Quaternion.LookRotation(modelForward, Vector3.up));
+            model.transform.SetParent(pivot, false);
+            model.transform.localScale *= size / measured;
+
+            var rig = pivot.gameObject.AddComponent<CharacterRig>();
+            rig.Model = model.transform;
+            rig.UnitsPerMetre = measured / blenderSize;
+            rig.Anim = model.GetComponentInChildren<Animation>();
+            rig.Renderers = model.GetComponentsInChildren<Renderer>();
+            foreach (var r in rig.Renderers)
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // cheap on phones; levels use blob-free lighting
+                if (r is SkinnedMeshRenderer s) s.updateWhenOffscreen = false;
+            }
+            if (rig.Anim != null) { rig.Anim.playAutomatically = false; rig.Anim.cullingType = AnimationCullingType.AlwaysAnimate; }
+            return rig;
+        }
+
+        static Bounds WorldBounds(GameObject go)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return new Bounds(Vector3.zero, Vector3.one);
+            var b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            return b;
+        }
+
+        /// <summary>Cross-fades to a clip unless it is already playing. Returns false if the clip is missing.</summary>
+        public bool Play(string clip, float fade = 0.12f, float speed = 1f)
+        {
+            if (Anim == null || Anim[clip] == null) return false;
+            Anim[clip].speed = speed;
+            if (current == clip) return true;
+            Anim.CrossFade(clip, fade);
+            current = clip;
+            return true;
+        }
+
+        /// <summary>Restarts a one-shot clip (jump, double jump, fire) from its first frame.</summary>
+        public void Restart(string clip, float fade = 0.06f)
+        {
+            if (Anim == null || Anim[clip] == null) return;
+            Anim[clip].time = 0f;
+            Anim.CrossFade(clip, fade);
+            current = clip;
+        }
+
+        public Transform Bone(string name) => Find(Model, name);
+
+        static Transform Find(Transform t, string name)
+        {
+            if (t.name == name) return t;
+            for (int i = 0; i < t.childCount; i++)
+            {
+                var f = Find(t.GetChild(i), name);
+                if (f != null) return f;
+            }
+            return null;
+        }
+
+        public void SetVisible(bool visible)
+        {
+            foreach (var r in Renderers) r.enabled = visible;
+        }
+
+        /// <summary>Seats Flex on Nyx's saddle, facing her head, and attaches him to her thorax so he follows her body.</summary>
+        public static CharacterRig SeatRider(CharacterRig nyx)
+        {
+            var m = Models;
+            if (nyx == null || m == null || m.flex == null) return null;
+            var model = Instantiate(m.flex);
+            model.name = m.flex.name;
+            float flexUnitsPerMetre = Mathf.Max(1e-4f, WorldBounds(model).size.y) / FlexBlenderHeight;
+
+            // Blender (x, y, z) -> imported model space (-x, z, -y).
+            float k = nyx.UnitsPerMetre;
+            model.transform.SetParent(nyx.Model, false);
+            model.transform.localPosition = new Vector3(-SaddleBlender.x, SaddleBlender.z, -SaddleBlender.y) * k;
+            model.transform.localRotation = Quaternion.LookRotation(Vector3.left, Vector3.up); // Flex +Z -> Nyx forward (-X)
+            model.transform.localScale = Vector3.one * (FlexScaleOnNyx * k / flexUnitsPerMetre);
+            var thorax = nyx.Bone("thorax");
+            if (thorax != null) model.transform.SetParent(thorax, true);
+
+            var rig = model.AddComponent<CharacterRig>();
+            rig.Model = model.transform;
+            rig.UnitsPerMetre = flexUnitsPerMetre;
+            rig.Anim = model.GetComponentInChildren<Animation>();
+            rig.Renderers = model.GetComponentsInChildren<Renderer>();
+            foreach (var r in rig.Renderers) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (rig.Anim != null) { rig.Anim.playAutomatically = false; rig.Anim.cullingType = AnimationCullingType.AlwaysAnimate; }
+            rig.Play("Ride", 0f);
+            return rig;
+        }
+    }
+}

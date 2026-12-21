@@ -1,0 +1,165 @@
+using System.Collections.Generic;
+using System.IO;
+using FlexNyx.Data;
+using Unity.Scripting.LifecycleManagement;
+using UnityEditor;
+using UnityEditor.AssetImporters;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace FlexNyx.EditorTools
+{
+    /// <summary>
+    /// Import rules for the Blender characters in Art/Characters:
+    /// legacy animation with clean clip names, URP Lit materials built from CharacterMaterials.json,
+    /// and Resources/CharacterModels.asset kept pointing at the models.
+    /// </summary>
+    [NoAutoStaticsCleanup]
+    partial class CharacterImport : AssetPostprocessor
+    {
+        const string Folder = "Assets/FlexNyx/Art/Characters/";
+        const string MaterialTable = Folder + "CharacterMaterials.json";
+        const string SetPath = "Assets/FlexNyx/Resources/CharacterModels.asset";
+        static readonly HashSet<string> Loops = new HashSet<string> { "Idle", "Run", "Fall", "Ride", "Fly", "Hover", "Dive", "Glide" };
+
+        [System.Serializable] class MatEntry { public string name; public float[] color; public float metallic, smoothness; public float[] emission; public float emissionStrength, alpha; }
+        [System.Serializable] class MatTable { public MatEntry[] materials; }
+
+        public override uint GetVersion() => 3;
+
+        bool IsCharacter => assetPath.StartsWith(Folder) && assetPath.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase);
+
+        void OnPreprocessModel()
+        {
+            if (!IsCharacter) return;
+            var mi = (ModelImporter)assetImporter;
+            mi.globalScale = 1f;
+            mi.useFileScale = true;
+            mi.bakeAxisConversion = false;
+            mi.importCameras = false;
+            mi.importLights = false;
+            mi.importBlendShapes = false;
+            mi.importVisibility = false;
+            mi.isReadable = false;
+            mi.meshCompression = ModelImporterMeshCompression.Low;
+            mi.optimizeMeshPolygons = true;
+            mi.optimizeMeshVertices = true;
+            mi.animationType = ModelImporterAnimationType.Legacy;
+            mi.importAnimation = true;
+            mi.animationCompression = ModelImporterAnimationCompression.KeyframeReduction;
+            mi.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+            mi.materialLocation = ModelImporterMaterialLocation.InPrefab;
+            context.DependsOnSourceAsset(MaterialTable);
+        }
+
+        void OnPreprocessAnimation()
+        {
+            if (!IsCharacter) return;
+            var mi = (ModelImporter)assetImporter;
+            var clips = mi.defaultClipAnimations;
+            foreach (var c in clips)
+            {
+                string take = c.takeName;
+                c.name = take.Substring(take.LastIndexOf('|') + 1);
+                bool loop = Loops.Contains(c.name);
+                c.loopTime = loop;
+                c.wrapMode = loop ? WrapMode.Loop : WrapMode.ClampForever;
+            }
+            mi.clipAnimations = clips;
+        }
+
+        void OnPreprocessMaterialDescription(MaterialDescription description, Material material, AnimationClip[] animations)
+        {
+            if (!IsCharacter) return;
+            var entry = Lookup(description.materialName);
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (lit != null) material.shader = lit;
+            if (entry == null) return;
+
+            var c = new Color(entry.color[0], entry.color[1], entry.color[2], entry.alpha);
+            material.SetColor("_BaseColor", c);
+            material.SetColor("_Color", c);
+            material.SetFloat("_Metallic", entry.metallic);
+            material.SetFloat("_Smoothness", entry.smoothness);
+
+            if (entry.emissionStrength > 0f)
+            {
+                var e = new Color(entry.emission[0], entry.emission[1], entry.emission[2]) * entry.emissionStrength;
+                material.SetColor("_EmissionColor", e);
+                material.EnableKeyword("_EMISSION");
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            }
+
+            if (entry.alpha < 0.99f) // wings: see-through and visible from both sides
+            {
+                material.SetFloat("_Surface", 1f);
+                material.SetFloat("_Blend", 0f);
+                material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                material.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
+                material.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+                material.SetFloat("_ZWrite", 0f);
+                material.SetFloat("_Cull", (float)CullMode.Off);
+                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                material.SetOverrideTag("RenderType", "Transparent");
+                material.renderQueue = (int)RenderQueue.Transparent;
+            }
+        }
+
+        static MatTable table;
+        static MatEntry Lookup(string name)
+        {
+            if (table == null)
+            {
+                if (!File.Exists(MaterialTable)) return null;
+                table = JsonUtility.FromJson<MatTable>(File.ReadAllText(MaterialTable));
+            }
+            if (table?.materials == null) return null;
+            foreach (var m in table.materials) if (m.name == name) return m;
+            return null;
+        }
+
+        static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
+        {
+            foreach (var p in imported)
+            {
+                if (p == MaterialTable) table = null;
+                if (p.StartsWith(Folder)) { EditorApplication.delayCall -= EnsureModelSet; EditorApplication.delayCall += EnsureModelSet; }
+            }
+        }
+
+        [InitializeOnLoadMethod]
+        static void OnLoad() => EditorApplication.delayCall += EnsureModelSet;
+
+        /// <summary>Creates or refreshes Resources/CharacterModels.asset, re-importing models that came in before these rules existed.</summary>
+        static void EnsureModelSet()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            var flex = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "Flex.fbx");
+            var nyx = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "Nyx.fbx");
+            // A model imported before these rules compiled has no legacy Animation: re-import it once per session.
+            foreach (var go in new[] { flex, nyx })
+            {
+                if (go == null || go.GetComponentInChildren<Animation>() != null) continue;
+                string path = AssetDatabase.GetAssetPath(go), key = "FlexNyx.Reimported." + path;
+                if (SessionState.GetBool(key, false)) continue;
+                SessionState.SetBool(key, true);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                return; // the import calls back here when done
+            }
+            if (flex == null && nyx == null) return;
+            var set = AssetDatabase.LoadAssetAtPath<CharacterModelSet>(SetPath);
+            if (set == null)
+            {
+                set = ScriptableObject.CreateInstance<CharacterModelSet>();
+                AssetDatabase.CreateAsset(set, SetPath);
+            }
+            if (set.flex == flex && set.nyx == nyx) return;
+            set.flex = flex;
+            set.nyx = nyx;
+            EditorUtility.SetDirty(set);
+            AssetDatabase.SaveAssetIfDirty(set);
+            Debug.Log("[Flex & Nyx] Character models linked (Resources/CharacterModels.asset).");
+        }
+    }
+}

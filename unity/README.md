@@ -104,3 +104,11 @@ The export is repeatable: same index8.html in, same files out.
 
 `unity/.gitignore` keeps Unity's generated folders (Library, Temp, Logs,
 UserSettings, builds) out of Git. Always commit `.meta` files.
+
+## Characters
+
+`Assets/FlexNyx/Art/Characters` holds the Blender-made Flex and Nyx (see `Tools/art/README.md`).
+On import, `Editor/Characters/CharacterImport.cs` sets legacy animation, names the clips, builds URP Lit
+materials from `CharacterMaterials.json`, and links both models in `Resources/CharacterModels.asset`.
+The three test levels use them through `CharacterRig` (Flex rides Nyx in the flying levels) and fall back
+to simple shapes if the models are missing.

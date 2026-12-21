@@ -1,0 +1,28 @@
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
+
+namespace FlexNyx.Data
+{
+    /// <summary>
+    /// Points at the imported character models. Lives at Resources/CharacterModels.asset so any scene can load it.
+    /// The editor fills it in automatically when Flex.fbx or Nyx.fbx is imported.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Flex and Nyx/Character Model Set")]
+    [NoAutoStaticsCleanup]
+    public partial class CharacterModelSet : ScriptableObject
+    {
+        public const string ResourcePath = "CharacterModels";
+
+        public GameObject flex;
+        public GameObject nyx;
+
+        static CharacterModelSet cached;
+        static bool looked;
+
+        public static CharacterModelSet Load()
+        {
+            if (!looked) { cached = Resources.Load<CharacterModelSet>(ResourcePath); looked = true; }
+            return cached;
+        }
+    }
+}

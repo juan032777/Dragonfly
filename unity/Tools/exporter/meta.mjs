@@ -13,6 +13,7 @@ function body(rel, isDir) {
   if (ext === '.cs') return `MonoImporter:\n  externalObjects: {}\n  serializedVersion: 2\n  defaultReferences: []\n  executionOrder: 0\n  icon: {instanceID: 0}\n${tail}`;
   if (ext === '.asmdef') return `AssemblyDefinitionImporter:\n  externalObjects: {}\n${tail}`;
   if (['.json', '.txt', '.md', '.csv', '.xml', '.bytes', '.yaml'].includes(ext)) return `TextScriptImporter:\n  externalObjects: {}\n${tail}`;
+  if (ext === '.fbx') return `ModelImporter:\n  serializedVersion: 22200\n  externalObjects: {}\n${tail}`;
   return `DefaultImporter:\n  externalObjects: {}\n${tail}`;
 }
 

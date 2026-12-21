@@ -17,3 +17,16 @@ Chosen direction: **Design C** (beetle-plate armor Flex, long curled-tail Nyx wi
 
 Next: rig both characters, animate (Nyx wing flap and hover, Flex idle, run, jump, fire), export to
 Unity (FBX/glTF) and replace the placeholder shapes in the test levels.
+
+## Rigged characters (Flex.fbx, Nyx.fbx)
+
+`export_chars.py` builds both characters, joins each into one skinned mesh (about 38k / 46k triangles),
+adds a skeleton and animations, and writes into `Assets/FlexNyx/Art/Characters/`:
+
+- `Flex.fbx`: 19 bones. Clips: Idle, Run, Jump, Fall, DoubleJump, Fire, Ride.
+- `Nyx.fbx`: 12 bones (head, thorax, 5 tail, 4 wings). Clips: Fly, Hover, Dive, Glide.
+- `CharacterMaterials.json`: colours, shine, glow and see-through values for the Unity importer.
+
+Run: `python3 export_chars.py <unity>/Assets/FlexNyx/Art/Characters` (Blender 5.3 as the `bpy` module).
+`pose_check.py <rig.blend> <out prefix> Clip:frame,...` renders poses for checking.
+Rig files: `rig_common.py` (bake, decimate, weights, actions, FBX), `rig_flex.py`, `rig_nyx.py`.

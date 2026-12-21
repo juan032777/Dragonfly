@@ -1,0 +1,33 @@
+# Build both rigged characters, write FBX files and a material table into the Unity project.
+import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rig_common import *; from kit import reset
+import rig_flex, rig_nyx
+
+def srgb(c):
+    return [round((12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055), 4) for v in c[:3]]
+
+def material_table(mesh):
+    out = []
+    for m in mesh.data.materials:
+        b = m and m.use_nodes and m.node_tree.nodes.get('Principled BSDF')
+        if not b: continue
+        g = lambda k: b.inputs[k].default_value
+        out.append({'name': m.name, 'color': srgb(g('Base Color')), 'metallic': round(g('Metallic'), 3),
+                    'smoothness': round(min(0.95, (1 - g('Roughness')) * 0.85 + g('Coat Weight') * 0.15), 3),
+                    'emission': srgb(g('Emission Color')), 'emissionStrength': round(g('Emission Strength'), 3),
+                    'alpha': round(min(g('Alpha'), 1 - 0.5 * g('Transmission Weight')), 3)})
+    return out
+
+out = sys.argv[-1]
+table = []
+for name, build, anim in (('Flex', rig_flex.build_flex, rig_flex.flex_actions), ('Nyx', rig_nyx.build_nyx, rig_nyx.nyx_actions)):
+    reset()
+    for a in list(bpy.data.actions): bpy.data.actions.remove(a)
+    arm, mesh, _ = build(); anim(arm)
+    for m in [m for m in mesh.data.materials if m]:
+        m.name = name + '_' + m.name.split('.')[0]  # unique per character, stable across runs
+    export_fbx(os.path.join(out, name + '.fbx'), arm, mesh)
+    table += material_table(mesh)
+    print('EXPORTED', name, tri_count([mesh]), [m.name for m in mesh.data.materials])
+with open(os.path.join(out, 'CharacterMaterials.json'), 'w') as f:
+    json.dump({'materials': table}, f, indent=1)

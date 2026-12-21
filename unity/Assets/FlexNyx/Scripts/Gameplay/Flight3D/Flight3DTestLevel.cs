@@ -37,6 +37,7 @@ namespace FlexNyx.Gameplay.Flight3D
 
         Transform nyxView, tunnelView;
         Light nyxLight;
+        CharacterRig nyxRig;
         readonly List<Renderer> nyxRenderers = new List<Renderer>();
         readonly List<Transform> wings = new List<Transform>();
         Mesh ringMesh;
@@ -182,8 +183,18 @@ namespace FlexNyx.Gameplay.Flight3D
 
         void BuildNyx()
         {
-            nyxView = new GameObject("Nyx (placeholder)").transform;
+            nyxView = new GameObject("Nyx").transform;
             nyxView.SetParent(transform, false);
+            // Blender models (Art/Characters) when imported; simple shapes otherwise.
+            nyxRig = CharacterRig.SpawnNyx(nyxView, 1.0f, Vector3.forward);
+            if (nyxRig != null)
+            {
+                CharacterRig.SeatRider(nyxRig);
+                nyxRig.Play("Fly", 0f, 1.3f);
+                nyxRenderers.AddRange(nyxView.GetComponentsInChildren<Renderer>());
+                AddNyxLight();
+                return;
+            }
             var body = Prim(PrimitiveType.Capsule, nyxView, new Color(0.55f, 0.25f, 0.85f));
             body.localRotation = Quaternion.Euler(90f, 0f, 0f); // long axis forward, into the tunnel
             body.localScale = new Vector3(0.22f, 0.45f, 0.22f);
@@ -201,6 +212,11 @@ namespace FlexNyx.Gameplay.Flight3D
                 wings.Add(pivot);
             }
             nyxRenderers.AddRange(nyxView.GetComponentsInChildren<Renderer>());
+            AddNyxLight();
+        }
+
+        void AddNyxLight()
+        {
             nyxLight = new GameObject("Nyx glow").AddComponent<Light>();
             nyxLight.type = LightType.Point;
             nyxLight.color = new Color(190 / 255f, 120 / 255f, 255 / 255f);

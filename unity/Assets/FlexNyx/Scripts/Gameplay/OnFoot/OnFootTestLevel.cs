@@ -39,6 +39,9 @@ namespace FlexNyx.Gameplay.OnFoot
         float screenW;
 
         Transform levelRoot, flexView, nyxView;
+        CharacterRig flexRig, nyxRig;
+        bool wasAirborne;
+        float lastVY;
         readonly List<Transform> nyxWings = new List<Transform>();
         readonly List<Renderer> flexRenderers = new List<Renderer>();
         readonly Dictionary<Solid, Transform> crateViews = new Dictionary<Solid, Transform>();
@@ -211,8 +214,23 @@ namespace FlexNyx.Gameplay.OnFoot
 
         void BuildFlexAndNyx()
         {
-            flexView = new GameObject("Flex (placeholder)").transform;
+            flexView = new GameObject("Flex").transform;
             flexView.SetParent(transform, false);
+            nyxView = new GameObject("Nyx").transform;
+            nyxView.SetParent(transform, false);
+            // Blender models (Art/Characters) when imported; simple shapes otherwise.
+            flexRig = CharacterRig.SpawnFlex(flexView, tuning.bodyHeight / Ppu * 1.2f, Vector3.right);
+            nyxRig = CharacterRig.SpawnNyx(nyxView, 0.6f, Vector3.right);
+            if (flexRig != null && nyxRig != null)
+            {
+                flexRenderers.AddRange(flexRig.Renderers);
+                flexRig.Play("Idle", 0f);
+                nyxRig.Play("Hover", 0f);
+                return;
+            }
+            if (flexRig != null) Destroy(flexRig.gameObject);
+            if (nyxRig != null) Destroy(nyxRig.gameObject);
+            flexRig = nyxRig = null;
             var body = Prim(PrimitiveType.Capsule, flexView, new Color(0.18f, 0.45f, 0.25f));
             body.localScale = new Vector3(tuning.bodyWidth / Ppu * 1.3f, tuning.bodyHeight / Ppu / 2f, tuning.bodyWidth / Ppu * 1.3f);
             body.localPosition = new Vector3(0f, tuning.bodyHeight / Ppu / 2f, 0f);
@@ -221,8 +239,6 @@ namespace FlexNyx.Gameplay.OnFoot
             visor.localPosition = new Vector3(0.06f, tuning.bodyHeight / Ppu * 0.85f, 0f);
             flexRenderers.AddRange(flexView.GetComponentsInChildren<Renderer>());
 
-            nyxView = new GameObject("Nyx (placeholder)").transform;
-            nyxView.SetParent(transform, false);
             var nb = Prim(PrimitiveType.Capsule, nyxView, new Color(0.55f, 0.25f, 0.85f));
             nb.localRotation = Quaternion.Euler(0f, 0f, 90f);
             nb.localScale = new Vector3(0.1f, 0.2f, 0.1f);
@@ -236,6 +252,23 @@ namespace FlexNyx.Gameplay.OnFoot
                 w.localScale = new Vector3(0.08f, 0.22f, 0.015f);
                 nyxWings.Add(pivot);
             }
+        }
+
+        void AnimateFlex()
+        {
+            if (flexRig == null) return;
+            bool airborne = !flex.OnGround && flex.Climb == null;
+            if (!airborne)
+            {
+                float speed = Mathf.Abs(flex.VX);
+                if (speed > 25f) flexRig.Play("Run", 0.1f, Mathf.Clamp(speed / tuning.runSpeed * 1.3f, 0.5f, 1.6f));
+                else flexRig.Play("Idle", 0.15f);
+            }
+            else if (!wasAirborne && flex.VY < 0f) flexRig.Restart("Jump");
+            else if (wasAirborne && flex.VY < lastVY - 250f) flexRig.Restart("DoubleJump"); // second jump or flutter kick
+            else if (flex.VY > 80f) flexRig.Play("Fall", 0.2f);
+            wasAirborne = airborne;
+            lastVY = flex.VY;
         }
 
         // ---------------------------------------------------------------- loop
@@ -457,6 +490,7 @@ namespace FlexNyx.Gameplay.OnFoot
             flexView.rotation = Quaternion.Euler(0f, flex.Face > 0 ? 0f : 180f, 0f);
             bool visible = invincible == 0 || (invincible / 4) % 2 == 0;
             foreach (var r in flexRenderers) r.enabled = visible;
+            AnimateFlex();
 
             nyxView.position = ToWorld(nyxX, nyxY, -0.2f);
             nyxView.rotation = Quaternion.Euler(0f, flex.Face > 0 ? 0f : 180f, 0f);
