@@ -91,6 +91,7 @@ namespace FlexNyx.Gameplay.Hub
                         var r = seg.GetComponent<Renderer>();
                         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     }
+                    HubArt.Merge(ring);
                     race.views.Add(ring);
                 }
             }

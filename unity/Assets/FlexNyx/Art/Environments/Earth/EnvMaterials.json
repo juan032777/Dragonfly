@@ -1,0 +1,361 @@
+{
+ "materials": [
+  {
+   "name": "Env_bark",
+   "color": [
+    0.4196,
+    0.2902,
+    0.1804
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_leaf",
+   "color": [
+    0.2471,
+    0.6078,
+    0.2275
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_leaf2",
+   "color": [
+    0.3608,
+    0.749,
+    0.2706
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_leaf3",
+   "color": [
+    0.1804,
+    0.4784,
+    0.2
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_bark2",
+   "color": [
+    0.5412,
+    0.3922,
+    0.251
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_pine",
+   "color": [
+    0.1647,
+    0.4196,
+    0.2353
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_moss",
+   "color": [
+    0.3529,
+    0.5608,
+    0.2275
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_stone",
+   "color": [
+    0.5529,
+    0.5412,
+    0.4941
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_cap2",
+   "color": [
+    0.949,
+    0.902,
+    0.7843
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_glowcap",
+   "color": [
+    0.4902,
+    1.0,
+    0.3529
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    0.4902,
+    1.0,
+    0.3529
+   ],
+   "emissionStrength": 1.2,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_grass",
+   "color": [
+    0.3725,
+    0.6824,
+    0.2431
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_petal",
+   "color": [
+    1.0,
+    0.4784,
+    0.6588
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_petal2",
+   "color": [
+    1.0,
+    0.8157,
+    0.2902
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_stone2",
+   "color": [
+    0.6588,
+    0.6392,
+    0.5725
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_dark",
+   "color": [
+    0.1098,
+    0.0784,
+    0.0471
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_gold",
+   "color": [
+    0.9412,
+    0.7529,
+    0.251
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    0.8157,
+    0.3765
+   ],
+   "emissionStrength": 2.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_wood",
+   "color": [
+    0.6039,
+    0.4157,
+    0.2431
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_cap",
+   "color": [
+    0.8471,
+    0.2627,
+    0.2275
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_heart",
+   "color": [
+    1.0,
+    0.251,
+    0.3765
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    0.251,
+    0.3765
+   ],
+   "emissionStrength": 0.8,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_paper",
+   "color": [
+    0.9373,
+    0.902,
+    0.8
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_rune",
+   "color": [
+    0.4902,
+    1.0,
+    0.3529
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    0.4902,
+    1.0,
+    0.3529
+   ],
+   "emissionStrength": 1.0,
+   "alpha": 1.0
+  }
+ ]
+}

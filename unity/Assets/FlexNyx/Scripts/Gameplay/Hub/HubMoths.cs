@@ -53,10 +53,12 @@ namespace FlexNyx.Gameplay.Hub
 
             var root = new GameObject("Hub moths").transform;
             root.SetParent(parent, false);
+            var ball = HubArt.LowSphere();
             foreach (var m in moths)
             {
                 var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 UnityEngine.Object.Destroy(go.GetComponent<Collider>());
+                go.GetComponent<MeshFilter>().sharedMesh = ball;
                 go.name = m.daily ? "Daily moth" : "Moth";
                 go.transform.SetParent(root, false);
                 go.transform.position = m.pos;

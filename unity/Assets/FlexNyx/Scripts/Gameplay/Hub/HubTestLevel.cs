@@ -7,12 +7,13 @@ using UnityEngine.SceneManagement;
 namespace FlexNyx.Gameplay.Hub
 {
     /// <summary>
-    /// Hub steps 1-6: a gray-box Earth island to fly around freely (joystick flight, follow camera, edge wind),
+    /// Hub steps 1-7: a gray-box Earth island to fly around freely (joystick flight, follow camera, edge wind),
     /// land on flat ground and walk around as Flex, then take off again. One landmark per Earth level
     /// that opens its level; landmarks unlock in play order, a path of glowing moths leads to the next one,
     /// and the boss gate opens once every level is cleared. Moths to collect (placed + daily), a shop hut
     /// Flex walks into, and a lives spot by the start pad. Ring races, a challenge board, and the secret
-    /// world's 3 hidden keys that open a portal. Built in code; placeholder art.
+    /// world's 3 hidden keys that open a portal. Built in code; Blender-made Earth props (Art/Environments/Earth)
+    /// dress the landmarks and scatter trees, rocks and flowers when they are imported, gray boxes otherwise.
     /// </summary>
     public class HubTestLevel : MonoBehaviour
     {
@@ -56,6 +57,7 @@ namespace FlexNyx.Gameplay.Hub
         HubRaces races;
         HubChallenges challenges;
         HubSecrets secrets;
+        HubArt art;
         Vector3 boardSpot;
         string sense;
         float mothFlash;   // time the card was last in reach; it stays up a moment after you pass
@@ -99,6 +101,7 @@ namespace FlexNyx.Gameplay.Hub
             walk = new HubWalk(tuning) { GroundHeight = Height, Pillars = sim.Pillars };
             input = new HubInput { tuning = tuning, UiScale = () => UiScale, IsOnBoostButton = OnBoostButton, IsOnActionButton = OnActionButton, IsOnButton = OnGuiButton };
 
+            art = new HubArt(PropSet.Load(WorldId));
             SetUpCameraAndSky();
             BuildTerrain();
             BuildWater();
@@ -124,6 +127,7 @@ namespace FlexNyx.Gameplay.Hub
             secrets.Message += Toast;
             secrets.Opened += BuildPortal;
             if (secrets.Unlocked) BuildPortal();
+            ScatterNature();
             if (HubSession.HasReturn) RestoreReturn();
             else RestoreSavedSpot();
             camPos = sim.Position - sim.Forward * tuning.camBack + Vector3.up * tuning.camUp;
@@ -192,7 +196,7 @@ namespace FlexNyx.Gameplay.Hub
             mesh.RecalculateBounds();
 
             // Colour by height: sand at the shore, grass, rock high up.
-            const int size = 256;
+            const int size = 512;
             var tex = new Texture2D(size, size, TextureFormat.RGB24, true) { wrapMode = TextureWrapMode.Clamp, name = "HubTerrainColour" };
             var px = new Color[size * size];
             for (int j = 0; j < size; j++)
@@ -202,12 +206,22 @@ namespace FlexNyx.Gameplay.Hub
                     float h = Height(x, z);
                     float slope = Mathf.Abs(Height(x + 2f, z) - Height(x - 2f, z)) + Mathf.Abs(Height(x, z + 2f) - Height(x, z - 2f));
                     float noise = Mathf.PerlinNoise(x * 0.05f, z * 0.05f);
+                    float patches = Mathf.PerlinNoise(x * 0.013f + 7.3f, z * 0.013f + 2.1f);
+                    float fine = Mathf.PerlinNoise(x * 0.31f, z * 0.31f) * 0.06f - 0.03f;
+                    Color grassA = new Color(0.31f, 0.6f, 0.2f), grassB = new Color(0.46f, 0.75f, 0.26f), grassDark = new Color(0.24f, 0.5f, 0.17f);
+                    Color rockA = new Color(0.55f, 0.54f, 0.49f), rockB = new Color(0.66f, 0.64f, 0.57f), moss = new Color(0.36f, 0.56f, 0.23f);
                     Color c;
-                    if (h < -0.5f) c = new Color(0.55f, 0.5f, 0.38f);
-                    else if (h < 1.2f) c = new Color(0.88f, 0.8f, 0.58f);
-                    else if (h < 36f && slope < 4.5f) c = Color.Lerp(new Color(0.3f, 0.56f, 0.24f), new Color(0.42f, 0.66f, 0.28f), noise);
-                    else if (h < 58f) c = Color.Lerp(new Color(0.48f, 0.45f, 0.4f), new Color(0.58f, 0.55f, 0.5f), noise);
-                    else c = new Color(0.82f, 0.82f, 0.8f);
+                    if (h < -0.5f) c = new Color(0.48f, 0.55f, 0.4f);                                 // sea floor
+                    else if (h < 1.4f) c = Color.Lerp(new Color(0.93f, 0.86f, 0.62f), new Color(0.85f, 0.78f, 0.55f), noise);   // beach
+                    else if (slope > 6f || h > 52f)
+                        c = Color.Lerp(Color.Lerp(rockA, rockB, noise), moss, Mathf.Clamp01(patches * 1.2f - 0.35f));      // cliffs and peak
+                    else
+                    {
+                        c = Color.Lerp(grassA, grassB, noise);
+                        c = Color.Lerp(c, grassDark, Mathf.Clamp01((patches - 0.55f) * 3f));                             // darker meadow patches
+                        c = Color.Lerp(c, Color.Lerp(rockA, moss, 0.5f), Mathf.Clamp01((slope - 4f) / 2f));              // edge toward cliffs
+                    }
+                    c += new Color(fine, fine, fine * 0.5f);
                     px[j * size + i] = c;
                 }
             tex.SetPixels(px);
@@ -229,7 +243,7 @@ namespace FlexNyx.Gameplay.Hub
             w.name = "Sea";
             w.transform.SetParent(transform, false);
             w.transform.localScale = new Vector3(120f, 1f, 120f); // 1200 m
-            w.GetComponent<Renderer>().sharedMaterial = Mat(new Color(0.18f, 0.45f, 0.62f), 0.8f);
+            w.GetComponent<Renderer>().sharedMaterial = Mat(new Color(0.16f, 0.5f, 0.64f), 0.88f);
         }
 
         Transform Box(string name, Vector3 pos, Vector3 size, Color c, Transform parent = null)
@@ -281,6 +295,14 @@ namespace FlexNyx.Gameplay.Hub
             Cylinder("Board post", boardSpot + Vector3.right * 1.4f, 0.15f, 2.6f, new Color(0.45f, 0.3f, 0.2f), root);
             Box("Challenge board", boardSpot + Vector3.up * 2.3f, new Vector3(3.6f, 1.6f, 0.2f), new Color(0.95f, 0.9f, 0.75f), root);
             landmarks.Add(new Landmark { title = "Start pad · shop hut, lives flower, challenge board", pos = new Vector3(0f, y, z) });
+            if (art.Ready)
+            {
+                foreach (var rend in root.GetComponentsInChildren<Renderer>()) rend.enabled = false;
+                art.Spawn("StartPad", root, new Vector3(0f, y, z), Quaternion.identity);
+                art.Spawn("ShopHut", root, hut, Quaternion.identity);
+                art.Spawn("LivesFlower", root, livesSpot, Quaternion.identity);
+                art.Spawn("Board", root, boardSpot, Quaternion.Euler(0f, 180f, 0f));
+            }
         }
 
         void BuildLandmarks()
@@ -308,6 +330,7 @@ namespace FlexNyx.Gameplay.Hub
                     Cylinder("Tower", new Vector3(0f, peak - 2f, 0f), 6f, 26f, new Color(0.32f, 0.28f, 0.36f), gate);
                     Box("Gate glow", new Vector3(0f, peak + 25f, 0f), new Vector3(8f, 2f, 8f), new Color(1f, 0.75f, 0.3f), gate);
                     sim.Pillars.Add(new HubFlight.Pillar { xz = Vector2.zero, radius = 6f, top = peak + 25f });
+                    Dress(gate, "BossTower", new Vector3(0f, peak, 0f), Quaternion.identity);
                     landmarks.Add(new Landmark { title = $"Boss gate · {name}", pos = new Vector3(0f, peak, 0f), level = lv, type = type, root = gate });
                     continue;
                 }
@@ -355,6 +378,7 @@ namespace FlexNyx.Gameplay.Hub
                         top.localPosition = new Vector3(0f, 12.5f, 0f);
                         break;
                 }
+                Dress(lm, type == PlayType.OnFoot ? "StumpDoor" : type == PlayType.Flight3D ? "RingGate" : "StoneArch", at, lm.rotation);
                 landmarks.Add(new Landmark { title = $"Level {i + 1} · {name} ({kind})", pos = at, level = lv, type = type, root = lm });
                 k++;
             }
@@ -396,6 +420,7 @@ namespace FlexNyx.Gameplay.Hub
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             input.Poll(dt);
+            art.Draw(cam);
             if (shop.Open) { var kb0 = UnityEngine.InputSystem.Keyboard.current; if (kb0 != null && kb0.escapeKey.wasPressedThisFrame) shop.Open = false; return; }
             switch (mode)
             {
@@ -498,6 +523,70 @@ namespace FlexNyx.Gameplay.Hub
 
         static float FlatDistance(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
 
+        /// <summary>Swaps a landmark's gray boxes for its Blender model, when the props are imported.</summary>
+        void Dress(Transform root, string prop, Vector3 pos, Quaternion rot)
+        {
+            if (!art.Ready || art.set.Get(prop) == null) return;
+            foreach (var rend in root.GetComponentsInChildren<Renderer>()) rend.enabled = false;
+            art.Spawn(prop, root, pos, rot);
+        }
+
+        /// <summary>
+        /// Trees, rocks, bushes, mushrooms, flowers and grass, placed the same way every time (seeded per hub),
+        /// kept off the shore, the steep peak, landmarks, the start area, the portal and low race rings.
+        /// Trees and big rocks are solid for Nyx and Flex.
+        /// </summary>
+        void ScatterNature()
+        {
+            if (!art.Ready) return;
+            var rng = new System.Random(1234 + WorldId.Length * 977);
+            var blockers = new List<Vector3> { new Vector3(0f, 0f, -205f), new Vector3(150f, 0f, 95f) };
+            foreach (var l in landmarks) blockers.Add(l.pos);
+            bool Clear(float x, float z, float pad)
+            {
+                if (Mathf.Abs(x) < 34f && Mathf.Abs(z + 205f) < 34f) return false;   // start area
+                foreach (var b in blockers) if ((new Vector2(b.x - x, b.z - z)).sqrMagnitude < pad * pad) return false;
+                return true;
+            }
+            bool UnderRing(float x, float z, float top)
+            {
+                foreach (var race in races.Races)
+                    foreach (var ring in race.rings)
+                        if ((new Vector2(ring.x - x, ring.z - z)).sqrMagnitude < 64f && ring.y - Height(x, z) < top + 5f) return true;
+                return false;
+            }
+            float Slope(float x, float z) => Mathf.Abs(Height(x + 2f, z) - Height(x - 2f, z)) + Mathf.Abs(Height(x, z + 2f) - Height(x, z - 2f));
+
+            void Place(string name, int count, float minH, float maxSlope, float minR, float pad, float sMin, float sMax, float solidR, float solidTop)
+            {
+                if (!art.Has(name)) return;
+                int placed = 0;
+                for (int tries = 0; placed < count && tries < count * 12; tries++)
+                {
+                    float a = (float)(rng.NextDouble() * Mathf.PI * 2f);
+                    float rad = Mathf.Sqrt((float)rng.NextDouble()) * 285f;
+                    float x = Mathf.Sin(a) * rad, z = Mathf.Cos(a) * rad;
+                    float h = Height(x, z);
+                    if (h < minH || rad < minR || Slope(x, z) > maxSlope || !Clear(x, z, pad)) continue;
+                    float s = Mathf.Lerp(sMin, sMax, (float)rng.NextDouble());
+                    if (solidTop > 0f && UnderRing(x, z, solidTop * s)) continue;
+                    art.Add(name, new Vector3(x, h - 0.15f, z), (float)rng.NextDouble() * 360f, s);
+                    if (solidR > 0f) sim.Pillars.Add(new HubFlight.Pillar { xz = new Vector2(x, z), radius = solidR * s, top = h + solidTop * s });
+                    placed++;
+                }
+            }
+            //    name          count  minH  slope minR  pad   scale       solid r, top
+            Place("TreeOak",     260,  2.0f, 4.5f, 60f, 13f, 0.8f, 1.35f, 0.7f, 7.5f);
+            Place("TreePine",    170,  4.0f, 6.0f, 50f, 13f, 0.8f, 1.4f,  0.5f, 8.5f);
+            Place("Bush",        240,  1.5f, 5.0f, 45f, 9f,  0.7f, 1.4f,  0f,   0f);
+            Place("Rock",        110,  0.6f, 9.0f, 0f,  9f,  0.6f, 1.6f,  0f,   0f);
+            Place("RockBig",      40,  0.6f, 12f,  0f,  14f, 0.7f, 1.4f,  2.0f, 2.6f);
+            Place("Mushrooms",    80,  2.0f, 4.0f, 50f, 9f,  0.7f, 1.3f,  0f,   0f);
+            Place("Flowers",     260,  1.5f, 4.0f, 45f, 6f,  0.8f, 1.5f,  0f,   0f);
+            Place("Grass",      1800,  1.2f, 5.0f, 40f, 4f,  0.8f, 1.6f,  0f,   0f);
+            art.Finish();
+        }
+
         void Toast(string msg) { toast = msg; toastT = 3.5f; }
 
         Material Glow(Color c, float strength)
@@ -537,6 +626,7 @@ namespace FlexNyx.Gameplay.Hub
                 seg.transform.localScale = new Vector3(1.1f, 2.2f, 0.8f);
                 seg.GetComponent<Renderer>().sharedMaterial = glow;
             }
+            Dress(root, "Portal", root.position, root.rotation);
             bool cleared = Cleared(next);
             landmarks.Add(new Landmark
             {
@@ -630,11 +720,13 @@ namespace FlexNyx.Gameplay.Hub
             Vector2 a = new Vector2(from.x, from.z), b = new Vector2(to.x, to.z);
             float len = Vector2.Distance(a, b);
             int n = Mathf.Clamp(Mathf.FloorToInt(len / 9f), 2, 60);
+            var ball = HubArt.LowSphere();
             for (int i = 1; i < n; i++)   // skip both ends: they sit inside landmarks
             {
                 Vector2 p = Vector2.Lerp(a, b, (float)i / n);
                 var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 Destroy(go.GetComponent<Collider>());
+                go.GetComponent<MeshFilter>().sharedMesh = ball;
                 go.name = "Moth light";
                 go.transform.SetParent(root, false);
                 go.transform.position = new Vector3(p.x, Mathf.Max(Height(p.x, p.y), 0f) + 3f, p.y);
@@ -944,7 +1036,7 @@ namespace FlexNyx.Gameplay.Hub
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             float w = Screen.width / s, h = tuning.referenceScreenHeight;
             string title = world != null ? world.displayName : "EARTH";
-            GUI.Label(new Rect(16, 40, 360, 24), $"{title} HUB · gray box", label);
+            GUI.Label(new Rect(16, 40, 360, 24), $"{title} HUB", label);
             GUI.Label(new Rect(16, 84, 420, 24), $"Moths here {moths.PlacedFound}/{HubMoths.PlacedCount}   Today {moths.DailyFound}/{HubMoths.DailyCount}   Wallet {GameState.Data.wallet.moths}", label);
             if (mothFlash > 0f) GUI.Label(new Rect(w / 2 - 60, h * 0.42f, 120, 30), "+1 moth", center);
             float line = 106;
