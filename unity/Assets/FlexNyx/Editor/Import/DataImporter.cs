@@ -111,6 +111,38 @@ namespace FlexNyx.EditorTools
 
             foreach (var msg in warnings) Debug.LogWarning("[Flex & Nyx] " + msg);
             Debug.Log($"[Flex & Nyx] Imported {db.worlds.Count} worlds and {levelCount} levels.");
+            ImportStory();
+        }
+
+        public const string StoryJsonPath = "Assets/FlexNyx/Data/Exported/Story.json";
+        public const string StoryDbPath = "Assets/FlexNyx/Resources/StoryDb.asset";
+
+        /// <summary>Story.json (the HTML STORY table) -> Resources/StoryDb.asset.</summary>
+        [MenuItem("Flex and Nyx/Import Story Text")]
+        public static void ImportStory()
+        {
+            if (!File.Exists(StoryJsonPath)) { Debug.LogWarning("[Flex & Nyx] Missing " + StoryJsonPath); return; }
+            JObject root;
+            try { root = JObject.Parse(File.ReadAllText(StoryJsonPath)); }
+            catch (System.Exception e) { Debug.LogError("[Flex & Nyx] Story.json: " + e.Message); return; }
+            if (!(root["STORY"] is JObject story)) { Debug.LogError("[Flex & Nyx] Story.json has no STORY table."); return; }
+
+            EnsureFolder("Assets/FlexNyx/Resources");
+            var sdb = LoadOrCreate<StoryDb>(StoryDbPath);
+            sdb.stories.Clear();
+            foreach (var prop in story.Properties())
+            {
+                if (!(prop.Value is JObject so)) continue;
+                var st = new StoryDb.Story { id = prop.Name, title = Str(so, "title") };
+                if (so["panels"] is JArray panels)
+                    foreach (var pt in panels)
+                        if (pt is JObject po)
+                            st.panels.Add(new StoryDb.Panel { art = Str(po, "art"), world = Str(po, "w"), speaker = Str(po, "sp"), text = Str(po, "tx"), bond = Bool(po, "bond") });
+                sdb.stories.Add(st);
+            }
+            EditorUtility.SetDirty(sdb);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Flex & Nyx] Imported {sdb.stories.Count} story scenes.");
         }
 
         static void FillLevel(LevelData level, JObject l, string worldId, List<string> warnings)
@@ -240,6 +272,9 @@ namespace FlexNyx.EditorTools
                 if (File.Exists(DataImporter.WorldsJsonPath) &&
                     AssetDatabase.LoadAssetAtPath<GameDatabase>(DataImporter.DatabasePath) == null)
                     DataImporter.ImportAll();
+                else if (File.Exists(DataImporter.StoryJsonPath) &&
+                    AssetDatabase.LoadAssetAtPath<StoryDb>(DataImporter.StoryDbPath) == null)
+                    DataImporter.ImportStory();
             };
         }
 
@@ -252,6 +287,7 @@ namespace FlexNyx.EditorTools
                     EditorApplication.delayCall += DataImporter.ImportAll;
                     return;
                 }
+                if (p == DataImporter.StoryJsonPath) { EditorApplication.delayCall += DataImporter.ImportStory; return; }
             }
         }
     }

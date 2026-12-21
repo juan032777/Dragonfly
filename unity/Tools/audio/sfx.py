@@ -100,8 +100,33 @@ def croak():  # frog leaps
     tone = osc('sawtooth', 140, n, 95) * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 28 * t)))
     b[:n] += tone * np.linspace(0.35, 0, n); return b
 
+def boom():  # crash landing: deep thump, dirt and a rumble tail
+    b = buf(1.6)
+    n = int(0.9 * SR); t = np.arange(n) / SR
+    f = 32 + 70 * np.exp(-t * 9); ph = 2 * np.pi * np.cumsum(f) / SR
+    b[:n] += np.sin(ph) * np.exp(-t * 3.2) * 0.9
+    N(b, 0, 0.5, 0.5, lowpass=900, seed=21); N(b, 0.05, 1.4, 0.25, lowpass=250, seed=22)
+    return b
+
+def whoosh():  # something falling fast past the camera
+    b = buf(1.0); n = int(0.9 * SR)
+    x = np.random.default_rng(23).uniform(-1, 1, n).astype(np.float32)
+    env = np.sin(np.pi * np.arange(n) / n) ** 2
+    out = np.zeros(n, np.float32); acc = 0.0
+    for k in range(n):
+        fc = 300 + 2200 * env[k]; a = math.exp(-2 * math.pi * fc / SR)
+        acc = (1 - a) * x[k] + a * acc; out[k] = acc
+    b[:n] += out * env * 1.6
+    return b
+
+def chime():  # wonder / magic moment (Heartglows, wing-to-wing)
+    b = buf(1.6)
+    for i, f in enumerate([1175, 1480, 1760, 2349]): O(b, f, 'sine', i * 0.07, 1.2, 0.22)
+    O(b, 2960, 'sine', 0.3, 0.9, 0.12); return b
+
 SOUNDS = {'Flap': flap, 'Moth': moth, 'MothGold': moth_gold, 'Hurt': lose_life, 'LevelStart': level_start, 'LevelClear': level_clear,
-          'Star': star, 'GameOver': game_over, 'Shot': shot, 'Pop': pop, 'Crack': crack, 'Armor': armor, 'Wind': wind, 'Croak': croak}
+          'Star': star, 'GameOver': game_over, 'Shot': shot, 'Pop': pop, 'Crack': crack, 'Armor': armor, 'Wind': wind, 'Croak': croak,
+          'Boom': boom, 'Whoosh': whoosh, 'Chime': chime}
 
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)

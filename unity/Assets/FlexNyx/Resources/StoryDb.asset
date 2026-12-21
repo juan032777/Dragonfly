@@ -1,0 +1,1003 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2729e1e2e37596a10fb6f3dfedefe8a4, type: 3}
+  m_Name: StoryDb
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.StoryDb
+  stories:
+  - id: intro
+    title: 'Prologue: The Fall'
+    panels:
+    - art: ljship
+      world: galaxy
+      speaker: 
+      text: Far above the Wild drifts the mothership of the Greys. They hunt anything that shines.
+      bond: 0
+    - art: lab
+      world: galaxy
+      speaker: 
+      text: Strapped to a table, a boy they call F-1 opens his eyes. Above him hum five Heartglows, and they hum back at him.
+      bond: 0
+    - art: escape
+      world: galaxy
+      speaker: FLEX
+      text: Okay. Not today.
+      bond: 0
+    - art: escape2
+      world: galaxy
+      speaker: 
+      text: He grabs the Heartglows, smashes a window, and jumps.
+      bond: 0
+    - art: fall
+      world: intro
+      speaker: 
+      text: Halfway down, the Heartglows tear loose and scatter across the five realms.
+      bond: 0
+    - art: crash
+      world: earth
+      speaker: 
+      text: He crashes into a forest no map has ever shown.
+      bond: 0
+    - art: crash
+      world: earth
+      speaker: 
+      text: Nearby, a small dragonfly was out alone, practicing her flying under the stars like she did every night.
+      bond: 1
+    - art: crash
+      world: earth
+      speaker: 
+      text: She saw a light fall from the sky. Everyone else stayed hidden. She followed it.
+      bond: 1
+    - art: meet
+      world: earth
+      speaker: NYX
+      text: You fell out of the SKY. Are you okay? Is the sky okay? Do you do that a lot?
+      bond: 0
+    - art: meet
+      world: earth
+      speaker: FLEX
+      text: First time. Hopefully the last. I'm Flex. I need to find five lights before the Greys do.
+      bond: 0
+    - art: ride
+      world: intro
+      speaker: NYX
+      text: I'm Nyx! I'm small but I'm fast, and I've never left this forest, so this is GREAT. Hop on, Fell-From-The-Sky.
+      bond: 0
+  - id: world_earth
+    title: 'Chapter 1: The Hidden Forest'
+    panels:
+    - art: realm
+      world: earth
+      speaker: 
+      text: Without the Heartglows, even the hidden forest is fading to gray.
+      bond: 0
+    - art: trail
+      world: earth
+      speaker: NYX
+      text: Every moth we catch brings a little color back. The forest just needs reminding.
+      bond: 0
+    - art: far
+      world: earth
+      speaker: FLEX
+      text: One of them landed at the top of that giant tree. I can feel it. ...That's weird, right? That I can feel it?
+      bond: 0
+    - art: far
+      world: earth
+      speaker: NYX
+      text: Very weird. I love it.
+      bond: 0
+  - id: before_e7
+    title: The Great Owl
+    panels:
+    - art: reveal
+      world: earth
+      speaker: 
+      text: At the top of the giant tree, the Great Owl wraps her wings around a fallen Heartglow.
+      bond: 0
+    - art: talk
+      world: earth
+      speaker: THE GREAT OWL
+      text: This tree has been empty for so long, little stranger. The light kept me company.
+      bond: 0
+    - art: talk
+      world: earth
+      speaker: THE GREAT OWL
+      text: ...You smell like this forest. Why do you smell like this forest?
+      bond: 0
+    - art: face
+      world: earth
+      speaker: FLEX
+      text: No idea. But that light isn't yours. Let's go, Nyx!
+      bond: 0
+  - id: after_e7
+    title: The Forest Wakes
+    panels:
+    - art: returns
+      world: earth
+      speaker: 
+      text: The Heartglow bursts free, and the forest floods back into color.
+      bond: 0
+    - art: calm
+      world: earth
+      speaker: THE GREAT OWL
+      text: Forgive me. I was lonely. Another light fell toward the Fire Realm, and a dark ship followed it.
+      bond: 0
+    - art: off
+      world: fire
+      speaker: NYX
+      text: One Heartglow! Four to go! Flex, I left the forest. I LEFT THE FOREST.
+      bond: 0
+    - art: off
+      world: fire
+      speaker: FLEX
+      text: You did. ...Not bad for your first day out.
+      bond: 0
+  - id: world_fire
+    title: 'Chapter 2: The Cold Volcano'
+    panels:
+    - art: realm
+      world: fire
+      speaker: 
+      text: The Fire Realm. Its lava rivers have cooled to cold black stone.
+      bond: 0
+    - art: trail
+      world: fire
+      speaker: FLEX
+      text: Volcano. Two out of ten. Not even hot.
+      bond: 0
+    - art: trail
+      world: fire
+      speaker: NYX
+      text: Did you just make a joke? Was that a joke? Flex made a JOKE!
+      bond: 0
+    - art: far
+      world: fire
+      speaker: FLEX
+      text: Don't make it weird, Wings. The Heartglow crashed right into that volcano.
+      bond: 0
+    - art: far
+      world: fire
+      speaker: NYX
+      text: ...Wings. I like that.
+      bond: 0
+  - id: before_f6
+    title: The Inferno Drake
+    panels:
+    - art: reveal
+      world: fire
+      speaker: 
+      text: The Inferno Drake has coiled itself around the fallen Heartglow.
+      bond: 0
+    - art: talk
+      world: fire
+      speaker: THE INFERNO DRAKE
+      text: Mine. The brightest fire in the realm must be MINE.
+      bond: 0
+    - art: talk
+      world: fire
+      speaker: THE INFERNO DRAKE
+      text: ...Hm. Those lights answered to a Keeper once, little spark. And Keepers don't fall from the stars.
+      bond: 0
+    - art: face
+      world: fire
+      speaker: FLEX
+      text: Never heard of one. Hold on, Wings!
+      bond: 0
+  - id: after_f6
+    title: The Fires Return
+    panels:
+    - art: returns
+      world: fire
+      speaker: 
+      text: The Heartglow blazes free, and the lava rivers glow again.
+      bond: 0
+    - art: memory
+      world: fire
+      speaker: 
+      text: 'As Flex touches it, he sees a flash: a glowing tree, and a warm voice humming.'
+      bond: 0
+    - art: calm
+      world: fire
+      speaker: NYX
+      text: Flex? You went somewhere just now.
+      bond: 0
+    - art: calm
+      world: fire
+      speaker: FLEX
+      text: ...I don't know. Probably nothing. Where's the next one?
+      bond: 0
+    - art: off
+      world: water
+      speaker: THE INFERNO DRAKE
+      text: The water. Another light sank into the deep sea. Take care, little Keeper.
+      bond: 0
+  - id: world_water
+    title: 'Chapter 3: The Still Sea'
+    panels:
+    - art: realm
+      world: water
+      speaker: 
+      text: The Water Realm. The tides have stopped, and the reefs have faded to white.
+      bond: 0
+    - art: trail
+      world: water
+      speaker: NYX
+      text: It's so quiet. Like the whole sea is holding its breath.
+      bond: 0
+    - art: trail
+      world: water
+      speaker: FLEX
+      text: ...The Drake said "Keeper." Like it meant something.
+      bond: 0
+    - art: far
+      world: water
+      speaker: NYX
+      text: You can talk to me about it, you know.
+      bond: 0
+    - art: far
+      world: water
+      speaker: FLEX
+      text: Nothing to talk about. There's a light down in the trench. Let's just find it.
+      bond: 0
+  - id: before_w6
+    title: The Leviathan
+    panels:
+    - art: reveal
+      world: water
+      speaker: 
+      text: In the deepest trench, the Leviathan circles the sunken Heartglow.
+      bond: 0
+    - art: talk
+      world: water
+      speaker: THE LEVIATHAN
+      text: Down here, no one ever sees me. With this light, they will.
+      bond: 0
+    - art: talk
+      world: water
+      speaker: THE LEVIATHAN
+      text: ...I knew a Keeper once. She swam these waters with a little child glowing on her back.
+      bond: 0
+    - art: face
+      world: water
+      speaker: FLEX
+      text: ...Nyx. Stay close. Please.
+      bond: 0
+  - id: after_w6
+    title: The Tides Turn
+    panels:
+    - art: returns
+      world: water
+      speaker: 
+      text: The Heartglow surges upward, and the tides roll again.
+      bond: 0
+    - art: calm
+      world: water
+      speaker: FLEX
+      text: I'm sorry. On the ship there was nobody. You're the first somebody. I didn't want to lose you.
+      bond: 0
+    - art: calm
+      world: water
+      speaker: NYX
+      text: You won't. ...That's literally my whole job. Being around.
+      bond: 0
+    - art: calm
+      world: water
+      speaker: THE LEVIATHAN
+      text: The fourth light flew up into the frozen winds. The Tempest took it.
+      bond: 0
+    - art: off
+      world: ice
+      speaker: NYX
+      text: Three! Up we go. Together, this time.
+      bond: 0
+  - id: world_ice
+    title: 'Chapter 4: The Frozen Sky'
+    panels:
+    - art: realm
+      world: ice
+      speaker: 
+      text: The Air & Wind Realm. The winds have died, and the clouds hang frozen in the sky.
+      bond: 0
+    - art: trail
+      world: ice
+      speaker: NYX
+      text: No wind under my wings. Everything feels heavy up here.
+      bond: 0
+    - art: trail
+      world: ice
+      speaker: FLEX
+      text: I've got you. Just say if it gets bad.
+      bond: 0
+    - art: far
+      world: ice
+      speaker: NYX
+      text: It won't get bad. ...That storm up there isn't moving with the sky, though. It's waiting for us.
+      bond: 0
+  - id: before_i6
+    title: The Tempest
+    panels:
+    - art: reveal
+      world: ice
+      speaker: 
+      text: Inside the frozen storm, the Tempest spins around the Heartglow.
+      bond: 0
+    - art: talk
+      world: ice
+      speaker: THE TEMPEST
+      text: I have to be the fastest. The slow ones get left behind.
+      bond: 0
+    - art: talk
+      world: ice
+      speaker: NYX
+      text: ...Yeah. I know that feeling.
+      bond: 0
+    - art: face
+      world: ice
+      speaker: FLEX
+      text: Nobody's getting left behind. Watch us.
+      bond: 0
+  - id: after_i6
+    title: The Winds Sing
+    panels:
+    - art: returns
+      world: ice
+      speaker: 
+      text: The Heartglow bursts free, and the winds sing across the sky.
+      bond: 0
+    - art: calm
+      world: ice
+      speaker: THE TEMPEST
+      text: I saw the night the Greys first came. They took a baby from the giant tree of the hidden forest. The Heartwood.
+      bond: 0
+    - art: calm
+      world: ice
+      speaker: FLEX
+      text: The giant tree. ...The one we climbed.
+      bond: 0
+    - art: calm
+      world: ice
+      speaker: NYX
+      text: Flex. That was you. You're from MY forest.
+      bond: 0
+    - art: calm
+      world: ice
+      speaker: THE TEMPEST
+      text: The last light never landed. The Greys caught it.
+      bond: 0
+    - art: off
+      world: galaxy
+      speaker: FLEX
+      text: Then I'm going back up to that ship. And this time I know who I am.
+      bond: 0
+  - id: world_galaxy
+    title: 'Chapter 5: Return to the Ship'
+    panels:
+    - art: realm
+      world: galaxy
+      speaker: 
+      text: Beyond the sky, the stars go dark wherever the mothership drifts.
+      bond: 0
+    - art: trail
+      world: galaxy
+      speaker: FLEX
+      text: I can still hear the machines. Every night.
+      bond: 0
+    - art: trail
+      world: galaxy
+      speaker: 
+      text: Nyx starts to hum. Soft and a little off-key. Bolt's song.
+      bond: 1
+    - art: trail
+      world: galaxy
+      speaker: FLEX
+      text: ...You learned it.
+      bond: 1
+    - art: trail
+      world: galaxy
+      speaker: NYX
+      text: Hey. Look at me. You're not going back as F-1. You're going back as Flex. With me.
+      bond: 0
+    - art: far
+      world: galaxy
+      speaker: FLEX
+      text: ...Okay. Okay. Let's go get our light.
+      bond: 0
+  - id: before_g7
+    title: Grey Commander
+    panels:
+    - art: reveal
+      world: galaxy
+      speaker: 
+      text: Past Mars, a warship drops out of the dark. The Grey Commander has been hunting them.
+      bond: 0
+    - art: talk
+      world: galaxy
+      speaker: GREY COMMANDER
+      text: Specimen F-1. Taken from the Heartwood as an infant. My finest acquisition.
+      bond: 0
+    - art: face
+      world: galaxy
+      speaker: FLEX
+      text: My name's Flex. You don't get to name me anymore.
+      bond: 0
+  - id: after_g7
+    title: Deeper Into the Dark
+    panels:
+    - art: trail
+      world: galaxy
+      speaker: NYX
+      text: He was stalling us. The mothership is out past Saturn.
+      bond: 0
+    - art: trail
+      world: galaxy
+      speaker: FLEX
+      text: He said "finest." Like I was a trophy.
+      bond: 0
+    - art: off
+      world: galaxy
+      speaker: NYX
+      text: You're not a trophy. You're my best friend. That's way better.
+      bond: 0
+  - id: before_g6
+    title: The Alpha Grey
+    panels:
+    - art: reveal
+      world: galaxy
+      speaker: 
+      text: The mothership turns to face them. Under its dome, the last Heartglow burns in its core.
+      bond: 0
+    - art: talk
+      world: galaxy
+      speaker: THE ALPHA GREY
+      text: The little Keeper came home. Only you could carry them. That is why we took you.
+      bond: 0
+    - art: talk
+      world: galaxy
+      speaker: THE ALPHA GREY
+      text: And you brought a dragonfly with a spark in her wings. How generous.
+      bond: 0
+    - art: face
+      world: galaxy
+      speaker: NYX
+      text: He didn't BRING me. I came.
+      bond: 0
+    - art: face
+      world: galaxy
+      speaker: NYX
+      text: Wing to wing?
+      bond: 1
+    - art: face
+      world: galaxy
+      speaker: FLEX
+      text: Wing to wing.
+      bond: 1
+    - art: face
+      world: galaxy
+      speaker: FLEX
+      text: You're not taking anything else from me. This ends now!
+      bond: 0
+  - id: after_g6
+    title: 'Epilogue: Wings of the Wild'
+    panels:
+    - art: returns
+      world: galaxy
+      speaker: 
+      text: The mothership cracks open, and the last Heartglow shines free.
+      bond: 0
+    - art: alphafall
+      world: galaxy
+      speaker: THE ALPHA GREY
+      text: You think we gather the light for ourselves? We only pay what is owed. THEY are the ones who hunger.
+      bond: 0
+    - art: alphafall
+      world: galaxy
+      speaker: THE ALPHA GREY
+      text: And they are already coming.
+      bond: 0
+    - art: reunion
+      world: intro
+      speaker: 
+      text: Five Heartglows, home in the Heartwood at last. Every realm blooms back to life.
+      bond: 0
+    - art: home
+      world: earth
+      speaker: THE GREAT OWL
+      text: Welcome home, Keeper.
+      bond: 0
+    - art: home
+      world: earth
+      speaker: NYX
+      text: So. You found where you belong. I guess you don't really need a...
+      bond: 0
+    - art: ending
+      world: earth
+      speaker: FLEX
+      text: Keepers need someone to fly with, Wings. ...So where do we fly next?
+      bond: 0
+    - art: ending
+      world: earth
+      speaker: NYX
+      text: Anywhere. Wing to wing.
+      bond: 1
+    - art: draconian
+      world: galaxy
+      speaker: 
+      text: Far beyond the edge of the stars, something vast opens its eyes.
+      bond: 0
+    - art: draconian
+      world: galaxy
+      speaker: ???
+      text: The Greys have failed. Then we will take the light ourselves.
+      bond: 0
+    - art: part2
+      world: galaxy
+      speaker: 
+      text: FLEX & NYX WILL RETURN.
+      bond: 0
+  - id: mid_e10
+    title: Little Hunters
+    panels:
+    - art: owlets
+      world: earth
+      speaker: 
+      text: Something rustles in the branches. Small, round, and staring.
+      bond: 0
+    - art: owlets
+      world: earth
+      speaker: NYX
+      text: Owlets! The Great Owl's little ones. I'm naming that one Gerald.
+      bond: 0
+    - art: owlets2
+      world: earth
+      speaker: FLEX
+      text: You can't name the enemies.
+      bond: 0
+    - art: owlets2
+      world: earth
+      speaker: NYX
+      text: Gerald disagrees. Watch for the little flyers, Flex!
+      bond: 0
+  - id: mid_e6
+    title: The Owl's Shadow
+    panels:
+    - art: owlshadow
+      world: earth
+      speaker: 
+      text: A huge shadow sweeps across the moon. The owlets scatter toward the giant tree.
+      bond: 0
+    - art: owlshadow
+      world: earth
+      speaker: NYX
+      text: She knows we're coming. ...I've never been this close to her tree. Nobody has.
+      bond: 0
+    - art: far
+      world: earth
+      speaker: FLEX
+      text: Then we'll be the first. Hold on, Nyx.
+      bond: 0
+  - id: grove_enter
+    title: The Crash Site
+    panels:
+    - art: crash
+      world: earth
+      speaker: 
+      text: 'The trail opens onto a scorched field: the spot where Flex fell.'
+      bond: 0
+    - art: crash
+      world: earth
+      speaker: NYX
+      text: So where are you actually from? Before the ship?
+      bond: 0
+    - art: crash
+      world: earth
+      speaker: FLEX
+      text: ...A cold table and a lot of bright lights. That's all I've got. I don't remember anything before it.
+      bond: 0
+    - art: armor
+      world: earth
+      speaker: FLEX
+      text: But that's a piece of my old armor. It survived the fall.
+      bond: 0
+    - art: armor
+      world: earth
+      speaker: NYX
+      text: Clear the Grove's trials and the forest will forge it into new armor. ...And hey. You've got a forest now.
+      bond: 0
+  - id: mid_f7
+    title: Hatchlings
+    panels:
+    - art: hatch
+      world: fire
+      speaker: 
+      text: Tiny dragons tumble out of the ash, sneezing sparks.
+      bond: 0
+    - art: hatch
+      world: fire
+      speaker: NYX
+      text: Drake hatchlings! Watch this, I can outfly ALL of them!
+      bond: 0
+    - art: hatch2
+      world: fire
+      speaker: FLEX
+      text: Nyx, wait. Stomp the little ones, stay out of the big ones' fire, and don't show off for...
+      bond: 0
+    - art: hatch2
+      world: fire
+      speaker: 
+      text: A spark singes her wing. She laughs it off, but she flies a little lower after that.
+      bond: 0
+  - id: mid_f5
+    title: The Drake Stirs
+    panels:
+    - art: drakestir
+      world: fire
+      speaker: 
+      text: The volcano rumbles. A huge winged shadow circles the summit.
+      bond: 0
+    - art: drakestir
+      world: fire
+      speaker: FLEX
+      text: Your wing okay?
+      bond: 0
+    - art: drakestir
+      world: fire
+      speaker: NYX
+      text: It's fine! It's totally... it stings. A little.
+      bond: 0
+    - art: far
+      world: fire
+      speaker: FLEX
+      text: You don't have to be the fastest thing here, you know. Just be next to me.
+      bond: 0
+  - id: caldera_enter
+    title: The Storm in the Mountain
+    panels:
+    - art: caldera
+      world: fire
+      speaker: 
+      text: Deep inside the volcano lies a hidden caldera, a lake of lava with a storm crackling above it.
+      bond: 0
+    - art: caldera
+      world: fire
+      speaker: NYX
+      text: Lightning from fire. The heat is feeding that storm.
+      bond: 0
+    - art: caldera2
+      world: fire
+      speaker: FLEX
+      text: Eight out of ten. Finally a volcano that tries. Storm armor from up there would be perfect for the Water Realm.
+      bond: 0
+  - id: mid_w7
+    title: Little Serpents
+    panels:
+    - art: serpents
+      world: water
+      speaker: 
+      text: Baby sea serpents leap and splash between the rock pools.
+      bond: 0
+    - art: serpents
+      world: water
+      speaker: NYX
+      text: Aww! That one's Gerald Two. Hey! Gerald Two just snapped at you!
+      bond: 0
+    - art: serpents2
+      world: water
+      speaker: FLEX
+      text: They don't belong this close to shore. Something drove them up from the deep.
+      bond: 0
+  - id: mid_w4
+    title: The Deep Stirs
+    panels:
+    - art: deepstir
+      world: water
+      speaker: 
+      text: A huge shadow glides beneath them. The water turns dark as ink.
+      bond: 0
+    - art: deepstir
+      world: water
+      speaker: 
+      text: One by one, the baby serpents dive down toward it.
+      bond: 0
+    - art: deepstir2
+      world: water
+      speaker: NYX
+      text: Their mother's down there. With the Heartglow.
+      bond: 0
+    - art: deepstir2
+      world: water
+      speaker: FLEX
+      text: ...Yeah. I know.
+      bond: 0
+  - id: chase_w6
+    title: Into the Trench
+    panels:
+    - art: deepstir2
+      world: water
+      speaker: FLEX
+      text: Stop. I'm going down alone. It's too deep for you.
+      bond: 0
+    - art: deepstir2
+      world: water
+      speaker: NYX
+      text: Too deep for ME? I've carried you through two whole realms!
+      bond: 0
+    - art: deepstir
+      world: water
+      speaker: FLEX
+      text: Everything I touch ends up gray, Nyx! The forest, the volcano, all of it! That's on me. I'm not adding you to the list.
+      bond: 0
+    - art: deepstir
+      world: water
+      speaker: NYX
+      text: You don't get to decide that for me. ...I'm coming. You can be mad about it on the way.
+      bond: 0
+    - art: deepstir2
+      world: water
+      speaker: 
+      text: The Leviathan roars and plunges into the black trench, the Heartglow shining in its coils.
+      bond: 0
+    - art: deepstir2
+      world: water
+      speaker: FLEX
+      text: ...Fine. Through the rings, Wings. Every one hits it.
+      bond: 0
+  - id: grotto_enter
+    title: The Wind Beneath the Sea
+    panels:
+    - art: grotto
+      world: water
+      speaker: 
+      text: Behind the coral lies a hidden sea cave. Light falls through a crack in its roof onto a glowing pool.
+      bond: 0
+    - art: grotto
+      world: water
+      speaker: NYX
+      text: Flex, feel that? There's wind down here. Under the water!
+      bond: 0
+    - art: grotto2
+      world: water
+      speaker: FLEX
+      text: Wind armor. That's exactly what we'll need in the frozen skies. ...Thanks for coming, Wings.
+      bond: 0
+  - id: chase_i6
+    title: Eye of the Storm
+    panels:
+    - art: tempchase
+      world: ice
+      speaker: 
+      text: The Tempest shrieks into the heart of its storm, the Heartglow crackling under its wing.
+      bond: 0
+    - art: tempchase
+      world: ice
+      speaker: NYX
+      text: She's running! She's faster than me!
+      bond: 0
+    - art: tempchase
+      world: ice
+      speaker: FLEX
+      text: Nobody's faster than you, Wings. Every ring is a lightning strike. Go!
+      bond: 0
+  - id: mid_i7
+    title: The Still Sky
+    panels:
+    - art: stillsky
+      world: ice
+      speaker: 
+      text: Not a breath of wind. Frost creeps across the clouds, and across Nyx's wings.
+      bond: 0
+    - art: stillsky
+      world: ice
+      speaker: NYX
+      text: Flex, my wings are stiff. I can't... they won't...
+      bond: 0
+    - art: carry
+      world: ice
+      speaker: 
+      text: She drops. Flex catches her and holds the Heartglows close until the frost melts away.
+      bond: 0
+    - art: carry
+      world: ice
+      speaker: FLEX
+      text: You always carry me. My turn. I'll hop the clouds. Some are solid ice, some are just puff. You rest.
+      bond: 0
+    - art: carry
+      world: ice
+      speaker: NYX
+      text: ...Okay. But I'm still steering. From your shoulder.
+      bond: 0
+  - id: mid_i9
+    title: Stormlings
+    panels:
+    - art: stormlings
+      world: ice
+      speaker: 
+      text: Little black birds crackle through the windmills, sparks snapping off their feathers.
+      bond: 0
+    - art: stormlings
+      world: ice
+      speaker: NYX
+      text: Stormlings. Baby Tempests. If they're this jumpy, she's close. ...Flex? Thanks. For before.
+      bond: 0
+    - art: stormlings
+      world: ice
+      speaker: FLEX
+      text: That's literally my whole job now. Being around. Let's get these windmills turning.
+      bond: 0
+  - id: mid_i13
+    title: The Frozen Spire
+    panels:
+    - art: spire
+      world: ice
+      speaker: 
+      text: A spire of black ice pierces the clouds. At its top, the storm spins in an endless circle.
+      bond: 0
+    - art: spire
+      world: ice
+      speaker: 
+      text: The stormlings stream upward, one by one, into the eye of the storm.
+      bond: 0
+    - art: spire
+      world: ice
+      speaker: NYX
+      text: She's calling them home. Flex... when this is over, and you find where you're from...
+      bond: 0
+    - art: spire
+      world: ice
+      speaker: FLEX
+      text: Finish that sentence later. We're going straight up. Hold on.
+      bond: 0
+  - id: aurora_enter
+    title: Where the Sky Meets the Stars
+    panels:
+    - art: aurorapeak
+      world: ice
+      speaker: 
+      text: Above the singing winds, a peak rises into the night, wrapped in aurora light.
+      bond: 0
+    - art: aurorapeak
+      world: ice
+      speaker: NYX
+      text: The stars up here feel close enough to touch.
+      bond: 0
+    - art: aurorapeak
+      world: ice
+      speaker: FLEX
+      text: Starlight armor. If the Greys are out among the stars, that's what we'll need. Nine out of ten view.
+      bond: 0
+  - id: rest_nyx
+    title: Under the Embers
+    panels:
+    - art: far
+      world: fire
+      speaker: 
+      text: That night they rest on a warm ledge above the waking lava rivers.
+      bond: 0
+    - art: trail
+      world: fire
+      speaker: FLEX
+      text: You said you'd never left the forest. Why not?
+      bond: 0
+    - art: trail
+      world: fire
+      speaker: NYX
+      text: I'm the smallest in my swarm. Every summer they fly to the Glowmeadow. Every summer they say I'm too slow to keep up.
+      bond: 0
+    - art: trail
+      world: fire
+      speaker: NYX
+      text: So I practice. Every night, alone, under the giant tree. That's how I saw you fall.
+      bond: 0
+    - art: far
+      world: fire
+      speaker: NYX
+      text: The old dragonflies say I hatched under that tree the night it went dark. The last flicker of light touched my egg. They call it my spark.
+      bond: 0
+    - art: far
+      world: fire
+      speaker: FLEX
+      text: ...The night it went dark. That's the night the Greys took me.
+      bond: 0
+    - art: trail
+      world: fire
+      speaker: NYX
+      text: So we both lost something that night. And found each other later. That's kind of nice, right?
+      bond: 0
+    - art: trail
+      world: fire
+      speaker: FLEX
+      text: Yeah, Wings. That's kind of nice.
+      bond: 0
+  - id: rest_flex
+    title: Bolt
+    panels:
+    - art: far
+      world: water
+      speaker: 
+      text: The tide carries them to a quiet shore. Flex hums while he watches the stars.
+      bond: 0
+    - art: trail
+      world: water
+      speaker: NYX
+      text: What's that song? You hum it when you think nobody's listening.
+      bond: 0
+    - art: trail
+      world: water
+      speaker: FLEX
+      text: On the ship there was a little broken drone. It was supposed to clean the floors. I named it Bolt.
+      bond: 0
+    - art: trail
+      world: water
+      speaker: FLEX
+      text: Bolt hummed that tune every night. It was the only kind thing up there.
+      bond: 0
+    - art: memory
+      world: water
+      speaker: FLEX
+      text: ...And it's the same song from that flash. I think somebody sang it to me first. A long time ago.
+      bond: 0
+    - art: far
+      world: water
+      speaker: FLEX
+      text: Bolt opened the window when I jumped. ...It didn't make it out.
+      bond: 0
+    - art: far
+      world: water
+      speaker: NYX
+      text: That's why you tried to go into the trench alone.
+      bond: 0
+    - art: trail
+      world: water
+      speaker: FLEX
+      text: The last friend I had didn't make it. I couldn't let that be you.
+      bond: 0
+    - art: trail
+      world: water
+      speaker: NYX
+      text: Then teach me the song. That way Bolt's still flying with us.
+      bond: 0
+  - id: promise
+    title: Wing to Wing
+    panels:
+    - art: far
+      world: ice
+      speaker: 
+      text: Before the long climb to the stars, they stop on the last cloud.
+      bond: 0
+    - art: trail
+      world: ice
+      speaker: NYX
+      text: Flex. Hold out your hand.
+      bond: 0
+    - art: trail
+      world: ice
+      speaker: NYX
+      text: When two dragonflies choose each other, they touch wingtips and say it. "Wing to wing." It means you never fly alone again.
+      bond: 0
+    - art: trail
+      world: ice
+      speaker: FLEX
+      text: Is that real, or did you just make it up?
+      bond: 0
+    - art: trail
+      world: ice
+      speaker: NYX
+      text: ...It's real now.
+      bond: 0
+    - art: carry
+      world: ice
+      speaker: 
+      text: Her wingtip touches his palm.
+      bond: 0
+    - art: carry
+      world: ice
+      speaker: FLEX & NYX
+      text: Wing to wing.
+      bond: 0

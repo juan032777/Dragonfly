@@ -17,4 +17,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/FlexNyx/Scenes/Test_Hub.unity
     guid: bcdc285d39e984ca38936834cd54a1f9
+  - enabled: 1
+    path: Assets/FlexNyx/Scenes/Test_CutsceneLook.unity
+    guid: 8a4fd636c432f4c5390c7cbefb3e3068
   m_configObjects: {}

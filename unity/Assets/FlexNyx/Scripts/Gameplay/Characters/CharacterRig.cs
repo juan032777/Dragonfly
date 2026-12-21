@@ -117,12 +117,13 @@ namespace FlexNyx.Gameplay
         }
 
         /// <summary>Seats Flex on Nyx's saddle, facing her head, and attaches him to her thorax so he follows her body.</summary>
-        public static CharacterRig SeatRider(CharacterRig nyx)
+        public static CharacterRig SeatRider(CharacterRig nyx, bool closeUp = false)
         {
             var m = Models;
             if (nyx == null || m == null || m.flex == null) return null;
-            var model = Instantiate(m.flex);
-            model.name = m.flex.name;
+            var source = closeUp && m.flexHD != null ? m.flexHD : m.flex;
+            var model = Instantiate(source);
+            model.name = source.name;
             float flexUnitsPerMetre = Mathf.Max(1e-4f, WorldBounds(model).size.y) / FlexBlenderHeight;
 
             // Blender (x, y, z) -> imported model space (-x, z, -y).
