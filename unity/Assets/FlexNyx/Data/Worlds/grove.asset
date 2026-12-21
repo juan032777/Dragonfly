@@ -28,3 +28,17 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4a7df42ed46454579bf4b300edfd23dc, type: 2}
   - {fileID: 11400000, guid: 7c408e891becb4e7f8f3c9d0843f224c, type: 2}
   - {fileID: 11400000, guid: 3b9fd1b1809404324a4c366380b22358, type: 2}
+  parentWorldId: earth
+  keys:
+  - levelId: e10
+    levelName: Mossy Trail
+    clue: One key rests high above the vines of the Mossy Trail.
+    sense: "Nyx senses something high above the vines\u2026"
+  - levelId: e3
+    levelName: Frog Bog
+    clue: One key waits above the tallest tree in Frog Bog.
+    sense: "Nyx senses something above the treetops\u2026"
+  - levelId: e13
+    levelName: Glowshroom Caves
+    clue: One key is locked inside a crate deep in the Glowshroom Caves.
+    sense: "Nyx senses something inside one of these crates\u2026"

@@ -28,3 +28,17 @@ MonoBehaviour:
   - {fileID: 11400000, guid: af71a1cd2172c4d43b4392bdb03c10d1, type: 2}
   - {fileID: 11400000, guid: 3a12d6809db2a4976b1ca2648469bfb0, type: 2}
   - {fileID: 11400000, guid: 66b1ee22d86f945dcb8566b0ad703d70, type: 2}
+  parentWorldId: fire
+  keys:
+  - levelId: f7
+    levelName: Cinder Path
+    clue: One key floats high above the flame vents of Cinder Path.
+    sense: "Nyx senses something high above the vents\u2026"
+  - levelId: f9
+    levelName: Obsidian Bridges
+    clue: One key hangs above the crumbling stones of Obsidian Bridges.
+    sense: "Nyx senses something above the crumbling stones\u2026"
+  - levelId: f11
+    levelName: Ember Mines
+    clue: One key is sealed inside a crate in the Ember Mines.
+    sense: "Nyx senses something inside one of these crates\u2026"

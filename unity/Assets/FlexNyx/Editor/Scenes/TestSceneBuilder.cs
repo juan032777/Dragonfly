@@ -100,7 +100,7 @@ namespace FlexNyx.EditorTools
         {
             NewSceneWithCamera();
             var level = new GameObject("HubTestLevel").AddComponent<HubTestLevel>();
-            if (Db != null) level.world = Db.FindWorld("earth");
+            if (Db != null) { level.world = Db.FindWorld("earth"); level.secretWorld = Db.FindWorld("grove"); }
             level.skinsJson = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/FlexNyx/Data/Exported/Skins.json");
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), HubPath);
             Debug.Log("[Flex & Nyx] Built " + HubPath);

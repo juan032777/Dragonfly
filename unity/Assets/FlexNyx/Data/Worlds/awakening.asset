@@ -24,3 +24,5 @@ MonoBehaviour:
   unlockHint: 
   levels:
   - {fileID: 11400000, guid: 3643189fe7a04432abad5ad88789db98, type: 2}
+  parentWorldId: 
+  keys: []

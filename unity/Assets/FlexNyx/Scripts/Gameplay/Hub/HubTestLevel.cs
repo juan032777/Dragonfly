@@ -7,11 +7,12 @@ using UnityEngine.SceneManagement;
 namespace FlexNyx.Gameplay.Hub
 {
     /// <summary>
-    /// Hub steps 1-5: a gray-box Earth island to fly around freely (joystick flight, follow camera, edge wind),
+    /// Hub steps 1-6: a gray-box Earth island to fly around freely (joystick flight, follow camera, edge wind),
     /// land on flat ground and walk around as Flex, then take off again. One landmark per Earth level
     /// that opens its level; landmarks unlock in play order, a path of glowing moths leads to the next one,
     /// and the boss gate opens once every level is cleared. Moths to collect (placed + daily), a shop hut
-    /// Flex walks into, and a lives spot by the start pad. Built in code; placeholder art.
+    /// Flex walks into, and a lives spot by the start pad. Ring races, a challenge board, and the secret
+    /// world's 3 hidden keys that open a portal. Built in code; placeholder art.
     /// </summary>
     public class HubTestLevel : MonoBehaviour
     {
@@ -19,6 +20,8 @@ namespace FlexNyx.Gameplay.Hub
         public WorldData world;
         [Tooltip("Exported Skins.json, for the shop hut's prices.")]
         public TextAsset skinsJson;
+        [Tooltip("The secret world hidden in this hub (Secret Grove for Earth).")]
+        public WorldData secretWorld;
         [System.NonSerialized] public HubTuning tuning = new HubTuning();
 
         const string NextScene = "Test_Flying";
@@ -49,7 +52,12 @@ namespace FlexNyx.Gameplay.Hub
         HubMoths moths;
         HubShop shop;
         Vector3 shopDoor, livesSpot;
-        bool nearShop, nearLives;
+        bool nearShop, nearLives, nearBoard;
+        HubRaces races;
+        HubChallenges challenges;
+        HubSecrets secrets;
+        Vector3 boardSpot;
+        string sense;
         float mothFlash;   // time the card was last in reach; it stays up a moment after you pass
         string toast;
         float toastT;
@@ -105,6 +113,17 @@ namespace FlexNyx.Gameplay.Hub
             moths = new HubMoths(WorldId, Height);
             moths.Build(transform, MothMaterial(), tuning.islandRadius);
             moths.Collected += daily => mothFlash = 0.6f;
+            races = new HubRaces(WorldId, Height);
+            races.Build(transform, Glow(new Color(1f, 0.8f, 0.2f), 1.8f), Mat(new Color(0.55f, 0.5f, 0.42f), 0.2f));
+            races.Message += Toast;
+            challenges = new HubChallenges(WorldId);
+            challenges.Message += Toast;
+            moths.Collected += daily => challenges.MothCollected();
+            secrets = new HubSecrets(secretWorld);
+            secrets.Build(transform, LandmarkPos, Height, Glow(new Color(1f, 0.75f, 0.15f), 1.4f));
+            secrets.Message += Toast;
+            secrets.Opened += BuildPortal;
+            if (secrets.Unlocked) BuildPortal();
             if (HubSession.HasReturn) RestoreReturn();
             else RestoreSavedSpot();
             camPos = sim.Position - sim.Forward * tuning.camBack + Vector3.up * tuning.camUp;
@@ -256,7 +275,12 @@ namespace FlexNyx.Gameplay.Hub
             livesSpot = new Vector3(-15f, Mathf.Max(Height(-15f, z + 2f), 0f), z + 2f);
             Cylinder("Lives flower stem", livesSpot, 0.35f, 2.4f, new Color(0.25f, 0.6f, 0.25f), root);
             Cylinder("Lives flower", livesSpot + Vector3.up * 2.4f, 2.4f, 0.4f, new Color(1f, 0.45f, 0.6f), root);
-            landmarks.Add(new Landmark { title = "Start pad · shop hut and lives flower", pos = new Vector3(0f, y, z) });
+            // Challenge board on the north side of the pad.
+            boardSpot = new Vector3(-6f, Mathf.Max(Height(-6f, z + 13f), 0f), z + 13f);
+            Cylinder("Board post", boardSpot + Vector3.right * -1.4f, 0.15f, 2.6f, new Color(0.45f, 0.3f, 0.2f), root);
+            Cylinder("Board post", boardSpot + Vector3.right * 1.4f, 0.15f, 2.6f, new Color(0.45f, 0.3f, 0.2f), root);
+            Box("Challenge board", boardSpot + Vector3.up * 2.3f, new Vector3(3.6f, 1.6f, 0.2f), new Color(0.95f, 0.9f, 0.75f), root);
+            landmarks.Add(new Landmark { title = "Start pad · shop hut, lives flower, challenge board", pos = new Vector3(0f, y, z) });
         }
 
         void BuildLandmarks()
@@ -391,6 +415,20 @@ namespace FlexNyx.Gameplay.Hub
             nearShop = mode == Mode.Walk && FlatDistance(walk.Position, shopDoor) < 3.5f;
             nearLives = mode == Mode.Walk && FlatDistance(walk.Position, livesSpot) < 4f;
             if (nearShop && PlayPressed()) shop.Open = true;
+            nearBoard = mode == Mode.Walk && FlatDistance(walk.Position, boardSpot) < 3.5f;
+            if (mode == Mode.Fly)
+            {
+                races.Step(sim.Position, dt);
+                for (int i = 0; i < landmarks.Count; i++)
+                {
+                    var l = landmarks[i];
+                    if (l.level != null && l.type != PlayType.Boss && FlatDistance(sim.Position, l.pos) < 12f) challenges.LandmarkVisited(i);
+                }
+            }
+            challenges.Step(dt);
+            Vector3 me = mode == Mode.Walk ? walk.Position + Vector3.up * 0.8f : sim.Position;
+            secrets.Step(me, mode == Mode.Walk, Time.time);
+            sense = secrets.Sense(me);
             if (toastT > 0f) toastT -= dt;
 #if UNITY_EDITOR
             DebugJump();
@@ -398,14 +436,33 @@ namespace FlexNyx.Gameplay.Hub
         }
 
 #if UNITY_EDITOR
-        int debugIndex = -1;
+        int debugIndex = -1, debugRace;
         /// <summary>Testing shortcuts (Unity editor only): T flies you to the next landmark,
-        /// K marks the next unplayed level as cleared, O opens the shop, M flies to the nearest moth.</summary>
+        /// K marks the next unplayed level as cleared, O opens the shop, M flies to the nearest moth,
+        /// R lines up on the next race ring, J goes to the nearest hidden key.</summary>
         void DebugJump()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb == null) return;
             if (kb.oKey.wasPressedThisFrame) { shop.Open = true; return; }   // O: open the shop from anywhere
+            if (kb.rKey.wasPressedThisFrame && mode == Mode.Fly)                // R: line up on the next race ring
+            {
+                var race = races.Active ?? races.Races[(debugRace++) % races.Races.Count];
+                int i = races.Active != null ? races.NextRing : 0;
+                Vector3 ring = race.rings[i], from = i > 0 ? race.rings[i - 1] : ring - (race.rings[1] - ring).normalized * 10f;
+                Vector3 d = (ring - from); d.y = 0f; d.Normalize();
+                sim.Reset(ring - d * 6f, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg);
+                return;
+            }
+            if (kb.jKey.wasPressedThisFrame)                                     // J: go to the nearest hidden key
+            {
+                Vector3 me = mode == Mode.Walk ? walk.Position : sim.Position;
+                var k = secrets.Nearest(me);
+                if (!k.HasValue) return;
+                if (mode == Mode.Walk) walk.Position = k.Value.pos - Vector3.up * 0.8f;
+                else sim.Position = k.Value.pos - sim.Forward * 1.5f;
+                return;
+            }
             if (kb.mKey.wasPressedThisFrame && mode == Mode.Fly)                // M: fly to the nearest moth
             {
                 var m = moths.Nearest(sim.Position);
@@ -440,6 +497,53 @@ namespace FlexNyx.Gameplay.Hub
         // ---------------------------------------------------------------- progress
 
         static float FlatDistance(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+
+        void Toast(string msg) { toast = msg; toastT = 3.5f; }
+
+        Material Glow(Color c, float strength)
+        {
+            var m = Mat(c, 0.6f);
+            m.EnableKeyword("_EMISSION");
+            if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", c * strength);
+            return m;
+        }
+
+        Vector3? LandmarkPos(string levelId)
+        {
+            foreach (var l in landmarks) if (l.level != null && l.level.id == levelId) return l.pos;
+            return null;
+        }
+
+        /// <summary>The secret world's portal: a glowing ring in a hollow on the far side of the island,
+        /// built once all its keys are found. Its card plays the secret world's next level.</summary>
+        void BuildPortal()
+        {
+            var next = secrets.NextLevel();
+            if (next == null) return;
+            float x = 150f, z = 95f, y = Mathf.Max(Height(x, z), 0f);
+            var root = new GameObject("Secret portal").transform;
+            root.SetParent(transform, false);
+            root.position = new Vector3(x, y, z);
+            root.rotation = Quaternion.LookRotation(new Vector3(-x, 0f, -z));
+            var glow = Glow(new Color(0.45f, 1f, 0.6f), 2f);
+            for (int s = 0; s < 18; s++)
+            {
+                float t = s / 18f * Mathf.PI * 2f;
+                var seg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Destroy(seg.GetComponent<Collider>());
+                seg.transform.SetParent(root, false);
+                seg.transform.localPosition = new Vector3(Mathf.Cos(t) * 5f, 5.5f + Mathf.Sin(t) * 5f, 0f);
+                seg.transform.localRotation = Quaternion.Euler(0f, 0f, t * Mathf.Rad2Deg);
+                seg.transform.localScale = new Vector3(1.1f, 2.2f, 0.8f);
+                seg.GetComponent<Renderer>().sharedMaterial = glow;
+            }
+            bool cleared = Cleared(next);
+            landmarks.Add(new Landmark
+            {
+                title = $"{secrets.SecretName} · {next.displayName}", pos = root.position, level = next, type = next.playType,
+                root = root, open = true, cleared = cleared,
+            });
+        }
 
         Material MothMaterial()
         {
@@ -688,6 +792,7 @@ namespace FlexNyx.Gameplay.Hub
             UpdateCamera(dt);
             if (input.ActionPressed && CanLand)
             {
+                races.Cancel("you landed");
                 transFrom = sim.Position;
                 transTo = new Vector3(sim.Position.x, Height(sim.Position.x, sim.Position.z) + tuning.nyxParkHover, sim.Position.z);
                 SetMode(Mode.Landing);
@@ -813,13 +918,14 @@ namespace FlexNyx.Gameplay.Hub
         bool ActionShown => (mode == Mode.Fly && CanLand) || mode == Mode.Walk;
         bool OnActionButton(Vector2 p) => ActionShown && Vector2.Distance(p, ActionCenterScreen) < 44f * UiScale;
         Rect NextButtonGui => new Rect(Screen.width / UiScale - 120, 40, 104, 30);
+        Rect BoardCardGui => new Rect(Screen.width / UiScale / 2f - 170f, tuning.referenceScreenHeight - 250f, 340f, 156f);
         Rect PlayButtonGui => new Rect(Screen.width / UiScale / 2f - 60f, tuning.referenceScreenHeight - 150f, 120f, 44f);
         bool OnGuiButton(Vector2 screen)
         {
             var g = new Vector2(screen.x / UiScale, (Screen.height - screen.y) / UiScale);
             if (shop != null && shop.Open) return true;   // the shop panel takes every touch
             return NextButtonGui.Contains(g) || (enterable != null && enterable.open && PlayButtonGui.Contains(g))
-                || (nearShop && PlayButtonGui.Contains(g));
+                || (nearShop && PlayButtonGui.Contains(g)) || (nearBoard && BoardCardGui.Contains(g));
         }
 
         GUIStyle label, center;
@@ -841,6 +947,16 @@ namespace FlexNyx.Gameplay.Hub
             GUI.Label(new Rect(16, 40, 360, 24), $"{title} HUB · gray box", label);
             GUI.Label(new Rect(16, 84, 420, 24), $"Moths here {moths.PlacedFound}/{HubMoths.PlacedCount}   Today {moths.DailyFound}/{HubMoths.DailyCount}   Wallet {GameState.Data.wallet.moths}", label);
             if (mothFlash > 0f) GUI.Label(new Rect(w / 2 - 60, h * 0.42f, 120, 30), "+1 moth", center);
+            float line = 106;
+            if (secrets.Total > 0) { GUI.Label(new Rect(16, line, 420, 24), $"{secrets.SecretName} keys {secrets.Found}/{secrets.Total}", label); line += 22; }
+            if (races.Active != null)
+            {
+                GUI.Label(new Rect(16, line, 420, 24), $"{races.Active.name} · ring {races.NextRing}/{races.Active.rings.Count - 1} · {races.Elapsed:0.0} s (gold {races.Active.gold:0} s)", label);
+                line += 22;
+            }
+            if (challenges.Active != null)
+                GUI.Label(new Rect(16, line, 420, 24), $"{challenges.Active.name} · {challenges.Progress}/{challenges.Active.target} · {Mathf.CeilToInt(challenges.TimeLeft)} s", label);
+            if (!string.IsNullOrEmpty(sense)) GUI.Label(new Rect(w / 2 - 170, 236, 340, 30), sense, center);
             if (shop.Open) { shop.Draw(w, h, label, center); return; }
             if (mode == Mode.Walk) GUI.Label(new Rect(16, 62, 360, 24), "On foot as Flex · FLY to take off", label);
             else GUI.Label(new Rect(16, 62, 360, 24), $"Speed {sim.Speed:0} m/s   Height {sim.Position.y:0} m", label);
@@ -855,7 +971,27 @@ namespace FlexNyx.Gameplay.Hub
                 float d = Vector2.Distance(new Vector2(l.pos.x, l.pos.z), new Vector2(me.x, me.z));
                 if (d < best) { best = d; near = l; }
             }
-            if (nearShop)
+            var raceHere = mode == Mode.Fly ? races.StartNear(sim.Position, 35f) : null;
+            if (raceHere != null && enterable == null)
+            {
+                var raceBest = races.Best(raceHere);
+                string bestText = raceBest != null ? $"best {raceBest.seconds:0.0} s ({HubRaces.MedalName(raceBest.medal)})" : "no time yet";
+                GUI.Label(new Rect(w / 2 - 170, 140, 340, 60), $"{raceHere.name} race · {bestText}\nGold {raceHere.gold:0} s · Silver {raceHere.silver:0} s · Bronze {raceHere.bronze:0} s\nFly through the big glowing ring to start", center);
+            }
+            if (nearBoard)
+            {
+                var card = new Rect(w / 2 - 170, h - 250, 340, 156);
+                GUI.Box(card, GUIContent.none);
+                GUI.Label(new Rect(card.x + 10, card.y + 6, card.width - 20, 24), "Challenge board", center);
+                for (int i = 0; i < challenges.All.Count; i++)
+                {
+                    var c = challenges.All[i];
+                    float y = card.y + 36 + i * 58;
+                    GUI.Label(new Rect(card.x + 10, y, card.width - 110, 52), $"{c.name}{(challenges.Done(c) ? " ✓" : $" · +{c.reward}")}\n{c.goal} in {c.seconds:0} s", label);
+                    if (GUI.Button(new Rect(card.xMax - 96, y + 8, 86, 34), challenges.Active == c ? "ON" : "START")) challenges.Start(c);
+                }
+            }
+            else if (nearShop)
             {
                 GUI.Box(new Rect(w / 2 - 170, h - 210, 340, 116), GUIContent.none);
                 GUI.Label(new Rect(w / 2 - 160, h - 204, 320, 48), "Shop hut · Nyx skins for moths", center);

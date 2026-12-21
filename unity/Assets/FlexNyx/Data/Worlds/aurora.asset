@@ -28,3 +28,17 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 0b3103bfd21cc4a99bbbd8a467bb36c1, type: 2}
   - {fileID: 11400000, guid: 87beb059c0de9437d98d6797bbdea92c, type: 2}
   - {fileID: 11400000, guid: bbad7f11875bb4c839f3575ef4ebaedb, type: 2}
+  parentWorldId: ice
+  keys:
+  - levelId: i7
+    levelName: Cloud Hop
+    clue: One key floats on the highest cloud ledge in Cloud Hop, past the double bounce.
+    sense: "Nyx senses something up on the high clouds\u2026"
+  - levelId: i9
+    levelName: Windmill Heights
+    clue: One key waits on the ledge above the second wind vent in Windmill Heights.
+    sense: "Nyx senses something above the wind vents\u2026"
+  - levelId: i10
+    levelName: Icicle Caverns
+    clue: One key glitters on the highest ice ledge in Icicle Caverns.
+    sense: "Nyx senses something glittering high in the cave\u2026"

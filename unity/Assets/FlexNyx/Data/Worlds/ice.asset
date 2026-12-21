@@ -36,3 +36,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 47c2587a535724725b18caadf6242cc4, type: 2}
   - {fileID: 11400000, guid: 6d9988a01d4be453fafe035a480c1eaa, type: 2}
   - {fileID: 11400000, guid: f684259b57c564a0eb60a9e05e9294d7, type: 2}
+  parentWorldId: 
+  keys: []

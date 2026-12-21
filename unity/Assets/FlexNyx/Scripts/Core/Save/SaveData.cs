@@ -41,6 +41,16 @@ namespace FlexNyx.Save
         public List<string> mothsFound = new List<string>();  // placed hub moths taken, "earth:17"
         public string dailyDay = "";                           // yyyy-MM-dd the daily moths belong to
         public List<string> dailyFound = new List<string>();  // daily hub moths taken that day, "earth:3"
+        public List<RaceTime> raceBest = new List<RaceTime>();     // ring race records
+        public List<string> challengesDone = new List<string>();  // "earth:mothdash"
+    }
+
+    [Serializable]
+    public class RaceTime
+    {
+        public string id;       // "earth:shore"
+        public float seconds;   // best time
+        public int medal;       // 0 none, 1 bronze, 2 silver, 3 gold (moths are paid once per medal step)
     }
 
     [Serializable]

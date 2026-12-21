@@ -87,6 +87,25 @@ namespace FlexNyx.EditorTools
                 db.worlds.Add(world);
             }
 
+            // Secret worlds: which hub hides them and their keys.
+            if (root["SECRETS"] is JObject secrets)
+            {
+                foreach (var prop in secrets.Properties())
+                {
+                    if (!(prop.Value is JObject sec)) continue;
+                    var world = db.worlds.Find(x => x != null && x.id == prop.Name);
+                    if (world == null) { warnings.Add("Secret world " + prop.Name + " has no WORLDS entry"); continue; }
+                    world.isSecret = true;
+                    world.parentWorldId = Str(sec, "parent");
+                    world.keys.Clear();
+                    if (sec["keys"] is JArray keys)
+                        foreach (var k in keys)
+                            if (k is JObject ko)
+                                world.keys.Add(new SecretKey { levelId = Str(ko, "lvl"), levelName = Str(ko, "name"), clue = Str(ko, "clue"), sense = Str(ko, "sense") });
+                    EditorUtility.SetDirty(world);
+                }
+            }
+
             EditorUtility.SetDirty(db);
             AssetDatabase.SaveAssets();
 

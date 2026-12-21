@@ -23,5 +23,21 @@ namespace FlexNyx.Data
         public string unlockHint;
 
         public List<LevelData> levels = new List<LevelData>();
+
+        [Header("Secret worlds only")]
+        [Tooltip("World whose hub hides this secret world, e.g. earth for grove.")]
+        public string parentWorldId;
+        [Tooltip("The hidden keys that open this secret world (HTML SECRETS.keys).")]
+        public List<SecretKey> keys = new List<SecretKey>();
+    }
+
+    /// <summary>One hidden key of a secret world. levelId is what the save stores once it's found.</summary>
+    [System.Serializable]
+    public class SecretKey
+    {
+        public string levelId;    // the level the key belongs to, e.g. e10
+        public string levelName;  // e.g. Mossy Trail
+        public string clue;       // "One key rests high above the vines of the Mossy Trail."
+        public string sense;      // "Nyx senses something high above the vines…"
     }
 }

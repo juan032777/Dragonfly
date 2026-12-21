@@ -28,3 +28,17 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3407cb1c2981d412ba61f66f7129ab43, type: 2}
   - {fileID: 11400000, guid: 9e880a7a376cb465c96d3b262ad6fa40, type: 2}
   - {fileID: 11400000, guid: 1ca88734fe6de43bfaa7cf30ea0710b5, type: 2}
+  parentWorldId: water
+  keys:
+  - levelId: w7
+    levelName: Tide Pools
+    clue: One key hides above the high rock at the top of the tide stairs in Tide Pools.
+    sense: "Nyx senses something up on the high rocks\u2026"
+  - levelId: w9
+    levelName: The Sunken Ship
+    clue: One key hides high in the rigging of the second mast on The Sunken Ship.
+    sense: "Nyx senses something high in the rigging\u2026"
+  - levelId: w11
+    levelName: Glacier Shelf
+    clue: One key hides on the polar bear's icy ledge, high in Glacier Shelf.
+    sense: "Nyx senses something up on the ice ledges\u2026"
