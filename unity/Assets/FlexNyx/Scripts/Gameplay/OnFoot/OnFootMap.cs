@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace FlexNyx.Gameplay.OnFoot
 {
-    public enum SolidKind { Ground, Block, Ledge, Wall, Log, Rock, Crate, Stump, Trunk, Branch }
+    public enum SolidKind { Ground, Block, Ledge, Wall, Log, Rock, Crate, Stump, Trunk, Branch, Boulder, Gate }
 
     public class Solid
     {
@@ -43,7 +43,17 @@ namespace FlexNyx.Gameplay.OnFoot
     /// <summary>The silk spider (item t:'spider'): touch it for 25 s of silk; tap jump in the air near an anchor to swing.</summary>
     public class Spider { public float x, y; public bool got; }
     public class Anchor { public float x, y; }
-    /// <summary>Spots for things a later piece adds (the boulder).</summary>
+    /// <summary>
+    /// Boulder gate (HTML puz k:'plate'): push the boulder off its ledge onto the stone plate and the gate slides up for
+    /// good. Standing on the plate yourself only holds it open while you stand there.
+    /// </summary>
+    public class BoulderPuzzle
+    {
+        public Solid boulder, gate;
+        public float plateX0, plateX1, startX, startY, gateY0, vy, rot, open;
+        public bool down, solved, hinted;
+    }
+    /// <summary>Spots for decorations.</summary>
     public class Marker { public string kind; public float x, y; }
     /// <summary>Where each chunk starts (for the editor's skip-ahead key and for debugging).</summary>
     public class ChunkStart { public string name; public float x; }
@@ -69,6 +79,7 @@ namespace FlexNyx.Gameplay.OnFoot
         public readonly List<Perch> perches = new List<Perch>();
         public readonly List<Spider> spiders = new List<Spider>();
         public readonly List<Anchor> anchors = new List<Anchor>();
+        public readonly List<BoulderPuzzle> puzzles = new List<BoulderPuzzle>();
         float treeTop = float.NaN;
         float TreeTop => float.IsNaN(treeTop) ? groundY - 520f : treeTop;
         public float groundY, goalX, length, screenHeight;
@@ -288,13 +299,17 @@ namespace FlexNyx.Gameplay.OnFoot
                     return true;
                 }
                 case "boulder":
-                    // The ledge and the open ground; the boulder, stone plate and gate come with the puzzle piece.
+                {
                     Ground(160f); x0 = x;
                     solids.Add(new Solid { x = x0, y = gy - 118f, w = 270f, h = screenHeight, kind = SolidKind.Ledge });
-                    markers.Add(new Marker { kind = "boulder", x = x0 + 150f, y = gy - 118f - 46f });
                     x = x0 + 270f; Ground(700f);
+                    var bl = new Solid { x = x0 + 150f, y = gy - 118f - 46f, w = 46f, h = 46f, kind = SolidKind.Boulder };
+                    var gate = new Solid { x = x0 + 520f, y = gy - 480f, w = 44f, h = 480f, kind = SolidKind.Gate };
+                    solids.Add(bl); solids.Add(gate);
+                    puzzles.Add(new BoulderPuzzle { boulder = bl, gate = gate, plateX0 = x0 + 272f, plateX1 = x0 + 392f, startX = bl.x, startY = bl.y, gateY0 = gate.y });
                     AddMoths(x0 + 40f, gy - 170f, 3, false); AddMoths(x0 + 600f, gy - 60f, 4, false);
                     return true;
+                }
                 case "staircase":
                     Ground(120f); x0 = x; Ground(560f);
                     for (int k = 0; k < 8; k++)

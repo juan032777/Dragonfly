@@ -156,6 +156,7 @@ namespace FlexNyx.Gameplay.OnFoot
 
             foreach (var s in map.solids)
             {
+                if (s.kind == SolidKind.Boulder || s.kind == SolidKind.Gate) continue;   // they move: BuildPuzzleViews
                 // Ground and ledges reach far below the screen in the HTML game; draw only the top part.
                 float h = Mathf.Min(s.h, map.groundY + 400f - s.y);
                 Color c;
@@ -187,6 +188,7 @@ namespace FlexNyx.Gameplay.OnFoot
             }
             foreach (var o in map.oneWays) Box(levelRoot, o.x, o.y, o.w, 14f, 0.6f, new Color(0.35f, 0.6f, 0.3f));
             BuildRideAndSwingViews();
+            BuildPuzzleViews();
             foreach (var mk in map.markers)
             {
                 Color mc = mk.kind == "perch" ? new Color(0.65f, 0.3f, 0.95f) : mk.kind == "spider" ? new Color(0.9f, 0.9f, 0.9f) : mk.kind == "anchor" ? new Color(0.8f, 0.8f, 0.6f) : new Color(0.5f, 0.5f, 0.5f);
@@ -343,6 +345,85 @@ namespace FlexNyx.Gameplay.OnFoot
 
         bool swingHint;
 
+        // ---------------------------------------------------------------- boulder gate (index8.html w1Tick, puz k:'plate')
+
+        readonly Dictionary<BoulderPuzzle, (Transform boulder, Transform gate, Transform plate)> puzzleViews = new Dictionary<BoulderPuzzle, (Transform, Transform, Transform)>();
+
+        void StepPuzzles(float stickX)
+        {
+            float gy = map.groundY;
+            foreach (var p in map.puzzles)
+            {
+                var b = p.boulder;
+                // Push: walking into its side on the same level moves it (and Flex) at 95 px/s.
+                int dir = stickX > 0.3f ? 1 : stickX < -0.3f ? -1 : 0;
+                bool feetOn = Mathf.Abs(flex.Y - (b.y + b.h)) < 6f;
+                if (dir != 0 && feetOn && flex.OnGround)
+                {
+                    float edge = dir > 0 ? b.x - (flex.X + tuning.bodyWidth / 2f) : (flex.X - tuning.bodyWidth / 2f) - (b.x + b.w);
+                    if (edge > -4f && edge < 5f)
+                    {
+                        float nx = b.x + dir * 95f * Dt; bool blocked = false;
+                        foreach (var so in map.solids)
+                        {
+                            if (so == b || (so.kind == SolidKind.Gate && p.open >= 1f)) continue;
+                            if (nx < so.x + so.w && nx + b.w > so.x && b.y + b.h - 2f > so.y && b.y + 2f < so.y + so.h) blocked = true;
+                        }
+                        if (!blocked) { b.x = nx; p.rot += dir * 95f * Dt / 23f; flex.X += dir * 95f * Dt * 0.9f; }
+                    }
+                }
+                // Gravity: it drops off the ledge and lands with a thud.
+                float top = float.NaN;
+                foreach (var so in map.solids)
+                {
+                    if (so == b || so.kind == SolidKind.Gate || !map.IsSolid(so)) continue;
+                    if (b.x + b.w - 6f > so.x && b.x + 6f < so.x + so.w && so.y >= b.y + b.h - 2f && (float.IsNaN(top) || so.y < top)) top = so.y;
+                }
+                if (float.IsNaN(top) || top > b.y + b.h + 0.5f)
+                {
+                    p.vy += 1500f * Dt; b.y += p.vy * Dt;
+                    if (!float.IsNaN(top) && b.y + b.h >= top) { b.y = top - b.h; if (p.vy > 300f) Toast("THUD!"); p.vy = 0f; }
+                    if (b.y > H + 200f) { b.y = p.startY; b.x = p.startX; p.vy = 0f; }
+                }
+                bool bOn = b.x + b.w / 2f > p.plateX0 && b.x + b.w / 2f < p.plateX1 && Mathf.Abs(b.y + b.h - gy) < 3f;
+                bool fOn = flex.OnGround && Mathf.Abs(flex.Y - gy) < 3f && flex.X > p.plateX0 && flex.X < p.plateX1;
+                p.down = bOn || fOn;
+                if (bOn && !p.solved) { p.solved = true; Toast("✨ GATE OPEN!"); }
+                if (!p.hinted && Mathf.Abs(flex.X - p.gate.x) < 260f) { p.hinted = true; if (!p.solved) Toast("The gate needs something heavy on the stone plate..."); }
+                p.open = Mathf.Clamp01(p.open + (p.down ? 2f : -1.5f) * Dt);
+                p.gate.y = p.gateY0 - p.open * 470f;
+            }
+        }
+
+        void BuildPuzzleViews()
+        {
+            puzzleViews.Clear();
+            foreach (var p in map.puzzles)
+            {
+                var boulder = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.52f, 0.52f, 0.46f));
+                boulder.localScale = Vector3.one * (p.boulder.w / Ppu) * 1.05f;
+                var moss = Prim(PrimitiveType.Sphere, boulder, new Color(0.3f, 0.55f, 0.22f));
+                moss.localScale = new Vector3(0.7f, 0.35f, 0.7f); moss.localPosition = new Vector3(0f, 0.38f, 0f);
+                var gate = new GameObject("Gate").transform; gate.SetParent(levelRoot, false);
+                var slab = Box(gate, p.gate.x, p.gate.y, p.gate.w, p.gate.h, 0.8f, new Color(0.3f, 0.3f, 0.34f));
+                for (int i = 0; i < 4; i++) Box(gate, p.gate.x + 4f, p.gate.y + 40f + i * 110f, p.gate.w - 8f, 10f, 0.85f, new Color(0.55f, 0.5f, 0.35f));
+                var plate = Box(levelRoot, p.plateX0, map.groundY - 6f, p.plateX1 - p.plateX0, 8f, 1.2f, new Color(0.62f, 0.6f, 0.52f));
+                puzzleViews[p] = (boulder, gate, plate);
+            }
+        }
+
+        void SyncPuzzleViews()
+        {
+            foreach (var kv in puzzleViews)
+            {
+                var p = kv.Key; var (boulder, gate, plate) = kv.Value;
+                boulder.position = ToWorld(p.boulder.x + p.boulder.w / 2f, p.boulder.y + p.boulder.h / 2f, 0f);
+                boulder.rotation = Quaternion.Euler(0f, 0f, -p.rot * Mathf.Rad2Deg);
+                gate.position = new Vector3(0f, (p.gateY0 - p.gate.y) / Ppu, 0f);
+                plate.position = ToWorld((p.plateX0 + p.plateX1) / 2f, map.groundY - (p.down ? 1f : 4f), 0f);
+            }
+        }
+
         void BuildFlexAndNyx()
         {
             flexView = new GameObject("Flex").transform;
@@ -443,6 +524,7 @@ namespace FlexNyx.Gameplay.OnFoot
 
             bool fell = flex.Step(input.Stick);
             StepPerchesAndSpiders();
+            StepPuzzles(input.Stick.x);
             if (fell)
             {
                 if (Hurt() && phase != Phase.Playing) return;
@@ -726,6 +808,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 av.gameObject.SetActive(!a.gone);
                 if (!a.gone) av.position = ToWorld(a.x, a.y, -0.1f);
             }
+            SyncPuzzleViews();
             foreach (var kv in perchViews)
             {
                 kv.Value.gameObject.SetActive(!kv.Key.got);
