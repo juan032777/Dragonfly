@@ -25,19 +25,19 @@ namespace FlexNyx.Gameplay
         public static CharacterModelSet Models => CharacterModelSet.Load();
 
         /// <summary>Spawns Flex so he is `height` units tall and faces `forward` in the parent's space.</summary>
-        public static CharacterRig SpawnFlex(Transform parent, float height, Vector3 forward)
+        public static CharacterRig SpawnFlex(Transform parent, float height, Vector3 forward, bool closeUp = false)
         {
             var m = Models;
             if (m == null || m.flex == null) return null;
-            return Spawn(m.flex, parent, Vector3.forward, forward, height, FlexBlenderHeight, b => b.size.y);
+            return Spawn(closeUp && m.flexHD != null ? m.flexHD : m.flex, parent, Vector3.forward, forward, height, FlexBlenderHeight, b => b.size.y);
         }
 
         /// <summary>Spawns Nyx so her body is `length` units long and her head points along `forward`.</summary>
-        public static CharacterRig SpawnNyx(Transform parent, float length, Vector3 forward)
+        public static CharacterRig SpawnNyx(Transform parent, float length, Vector3 forward, bool closeUp = false)
         {
             var m = Models;
             if (m == null || m.nyx == null) return null;
-            return Spawn(m.nyx, parent, Vector3.left, forward, length, NyxBlenderLength, b => b.size.x);
+            return Spawn(closeUp && m.nyxHD != null ? m.nyxHD : m.nyx, parent, Vector3.left, forward, length, NyxBlenderLength, b => b.size.x);
         }
 
         static CharacterRig Spawn(GameObject prefab, Transform parent, Vector3 modelForward, Vector3 viewForward,

@@ -14,3 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.CharacterModelSet
   flex: {fileID: 919132149155446097, guid: 6065a6f58a63ea0280f856d025e4318d, type: 3}
   nyx: {fileID: 919132149155446097, guid: bdaeb2bfc76b3b42b9e3d1bce6cb4f1f, type: 3}
+  flexHD: {fileID: 919132149155446097, guid: b972fadf1e6ee568ff14bcb3a92d7736, type: 3}
+  nyxHD: {fileID: 919132149155446097, guid: f5018571189aad4cd7a16e7bba2b7649, type: 3}

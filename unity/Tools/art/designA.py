@@ -1,4 +1,4 @@
-import sys; import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys; sys.path.insert(0, '/home/claude/art')
 from kit import *
 
 def palette():
@@ -10,8 +10,8 @@ def palette():
         gold=mat('gold', '#e8b03a', metal=1.0, rough=0.2, coat=0.3),
         visor=mat('visor', '#ffb21a', rough=0.05, coat=1.0, emit='#ff9a00', emit_str=3.0),
         blade=mat('blade', '#d6ffe4', rough=0.05, coat=0.6, transmit=0.7, film=430, emit='#7dffb0', emit_str=0.25, alpha=0.85),
-        violet=mat('violet', '#8040e0', rough=0.18, coat=1.0),
-        dviolet=mat('dviolet', '#43208a', rough=0.22, coat=1.0),
+        violet=mat('violet', '#a04ce8', rough=0.18, coat=1.0),
+        dviolet=mat('dviolet', '#5c2499', rough=0.22, coat=1.0),
         eye=mat('eye', '#38b0ff', rough=0.04, coat=1.0, emit='#1a70ff', emit_str=0.9),
         pupil=mat('pupil', '#0a1a40', rough=0.1, coat=1.0),
         leg=mat('leg', '#2a2040', rough=0.35, coat=0.6),

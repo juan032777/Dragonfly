@@ -60,7 +60,9 @@ def decimate(objs, target):
 def make_armature(name, bones):
     """bones: list of (name, head, tail, parent or None)."""
     ad = bpy.data.armatures.new(name); arm = bpy.data.objects.new(name, ad); bpy.context.collection.objects.link(arm)
-    for o in bpy.context.view_layer.objects: o.select_set(False)
+    bpy.context.view_layer.update()
+    for o in bpy.context.view_layer.objects:
+        if o: o.select_set(False)
     bpy.context.view_layer.objects.active = arm; arm.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT')
     eb = {}

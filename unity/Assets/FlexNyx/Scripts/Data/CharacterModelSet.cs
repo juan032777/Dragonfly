@@ -15,6 +15,9 @@ namespace FlexNyx.Data
 
         public GameObject flex;
         public GameObject nyx;
+        [Tooltip("Close-up versions for cutscenes (same rig and clips, more detail). Optional.")]
+        public GameObject flexHD;
+        public GameObject nyxHD;
 
         static CharacterModelSet cached;
         static bool looked;

@@ -137,8 +137,10 @@ namespace FlexNyx.EditorTools
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             var flex = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "Flex.fbx");
             var nyx = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "Nyx.fbx");
+            var flexHD = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "Flex_HD.fbx");
+            var nyxHD = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "Nyx_HD.fbx");
             // A model imported before these rules compiled has no legacy Animation: re-import it once per session.
-            foreach (var go in new[] { flex, nyx })
+            foreach (var go in new[] { flex, nyx, flexHD, nyxHD })
             {
                 if (go == null || go.GetComponentInChildren<Animation>() != null) continue;
                 string path = AssetDatabase.GetAssetPath(go), key = "FlexNyx.Reimported." + path;
@@ -154,9 +156,11 @@ namespace FlexNyx.EditorTools
                 set = ScriptableObject.CreateInstance<CharacterModelSet>();
                 AssetDatabase.CreateAsset(set, SetPath);
             }
-            if (set.flex == flex && set.nyx == nyx) return;
+            if (set.flex == flex && set.nyx == nyx && set.flexHD == flexHD && set.nyxHD == nyxHD) return;
             set.flex = flex;
             set.nyx = nyx;
+            set.flexHD = flexHD;
+            set.nyxHD = nyxHD;
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssetIfDirty(set);
             Debug.Log("[Flex & Nyx] Character models linked (Resources/CharacterModels.asset).");

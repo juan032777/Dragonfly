@@ -19,15 +19,24 @@ def material_table(mesh):
     return out
 
 out = sys.argv[-1]
+only = set(os.environ.get('ONLY', '').split(',')) - {''}   # e.g. ONLY=Flex_HD,Nyx_HD
 table = []
-for name, build, anim in (('Flex', rig_flex.build_flex, rig_flex.flex_actions), ('Nyx', rig_nyx.build_nyx, rig_nyx.nyx_actions)):
+# Gameplay models plus close-up (HD) models for cutscenes: same rig, clips and materials, more triangles.
+seen = set()
+for name, who, build, anim, tris in (('Flex', 'Flex', rig_flex.build_flex, rig_flex.flex_actions, 38000),
+                                     ('Flex_HD', 'Flex', rig_flex.build_flex, rig_flex.flex_actions, 120000),
+                                     ('Nyx', 'Nyx', rig_nyx.build_nyx, rig_nyx.nyx_actions, 40000),
+                                     ('Nyx_HD', 'Nyx', rig_nyx.build_nyx, rig_nyx.nyx_actions, 90000)):
+    if only and name not in only: continue
     reset()
     for a in list(bpy.data.actions): bpy.data.actions.remove(a)
-    arm, mesh, _ = build(); anim(arm)
+    arm, mesh, _ = build(tri_target=tris); anim(arm)
     for m in [m for m in mesh.data.materials if m]:
-        m.name = name + '_' + m.name.split('.')[0]  # unique per character, stable across runs
+        m.name = who + '_' + m.name.split('.')[0]  # unique per character, stable across runs
     export_fbx(os.path.join(out, name + '.fbx'), arm, mesh)
-    table += material_table(mesh)
+    for e in material_table(mesh):
+        if e['name'] not in seen: seen.add(e['name']); table.append(e)
     print('EXPORTED', name, tri_count([mesh]), [m.name for m in mesh.data.materials])
-with open(os.path.join(out, 'CharacterMaterials.json'), 'w') as f:
+if not only:
+  with open(os.path.join(out, 'CharacterMaterials.json'), 'w') as f:
     json.dump({'materials': table}, f, indent=1)

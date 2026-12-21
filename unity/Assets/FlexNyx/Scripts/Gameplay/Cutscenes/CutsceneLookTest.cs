@@ -49,6 +49,7 @@ namespace FlexNyx.Gameplay.Cutscenes
             BuildPost();
             DefineShots();
             Next();
+            if (reflections != null) reflections.RenderProbe();   // once the set is built
         }
 
         // ---------------------------------------------------------------- set
@@ -76,7 +77,7 @@ namespace FlexNyx.Gameplay.Cutscenes
             // Moon: cool key from high behind-left, soft shadows.
             var moon = new GameObject("Moon light").AddComponent<Light>();
             moon.type = LightType.Directional;
-            moon.color = new Color(0.78f, 0.86f, 1f);
+            moon.color = new Color(0.95f, 0.93f, 1f);   // near-white so colours (Nyx's purple) stay true
             moon.intensity = 1.35f;
             moon.shadows = LightShadows.Soft;
             moon.shadowStrength = 0.75f;
@@ -87,7 +88,7 @@ namespace FlexNyx.Gameplay.Cutscenes
             var rim = new GameObject("Rim light").AddComponent<Light>();
             rim.type = LightType.Directional;
             rim.color = new Color(0.45f, 1f, 0.75f);
-            rim.intensity = 0.9f;
+            rim.intensity = 1.7f;
             rim.shadows = LightShadows.None;
             rim.transform.rotation = Quaternion.Euler(12f, -20f, 0f);
             rim.transform.SetParent(transform, false);
@@ -101,12 +102,22 @@ namespace FlexNyx.Gameplay.Cutscenes
             glow.transform.SetParent(transform, true);
             emberLight = glow;
 
+            var probe = new GameObject("Reflections").AddComponent<ReflectionProbe>();
+            probe.transform.SetParent(transform, false);
+            probe.transform.position = new Vector3(0f, 1.5f, 0f);
+            probe.mode = ReflectionProbeMode.Realtime;
+            probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
+            probe.size = new Vector3(40f, 20f, 40f);
+            probe.intensity = 1.3f;
+            reflections = probe;
+
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.20f, 0.30f, 0.42f);
             RenderSettings.ambientEquatorColor = new Color(0.10f, 0.18f, 0.16f);
             RenderSettings.ambientGroundColor = new Color(0.05f, 0.06f, 0.04f);
         }
         Light emberLight;
+        ReflectionProbe reflections;
 
         Material Mat(Color c, float smooth = 0.2f, Color? emit = null)
         {
@@ -141,10 +152,17 @@ namespace FlexNyx.Gameplay.Cutscenes
             // A ring of big gnarled trees framing the clearing, more silhouettes behind.
             var rnd = new System.Random(4);
             float R() => (float)rnd.NextDouble();
-            for (int i = 0; i < 14; i++)
+            for (int i = 0; i < 11; i++)
             {
-                float a = i / 14f * Mathf.PI * 2f + R() * 0.3f, r = 9f + R() * 4f;
-                Model("BigTree", new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r), 0.9f + R() * 0.5f, R() * 360f);
+                float a = i / 11f * Mathf.PI * 2f + R() * 0.3f, r = 8.5f + R() * 4f;
+                Model("BigTree", new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r), 1.0f + R() * 0.35f, R() * 360f);
+            }
+            Model("FallenLog", new Vector3(-3.2f, 0f, 1.8f), 1.1f, 35f);
+            Model("FallenLog", new Vector3(3.6f, 0f, -2.4f), 0.9f, -70f);
+            for (int i = 0; i < 90; i++)
+            {
+                float a = R() * Mathf.PI * 2f, r = 2.4f + R() * 9f;
+                Model("GrassTuft", new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r), 0.8f + R() * 0.8f, R() * 360f);
             }
             for (int i = 0; i < 40; i++)
             {
@@ -165,14 +183,14 @@ namespace FlexNyx.Gameplay.Cutscenes
             flexRoot = new GameObject("Flex").transform;
             flexRoot.SetParent(transform, false);
             flexRoot.position = new Vector3(0.2f, -0.05f, 0.3f);
-            flex = CharacterRig.SpawnFlex(flexRoot, 1.75f, Vector3.forward);
+            flex = CharacterRig.SpawnFlex(flexRoot, 1.75f, Vector3.forward, closeUp: true);
             flexRoot.rotation = Quaternion.Euler(0f, -150f, 0f);   // facing Nyx
 
             nyxRoot = new GameObject("Nyx").transform;
             nyxRoot.SetParent(transform, false);
             nyxHome = new Vector3(-1.6f, 1.55f, -1.9f);
             nyxRoot.position = nyxHome;
-            nyx = CharacterRig.SpawnNyx(nyxRoot, 3.0f, Vector3.forward);
+            nyx = CharacterRig.SpawnNyx(nyxRoot, 3.0f, Vector3.forward, closeUp: true);
             nyxRoot.rotation = Quaternion.Euler(0f, 35f, 0f);       // facing Flex
             if (flex != null) { flex.Play("Idle", 0f); flexHead = flex.Bone("head"); }
             if (nyx != null) { nyx.Play("Hover", 0f); nyxHead = nyx.Bone("head"); }
@@ -188,9 +206,9 @@ namespace FlexNyx.Gameplay.Cutscenes
             shaftMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha); shaftMat.SetInt("_DstBlend", (int)BlendMode.One); shaftMat.SetInt("_ZWrite", 0);
             shaftMat.renderQueue = 3050;
             shaftMat.mainTexture = ShaftTexture();
-            shaftMat.color = new Color(0.55f, 0.8f, 1f, 0.16f);
+            shaftMat.color = new Color(0.6f, 0.85f, 1f, 0.32f);
             var rnd = new System.Random(9);
-            for (int i = 0; i < 7; i++)
+            for (int i = 0; i < 10; i++)
             {
                 var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 Destroy(q.GetComponent<Collider>());
@@ -275,7 +293,7 @@ namespace FlexNyx.Gameplay.Cutscenes
             var ca = p.Add<ColorAdjustments>(true);
             ca.postExposure.Override(0.75f); ca.contrast.Override(12f); ca.saturation.Override(22f);
             var st = p.Add<SplitToning>(true);
-            st.shadows.Override(new Color(0.42f, 0.5f, 0.6f)); st.highlights.Override(new Color(0.9f, 0.82f, 0.7f)); st.balance.Override(0f);
+            st.shadows.Override(new Color(0.48f, 0.5f, 0.56f)); st.highlights.Override(new Color(0.9f, 0.82f, 0.7f)); st.balance.Override(0f);
             var vig = p.Add<Vignette>(true); vig.intensity.Override(0.32f); vig.smoothness.Override(0.45f);
             dof = p.Add<DepthOfField>(true);
             dof.mode.Override(DepthOfFieldMode.Bokeh);

@@ -160,33 +160,88 @@ def crater(seed=14):
         a = rnd.uniform(0, 2 * math.pi); r = rnd.uniform(0.1, 1.2)
         blob('ember', (r * math.cos(a), r * math.sin(a), -0.25), (0.05, 0.05, 0.03), M('ember', emit=P['ember'], emit_str=3.0), seed + 30 + i, rough=0.0, sub=1)
 
+def vine(name, pts, r, material, segs=6):
+    """A drooping vine tube through the given points (Bezier curve turned into a mesh)."""
+    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 1
+    sp = cu.splines.new('BEZIER'); sp.bezier_points.add(len(pts) - 1)
+    for bp_, p in zip(sp.bezier_points, pts):
+        bp_.co = p; bp_.handle_left_type = bp_.handle_right_type = 'AUTO'
+    for k, bp_ in enumerate(sp.bezier_points): bp_.radius = 1.0 - 0.7 * k / max(1, len(pts) - 1)
+    cu.resolution_u = segs
+    o = bpy.data.objects.new(name, cu); bpy.context.collection.objects.link(o)
+    o.data.materials.append(material)
+    bpy.context.view_layer.objects.active = o
+    for x in bpy.context.view_layer.objects: x.select_set(False)
+    o.select_set(True); bpy.ops.object.convert(target='MESH')
+    o = bpy.context.object
+    for p_ in o.data.polygons: p_.use_smooth = True
+    return o
+
 def big_tree(seed=15):
-    # Large gnarled forest tree for cutscene sets, 1 unit = 1 m, about 9 m tall.
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=0.75, radius2=0.42, depth=6.0)
-    bmesh.ops.translate(bm, vec=(0, 0, 3.0), verts=bm.verts)
-    for v in bm.verts:
-        a = math.atan2(v.co.y, v.co.x)
-        k = 1.0 + 0.12 * math.sin(a * 6 + v.co.z * 1.3) + (0.35 * math.exp(-v.co.z * 1.4))
-        v.co.x *= k; v.co.y *= k
-        v.co.x += 0.25 * math.sin(v.co.z * 0.5)
-    E.obj_from_bm('trunk', bm, M('bark'), True)
-    for i in range(6):
-        a = i / 6 * 2 * math.pi + 0.4
-        cyl('root', (0.5 * math.cos(a), 0.5 * math.sin(a), 0.35), 0.28, 0.06, 1.6, M('bark'), segs=6,
-            rot=R(math.degrees(a), 'Z') @ R(72, 'Y'))
-    for k, (dx, z, ang) in enumerate([(0.3, 4.2, 55), (-0.2, 4.9, -60), (0.1, 5.4, 20)]):
-        cyl('limb', (dx, 0, z), 0.2, 0.07, 2.4, M('bark'), segs=6, rot=R(ang, 'Y'))
+    # Large ancient tree for cutscene sets, 1 unit = 1 m, about 10 m tall: twisted ridged trunk, buttress roots
+    # that grip the ground, a hollow, moss, hanging vines with leaves, and layered leaf clumps (lit tops, dark undersides).
     rnd = random.Random(seed)
-    for i, (x, y, z, s) in enumerate([(0, 0, 7.4, 2.6), (1.8, 0.4, 6.6, 1.9), (-1.9, -0.3, 6.8, 2.0), (0.5, -1.2, 8.3, 1.7), (-0.6, 1.3, 8.0, 1.6), (2.4, -0.8, 5.8, 1.3)]):
-        blob('crown', (x, y, z), (s, s * 0.9, s * 0.8), M(['leaf', 'leafhi', 'leaf'][i % 3]), seed * 10 + i, rough=0.22, sub=2)
-        blob('under', (x, y, z - s * 0.45), (s * 0.85, s * 0.8, s * 0.35), M('leafdk'), seed * 10 + 50 + i, rough=0.15, sub=1)
-    blob('moss', (0.2, 0.75, 1.2), (0.4, 0.15, 0.6), M('moss'), seed, rough=0.1, sub=1)
+    P.update({'vine': '#2f6a22', 'vineleaf': '#4aa83a', 'mossbright': '#6ccf3a', 'hollow': '#120904'}); E.P.update(P)
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=0.8, radius2=0.42, depth=7.0)
+    bmesh.ops.translate(bm, vec=(0, 0, 3.5), verts=bm.verts)
+    bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1], cuts=10)
+    for v in bm.verts:
+        a = math.atan2(v.co.y, v.co.x); z = v.co.z
+        twist = z * 0.35
+        r = math.hypot(v.co.x, v.co.y)
+        r *= 1.0 + 0.16 * math.sin(a * 7 + twist * 3) + 0.55 * math.exp(-z * 1.6) + 0.05 * math.sin(z * 5 + a * 2)
+        v.co.x = r * math.cos(a + twist * 0.25) + 0.3 * math.sin(z * 0.45)
+        v.co.y = r * math.sin(a + twist * 0.25)
+    E.obj_from_bm('trunk', bm, M('bark'), True)
+    blob('hollow', (0.25, 0.78, 1.3), (0.28, 0.1, 0.42), M('hollow', rough=0.95), seed, rough=0.05, sub=2)
+    # buttress roots: flattened curving fins
+    for k in range(7):
+        a = k / 7 * 2 * math.pi + rnd.uniform(-0.2, 0.2); L = rnd.uniform(1.6, 2.4)
+        pts = [(0.45 * math.cos(a), 0.45 * math.sin(a), 1.1), (1.0 * math.cos(a), 1.0 * math.sin(a), 0.45),
+               (L * math.cos(a + 0.15), L * math.sin(a + 0.15), 0.05), ((L + 0.6) * math.cos(a + 0.25), (L + 0.6) * math.sin(a + 0.25), -0.05)]
+        o = vine('root', [Vector(p) for p in pts], 0.32, M('bark'), segs=8)
+        o.scale = (1, 1, 1)
+    # moss on the camera side and on roots
+    # (moss patches removed: as separate blobs they read as green crystals stuck to the bark)
+    # limbs
+    for k, (dx, z, ang, yaw) in enumerate([(0.3, 4.6, 55, 0), (-0.2, 5.3, -60, 20), (0.1, 5.9, 25, 140), (0.0, 5.0, 50, 250)]):
+        cyl('limb', (dx, 0, z), 0.22, 0.07, 2.6, M('bark'), segs=7, rot=R(yaw, 'Z') @ R(ang, 'Y'))
+    # layered leaf canopy: flattened clumps in tiers, lit tops and dark undersides
+    tiers = [(7.4, 4.4, 8), (8.5, 3.2, 6), (9.4, 1.8, 4)]
+    for ti, (z, rad, n) in enumerate(tiers):
+        for k in range(n):
+            a = k / n * 2 * math.pi + ti * 0.5; s = rnd.uniform(1.5, 2.1) * (1.0 - ti * 0.15)
+            x, y = rad * 0.55 * math.cos(a), rad * 0.55 * math.sin(a)
+            blob('crown', (x, y, z), (s, s * 0.95, s * 0.55), M('leafhi' if ti == len(tiers) - 1 or k % 3 == 0 else 'leaf'), seed * 10 + ti * 10 + k, rough=0.2, sub=2)
+            blob('under', (x, y, z - s * 0.3), (s * 0.9, s * 0.85, s * 0.28), M('leafdk'), seed * 10 + 100 + ti * 10 + k, rough=0.12, sub=1)
+    # hanging vines from the limbs and canopy edge, with small leaves
+    for k in range(9):
+        a = rnd.uniform(0, 2 * math.pi); r0 = rnd.uniform(1.6, 3.6); z0 = rnd.uniform(6.5, 7.2); L = rnd.uniform(2.0, 4.5)
+        x0, y0 = r0 * math.cos(a), r0 * math.sin(a)
+        pts = [Vector((x0, y0, z0)), Vector((x0 + 0.15, y0, z0 - L * 0.4)), Vector((x0 + 0.05, y0 + 0.1, z0 - L * 0.75)), Vector((x0 + 0.2, y0 + 0.05, z0 - L))]
+        vine('vine', pts, 0.03, M('vine'), segs=6)
+        for q in range(4):
+            t = (q + 1) / 5; pz = z0 - L * t
+            blob('vleaf', (x0 + 0.1, y0 + 0.03, pz), (0.12, 0.03, 0.07), M('vineleaf'), seed + 200 + k * 5 + q, rough=0.02, sub=1)
+
+def fallen_log(seed=16):
+    cyl('log', (0, 0, 0.35), 0.38, 0.32, 3.2, M('bark'), segs=12, rot=R(90, 'Y'), seed=seed, rough=0.03)
+    blob('moss', (0, 0.1, 0.68), (1.3, 0.3, 0.12), M('moss'), seed, rough=0.1, sub=1)
+    for k in range(4): blob('shroom', (-1.2 + k * 0.6, 0.36, 0.45), (0.12, 0.08, 0.05), M('cap', emit=P['cap'], emit_str=1.2), seed + k, rough=0.02, sub=1)
+    cyl('end', (1.6, 0, 0.35), 0.34, 0.34, 0.02, M('bark2'), segs=12, rot=R(90, 'Y'))
+
+def grass_tuft(seed=17):
+    rnd = random.Random(seed)
+    for k in range(14):
+        a = rnd.uniform(0, 2 * math.pi); h = rnd.uniform(0.25, 0.55)
+        o = blob('blade', (0, 0, h / 2), (0.025, 0.01, h / 2), M('fern'), seed + k, rough=0.0, sub=1)
+        o.data.transform(Matrix.Translation((rnd.uniform(-0.15, 0.15), rnd.uniform(-0.15, 0.15), 0)) @ (R(math.degrees(a), 'Z') @ R(rnd.uniform(-25, 25), 'Y')).to_4x4())
 
 PROPS = {'TreeTrunk': tree_trunk, 'TreeCrown': tree_crown, 'TreeRoots': tree_roots, 'Wasp': wasp, 'Beetle': beetle,
          'Frog': frog, 'Moth': moth, 'MothGold': lambda: moth(17, True), 'WindOrb': wind_orb, 'Moon': moon,
          'BgTree': bg_tree, 'BgTreeTall': lambda: bg_tree(20, True), 'Fern': fern, 'Mushrooms': mushrooms, 'Rock': rock,
-         'Crater': crater, 'BigTree': big_tree}
+         'Crater': crater, 'BigTree': big_tree, 'FallenLog': fallen_log, 'GrassTuft': grass_tuft}
 
 if __name__ == '__main__':
     out = sys.argv[-1]

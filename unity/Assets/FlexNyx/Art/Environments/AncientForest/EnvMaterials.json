@@ -526,6 +526,74 @@
    ],
    "emissionStrength": 0.0,
    "alpha": 1.0
+  },
+  {
+   "name": "Env_hollow",
+   "color": [
+    0.0706,
+    0.0353,
+    0.0157
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.03,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_vine",
+   "color": [
+    0.1843,
+    0.4157,
+    0.1333
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_vineleaf",
+   "color": [
+    0.2902,
+    0.6588,
+    0.2275
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_bark2",
+   "color": [
+    0.6118,
+    0.4,
+    0.2039
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
   }
  ]
 }
