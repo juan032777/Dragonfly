@@ -17,7 +17,9 @@ namespace FlexNyx.Gameplay.OnFoot
         public LevelData level;
         [System.NonSerialized] public OnFootTuning tuning = new OnFootTuning();
         public int startingLives = 3;
-        public string[] chunks = { "pit", "beetle", "step", "float", "vine", "crates", "mover", "thorn", "log", "pit", "beetle", "float", "beetle" };
+        [Tooltip("Chunks used when no level is set (the hub sets one). Default: Mossy Trail (index8.html W1_SEQ.e10).")]
+        public string[] defaultChunks = { "lonebeetle", "bricks", "stumps", "vine", "greattree", "canopy", "perchgap", "canopyswing", "treedown", "boulder", "beetle", "thorn", "acorn", "wasp", "staircase" };
+        const string DefaultName = "Mossy Trail";
 
         const float Dt = 1f / 60f;
         const string OtherTestScene = "Test_Flight3D";
@@ -48,6 +50,9 @@ namespace FlexNyx.Gameplay.OnFoot
         readonly Dictionary<Beetle, Transform> beetleViews = new Dictionary<Beetle, Transform>();
         readonly Dictionary<Moth, Transform> mothViews = new Dictionary<Moth, Transform>();
         readonly Dictionary<Mover, Transform> moverViews = new Dictionary<Mover, Transform>();
+        readonly Dictionary<Wasp, Transform> waspViews = new Dictionary<Wasp, Transform>();
+        readonly Dictionary<Acorn, Transform> acornViews = new Dictionary<Acorn, Transform>();
+        bool god;
         readonly List<Bolt> bolts = new List<Bolt>();
         readonly List<Snack> snacks = new List<Snack>();
         Snack diving;
@@ -99,12 +104,13 @@ namespace FlexNyx.Gameplay.OnFoot
         void StartLevel(bool resetLives)
         {
             if (levelRoot != null) Destroy(levelRoot.gameObject);
-            crateViews.Clear(); beetleViews.Clear(); mothViews.Clear(); moverViews.Clear();
+            crateViews.Clear(); beetleViews.Clear(); mothViews.Clear(); moverViews.Clear(); waspViews.Clear(); acornViews.Clear();
             foreach (var b in bolts) Destroy(b.view.gameObject);
             foreach (var s in snacks) Destroy(s.view.gameObject);
             bolts.Clear(); snacks.Clear(); diving = null;
 
-            map = OnFootMap.Build(chunks, tuning, practicePyramid: true);
+            bool fromLevel = level != null && level.chunks != null && level.chunks.Count > 0;
+            map = OnFootMap.Build(fromLevel ? (IList<string>)level.chunks : defaultChunks, tuning, practicePyramid: false);
             if (map.skipped.Count > 0) Debug.LogWarning("[Flex & Nyx] On-foot test skipped unknown chunks: " + string.Join(", ", map.skipped));
             flex.Reset(map);
             flex.CrateBroken = OnCrateBroken;
@@ -149,7 +155,7 @@ namespace FlexNyx.Gameplay.OnFoot
             foreach (var s in map.solids)
             {
                 // Ground and ledges reach far below the screen in the HTML game; draw only the top part.
-                float h = Mathf.Min(s.h, s.kind == SolidKind.Ground || s.kind == SolidKind.Ledge || s.kind == SolidKind.Wall ? 400f : s.h);
+                float h = Mathf.Min(s.h, map.groundY + 400f - s.y);
                 Color c;
                 switch (s.kind)
                 {
@@ -159,9 +165,17 @@ namespace FlexNyx.Gameplay.OnFoot
                     case SolidKind.Wall: c = new Color(0.25f, 0.3f, 0.2f); break;
                     case SolidKind.Log: c = new Color(0.42f, 0.28f, 0.16f); break;
                     case SolidKind.Rock: c = new Color(0.45f, 0.45f, 0.48f); break;
+                    case SolidKind.Stump: c = new Color(0.48f, 0.32f, 0.18f); break;
+                    case SolidKind.Trunk: c = new Color(0.33f, 0.22f, 0.13f); break;
+                    case SolidKind.Branch: c = new Color(0.4f, 0.27f, 0.15f); break;
                     default: c = new Color(0.36f, 0.3f, 0.2f); break;
                 }
                 var v = Box(levelRoot, s.x, s.y, s.w, h, s.kind == SolidKind.Ground ? 2f : 0.6f, c);
+                if (s.kind == SolidKind.Branch || s.kind == SolidKind.Stump || s.kind == SolidKind.Trunk)
+                {
+                    var moss = Box(levelRoot, s.x, s.y - 3f, s.w, 7f, 0.65f, new Color(0.3f, 0.62f, 0.22f));
+                    moss.SetParent(v, true);
+                }
                 if (s.kind == SolidKind.Ground)
                 {
                     var grass = Box(levelRoot, s.x, s.y - 4f, s.w, 10f, 2.05f, new Color(0.25f, 0.55f, 0.2f));
@@ -169,7 +183,36 @@ namespace FlexNyx.Gameplay.OnFoot
                 }
                 if (s.kind == SolidKind.Crate) crateViews[s] = v;
             }
-            foreach (var o in map.oneWays) Box(levelRoot, o.x, o.y, o.w, 14f, 0.6f, new Color(0.35f, 0.6f, 0.3f));
+            foreach (var o in map.oneWays)
+            {
+                if (map.tempBridges.Contains(o)) continue;
+                Box(levelRoot, o.x, o.y, o.w, 14f, 0.6f, new Color(0.35f, 0.6f, 0.3f));
+            }
+            // Stand-ins until Nyx's carry ride and the silk swing exist: see-through, dotted bridges.
+            foreach (var o in map.tempBridges)
+                for (float bx = o.x; bx < o.x + o.w; bx += 40f) Box(levelRoot, bx, o.y, 26f, 6f, 0.3f, new Color(0.6f, 0.8f, 1f));
+            foreach (var mk in map.markers)
+            {
+                Color mc = mk.kind == "perch" ? new Color(0.65f, 0.3f, 0.95f) : mk.kind == "spider" ? new Color(0.9f, 0.9f, 0.9f) : mk.kind == "anchor" ? new Color(0.8f, 0.8f, 0.6f) : new Color(0.5f, 0.5f, 0.5f);
+                var v = Prim(PrimitiveType.Sphere, levelRoot, mc);
+                v.localScale = Vector3.one * (mk.kind == "boulder" ? 46f / Ppu : 0.22f);
+                v.position = ToWorld(mk.x, mk.y + (mk.kind == "boulder" ? 23f : 0f), -0.1f);
+            }
+            foreach (var w in map.wasps)
+            {
+                var v = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.95f, 0.75f, 0.1f));
+                v.localScale = new Vector3(0.3f, 0.2f, 0.2f);
+                var stripe = Prim(PrimitiveType.Cube, v, new Color(0.1f, 0.08f, 0.05f));
+                stripe.localScale = new Vector3(0.25f, 1.05f, 1.05f);
+                waspViews[w] = v;
+            }
+            foreach (var at in map.acornTrees)
+            {
+                // An oak bough hanging into the screen top (the acorn drops from it).
+                var crown = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.2f, 0.45f, 0.2f));
+                crown.localScale = new Vector3(2.2f, 1.1f, 1f);
+                crown.position = ToWorld(at.x + 10f, map.groundY - 300f, 0.4f);
+            }
             foreach (var vn in map.vines)
             {
                 var leaves = Box(levelRoot, vn.x - 6f, vn.y0, 10f, vn.y1 - vn.y0, 0.7f, new Color(0.2f, 0.75f, 0.25f));
@@ -276,6 +319,12 @@ namespace FlexNyx.Gameplay.OnFoot
 
         void Update()
         {
+#if UNITY_EDITOR
+            // Test keys: ] jumps to the start of the next chunk, G toggles no damage.
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
+            if (kb != null && kb.rightBracketKey.wasPressedThisFrame && phase == Phase.Playing) SkipToNextChunk();
+#endif
             screenW = H * mainCam.aspect;
             input.Poll();
             accumulator += Mathf.Min(Time.deltaTime, 0.1f);
@@ -341,6 +390,29 @@ namespace FlexNyx.Gameplay.OnFoot
             }
         }
 
+#if UNITY_EDITOR
+        void SkipToNextChunk()
+        {
+            foreach (var c in map.chunkStarts)
+            {
+                if (c.x <= flex.X + 30f) continue;
+                // Land on the first surface at or past the chunk start (chunks can begin with a gap).
+                float x = c.x + 20f, top = float.MaxValue;
+                for (float probe = c.x + 20f; probe < c.x + 500f && top == float.MaxValue; probe += 10f)
+                {
+                    x = probe;
+                    foreach (var so in map.solids) if (map.IsSolid(so) && x > so.x + 4f && x < so.x + so.w - 4f) top = Mathf.Min(top, so.y);
+                    foreach (var o in map.oneWays) if (x > o.x + 4f && x < o.x + o.w - 4f) top = Mathf.Min(top, o.y);
+                }
+                if (top == float.MaxValue) { x = c.x + 20f; top = map.groundY; }
+                flex.X = x; flex.Y = top - 1f; flex.VY = 0f; flex.VX = 0f; flex.Climb = null; flex.SafeX = x; flex.SafeY = top - 1f;
+                cam = Mathf.Max(0f, x - screenW * tuning.camLeadFraction);
+                Toast("▶ " + c.name);
+                return;
+            }
+        }
+#endif
+
         void UpdateCamera()
         {
             float target = flex.X - screenW * tuning.camLeadFraction;
@@ -369,6 +441,8 @@ namespace FlexNyx.Gameplay.OnFoot
                     else if (flex.Carry <= 0f) { if (Hurt() && phase != Phase.Playing) return; }
                 }
             }
+            StepWaspsAndAcorns(prevY, hx0, hx1, hy0, hy1);
+            if (phase != Phase.Playing) return;
             foreach (var t in map.thorns)
             {
                 if (hx1 > t.x + 4f && hx0 < t.x + t.w - 4f && hy1 > t.y - 24f && flex.Carry <= 0f)
@@ -376,6 +450,50 @@ namespace FlexNyx.Gameplay.OnFoot
                     if (Hurt() && phase != Phase.Playing) return;
                 }
             }
+        }
+
+        /// <summary>index8.html gUpdate flyers: wasps (hover, dive, rise; stomp +3) and acorns dropped by overhanging trees.</summary>
+        void StepWaspsAndAcorns(float prevY, float hx0, float hx1, float hy0, float hy1)
+        {
+            foreach (var f in map.wasps)
+            {
+                if (!f.alive) continue;
+                f.ph += Dt * 3f;
+                float dx = flex.X - f.x;
+                if (f.state == WaspState.Hover)
+                {
+                    f.x = f.hx + Mathf.Sin(f.ph) * 40f; f.y = f.hy + Mathf.Cos(f.ph * 1.7f) * 14f;
+                    if (dx > -120f && dx < 60f && flex.Carry <= 0f) { f.state = WaspState.Dive; f.dvx = (flex.X - f.x) * 1.4f; f.dvy = 260f; }
+                }
+                else if (f.state == WaspState.Dive) { f.x += f.dvx * Dt; f.y += f.dvy * Dt; if (f.y > map.groundY - 20f) f.state = WaspState.Rise; }
+                else { f.y -= 180f * Dt; f.x += (f.hx - f.x) * 0.02f; if (f.y <= f.hy) { f.state = WaspState.Hover; f.hy = f.y; } }
+                if (Mathf.Abs(f.x - flex.X) < 22f && f.y > hy0 - 6f && f.y < hy1)
+                {
+                    if (flex.VY > 0f && prevY - tuning.bodyHeight < f.y - 4f && flex.Y < f.y + 12f)
+                    {
+                        f.alive = false; flex.VY = -480f; flex.OnGround = false; moths += 3; Toast("WASP +3");
+                        AddSnack(f.x, f.y);
+                    }
+                    else if (Hurt() && phase != Phase.Playing) return;
+                }
+            }
+            foreach (var t in map.acornTrees)
+                if (!t.dropped && flex.X > t.x - 90f) { t.dropped = true; map.acorns.Add(new Acorn { x = t.x + 10f, y = map.groundY - 260f }); }
+            foreach (var a in map.acorns)
+            {
+                if (a.gone) continue;
+                a.vy += 900f * Dt; a.y += a.vy * Dt;
+                if (a.y > map.groundY - 8f) a.gone = true;
+                if (Mathf.Abs(a.x - flex.X) < 18f && a.y > hy0 && a.y < hy1 + 4f) { a.gone = true; if (Hurt() && phase != Phase.Playing) return; }
+            }
+        }
+
+        void AddSnack(float x, float y)
+        {
+            var sn = new Snack { x = x, y = y - 26f, vy = -160f };
+            sn.view = Prim(PrimitiveType.Sphere, transform, new Color(0.9f, 0.8f, 0.4f));
+            sn.view.localScale = Vector3.one * 0.09f;
+            snacks.Add(sn);
         }
 
         void Defeat(Beetle b, string msg)
@@ -471,6 +589,7 @@ namespace FlexNyx.Gameplay.OnFoot
         bool Hurt()
         {
             if (invincible > 0 || phase != Phase.Playing) return false;
+            if (god) { invincible = tuning.invincibleFrames; return false; }
             lives--;
             invincible = tuning.invincibleFrames;
             if (lives <= 0) phase = Phase.GameOver;
@@ -503,6 +622,22 @@ namespace FlexNyx.Gameplay.OnFoot
                 kv.Value.gameObject.SetActive(kv.Key.alive);
                 if (kv.Key.alive) kv.Value.position = ToWorld(kv.Key.x, kv.Key.y - 12f);
             }
+            foreach (var kv in waspViews)
+            {
+                kv.Value.gameObject.SetActive(kv.Key.alive);
+                if (kv.Key.alive) { kv.Value.position = ToWorld(kv.Key.x, kv.Key.y, -0.1f); kv.Value.rotation = Quaternion.Euler(0f, 0f, kv.Key.state == WaspState.Dive ? -35f : Mathf.Sin(Time.time * 8f) * 8f); }
+            }
+            foreach (var a in map.acorns)
+            {
+                if (!acornViews.TryGetValue(a, out var av))
+                {
+                    av = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.55f, 0.35f, 0.15f));
+                    av.localScale = new Vector3(0.16f, 0.2f, 0.16f);
+                    acornViews[a] = av;
+                }
+                av.gameObject.SetActive(!a.gone);
+                if (!a.gone) av.position = ToWorld(a.x, a.y, -0.1f);
+            }
             foreach (var kv in moverViews) kv.Value.position = ToWorld(kv.Key.x + kv.Key.w / 2f, kv.Key.y + 6f);
             foreach (var b in bolts) b.view.position = ToWorld(b.x, b.y, -0.1f);
             foreach (var s in snacks) s.view.position = ToWorld(s.x, s.y, -0.1f);
@@ -530,7 +665,7 @@ namespace FlexNyx.Gameplay.OnFoot
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             float w = Screen.width / s;
 
-            string name = level != null ? level.displayName : "On-Foot Test";
+            string name = level != null ? level.displayName : DefaultName;
             int secs = Mathf.Max(0, Mathf.CeilToInt(timeLeft));
             GUI.Label(new Rect(16, 40, 320, 24), name.ToUpperInvariant(), label);
             GUI.Label(new Rect(16, 62, 360, 24), $"{secs / 60}:{secs % 60:00}   Lives {lives}   Moths {moths}   Nyx {feed}/{tuning.snacksPerOneUp}", label);

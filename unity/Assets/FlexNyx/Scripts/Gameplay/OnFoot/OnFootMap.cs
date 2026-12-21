@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace FlexNyx.Gameplay.OnFoot
 {
-    public enum SolidKind { Ground, Block, Ledge, Wall, Log, Rock, Crate }
+    public enum SolidKind { Ground, Block, Ledge, Wall, Log, Rock, Crate, Stump, Trunk, Branch }
 
     public class Solid
     {
@@ -32,6 +32,17 @@ namespace FlexNyx.Gameplay.OnFoot
     public class Thorn { public float x, y, w; }
     public class Moth { public float x, y; public bool golden, got; }
 
+    public enum WaspState { Hover, Dive, Rise }
+    /// <summary>Wasp (HTML flyer t:'wasp'): hovers in a figure eight, dives at Flex when he walks under, rises back.</summary>
+    public class Wasp { public float x, y, hx, hy, ph, dvx, dvy; public WaspState state; public bool alive = true; }
+    /// <summary>Overhanging tree (flyer t:'tree') that drops one acorn when Flex comes near.</summary>
+    public class AcornTree { public float x; public bool dropped; }
+    public class Acorn { public float x, y, vy; public bool gone; }
+    /// <summary>Spots for things the next pieces add: Nyx's perch (carry ride), the silk spider and swing anchors, the boulder.</summary>
+    public class Marker { public string kind; public float x, y; }
+    /// <summary>Where each chunk starts (for the editor's skip-ahead key and for debugging).</summary>
+    public class ChunkStart { public string name; public float x; }
+
     /// <summary>
     /// One on-foot level layout in HTML pixels (y down). Built from chunk names the same way
     /// index8.html's gBuild() does, for the chunk types the test level uses.
@@ -45,6 +56,15 @@ namespace FlexNyx.Gameplay.OnFoot
         public readonly List<Beetle> beetles = new List<Beetle>();
         public readonly List<Thorn> thorns = new List<Thorn>();
         public readonly List<Moth> moths = new List<Moth>();
+        public readonly List<Wasp> wasps = new List<Wasp>();
+        public readonly List<AcornTree> acornTrees = new List<AcornTree>();
+        public readonly List<Acorn> acorns = new List<Acorn>();
+        public readonly List<Marker> markers = new List<Marker>();
+        public readonly List<ChunkStart> chunkStarts = new List<ChunkStart>();
+        /// <summary>Stand-in platforms across the gaps Nyx's carry ride and the silk swing will cross (next piece).</summary>
+        public readonly List<OneWay> tempBridges = new List<OneWay>();
+        float treeTop = float.NaN;
+        float TreeTop => float.IsNaN(treeTop) ? groundY - 520f : treeTop;
         public float groundY, goalX, length, screenHeight;
         public readonly List<string> skipped = new List<string>();
 
@@ -62,7 +82,7 @@ namespace FlexNyx.Gameplay.OnFoot
             m.Ground(1000f);
             m.AddMoths(-60f, m.groundY - 40f, 4, false);
             if (practicePyramid) m.Pyramid(140f); // HTML adds it when a level has no chunk list
-            foreach (var c in chunks) m.Chunk(c);
+            foreach (var c in chunks) { m.chunkStarts.Add(new ChunkStart { name = c, x = m.x }); m.Chunk(c); }
             m.Ground(200f);
             m.goalX = m.x + 40f;
             m.Ground(700f);
@@ -172,9 +192,122 @@ namespace FlexNyx.Gameplay.OnFoot
                     break;
                 }
                 default:
-                    skipped.Add(type);
+                    if (!WorldOneChunk(type)) skipped.Add(type);
                     break;
             }
+        }
+
+        // ---------------------------------------------------------------- World 1 chunks (index8.html w1Chunk + gBuild)
+
+        void Beetle(float bx, float by, float a = float.NaN, float b = float.NaN) => beetles.Add(new Beetle { x = bx, y = by, vx = -35f, minX = a, maxX = b });
+        void WaspAt(float wx, float wy) => wasps.Add(new Wasp { x = wx, y = wy, hx = wx, hy = wy, ph = Rnd() * 6f });
+        void Branch(float bx, float by, float w) => solids.Add(new Solid { x = bx, y = by, w = w, h = 22f, kind = SolidKind.Branch });
+
+        bool WorldOneChunk(string type)
+        {
+            float gy = groundY, x0, d = Mathf.Min(1f, x / lenForRamp);
+            switch (type)
+            {
+                // ---------- Mossy Trail ----------
+                case "lonebeetle": Ground(520f); Beetle(x - 220f, gy); AddMoths(x - 440f, gy - 60f, 4, false); return true;
+                case "bricks":
+                    Ground(80f); x0 = x; Ground(520f);
+                    for (int k = 0; k < 5; k++) solids.Add(new Solid { x = x0 + 100f + k * 42f, y = gy - 125f, w = 40f, h = 40f, kind = SolidKind.Crate });
+                    solids.Add(new Solid { x = x0 + 184f, y = gy - 250f, w = 40f, h = 40f, kind = SolidKind.Crate });
+                    Beetle(x0 + 400f, gy);
+                    return true;
+                case "stumps":
+                {
+                    Ground(100f); x0 = x; Ground(900f);
+                    float[,] p = { { 150f, 52f }, { 400f, 84f }, { 660f, 120f } };
+                    for (int i = 0; i < 3; i++)
+                    {
+                        solids.Add(new Solid { x = x0 + p[i, 0], y = gy - p[i, 1], w = 58f, h = p[i, 1], kind = SolidKind.Stump });
+                        AddMoths(x0 + p[i, 0] + 6f, gy - p[i, 1] - 46f, 2, false, 40f);
+                        if (i < 2) Beetle(x0 + p[i, 0] + 150f, gy, x0 + p[i, 0] + 70f, x0 + p[i, 0] + 230f);
+                    }
+                    return true;
+                }
+                case "greattree":
+                {
+                    Ground(180f); x0 = x; const float TH = 520f;
+                    solids.Add(new Solid { x = x0, y = gy - TH, w = 170f, h = screenHeight + TH, kind = SolidKind.Trunk });
+                    vines.Add(new Vine { x = x0, y0 = gy - TH, y1 = gy });
+                    for (int k = 1; k < 6; k++) AddMoths(x0 - 24f, gy - k * 90f, 1, false);
+                    AddMoths(x0 + 30f, gy - TH - 40f, 3, false, 40f);
+                    treeTop = gy - TH; x = x0 + 170f;
+                    return true;
+                }
+                case "canopy":
+                {
+                    float ty = TreeTop;
+                    var plan = new (float gap, float w, float dy, string who)[] { (110f, 200f, 0f, "beetle"), (120f, 150f, -50f, ""), (100f, 220f, -10f, "wasp"), (150f, 90f, -70f, ""), (120f, 240f, 0f, "beetle") };
+                    foreach (var b in plan)
+                    {
+                        x += b.gap; float by = ty + b.dy;
+                        Branch(x, by, b.w);
+                        AddMoths(x + 20f, by - 40f, Mathf.Max(2, Mathf.RoundToInt(b.w / 60f)), false, 40f);
+                        if (b.who == "beetle") Beetle(x + b.w - 40f, by, x + 20f, x + b.w - 20f);
+                        else if (b.who == "wasp") WaspAt(x + b.w / 2f, by - 110f);
+                        x += b.w;
+                    }
+                    return true;
+                }
+                case "perchgap":
+                {
+                    float ty2 = TreeTop;
+                    Branch(x, ty2, 160f); markers.Add(new Marker { kind = "perch", x = x + 110f, y = ty2 - 34f });
+                    x += 160f; x0 = x; x += 640f;
+                    WaspAt(x0 + 220f, ty2 - 120f); WaspAt(x0 + 430f, ty2 - 40f);
+                    AddMoths(x0 + 60f, ty2 - 160f, 8, true, 70f);
+                    { var tb = new OneWay { x = x0, y = ty2, w = 640f }; tempBridges.Add(tb); oneWays.Add(tb); }
+                    Branch(x, ty2 - 60f, 220f); x += 220f;
+                    return true;
+                }
+                case "canopyswing":
+                {
+                    float ty3 = TreeTop - 60f;
+                    markers.Add(new Marker { kind = "spider", x = x - 60f, y = ty3 - 46f });
+                    x0 = x;
+                    markers.Add(new Marker { kind = "anchor", x = x0 + 170f, y = ty3 - 170f });
+                    markers.Add(new Marker { kind = "anchor", x = x0 + 400f, y = ty3 - 150f });
+                    AddMoths(x0 + 60f, ty3 - 60f, 6, true, 60f);
+                    { var tb = new OneWay { x = x0, y = ty3, w = 560f }; tempBridges.Add(tb); oneWays.Add(tb); }
+                    x += 560f; Branch(x, ty3 + 70f, 200f); x += 200f;
+                    return true;
+                }
+                case "treedown":
+                {
+                    float ty4 = TreeTop + 10f;
+                    solids.Add(new Solid { x = x, y = ty4, w = 150f, h = screenHeight + 600f, kind = SolidKind.Trunk });
+                    x += 150f; Ground(160f); AddMoths(x - 120f, gy - 60f, 3, false);
+                    return true;
+                }
+                case "boulder":
+                    // The ledge and the open ground; the boulder, stone plate and gate come with the puzzle piece.
+                    Ground(160f); x0 = x;
+                    solids.Add(new Solid { x = x0, y = gy - 118f, w = 270f, h = screenHeight, kind = SolidKind.Ledge });
+                    markers.Add(new Marker { kind = "boulder", x = x0 + 150f, y = gy - 118f - 46f });
+                    x = x0 + 270f; Ground(700f);
+                    AddMoths(x0 + 40f, gy - 170f, 3, false); AddMoths(x0 + 600f, gy - 60f, 4, false);
+                    return true;
+                case "staircase":
+                    Ground(120f); x0 = x; Ground(560f);
+                    for (int k = 0; k < 8; k++)
+                        for (int r = 0; r <= k; r++) solids.Add(new Solid { x = x0 + 40f + k * 40f, y = gy - 40f * (r + 1), w = 40f, h = 40f, kind = SolidKind.Block });
+                    AddMoths(x0 + 60f, gy - 380f, 4, false, 40f);
+                    return true;
+                // ---------- shared chunks (gBuild) ----------
+                case "wasp":
+                    Ground(400f); WaspAt(x - 200f, gy - 170f); if (d > 0.4f) WaspAt(x - 60f, gy - 210f);
+                    AddMoths(x - 300f, gy - 60f, 4, false);
+                    return true;
+                case "acorn":
+                    Ground(420f); acornTrees.Add(new AcornTree { x = x - 260f }); acornTrees.Add(new AcornTree { x = x - 120f });
+                    AddMoths(x - 330f, gy - 50f, 5, false, 40f);
+                    return true;
+            }
+            return false;
         }
 
         /// <summary>Unbroken crates count as solid, like gAllSolids().</summary>
