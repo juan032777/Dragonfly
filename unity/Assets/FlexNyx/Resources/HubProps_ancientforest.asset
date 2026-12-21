@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3d6428cc4bbbbee5cba8bc61096281a, type: 3}
+  m_Name: HubProps_ancientforest
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.PropSet
+  props:
+  - {fileID: 919132149155446097, guid: 31bd22fa8feb06ce51d91060d5417bf0, type: 3}
+  - {fileID: 919132149155446097, guid: 39c4b4d668427afd88a942c3ba2dd0cf, type: 3}
+  - {fileID: 919132149155446097, guid: 91b55c89859d0fbf717af8d62c12d347, type: 3}
+  - {fileID: 919132149155446097, guid: 3830d7d9a6d55c93a3014c385b382a0c, type: 3}
+  - {fileID: 919132149155446097, guid: 8fbc86eaea92ec6db2ddb3c74c2b5d12, type: 3}
+  - {fileID: 919132149155446097, guid: 4ccd6b68727f350d5513dc40781bb556, type: 3}
+  - {fileID: 919132149155446097, guid: 09e0b5300efb3c5c5c8f03fea38f4f64, type: 3}
+  - {fileID: 919132149155446097, guid: a942c396f9b43660e067e949d2e27289, type: 3}
+  - {fileID: 919132149155446097, guid: 5899bc1f30bba251c00ee9a2020a1b3e, type: 3}
+  - {fileID: 919132149155446097, guid: 28bb67b043037af8a67156c16a393a0a, type: 3}
+  - {fileID: 919132149155446097, guid: bd83755c2fcb3335456672b37c6d74ce, type: 3}
+  - {fileID: 919132149155446097, guid: f9ebbb411c11e43711699e25417f47b9, type: 3}
+  - {fileID: 919132149155446097, guid: c258ec276bdecfa4ed563e67c9857c31, type: 3}
+  - {fileID: 919132149155446097, guid: b3efb7c39f4c23c48c0bc513e8d6ba08, type: 3}
+  - {fileID: 919132149155446097, guid: 988b2865484a35b29c0a4c5526a1206e, type: 3}
