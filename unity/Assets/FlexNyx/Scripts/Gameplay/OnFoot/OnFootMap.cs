@@ -38,7 +38,12 @@ namespace FlexNyx.Gameplay.OnFoot
     /// <summary>Overhanging tree (flyer t:'tree') that drops one acorn when Flex comes near.</summary>
     public class AcornTree { public float x; public bool dropped; }
     public class Acorn { public float x, y, vy; public bool gone; }
-    /// <summary>Spots for things the next pieces add: Nyx's perch (carry ride), the silk spider and swing anchors, the boulder.</summary>
+    /// <summary>Nyx waits here (HTML item t:'perch'): touch it and she carries Flex for 7 s. It comes back 2.5 s after the ride.</summary>
+    public class Perch { public float x, y, cool; public bool got; }
+    /// <summary>The silk spider (item t:'spider'): touch it for 25 s of silk; tap jump in the air near an anchor to swing.</summary>
+    public class Spider { public float x, y; public bool got; }
+    public class Anchor { public float x, y; }
+    /// <summary>Spots for things a later piece adds (the boulder).</summary>
     public class Marker { public string kind; public float x, y; }
     /// <summary>Where each chunk starts (for the editor's skip-ahead key and for debugging).</summary>
     public class ChunkStart { public string name; public float x; }
@@ -61,8 +66,9 @@ namespace FlexNyx.Gameplay.OnFoot
         public readonly List<Acorn> acorns = new List<Acorn>();
         public readonly List<Marker> markers = new List<Marker>();
         public readonly List<ChunkStart> chunkStarts = new List<ChunkStart>();
-        /// <summary>Stand-in platforms across the gaps Nyx's carry ride and the silk swing will cross (next piece).</summary>
-        public readonly List<OneWay> tempBridges = new List<OneWay>();
+        public readonly List<Perch> perches = new List<Perch>();
+        public readonly List<Spider> spiders = new List<Spider>();
+        public readonly List<Anchor> anchors = new List<Anchor>();
         float treeTop = float.NaN;
         float TreeTop => float.IsNaN(treeTop) ? groundY - 520f : treeTop;
         public float groundY, goalX, length, screenHeight;
@@ -256,23 +262,21 @@ namespace FlexNyx.Gameplay.OnFoot
                 case "perchgap":
                 {
                     float ty2 = TreeTop;
-                    Branch(x, ty2, 160f); markers.Add(new Marker { kind = "perch", x = x + 110f, y = ty2 - 34f });
+                    Branch(x, ty2, 160f); perches.Add(new Perch { x = x + 110f, y = ty2 - 34f });
                     x += 160f; x0 = x; x += 640f;
                     WaspAt(x0 + 220f, ty2 - 120f); WaspAt(x0 + 430f, ty2 - 40f);
                     AddMoths(x0 + 60f, ty2 - 160f, 8, true, 70f);
-                    { var tb = new OneWay { x = x0, y = ty2, w = 640f }; tempBridges.Add(tb); oneWays.Add(tb); }
                     Branch(x, ty2 - 60f, 220f); x += 220f;
                     return true;
                 }
                 case "canopyswing":
                 {
                     float ty3 = TreeTop - 60f;
-                    markers.Add(new Marker { kind = "spider", x = x - 60f, y = ty3 - 46f });
+                    spiders.Add(new Spider { x = x - 60f, y = ty3 - 46f });
                     x0 = x;
-                    markers.Add(new Marker { kind = "anchor", x = x0 + 170f, y = ty3 - 170f });
-                    markers.Add(new Marker { kind = "anchor", x = x0 + 400f, y = ty3 - 150f });
+                    anchors.Add(new Anchor { x = x0 + 170f, y = ty3 - 170f });
+                    anchors.Add(new Anchor { x = x0 + 400f, y = ty3 - 150f });
                     AddMoths(x0 + 60f, ty3 - 60f, 6, true, 60f);
-                    { var tb = new OneWay { x = x0, y = ty3, w = 560f }; tempBridges.Add(tb); oneWays.Add(tb); }
                     x += 560f; Branch(x, ty3 + 70f, 200f); x += 200f;
                     return true;
                 }

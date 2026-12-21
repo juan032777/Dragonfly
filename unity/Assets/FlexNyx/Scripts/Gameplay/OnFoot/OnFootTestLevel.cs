@@ -114,6 +114,8 @@ namespace FlexNyx.Gameplay.OnFoot
             if (map.skipped.Count > 0) Debug.LogWarning("[Flex & Nyx] On-foot test skipped unknown chunks: " + string.Join(", ", map.skipped));
             flex.Reset(map);
             flex.CrateBroken = OnCrateBroken;
+            flex.RideEnded = () => Toast("Thanks, Nyx!");
+            flex.SwingStarted = () => { if (!swingHint) { swingHint = true; Toast("Push ◀ ▶ to swing · tap jump to let go"); } };
             BuildLevelViews();
 
             if (resetLives) { lives = startingLives; moths = 0; }
@@ -183,14 +185,8 @@ namespace FlexNyx.Gameplay.OnFoot
                 }
                 if (s.kind == SolidKind.Crate) crateViews[s] = v;
             }
-            foreach (var o in map.oneWays)
-            {
-                if (map.tempBridges.Contains(o)) continue;
-                Box(levelRoot, o.x, o.y, o.w, 14f, 0.6f, new Color(0.35f, 0.6f, 0.3f));
-            }
-            // Stand-ins until Nyx's carry ride and the silk swing exist: see-through, dotted bridges.
-            foreach (var o in map.tempBridges)
-                for (float bx = o.x; bx < o.x + o.w; bx += 40f) Box(levelRoot, bx, o.y, 26f, 6f, 0.3f, new Color(0.6f, 0.8f, 1f));
+            foreach (var o in map.oneWays) Box(levelRoot, o.x, o.y, o.w, 14f, 0.6f, new Color(0.35f, 0.6f, 0.3f));
+            BuildRideAndSwingViews();
             foreach (var mk in map.markers)
             {
                 Color mc = mk.kind == "perch" ? new Color(0.65f, 0.3f, 0.95f) : mk.kind == "spider" ? new Color(0.9f, 0.9f, 0.9f) : mk.kind == "anchor" ? new Color(0.8f, 0.8f, 0.6f) : new Color(0.5f, 0.5f, 0.5f);
@@ -255,6 +251,97 @@ namespace FlexNyx.Gameplay.OnFoot
                 hill.position = new Vector3(i * 9f, -1.5f + size * 0.2f, 10f + (i % 3) * 4f);
             }
         }
+
+        // ---------------------------------------------------------------- Nyx's perch, the silk spider, swing anchors
+
+        readonly Dictionary<Perch, Transform> perchViews = new Dictionary<Perch, Transform>();
+        readonly Dictionary<Spider, Transform> spiderViews = new Dictionary<Spider, Transform>();
+        readonly Dictionary<Anchor, Renderer> anchorGlows = new Dictionary<Anchor, Renderer>();
+        LineRenderer silkLine;
+
+        void BuildRideAndSwingViews()
+        {
+            perchViews.Clear(); spiderViews.Clear(); anchorGlows.Clear();
+            foreach (var p in map.perches)
+            {
+                // A glowing purple wing-mark where Nyx waits for Flex.
+                var v = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.7f, 0.35f, 1f));
+                v.localScale = Vector3.one * 0.2f;
+                foreach (int side in new[] { -1, 1 })
+                {
+                    var wing = Prim(PrimitiveType.Sphere, v, new Color(0.85f, 0.7f, 1f));
+                    wing.localScale = new Vector3(1.6f, 0.5f, 0.3f);
+                    wing.localPosition = new Vector3(side * 0.9f, 0.6f, 0f);
+                    wing.localRotation = Quaternion.Euler(0f, 0f, side * 25f);
+                }
+                perchViews[p] = v;
+            }
+            foreach (var sp in map.spiders)
+            {
+                var v = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.92f, 0.92f, 0.96f));
+                v.localScale = new Vector3(0.22f, 0.2f, 0.2f);
+                for (int i = 0; i < 8; i++)
+                {
+                    var leg = Prim(PrimitiveType.Cube, v, new Color(0.8f, 0.8f, 0.85f));
+                    int side = i < 4 ? -1 : 1; float k = (i % 4) - 1.5f;
+                    leg.localScale = new Vector3(1.1f, 0.12f, 0.12f);
+                    leg.localPosition = new Vector3(side * 0.7f, -0.1f, k * 0.25f);
+                    leg.localRotation = Quaternion.Euler(0f, k * 15f, side * -30f);
+                }
+                // Its thread up into the leaves.
+                var thread = Box(levelRoot, sp.x - 1f, sp.y - 160f, 2f, 150f, 0.02f, new Color(0.95f, 0.95f, 1f));
+                thread.SetParent(v, true);
+                spiderViews[sp] = v;
+            }
+            foreach (var a in map.anchors)
+            {
+                var knot = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.75f, 0.7f, 0.55f));
+                knot.localScale = Vector3.one * 0.18f;
+                knot.position = ToWorld(a.x, a.y, -0.05f);
+                var glow = Prim(PrimitiveType.Sphere, knot, new Color(0.8f, 0.85f, 1f));
+                glow.localScale = Vector3.one * 2.2f;
+                var gr = glow.GetComponent<Renderer>();
+                gr.material.color = new Color(0.8f, 0.85f, 1f);
+                anchorGlows[a] = gr;
+                // A short leafy bough the anchor hangs from.
+                Box(levelRoot, a.x - 50f, a.y - 26f, 100f, 14f, 0.4f, new Color(0.25f, 0.5f, 0.2f));
+            }
+            if (silkLine == null)
+            {
+                silkLine = new GameObject("Silk").AddComponent<LineRenderer>();
+                silkLine.transform.SetParent(transform, false);
+                silkLine.material = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default")) { color = new Color(0.95f, 0.96f, 1f) };
+                silkLine.widthMultiplier = 0.035f;
+                silkLine.positionCount = 2;
+                silkLine.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            silkLine.enabled = false;
+        }
+
+        void StepPerchesAndSpiders()
+        {
+            float hy0 = flex.Y - tuning.bodyHeight, hy1 = flex.Y;
+            foreach (var p in map.perches)
+            {
+                if (!p.got && flex.Carry <= 0f && Mathf.Abs(p.x - flex.X) < 30f && p.y > flex.Y - tuning.bodyHeight - 20f && p.y < flex.Y + 20f)
+                {
+                    p.got = true; p.cool = 0f; flex.StartRide();
+                    Toast("Nyx grabs you! Hold JUMP to fly up, let go to glide");
+                }
+                if (p.got && flex.Ride <= 0f) { p.cool += Dt; if (p.cool > 2.5f) p.got = false; }
+            }
+            foreach (var sp in map.spiders)
+            {
+                if (sp.got) continue;
+                if (Mathf.Abs(sp.x - flex.X) < 26f && sp.y > hy0 - 10f && sp.y < hy1 + 10f)
+                {
+                    sp.got = true; flex.Silk = 25f;
+                    Toast("Spider silk! Tap jump in the air near a glowing branch to swing");
+                }
+            }
+        }
+
+        bool swingHint;
 
         void BuildFlexAndNyx()
         {
@@ -355,6 +442,7 @@ namespace FlexNyx.Gameplay.OnFoot
             input.ConsumeEvents();
 
             bool fell = flex.Step(input.Stick);
+            StepPerchesAndSpiders();
             if (fell)
             {
                 if (Hurt() && phase != Phase.Playing) return;
@@ -395,10 +483,10 @@ namespace FlexNyx.Gameplay.OnFoot
         {
             foreach (var c in map.chunkStarts)
             {
-                if (c.x <= flex.X + 30f) continue;
-                // Land on the first surface at or past the chunk start (chunks can begin with a gap).
+                if (c.x <= flex.X + 60f) continue;
+                // Land just before the chunk start, or on the first surface after it (chunks can begin with a gap).
                 float x = c.x + 20f, top = float.MaxValue;
-                for (float probe = c.x + 20f; probe < c.x + 500f && top == float.MaxValue; probe += 10f)
+                for (float probe = c.x - 30f; probe < c.x + 500f && top == float.MaxValue; probe += 10f)
                 {
                     x = probe;
                     foreach (var so in map.solids) if (map.IsSolid(so) && x > so.x + 4f && x < so.x + so.w - 4f) top = Mathf.Min(top, so.y);
@@ -581,7 +669,7 @@ namespace FlexNyx.Gameplay.OnFoot
                     if (feed >= tuning.snacksPerOneUp) { feed = 0; lives++; Toast("Nyx made you a 1-UP! +1 Life"); }
                 }
             }
-            if (flex.Carry > 0f) { tx = flex.X; ty = flex.Y - 62f; lx = ly = 0.3f; }
+            if (flex.Carry > 0f || flex.Ride > 0f) { tx = flex.X; ty = flex.Y - 62f; lx = ly = 0.3f; }
             nyxX += (tx - nyxX) * lx;
             nyxY += (ty - nyxY) * ly;
         }
@@ -638,6 +726,31 @@ namespace FlexNyx.Gameplay.OnFoot
                 av.gameObject.SetActive(!a.gone);
                 if (!a.gone) av.position = ToWorld(a.x, a.y, -0.1f);
             }
+            foreach (var kv in perchViews)
+            {
+                kv.Value.gameObject.SetActive(!kv.Key.got);
+                kv.Value.position = ToWorld(kv.Key.x, kv.Key.y + Mathf.Sin(Time.time * 3f) * 4f, -0.1f);
+            }
+            foreach (var kv in spiderViews)
+            {
+                kv.Value.gameObject.SetActive(!kv.Key.got);
+                kv.Value.position = ToWorld(kv.Key.x, kv.Key.y + Mathf.Sin(Time.time * 2f) * 6f, -0.1f);
+            }
+            foreach (var kv in anchorGlows)
+            {
+                kv.Value.enabled = flex.Silk > 0f;
+                kv.Value.transform.localScale = Vector3.one * (2.0f + 0.4f * Mathf.Sin(Time.time * 6f));
+            }
+            if (silkLine != null)
+            {
+                var sw = flex.SwingOn;
+                silkLine.enabled = sw != null;
+                if (sw != null)
+                {
+                    silkLine.SetPosition(0, ToWorld(sw.a.x, sw.a.y, -0.15f));
+                    silkLine.SetPosition(1, ToWorld(flex.X + 6f * flex.Face, flex.Y - 46f, -0.15f));
+                }
+            }
             foreach (var kv in moverViews) kv.Value.position = ToWorld(kv.Key.x + kv.Key.w / 2f, kv.Key.y + 6f);
             foreach (var b in bolts) b.view.position = ToWorld(b.x, b.y, -0.1f);
             foreach (var s in snacks) s.view.position = ToWorld(s.x, s.y, -0.1f);
@@ -689,6 +802,8 @@ namespace FlexNyx.Gameplay.OnFoot
             float fx = w - 70f, fy = H - 214f;
             GUI.Box(new Rect(fx - 32, fy - 32, 64, 64), "FIRE", box);
 
+            if (flex.Ride > 0f) GUI.Label(new Rect(0, 136, w, 26), $"NYX {Mathf.CeilToInt(flex.Ride)}s · HOLD JUMP TO FLY", center);
+            if (flex.Silk > 0f) GUI.Label(new Rect(0, 158, w, 26), $"SILK {Mathf.CeilToInt(flex.Silk)}s", center);
             if (toastT > 0f) GUI.Label(new Rect(0, 110, w, 30), toast, center);
             if (phase == Phase.Goal) GUI.Label(new Rect(0, H * 0.4f, w, 80), "GOAL!\n<size=16>tap jump to play again</size>", big);
             if (phase == Phase.GameOver) GUI.Label(new Rect(0, H * 0.4f, w, 80), "GAME OVER\n<size=16>tap jump to try again</size>", big);

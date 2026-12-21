@@ -18,6 +18,13 @@ namespace FlexNyx.Gameplay.OnFoot
         public float HoldT, PressT, Lift, Carry;
         public int Face = 1;
         public Vine Climb;
+        /// <summary>Nyx's carry ride (seconds left, and how long it has run). Hold jump to fly up, let go to glide.</summary>
+        public float Ride, RideAge;
+        /// <summary>Spider silk left (seconds): tap jump in the air near an anchor to swing from it.</summary>
+        public float Silk;
+        public class Swing { public Anchor a; public float L, th, w, age; }
+        public Swing SwingOn;
+        public System.Action RideEnded, SwingStarted;
         public float SafeX, SafeY;
         public bool LandedOnMover;
 
@@ -29,6 +36,7 @@ namespace FlexNyx.Gameplay.OnFoot
             X = 120f; Y = map.groundY; VX = 0f; VY = 0f; PrevY = Y;
             OnGround = true; Hold = false; Flutter = true; CanCut = false;
             HoldT = 0f; PressT = 0f; Lift = 0f; Carry = 0f; Face = 1; Climb = null;
+            Ride = 0f; RideAge = 0f; Silk = 0f; SwingOn = null;
             SafeX = X; SafeY = Y;
         }
 
@@ -36,11 +44,14 @@ namespace FlexNyx.Gameplay.OnFoot
         public void Press()
         {
             if (Carry > 0f) { Hold = true; return; }
+            if (SwingOn != null) { LetGo(); return; }   // tap while swinging lets go
             PressT = 0f;
             if (!OnGround && Climb == null)
             {
                 Hold = true; CanCut = false;
-                if (Flutter) { Flutter = false; VY = Mathf.Min(VY, -t.doubleJumpSpeed); Lift = 0.45f; }
+                var a = Silk > 0f ? NearAnchor() : null;
+                if (a != null) { Attach(a); return; }
+                if (Flutter && Ride <= 0f) { Flutter = false; VY = Mathf.Min(VY, -t.doubleJumpSpeed); Lift = 0.45f; }
                 return;
             }
             Hold = true;
@@ -80,6 +91,9 @@ namespace FlexNyx.Gameplay.OnFoot
 
             foreach (var m in map.movers) m.Step(Dt);
             LandedOnMover = false;
+
+            if (Silk > 0f) Silk -= Dt;
+            if (SwingOn != null) { StepSwing(ax); return false; }
 
             if (Carry > 0f)
             {
@@ -129,9 +143,11 @@ namespace FlexNyx.Gameplay.OnFoot
             // Vertical.
             float grav = t.gravity;
             if (Hold && VY < 0f && HoldT < t.holdLowGravityTime) { grav *= t.holdGravityMultiplier; HoldT += Dt; }
+            if (Ride > 0f) grav = Hold ? -1500f : 520f;   // riding Nyx: hold to climb, let go to glide down
             PrevY = Y;
             VY += grav * Dt;
             if (VY > t.maxFallSpeed) VY = t.maxFallSpeed;
+            if (Ride > 0f) VY = Mathf.Clamp(VY, -340f, 230f);
             Y += VY * Dt;
 
             bool landed = false;
@@ -169,13 +185,80 @@ namespace FlexNyx.Gameplay.OnFoot
             else OnGround = false;
 
             if (Lift > 0f) Lift -= Dt;
+            StepRide();
             return Y > map.screenHeight + t.fallDeathBelowScreen;
+        }
+
+        // ---------------------------------------------------------------- Nyx's carry ride (index8.html w1Tick)
+
+        public void StartRide()
+        {
+            Ride = 7f; RideAge = 0f; SwingOn = null; Climb = null; VY = -200f; OnGround = false; Flutter = false;
+        }
+
+        void StepRide()
+        {
+            if (Ride <= 0f) return;
+            Ride -= Dt; RideAge += Dt; Lift = 0.2f; Flutter = false;
+            VY = Mathf.Clamp(VY, -340f, 230f);
+            if ((OnGround && RideAge > 0.8f) || Ride <= 0f || Carry > 0f)
+            {
+                bool thanked = RideAge > 0.8f;
+                Ride = 0f; Flutter = true; Lift = 0f;
+                if (thanked) RideEnded?.Invoke();
+            }
+        }
+
+        // ---------------------------------------------------------------- spider silk swing (gNearAnchor, gAttach, gLetGo)
+
+        Anchor NearAnchor()
+        {
+            Anchor best = null; float bd = 1e9f;
+            foreach (var a in map.anchors)
+            {
+                float dx = a.x - X, dy = (Y - 40f) - a.y, d = Mathf.Sqrt(dx * dx + dy * dy);
+                if (dx > -60f && dx < 240f && dy > 40f && d < 300f && d < bd) { bd = d; best = a; }
+            }
+            return best;
+        }
+
+        void Attach(Anchor a)
+        {
+            float hx = X, hy = Y - 40f;
+            float L = Mathf.Sqrt((hx - a.x) * (hx - a.x) + (hy - a.y) * (hy - a.y)), th = Mathf.Atan2(hx - a.x, hy - a.y);
+            float tx = Mathf.Cos(th), ty = -Mathf.Sin(th), w = (VX * tx + VY * ty) / L;
+            SwingOn = new Swing { a = a, L = Mathf.Clamp(L, 110f, 230f), th = th, w = Mathf.Max(w, 1.2f) };
+            Flutter = true; CanCut = false; Ride = 0f;
+            SwingStarted?.Invoke();
+        }
+
+        void LetGo()
+        {
+            var sw = SwingOn; if (sw == null) return;
+            VX = sw.L * sw.w * Mathf.Cos(sw.th); VY = -sw.L * sw.w * Mathf.Sin(sw.th) - 120f;
+            SwingOn = null; OnGround = false;
+        }
+
+        void StepSwing(float pu)
+        {
+            var sw = SwingOn; sw.age += Dt;
+            // Push the stick the way you're swinging to go higher, against it to slow down.
+            sw.w += (-(1750f / sw.L) * Mathf.Sin(sw.th) + (pu * sw.w > 0f ? pu * 3.6f : pu * 1.4f) - sw.w * 0.1f) * Dt;
+            sw.th += sw.w * Dt;
+            if (sw.th > 1.35f) { sw.th = 1.35f; sw.w = -Mathf.Abs(sw.w) * 0.3f; }
+            else if (sw.th < -1.35f) { sw.th = -1.35f; sw.w = Mathf.Abs(sw.w) * 0.3f; }
+            PrevY = Y;
+            X = sw.a.x + Mathf.Sin(sw.th) * sw.L; Y = sw.a.y + Mathf.Cos(sw.th) * sw.L + 40f;
+            VX = sw.L * sw.w * Mathf.Cos(sw.th); VY = -sw.L * sw.w * Mathf.Sin(sw.th);
+            if (VX > 1f) Face = 1; else if (VX < -1f) Face = -1;
+            OnGround = false;
+            if (sw.age > 9f || Silk <= 0f) LetGo();
         }
 
         /// <summary>Nyx picks Flex up and drops him back at the last safe ground (gRespawn, simplified).</summary>
         public void Respawn()
         {
-            Carry = t.carryTime; VY = 0f; VX = 0f; Climb = null;
+            Carry = t.carryTime; VY = 0f; VX = 0f; Climb = null; Ride = 0f; SwingOn = null;
             X = SafeX; Y = SafeY - t.carryHeightAboveSafe; OnGround = false;
         }
 
