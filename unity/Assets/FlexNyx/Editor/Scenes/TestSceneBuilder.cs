@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using System.IO;
 using FlexNyx.Data;
+using FlexNyx.Gameplay.Cutscenes;
 using FlexNyx.Gameplay.Flight3D;
 using FlexNyx.Gameplay.Flying;
 using FlexNyx.Gameplay.Hub;
@@ -21,6 +22,7 @@ namespace FlexNyx.EditorTools
         const string OnFootPath = "Assets/FlexNyx/Scenes/Test_OnFoot.unity";
         const string Flight3DPath = "Assets/FlexNyx/Scenes/Test_Flight3D.unity";
         const string HubPath = "Assets/FlexNyx/Scenes/Test_Hub.unity";
+        const string CutscenePath = "Assets/FlexNyx/Scenes/Test_CutsceneLook.unity";
         const string DatabasePath = "Assets/FlexNyx/Data/GameDatabase.asset";
 
         static TestSceneBuilder()
@@ -28,8 +30,8 @@ namespace FlexNyx.EditorTools
             EditorApplication.delayCall += () =>
             {
                 if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-                bool needOnFoot = !File.Exists(OnFootPath), needFlying = !File.Exists(FlyingPath), need3D = !File.Exists(Flight3DPath), needHub = !File.Exists(HubPath);
-                if (!needOnFoot && !needFlying && !need3D && !needHub) return;
+                bool needOnFoot = !File.Exists(OnFootPath), needFlying = !File.Exists(FlyingPath), need3D = !File.Exists(Flight3DPath), needHub = !File.Exists(HubPath), needCut = !File.Exists(CutscenePath);
+                if (!needOnFoot && !needFlying && !need3D && !needHub && !needCut) return;
                 // Never close a scene with unsaved work: ask for the menu item instead.
                 for (int i = 0; i < EditorSceneManager.sceneCount; i++)
                 {
@@ -40,6 +42,7 @@ namespace FlexNyx.EditorTools
                     }
                 }
                 string previous = EditorSceneManager.GetActiveScene().path;
+                if (needCut) BuildCutsceneLook();
                 if (needHub) BuildHub();
                 if (need3D) BuildFlight3D();
                 if (needOnFoot) BuildOnFoot();
@@ -53,6 +56,7 @@ namespace FlexNyx.EditorTools
         static void BuildFromMenu()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            BuildCutsceneLook();
             BuildHub();
             BuildFlight3D();
             BuildOnFoot();
@@ -96,6 +100,14 @@ namespace FlexNyx.EditorTools
             Debug.Log("[Flex & Nyx] Built " + Flight3DPath);
         }
 
+        static void BuildCutsceneLook()
+        {
+            NewSceneWithCamera();
+            new GameObject("CutsceneLookTest").AddComponent<CutsceneLookTest>();
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), CutscenePath);
+            Debug.Log("[Flex & Nyx] Built " + CutscenePath);
+        }
+
         static void BuildHub()
         {
             NewSceneWithCamera();
@@ -109,7 +121,8 @@ namespace FlexNyx.EditorTools
         static void UpdateBuildList()
         {
             var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            scenes.RemoveAll(s => s.path == FlyingPath || s.path == OnFootPath || s.path == Flight3DPath || s.path == HubPath);
+            scenes.RemoveAll(s => s.path == FlyingPath || s.path == OnFootPath || s.path == Flight3DPath || s.path == HubPath || s.path == CutscenePath);
+            scenes.Insert(0, new EditorBuildSettingsScene(CutscenePath, true));
             scenes.Insert(0, new EditorBuildSettingsScene(HubPath, true));
             scenes.Insert(0, new EditorBuildSettingsScene(Flight3DPath, true));
             scenes.Insert(0, new EditorBuildSettingsScene(OnFootPath, true));

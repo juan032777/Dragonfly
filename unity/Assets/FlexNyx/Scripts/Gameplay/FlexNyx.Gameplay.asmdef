@@ -3,7 +3,9 @@
     "rootNamespace": "FlexNyx.Gameplay",
     "references": [
         "FlexNyx.Runtime",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

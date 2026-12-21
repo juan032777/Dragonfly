@@ -458,6 +458,74 @@
    ],
    "emissionStrength": 0.0,
    "alpha": 1.0
+  },
+  {
+   "name": "Env_dirt",
+   "color": [
+    0.2275,
+    0.149,
+    0.0784
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_dirt2",
+   "color": [
+    0.3529,
+    0.2275,
+    0.1176
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_ember",
+   "color": [
+    1.0,
+    0.6039,
+    0.2275
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    0.6039,
+    0.2275
+   ],
+   "emissionStrength": 3.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_scorch",
+   "color": [
+    0.0784,
+    0.0471,
+    0.0235
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.06,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
   }
  ]
 }

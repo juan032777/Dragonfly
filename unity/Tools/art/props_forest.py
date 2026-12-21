@@ -136,9 +136,57 @@ def rock(seed=13):
     blob('rock', (0, 0, 0.12), (0.36, 0.3, 0.22), M('stone'), seed, rough=0.12, sub=1, smooth=False)
     blob('moss', (0.02, 0, 0.28), (0.24, 0.2, 0.05), M('moss'), seed + 1, rough=0.05, sub=1)
 
+def crater(seed=14):
+    # Crash site, about 4 across: torn dirt rim, scorched centre, snapped branches and glowing embers.
+    rnd = random.Random(seed)
+    P.update({'dirt': '#3a2614', 'dirt2': '#5a3a1e', 'scorch': '#140c06', 'ember': '#ff9a3a'})
+    E.P.update(P)
+    bm = bmesh.new()
+    bmesh.ops.create_circle(bm, cap_ends=True, segments=28, radius=2.1)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=2, use_grid_fill=True)
+    for v in bm.verts:
+        r = math.hypot(v.co.x, v.co.y)
+        v.co.z = -0.35 * max(0, 1 - (r / 1.6) ** 2) + 0.28 * math.exp(-((r - 1.75) / 0.3) ** 2) * (0.7 + 0.6 * rnd.random())
+    E.obj_from_bm('bowl', bm, M('dirt'), True)
+    blob('scorch', (0, 0, -0.3), (1.1, 1.0, 0.06), M('scorch', rough=0.9), seed, rough=0.1, sub=2)
+    for i in range(9):
+        a = rnd.uniform(0, 2 * math.pi); r = rnd.uniform(1.7, 2.3)
+        blob('clod', (r * math.cos(a), r * math.sin(a), 0.12), (0.22, 0.18, 0.12), M('dirt2'), seed + i, rough=0.12, sub=1, smooth=False)
+    for i in range(5):
+        a = rnd.uniform(0, 2 * math.pi); r = rnd.uniform(0.9, 2.0)
+        cyl('branch', (r * math.cos(a), r * math.sin(a), 0.05), 0.05, 0.03, rnd.uniform(0.8, 1.4), M('bark'), segs=5,
+            rot=R(math.degrees(a) + rnd.uniform(-40, 40), 'Z') @ R(rnd.uniform(70, 88), 'Y'))
+    for i in range(10):
+        a = rnd.uniform(0, 2 * math.pi); r = rnd.uniform(0.1, 1.2)
+        blob('ember', (r * math.cos(a), r * math.sin(a), -0.25), (0.05, 0.05, 0.03), M('ember', emit=P['ember'], emit_str=3.0), seed + 30 + i, rough=0.0, sub=1)
+
+def big_tree(seed=15):
+    # Large gnarled forest tree for cutscene sets, 1 unit = 1 m, about 9 m tall.
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=0.75, radius2=0.42, depth=6.0)
+    bmesh.ops.translate(bm, vec=(0, 0, 3.0), verts=bm.verts)
+    for v in bm.verts:
+        a = math.atan2(v.co.y, v.co.x)
+        k = 1.0 + 0.12 * math.sin(a * 6 + v.co.z * 1.3) + (0.35 * math.exp(-v.co.z * 1.4))
+        v.co.x *= k; v.co.y *= k
+        v.co.x += 0.25 * math.sin(v.co.z * 0.5)
+    E.obj_from_bm('trunk', bm, M('bark'), True)
+    for i in range(6):
+        a = i / 6 * 2 * math.pi + 0.4
+        cyl('root', (0.5 * math.cos(a), 0.5 * math.sin(a), 0.35), 0.28, 0.06, 1.6, M('bark'), segs=6,
+            rot=R(math.degrees(a), 'Z') @ R(72, 'Y'))
+    for k, (dx, z, ang) in enumerate([(0.3, 4.2, 55), (-0.2, 4.9, -60), (0.1, 5.4, 20)]):
+        cyl('limb', (dx, 0, z), 0.2, 0.07, 2.4, M('bark'), segs=6, rot=R(ang, 'Y'))
+    rnd = random.Random(seed)
+    for i, (x, y, z, s) in enumerate([(0, 0, 7.4, 2.6), (1.8, 0.4, 6.6, 1.9), (-1.9, -0.3, 6.8, 2.0), (0.5, -1.2, 8.3, 1.7), (-0.6, 1.3, 8.0, 1.6), (2.4, -0.8, 5.8, 1.3)]):
+        blob('crown', (x, y, z), (s, s * 0.9, s * 0.8), M(['leaf', 'leafhi', 'leaf'][i % 3]), seed * 10 + i, rough=0.22, sub=2)
+        blob('under', (x, y, z - s * 0.45), (s * 0.85, s * 0.8, s * 0.35), M('leafdk'), seed * 10 + 50 + i, rough=0.15, sub=1)
+    blob('moss', (0.2, 0.75, 1.2), (0.4, 0.15, 0.6), M('moss'), seed, rough=0.1, sub=1)
+
 PROPS = {'TreeTrunk': tree_trunk, 'TreeCrown': tree_crown, 'TreeRoots': tree_roots, 'Wasp': wasp, 'Beetle': beetle,
          'Frog': frog, 'Moth': moth, 'MothGold': lambda: moth(17, True), 'WindOrb': wind_orb, 'Moon': moon,
-         'BgTree': bg_tree, 'BgTreeTall': lambda: bg_tree(20, True), 'Fern': fern, 'Mushrooms': mushrooms, 'Rock': rock}
+         'BgTree': bg_tree, 'BgTreeTall': lambda: bg_tree(20, True), 'Fern': fern, 'Mushrooms': mushrooms, 'Rock': rock,
+         'Crater': crater, 'BigTree': big_tree}
 
 if __name__ == '__main__':
     out = sys.argv[-1]
