@@ -25,7 +25,7 @@ namespace FlexNyx.EditorTools
         [System.Serializable] class MatEntry { public string name; public float[] color; public float metallic, smoothness; public float[] emission; public float emissionStrength, alpha; }
         [System.Serializable] class MatTable { public MatEntry[] materials; }
 
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
 
         bool IsCharacter => assetPath.StartsWith(Folder) && assetPath.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase);
 
@@ -107,12 +107,16 @@ namespace FlexNyx.EditorTools
         }
 
         static MatTable table;
+        static System.DateTime tableTime;
         static MatEntry Lookup(string name)
         {
-            if (table == null)
+            if (!File.Exists(MaterialTable)) return null;
+            // Reload when the file changes, so editing the colours re-colours on the next import.
+            var t = File.GetLastWriteTimeUtc(MaterialTable);
+            if (table == null || t != tableTime)
             {
-                if (!File.Exists(MaterialTable)) return null;
                 table = JsonUtility.FromJson<MatTable>(File.ReadAllText(MaterialTable));
+                tableTime = t;
             }
             if (table?.materials == null) return null;
             foreach (var m in table.materials) if (m.name == name) return m;

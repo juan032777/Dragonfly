@@ -22,7 +22,7 @@ namespace FlexNyx.EditorTools
         [System.Serializable] class MatEntry { public string name; public float[] color; public float metallic, smoothness; public float[] emission; public float emissionStrength, alpha; }
         [System.Serializable] class MatTable { public MatEntry[] materials; }
 
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         bool IsProp => assetPath.StartsWith(Root) && assetPath.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase);
         string Folder => Path.GetDirectoryName(assetPath).Replace('\\', '/') + "/";
@@ -77,14 +77,16 @@ namespace FlexNyx.EditorTools
             }
         }
 
-        static readonly Dictionary<string, MatTable> tables = new Dictionary<string, MatTable>();
+        static readonly Dictionary<string, (MatTable table, System.DateTime time)> tables = new Dictionary<string, (MatTable, System.DateTime)>();
         static MatEntry Lookup(string path, string name)
         {
-            if (!tables.TryGetValue(path, out var t))
+            var time = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : default;
+            if (!tables.TryGetValue(path, out var cached) || cached.time != time)
             {
-                t = File.Exists(path) ? JsonUtility.FromJson<MatTable>(File.ReadAllText(path)) : null;
-                tables[path] = t;
+                cached = (File.Exists(path) ? JsonUtility.FromJson<MatTable>(File.ReadAllText(path)) : null, time);
+                tables[path] = cached;   // reload when the file changes
             }
+            var t = cached.table;
             if (t?.materials == null) return null;
             foreach (var m in t.materials) if (m.name == name) return m;
             return null;

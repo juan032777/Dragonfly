@@ -3,12 +3,12 @@
   {
    "name": "Flex_gold",
    "color": [
-    0.9098,
-    0.6902,
-    0.2275
+    0.949,
+    0.7412,
+    0.2902
    ],
    "metallic": 1.0,
-   "smoothness": 0.725,
+   "smoothness": 0.8,
    "emission": [
     1.0,
     1.0,
@@ -37,12 +37,12 @@
   {
    "name": "Flex_green",
    "color": [
-    0.1804,
-    0.6392,
-    0.2627
+    0.1098,
+    0.4902,
+    0.2
    ],
-   "metallic": 0.0,
-   "smoothness": 0.787,
+   "metallic": 0.45,
+   "smoothness": 0.72,
    "emission": [
     1.0,
     1.0,
@@ -54,12 +54,12 @@
   {
    "name": "Flex_dgreen",
    "color": [
-    0.0902,
-    0.3765,
-    0.1647
+    0.0549,
+    0.2902,
+    0.1255
    ],
-   "metallic": 0.0,
-   "smoothness": 0.73,
+   "metallic": 0.45,
+   "smoothness": 0.66,
    "emission": [
     1.0,
     1.0,
@@ -88,12 +88,12 @@
   {
    "name": "Flex_gun",
    "color": [
-    0.349,
-    0.3843,
-    0.4314
+    0.2353,
+    0.2627,
+    0.298
    ],
-   "metallic": 0.9,
-   "smoothness": 0.64,
+   "metallic": 0.95,
+   "smoothness": 0.7,
    "emission": [
     1.0,
     1.0,

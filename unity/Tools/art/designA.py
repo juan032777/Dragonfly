@@ -3,11 +3,11 @@ from kit import *
 
 def palette():
     return dict(
-        green=mat('green', '#2ea343', rough=0.25, coat=1.0),
-        dgreen=mat('dgreen', '#17602a', rough=0.3, coat=0.9),
-        gun=mat('gun', '#59626e', metal=0.9, rough=0.3, coat=0.3),
+        green=mat('green', '#1c7d33', metal=0.45, rough=0.33, coat=1.0),
+        dgreen=mat('dgreen', '#0e4a20', metal=0.45, rough=0.38, coat=0.9),
+        gun=mat('gun', '#3c434c', metal=0.95, rough=0.23, coat=0.3),
         suit=mat('suit', '#1b2027', rough=0.6, coat=0.1),
-        gold=mat('gold', '#e8b03a', metal=1.0, rough=0.2, coat=0.3),
+        gold=mat('gold', '#f2bd4a', metal=1.0, rough=0.11, coat=0.3),
         visor=mat('visor', '#ffb21a', rough=0.05, coat=1.0, emit='#ff9a00', emit_str=3.0),
         blade=mat('blade', '#d6ffe4', rough=0.05, coat=0.6, transmit=0.7, film=430, emit='#7dffb0', emit_str=0.25, alpha=0.85),
         violet=mat('violet', '#a04ce8', rough=0.18, coat=1.0),
