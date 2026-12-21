@@ -40,10 +40,11 @@ def build_nyx(tri_target=40000):
     bind(mesh, arm)
     return arm, mesh, tris
 
-def wings(up_f, up_b, sweep=0.0):
-    """up_* = degrees the front/back wing tips rise; sweep = degrees the tips swing backwards."""
-    return {'wingF_L': ('w', -up_f, 0, -sweep), 'wingF_R': ('w', up_f, 0, sweep),
-            'wingB_L': ('w', -up_b, 0, -sweep * 0.7), 'wingB_R': ('w', up_b, 0, sweep * 0.7)}
+def wings(up_f, up_b, sweep=0.0, twist=0.0):
+    """up_* = degrees the front/back wing tips rise; sweep = degrees the tips swing backwards;
+    twist = degrees the leading edge tips up, so the wing surface shows from behind (3D levels)."""
+    return {'wingF_L': ('w', -up_f, -twist, -sweep), 'wingF_R': ('w', up_f, -twist, sweep),
+            'wingB_L': ('w', -up_b, -twist, -sweep * 0.7), 'wingB_R': ('w', up_b, -twist, sweep * 0.7)}
 
 def tail(curl, sway):
     return {'tail%d' % i: ('w', 0, curl, sway) for i in range(2, 6)}
@@ -52,7 +53,7 @@ def nyx_actions(arm):
     import math as m
     def cyc(n, fn):
         return {f: fn(2 * m.pi * f / n) for f in range(0, n + 1, max(1, n // 8))}
-    action(arm, 'Fly', 8, cyc(8, lambda a: {**wings(38 * m.cos(a), 38 * m.cos(a + 2.2)), **tail(-2 * m.sin(a), 0),
+    action(arm, 'Fly', 8, cyc(8, lambda a: {**wings(12 + 38 * m.cos(a), 12 + 38 * m.cos(a + 2.2), twist=28 + 8 * m.sin(a)), **tail(-2 * m.sin(a), 0),
                                            'root': ('loc', 0, 0.015 * m.sin(a), 0)}))
     action(arm, 'Hover', 12, cyc(12, lambda a: {**wings(22 * m.cos(a) + 6, 22 * m.cos(a + 2.4) + 6), **tail(-6 + 3 * m.sin(a), 2 * m.sin(a / 2)),
                                               'thorax': ('w', 0, -8, 0), 'root': ('loc', 0, 0.04 * m.sin(a), 0)}))
