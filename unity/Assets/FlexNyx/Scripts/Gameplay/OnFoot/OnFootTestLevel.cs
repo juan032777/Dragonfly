@@ -71,13 +71,23 @@ namespace FlexNyx.Gameplay.OnFoot
             flex = new FlexOnFoot(tuning);
             input = new OnFootInput { tuning = tuning, IsOnFireButton = OnFireButton, UiScale = () => UiScale };
             SetUpCamera();
+            mossy = PropSet.Load("mossytrail"); forest = PropSet.Load("ancientforest");
             if (FindAnyObjectByType<Light>() == null)
             {
-                var sun = new GameObject("Sun").AddComponent<Light>();
-                sun.type = LightType.Directional; sun.intensity = 1.2f; sun.color = new Color(1f, 0.96f, 0.88f);
-                sun.transform.rotation = Quaternion.Euler(40f, -30f, 0f);
-                sun.transform.SetParent(transform, false);
-                RenderSettings.ambientLight = new Color(0.28f, 0.36f, 0.3f);
+                // Moonlight (the Ancient Forest look): soft green-white key from the upper left, a cool rim from behind.
+                var moon = new GameObject("Moonlight").AddComponent<Light>();
+                moon.type = LightType.Directional; moon.intensity = 1.25f; moon.color = new Color(0.82f, 1f, 0.8f);
+                moon.transform.rotation = Quaternion.Euler(35f, 25f, 0f);
+                moon.transform.SetParent(transform, false);
+                var rim = new GameObject("Rim").AddComponent<Light>();
+                rim.type = LightType.Directional; rim.intensity = 0.45f; rim.color = new Color(0.55f, 0.7f, 1f);
+                rim.transform.rotation = Quaternion.Euler(20f, 200f, 0f);
+                rim.transform.SetParent(transform, false);
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+                RenderSettings.ambientLight = new Color(0.2f, 0.3f, 0.24f);
+                RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
+                RenderSettings.fogColor = new Color(0.04f, 0.08f, 0.1f);
+                RenderSettings.fogStartDistance = 14f; RenderSettings.fogEndDistance = 52f;
             }
             BuildFlexAndNyx();
             StartLevel(resetLives: true);
@@ -94,7 +104,7 @@ namespace FlexNyx.Gameplay.OnFoot
             }
             mainCam.fieldOfView = 35f;
             mainCam.clearFlags = CameraClearFlags.SolidColor;
-            mainCam.backgroundColor = new Color(0.08f, 0.16f, 0.12f);
+            mainCam.backgroundColor = new Color(0.035f, 0.07f, 0.1f);   // moonlit night sky
             mainCam.nearClipPlane = 0.3f;
             mainCam.farClipPlane = 200f;
         }
@@ -128,6 +138,47 @@ namespace FlexNyx.Gameplay.OnFoot
             phase = Phase.Playing;
         }
 
+        // ---------------------------------------------------------------- Blender props (Art/Environments/MossyTrail, AncientForest)
+
+        PropSet mossy, forest;
+
+        /// <summary>A Blender prop under a holder (so the holder can be moved and stretched); null if not imported.</summary>
+        Transform Model(string name, Transform parent)
+        {
+            var prefab = mossy != null ? mossy.Get(name) : null;
+            if (prefab == null && forest != null) prefab = forest.Get(name);
+            if (prefab == null) return null;
+            var holder = new GameObject(name).transform;
+            holder.SetParent(parent, false);
+            var go = Instantiate(prefab, holder);
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = prefab.transform.localRotation;
+            go.transform.localScale = prefab.transform.localScale;
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return holder;
+        }
+
+        /// <summary>Stretches a unit-box prop (bottom-centred, 1 x 1 x 1) over an HTML rect; null if not imported.</summary>
+        Transform Stretch(string name, Transform parent, float x, float y, float w, float h, float depth, float z = 0f)
+        {
+            var v = Model(name, parent);
+            if (v == null) return null;
+            v.position = ToWorld(x + w / 2f, y + h, z);
+            v.localScale = new Vector3(w / Ppu, h / Ppu, depth);
+            return v;
+        }
+
+        /// <summary>A prop scaled evenly, centred on an HTML point.</summary>
+        Transform Place(string name, Transform parent, float x, float y, float size, float z = 0f, float yaw = 0f)
+        {
+            var v = Model(name, parent);
+            if (v == null) return null;
+            v.position = ToWorld(x, y, z);
+            v.localScale = Vector3.one * size;
+            v.rotation = Quaternion.Euler(0f, yaw, 0f);
+            return v;
+        }
+
         Transform Prim(PrimitiveType type, Transform parent, Color color)
         {
             var go = GameObject.CreatePrimitive(type);
@@ -159,6 +210,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 if (s.kind == SolidKind.Boulder || s.kind == SolidKind.Gate) continue;   // they move: BuildPuzzleViews
                 // Ground and ledges reach far below the screen in the HTML game; draw only the top part.
                 float h = Mathf.Min(s.h, map.groundY + 400f - s.y);
+                if (Dress(s, h)) continue;
                 Color c;
                 switch (s.kind)
                 {
@@ -198,26 +250,32 @@ namespace FlexNyx.Gameplay.OnFoot
             }
             foreach (var w in map.wasps)
             {
-                var v = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.95f, 0.75f, 0.1f));
-                v.localScale = new Vector3(0.3f, 0.2f, 0.2f);
-                var stripe = Prim(PrimitiveType.Cube, v, new Color(0.1f, 0.08f, 0.05f));
-                stripe.localScale = new Vector3(0.25f, 1.05f, 1.05f);
+                var v = Place("Wasp", levelRoot, w.x, w.y, 0.55f);
+                if (v == null)
+                {
+                    v = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.95f, 0.75f, 0.1f));
+                    v.localScale = new Vector3(0.3f, 0.2f, 0.2f);
+                    var stripe = Prim(PrimitiveType.Cube, v, new Color(0.1f, 0.08f, 0.05f));
+                    stripe.localScale = new Vector3(0.25f, 1.05f, 1.05f);
+                }
                 waspViews[w] = v;
             }
             foreach (var at in map.acornTrees)
             {
                 // An oak bough hanging into the screen top (the acorn drops from it).
+                if (Place("OakBough", levelRoot, at.x + 10f, map.groundY - 285f, 1.6f, 0.2f) != null) continue;
                 var crown = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.2f, 0.45f, 0.2f));
                 crown.localScale = new Vector3(2.2f, 1.1f, 1f);
                 crown.position = ToWorld(at.x + 10f, map.groundY - 300f, 0.4f);
             }
             foreach (var vn in map.vines)
             {
-                var leaves = Box(levelRoot, vn.x - 6f, vn.y0, 10f, vn.y1 - vn.y0, 0.7f, new Color(0.2f, 0.75f, 0.25f));
+                var leaves = Box(levelRoot, vn.x - 6f, vn.y0, 10f, vn.y1 - vn.y0, 0.7f, mossy != null ? new Color(0.13f, 0.36f, 0.12f) : new Color(0.2f, 0.75f, 0.25f));
                 leaves.position += new Vector3(0f, 0f, -0.05f);
             }
             foreach (var t in map.thorns)
             {
+                if (Stretch("Thorns", levelRoot, t.x - 4f, t.y - 28f, t.w + 8f, 30f, 0.6f, -0.2f) != null) continue;
                 int n = Mathf.Max(2, Mathf.RoundToInt(t.w / 14f));
                 for (int i = 0; i < n; i++)
                 {
@@ -230,27 +288,37 @@ namespace FlexNyx.Gameplay.OnFoot
             foreach (var m in map.movers) moverViews[m] = Box(levelRoot, m.x, m.y, m.w, 12f, 0.6f, new Color(0.4f, 0.75f, 0.3f));
             foreach (var b in map.beetles)
             {
-                var v = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.15f, 0.45f, 0.3f));
-                v.localScale = new Vector3(0.4f, 0.26f, 0.3f);
+                var v = Place("Beetle", levelRoot, b.x, b.y, 0.6f);
+                if (v == null) { v = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.15f, 0.45f, 0.3f)); v.localScale = new Vector3(0.4f, 0.26f, 0.3f); }
                 beetleViews[b] = v;
             }
             foreach (var mo in map.moths)
             {
-                var v = Prim(PrimitiveType.Sphere, levelRoot, mo.golden ? new Color(1f, 0.85f, 0.2f) : new Color(0.55f, 0.75f, 1f));
-                v.localScale = Vector3.one * 0.14f;
-                v.position = ToWorld(mo.x, mo.y);
+                var v = Place(mo.golden ? "MothGold" : "Moth", levelRoot, mo.x, mo.y, mo.golden ? 0.36f : 0.3f, -0.1f);
+                if (v == null)
+                {
+                    v = Prim(PrimitiveType.Sphere, levelRoot, mo.golden ? new Color(1f, 0.85f, 0.2f) : new Color(0.55f, 0.75f, 1f));
+                    v.localScale = Vector3.one * 0.14f;
+                    v.position = ToWorld(mo.x, mo.y);
+                }
                 mothViews[mo] = v;
             }
             // Goal flag.
-            Box(levelRoot, map.goalX, map.groundY - 220f, 8f, 220f, 0.1f, new Color(0.9f, 0.9f, 0.9f));
-            Box(levelRoot, map.goalX + 8f, map.groundY - 220f, 60f, 36f, 0.05f, new Color(0.6f, 0.3f, 0.9f));
-            // Far hills for depth.
-            for (int i = 0; i < 14; i++)
+            if (Place("GoalFlag", levelRoot, map.goalX, map.groundY, 220f / Ppu, -0.2f) == null)
             {
-                var hill = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.12f, 0.3f, 0.16f));
-                float size = 4f + (i * 37 % 5);
-                hill.localScale = new Vector3(size * 1.6f, size, 1f);
-                hill.position = new Vector3(i * 9f, -1.5f + size * 0.2f, 10f + (i % 3) * 4f);
+                Box(levelRoot, map.goalX, map.groundY - 220f, 8f, 220f, 0.1f, new Color(0.9f, 0.9f, 0.9f));
+                Box(levelRoot, map.goalX + 8f, map.groundY - 220f, 60f, 36f, 0.05f, new Color(0.6f, 0.3f, 0.9f));
+            }
+            if (mossy != null) BuildBackdrop();
+            else
+            {
+                for (int i = 0; i < 14; i++)
+                {
+                    var hill = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.12f, 0.3f, 0.16f));
+                    float size = 4f + (i * 37 % 5);
+                    hill.localScale = new Vector3(size * 1.6f, size, 1f);
+                    hill.position = new Vector3(i * 9f, -1.5f + size * 0.2f, 10f + (i % 3) * 4f);
+                }
             }
         }
 
@@ -266,6 +334,8 @@ namespace FlexNyx.Gameplay.OnFoot
             perchViews.Clear(); spiderViews.Clear(); anchorGlows.Clear();
             foreach (var p in map.perches)
             {
+                var pm = Place("Perch", levelRoot, p.x, p.y, 0.8f, -0.1f);
+                if (pm != null) { perchViews[p] = pm; continue; }
                 // A glowing purple wing-mark where Nyx waits for Flex.
                 var v = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.7f, 0.35f, 1f));
                 v.localScale = Vector3.one * 0.2f;
@@ -280,6 +350,8 @@ namespace FlexNyx.Gameplay.OnFoot
             }
             foreach (var sp in map.spiders)
             {
+                var sm = Place("Spider", levelRoot, sp.x, sp.y, 0.55f, -0.1f);
+                if (sm != null) { spiderViews[sp] = sm; continue; }
                 var v = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.92f, 0.92f, 0.96f));
                 v.localScale = new Vector3(0.22f, 0.2f, 0.2f);
                 for (int i = 0; i < 8; i++)
@@ -300,13 +372,14 @@ namespace FlexNyx.Gameplay.OnFoot
                 var knot = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.75f, 0.7f, 0.55f));
                 knot.localScale = Vector3.one * 0.18f;
                 knot.position = ToWorld(a.x, a.y, -0.05f);
+                if (Place("Anchor", levelRoot, a.x, a.y, 0.9f, -0.05f) != null) knot.GetComponent<Renderer>().enabled = false;
                 var glow = Prim(PrimitiveType.Sphere, knot, new Color(0.8f, 0.85f, 1f));
                 glow.localScale = Vector3.one * 2.2f;
                 var gr = glow.GetComponent<Renderer>();
                 gr.material.color = new Color(0.8f, 0.85f, 1f);
                 anchorGlows[a] = gr;
                 // A short leafy bough the anchor hangs from.
-                Box(levelRoot, a.x - 50f, a.y - 26f, 100f, 14f, 0.4f, new Color(0.25f, 0.5f, 0.2f));
+                if (mossy == null) Box(levelRoot, a.x - 50f, a.y - 26f, 100f, 14f, 0.4f, new Color(0.25f, 0.5f, 0.2f));
             }
             if (silkLine == null)
             {
@@ -400,14 +473,30 @@ namespace FlexNyx.Gameplay.OnFoot
             puzzleViews.Clear();
             foreach (var p in map.puzzles)
             {
-                var boulder = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.52f, 0.52f, 0.46f));
-                boulder.localScale = Vector3.one * (p.boulder.w / Ppu) * 1.05f;
-                var moss = Prim(PrimitiveType.Sphere, boulder, new Color(0.3f, 0.55f, 0.22f));
-                moss.localScale = new Vector3(0.7f, 0.35f, 0.7f); moss.localPosition = new Vector3(0f, 0.38f, 0f);
+                Transform boulder;
+                var bm = Model("Boulder", levelRoot);
+                if (bm != null)
+                {
+                    // Pivot at the middle so it can roll.
+                    boulder = new GameObject("Boulder pivot").transform; boulder.SetParent(levelRoot, false);
+                    bm.SetParent(boulder, false); bm.localPosition = new Vector3(0f, -0.5f, 0f);
+                    boulder.localScale = Vector3.one * (p.boulder.w / Ppu) * 1.1f;
+                }
+                else
+                {
+                    boulder = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.52f, 0.52f, 0.46f));
+                    boulder.localScale = Vector3.one * (p.boulder.w / Ppu) * 1.05f;
+                    var moss = Prim(PrimitiveType.Sphere, boulder, new Color(0.3f, 0.55f, 0.22f));
+                    moss.localScale = new Vector3(0.7f, 0.35f, 0.7f); moss.localPosition = new Vector3(0f, 0.38f, 0f);
+                }
                 var gate = new GameObject("Gate").transform; gate.SetParent(levelRoot, false);
-                var slab = Box(gate, p.gate.x, p.gate.y, p.gate.w, p.gate.h, 0.8f, new Color(0.3f, 0.3f, 0.34f));
-                for (int i = 0; i < 4; i++) Box(gate, p.gate.x + 4f, p.gate.y + 40f + i * 110f, p.gate.w - 8f, 10f, 0.85f, new Color(0.55f, 0.5f, 0.35f));
-                var plate = Box(levelRoot, p.plateX0, map.groundY - 6f, p.plateX1 - p.plateX0, 8f, 1.2f, new Color(0.62f, 0.6f, 0.52f));
+                if (Stretch("Gate", gate, p.gate.x, p.gate.y, p.gate.w, p.gate.h, 0.8f) == null)
+                {
+                    Box(gate, p.gate.x, p.gate.y, p.gate.w, p.gate.h, 0.8f, new Color(0.3f, 0.3f, 0.34f));
+                    for (int i = 0; i < 4; i++) Box(gate, p.gate.x + 4f, p.gate.y + 40f + i * 110f, p.gate.w - 8f, 10f, 0.85f, new Color(0.55f, 0.5f, 0.35f));
+                }
+                var plate = Stretch("Plate", levelRoot, p.plateX0, map.groundY - 8f, p.plateX1 - p.plateX0, 8f, 1.0f, -0.3f)
+                            ?? Box(levelRoot, p.plateX0, map.groundY - 6f, p.plateX1 - p.plateX0, 8f, 1.2f, new Color(0.62f, 0.6f, 0.52f));
                 puzzleViews[p] = (boulder, gate, plate);
             }
         }
@@ -420,7 +509,91 @@ namespace FlexNyx.Gameplay.OnFoot
                 boulder.position = ToWorld(p.boulder.x + p.boulder.w / 2f, p.boulder.y + p.boulder.h / 2f, 0f);
                 boulder.rotation = Quaternion.Euler(0f, 0f, -p.rot * Mathf.Rad2Deg);
                 gate.position = new Vector3(0f, (p.gateY0 - p.gate.y) / Ppu, 0f);
-                plate.position = ToWorld((p.plateX0 + p.plateX1) / 2f, map.groundY - (p.down ? 1f : 4f), 0f);
+                plate.position = mossy != null ? ToWorld((p.plateX0 + p.plateX1) / 2f, map.groundY + (p.down ? 4f : 0f), -0.3f)
+                                               : ToWorld((p.plateX0 + p.plateX1) / 2f, map.groundY - (p.down ? 1f : 4f), 0f);
+            }
+        }
+
+        /// <summary>Draws a solid with the Mossy Trail props. False if the props aren't imported (grey boxes then).</summary>
+        bool Dress(Solid s, float h)
+        {
+            if (mossy == null) return false;
+            Transform v = null;
+            switch (s.kind)
+            {
+                case SolidKind.Ground:
+                case SolidKind.Ledge:
+                case SolidKind.Wall:
+                {
+                    var body = Box(levelRoot, s.x, s.y + 6f, s.w, h - 6f, s.kind == SolidKind.Ground ? 2f : 0.8f,
+                        s.kind == SolidKind.Ground ? new Color(0.16f, 0.1f, 0.055f) : new Color(0.11f, 0.12f, 0.1f));
+                    Stretch("GrassCap", levelRoot, s.x - 4f, s.y - 6f, s.w + 8f, 20f, s.kind == SolidKind.Ground ? 2.05f : 0.85f);
+                    if (s.kind == SolidKind.Ground) DressGround(s);
+                    return true;
+                }
+                case SolidKind.Stump: v = Stretch("Stump", levelRoot, s.x - 4f, s.y, s.w + 8f, s.h, 0.7f); break;
+                case SolidKind.Trunk: v = Stretch("TrunkWall", levelRoot, s.x, s.y, s.w, h, 1.4f); if (v != null) Stretch("GrassCap", levelRoot, s.x - 6f, s.y - 6f, s.w + 12f, 20f, 1.45f); break;
+                case SolidKind.Branch: v = Stretch("Branch", levelRoot, s.x - 6f, s.y, s.w + 12f, s.h + 4f, 0.45f); break;
+                case SolidKind.Crate: v = Stretch("Crate", levelRoot, s.x, s.y, s.w, s.h, 0.42f); if (v != null) crateViews[s] = v; break;
+                case SolidKind.Block: v = Stretch("StoneBlock", levelRoot, s.x, s.y, s.w, s.h, 0.42f); break;
+                case SolidKind.Log: v = Stretch("Branch", levelRoot, s.x, s.y, s.w, s.h, 0.5f); break;
+                case SolidKind.Rock: v = Stretch("Boulder", levelRoot, s.x, s.y, s.w, s.h, 0.6f); break;
+            }
+            return v != null;
+        }
+
+        /// <summary>Ferns, grass tufts, mushrooms and rocks along the ground's front edge (seeded by position).</summary>
+        void DressGround(Solid s)
+        {
+            var rnd = new System.Random((int)s.x * 31 + 7);
+            string[] kinds = { "GrassTuft", "Fern", "GrassTuft", "Mushrooms", "GrassTuft", "Rock" };
+            for (float x = s.x + 20f; x < s.x + s.w - 20f; x += 55f + (float)rnd.NextDouble() * 70f)
+            {
+                string k = kinds[rnd.Next(kinds.Length)];
+                float size = k == "Rock" ? 0.35f : k == "Fern" ? 0.7f : 0.55f;
+                Place(k, levelRoot, x, s.y + 2f, size * (0.8f + (float)rnd.NextDouble() * 0.5f), -0.7f - (float)rnd.NextDouble() * 0.4f, (float)rnd.NextDouble() * 360f);
+            }
+        }
+
+        void BuildBackdrop()
+        {
+            // Moon, misty tree lines behind (dark blue silhouettes, as in Ancient Forest) and fireflies.
+            var root = new GameObject("Backdrop").transform; root.SetParent(levelRoot, false);
+            var moon = Model("Moon", root);
+            if (moon != null) { moon.localScale = Vector3.one * 5f; moon.position = new Vector3(14f, 9f, 45f); }
+            var rnd = new System.Random(5);
+            string[] kinds = { "BgTree", "BgTreeTall" };
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            for (int layer = 0; layer < 3; layer++)
+            {
+                var mat = new Material(shader) { color = Color.Lerp(new Color(0.045f, 0.09f, 0.13f), new Color(0.03f, 0.06f, 0.09f), layer / 2f) };
+                if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0f);
+                float z = 12f + layer * 9f, len = map.length / Ppu + 40f;
+                for (float x = -20f; x < len; x += 4f + (float)rnd.NextDouble() * 4f + layer * 2f)
+                {
+                    var v = Model(kinds[rnd.Next(2)], root);
+                    if (v == null) return;
+                    float size = 5f + (float)rnd.NextDouble() * 3f + layer * 2.5f;
+                    v.localScale = Vector3.one * size;
+                    v.position = new Vector3(x, -1.2f, z);
+                    v.rotation = Quaternion.Euler(0f, (float)rnd.NextDouble() * 360f, 0f);
+                    foreach (var r in v.GetComponentsInChildren<Renderer>())
+                    {
+                        var mats = r.sharedMaterials;
+                        for (int k = 0; k < mats.Length; k++) mats[k] = mat;
+                        r.sharedMaterials = mats;
+                    }
+                }
+            }
+            var flyMat = new Material(shader) { color = new Color(0.75f, 1f, 0.5f) };
+            flyMat.EnableKeyword("_EMISSION"); flyMat.SetColor("_EmissionColor", new Color(0.6f, 1f, 0.35f) * 2.2f);
+            for (int i = 0; i < 70; i++)
+            {
+                var f = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(f.GetComponent<Collider>());
+                f.transform.SetParent(root, false);
+                f.GetComponent<Renderer>().sharedMaterial = flyMat;
+                f.transform.localScale = Vector3.one * (0.05f + (float)rnd.NextDouble() * 0.04f);
+                f.transform.position = new Vector3((float)rnd.NextDouble() * map.length / Ppu, -1f + (float)rnd.NextDouble() * 12f, 1.5f + (float)rnd.NextDouble() * 5f);
             }
         }
 
@@ -790,7 +963,11 @@ namespace FlexNyx.Gameplay.OnFoot
             foreach (var kv in beetleViews)
             {
                 kv.Value.gameObject.SetActive(kv.Key.alive);
-                if (kv.Key.alive) kv.Value.position = ToWorld(kv.Key.x, kv.Key.y - 12f);
+                if (kv.Key.alive)
+                {
+                    kv.Value.position = ToWorld(kv.Key.x, kv.Key.y - (mossy != null ? 0f : 12f));
+                    kv.Value.rotation = Quaternion.Euler(0f, kv.Key.vx > 0f ? 180f : 0f, 0f);
+                }
             }
             foreach (var kv in waspViews)
             {
@@ -801,8 +978,8 @@ namespace FlexNyx.Gameplay.OnFoot
             {
                 if (!acornViews.TryGetValue(a, out var av))
                 {
-                    av = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.55f, 0.35f, 0.15f));
-                    av.localScale = new Vector3(0.16f, 0.2f, 0.16f);
+                    av = Place("Acorn", levelRoot, a.x, a.y, 0.24f, -0.1f);
+                    if (av == null) { av = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.55f, 0.35f, 0.15f)); av.localScale = new Vector3(0.16f, 0.2f, 0.16f); }
                     acornViews[a] = av;
                 }
                 av.gameObject.SetActive(!a.gone);

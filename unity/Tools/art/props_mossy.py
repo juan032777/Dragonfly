@@ -1,0 +1,183 @@
+# Mossy Trail (Earth level 10, on foot) props. Moonlit and mossy, in the HTML Earth palette. One FBX per prop plus
+# EnvMaterials.json. Blender +X becomes screen left in the level; Blender +Y faces the camera.
+# Box-like props are built as a unit box (x -0.5..0.5, depth y -0.5..0.5, height z 0..1) so the level can stretch
+# them over the HTML rectangles (OnFootTestLevel.Dress). Usage: python3 props_mossy.py <out folder>
+import sys, os, math, random, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy, bmesh
+from mathutils import Vector, Matrix
+from kit import reset
+import props_earth as E
+
+P = {
+    'bark': '#5e3416', 'bark2': '#8a5a30', 'barkdk': '#2a1508', 'wood': '#a8743c', 'woodlt': '#d6a35a', 'rings': '#c89458',
+    'moss': '#4f9a2c', 'mosslt': '#7ed05a', 'leaf': '#2f8c24', 'grass': '#2c6420', 'grasslt': '#4e9a38', 'soil': '#3a2414',
+    'stone': '#5f675a', 'stonedk': '#3c423a', 'iron': '#3c434c', 'rune': '#7dffb0', 'silk': '#f4f6ff', 'spider': '#e8e8f0',
+    'spidereye': '#202030', 'perch': '#a04ce8', 'petal': '#d8a8ff', 'acorn': '#8a5a24', 'acorncap': '#5a3a18',
+    'thorn': '#c03040', 'bramble': '#3a5a20', 'banner': '#a04ce8', 'pole': '#d8d0c0', 'glow': '#ffe08a',
+}
+E.P.update(P)
+M = E.M
+blob, cyl, boxm, torus_m, R = E.blob, E.cyl, E.boxm, E.torus_m, E.R
+
+def moss_cap(y0, w, seed, n=7, z=1.0, depth=0.5):
+    rnd = random.Random(seed)
+    for k in range(n):
+        x = -w / 2 + (k + 0.5) * w / n + rnd.uniform(-0.03, 0.03)
+        blob('moss', (x, rnd.uniform(-depth * 0.6, depth * 0.6), z), (w / n * 0.75, depth * 0.35, 0.06), M('moss'), seed + k, rough=0.25, sub=1)
+
+def stump(seed=1):
+    cyl('trunk', (0, 0, 0), 0.5, 0.44, 1.0, M('bark', rough=0.8), segs=14, seed=seed, rough=0.04)
+    for k in range(10):   # bark ridges
+        a = k / 10 * 2 * math.pi
+        boxm('ridge', (math.cos(a) * 0.46, math.sin(a) * 0.46, 0.48), (0.05, 0.05, 0.92), M('barkdk'), rot=R(math.degrees(a), 'Z'))
+    cyl('top', (0, 0, 0.99), 0.43, 0.43, 0.03, M('rings', rough=0.6), segs=20)
+    for r in (0.3, 0.18, 0.08):
+        torus_m('ring', Vector((0, 0, 1.025)), r, 0.008, M('bark2'), maj=20, mnr=4)
+    for k in range(5):   # roots
+        a = k / 5 * 2 * math.pi + 0.4
+        blob('root', (math.cos(a) * 0.5, math.sin(a) * 0.5, 0.05), (0.14, 0.1, 0.08), M('bark'), seed + k, rough=0.2, sub=1)
+    moss_cap(0, 0.9, seed + 10, n=5, z=0.97, depth=0.45)
+    blob('cap', (0.32, 0.38, 0.35), (0.09, 0.05, 0.04), M('mushcap', color='#7dff5a', emit='#7dff5a', emit_str=0.6), seed, rough=0.0, sub=1)
+
+def trunk(seed=2):
+    # A slab of giant tree trunk; the level stretches it very tall.
+    boxm('core', (0, 0, 0.5), (1.0, 0.8, 1.0), M('bark', rough=0.85))
+    rnd = random.Random(seed)
+    for k in range(9):
+        x = -0.45 + k * 0.1125
+        boxm('ridge', (x, 0.41, 0.5), (0.05, 0.06, 1.0), M('barkdk' if k % 2 else 'bark2'))
+    for k in range(6):
+        blob('moss', (rnd.uniform(-0.4, 0.4), 0.42, rnd.uniform(0.1, 0.95)), (0.12, 0.03, 0.03), M('moss'), seed + k, rough=0.3, sub=1)
+
+def branch(seed=3):
+    cyl('log', (-0.5, 0, 0.5), 0.5, 0.45, 1.0, M('bark', rough=0.8), segs=10, rot=R(90, 'Y'), seed=seed, rough=0.03)
+    moss_cap(0, 1.0, seed, n=8, z=0.95, depth=0.4)
+    rnd = random.Random(seed)
+    for k in range(4):
+        x = rnd.uniform(-0.4, 0.4)
+        blob('leaves', (x, rnd.uniform(-0.2, 0.2), 1.05), (0.08, 0.12, 0.05), M('leaf'), seed + k, rough=0.3, sub=1)
+
+def grass_cap(seed=4):
+    # Grassy lip for the top of ground and ledges: 1 wide, about 1 tall; the level keeps it thin.
+    boxm('turf', (0, 0, 0.55), (1.0, 1.0, 0.5), M('grass', rough=0.9))
+    rnd = random.Random(seed)
+    for k in range(18):
+        x = -0.5 + (k + 0.5) / 18
+        blob('lip', (x, 0.48, 0.32), (0.04, 0.05, 0.22), M('grass'), seed + k, rough=0.2, sub=1)
+        if k % 3 == 0:
+            blob('tuft', (x, rnd.uniform(-0.3, 0.45), 0.85), (0.02, 0.02, 0.18), M('grasslt'), seed + 30 + k, rough=0.0, sub=1)
+
+def crate(seed=5):
+    boxm('box', (0, 0, 0.5), (0.96, 0.96, 0.96), M('wood', rough=0.6))
+    for z in (0.06, 0.94):
+        for y in (-0.49, 0.49):
+            boxm('rim', (0, y, z), (1.0, 0.04, 0.1), M('bark2'))
+    for x in (-0.47, 0.47):
+        boxm('post', (x, 0.49, 0.5), (0.08, 0.04, 0.98), M('bark2'))
+    boxm('brace', (0, 0.5, 0.5), (1.15, 0.03, 0.1), M('bark2'), rot=R(45, 'Y'))
+    boxm('brace2', (0, 0.5, 0.5), (1.15, 0.03, 0.1), M('bark2'), rot=R(-45, 'Y'))
+
+def stone_block(seed=6):
+    blob('stone', (0, 0, 0.5), (0.5, 0.5, 0.5), M('stone', rough=0.85), seed, rough=0.04, sub=1)
+    boxm('core', (0, 0, 0.5), (0.94, 0.94, 0.94), M('stone', rough=0.85))
+    blob('moss', (0.1, 0.1, 0.98), (0.35, 0.35, 0.05), M('moss'), seed, rough=0.3, sub=1)
+
+def boulder(seed=7):
+    blob('rock', (0, 0, 0.5), (0.5, 0.5, 0.5), M('stone', rough=0.9), seed, rough=0.12, sub=2)
+    blob('moss', (0, 0.05, 0.85), (0.38, 0.38, 0.16), M('moss'), seed + 1, rough=0.3, sub=1)
+    blob('lichen', (0.25, 0.35, 0.45), (0.12, 0.05, 0.1), M('mosslt'), seed + 2, rough=0.2, sub=1)
+
+def gate(seed=8):
+    boxm('slab', (0, 0, 0.5), (1.0, 0.7, 1.0), M('stonedk', rough=0.9))
+    for z in (0.12, 0.37, 0.62, 0.87):
+        boxm('band', (0, 0.36, z), (1.06, 0.05, 0.035), M('iron', metal=0.8, rough=0.35))
+    for z in (0.25, 0.5, 0.75):
+        blob('rune', (0, 0.37, z), (0.18, 0.01, 0.02), M('rune', emit=P['rune'], emit_str=1.4), seed, rough=0.0, sub=1)
+
+def plate(seed=9):
+    cyl('slab', (0, 0, 0), 0.5, 0.48, 1.0, M('stone', rough=0.7), segs=24)
+    torus_m('runes', Vector((0, 0, 1.0)), 0.36, 0.03, M('rune'), maj=28, mnr=4)
+
+def spider(seed=10):
+    fur = M('spider', rough=0.9)
+    blob('body', (0, 0, 0.05), (0.28, 0.25, 0.24), fur, seed, rough=0.15, sub=2)
+    blob('head', (0, 0.18, 0.12), (0.15, 0.13, 0.13), fur, seed + 1, rough=0.1, sub=2)
+    for sx in (-1, 1):
+        blob('eye', (0.06 * sx, 0.3, 0.17), (0.035, 0.02, 0.035), M('spidereye'), seed, rough=0.0, sub=1)
+        for k in range(4):
+            a = math.radians(-50 + k * 33)
+            cyl('leg', (0.18 * sx, 0.05 + 0.08 * math.sin(a), 0.05), 0.025, 0.015, 0.38, M('spider'), segs=5,
+                rot=R(90 * sx, 'Y') @ R(math.degrees(a) * sx, 'X') @ R(-25, 'Y'))
+    cyl('thread', (0, 0, 0.25), 0.006, 0.006, 2.0, M('silk', emit=P['silk'], emit_str=0.6), segs=4)
+
+def perch(seed=11):
+    # Where Nyx waits: a curled twig with a glowing violet blossom.
+    cyl('twig', (0, 0, -0.5), 0.05, 0.03, 0.6, M('bark2'), segs=6)
+    for k in range(5):
+        a = k / 5 * 2 * math.pi
+        blob('petal', (math.cos(a) * 0.14, math.sin(a) * 0.14, 0.12), (0.12, 0.12, 0.03), M('petal', emit=P['perch'], emit_str=1.1), seed + k, rough=0.0, sub=2)
+    blob('core', (0, 0, 0.14), (0.07, 0.07, 0.06), M('glow', emit=P['glow'], emit_str=1.8), seed, rough=0.0, sub=2)
+
+def anchor(seed=12):
+    # A bough knot the silk catches on.
+    cyl('bough', (-0.6, 0, 0.0), 0.09, 0.07, 1.2, M('bark2'), segs=8, rot=R(90, 'Y'))
+    blob('knot', (0, 0, -0.02), (0.14, 0.12, 0.12), M('bark'), seed, rough=0.2, sub=1)
+    for k in range(5):
+        blob('leaf', (-0.5 + k * 0.25, 0, 0.1), (0.12, 0.06, 0.05), M('leaf'), seed + k, rough=0.3, sub=1)
+    torus_m('web', Vector((0, 0.02, -0.12)), 0.09, 0.01, M('silk'), maj=12, mnr=3, rot=R(90, 'X'))
+
+def oak_bough(seed=13):
+    rnd = random.Random(seed)
+    for k in range(7):
+        blob('leaves', (rnd.uniform(-0.6, 0.6), rnd.uniform(-0.2, 0.2), rnd.uniform(-0.15, 0.15)), (0.3, 0.2, 0.18), M('leaf'), seed + k, rough=0.3, sub=1)
+    for k in range(3):
+        x = -0.3 + k * 0.3
+        blob('acorn', (x, 0.15, -0.25), (0.05, 0.05, 0.07), M('acorn'), seed + k, rough=0.0, sub=1)
+        blob('acap', (x, 0.15, -0.19), (0.055, 0.055, 0.03), M('acorncap'), seed + k, rough=0.1, sub=1)
+
+def acorn(seed=14):
+    blob('nut', (0, 0, 0.0), (0.4, 0.4, 0.5), M('acorn', rough=0.4), seed, rough=0.0, sub=2)
+    blob('cap', (0, 0, 0.35), (0.45, 0.45, 0.22), M('acorncap', rough=0.9), seed, rough=0.08, sub=2)
+    cyl('stem', (0, 0, 0.5), 0.05, 0.04, 0.18, M('acorncap'), segs=5)
+
+def thorns(seed=15):
+    rnd = random.Random(seed)
+    for k in range(6):
+        blob('bramble', (-0.4 + k * 0.16, rnd.uniform(-0.2, 0.2), 0.25), (0.14, 0.18, 0.22), M('bramble'), seed + k, rough=0.3, sub=1)
+    for k in range(14):
+        x = rnd.uniform(-0.45, 0.45)
+        cyl('thorn', (x, rnd.uniform(-0.1, 0.35), rnd.uniform(0.2, 0.45)), 0.035, 0.0, 0.2, M('thorn'), segs=4,
+            rot=R(rnd.uniform(-40, 40), 'Y') @ R(rnd.uniform(-30, 10), 'X'))
+
+def goal_flag(seed=16):
+    cyl('pole', (0, 0, 0), 0.03, 0.025, 1.0, M('pole', metal=0.4, rough=0.3), segs=8)
+    blob('tip', (0, 0, 1.02), (0.05, 0.05, 0.05), M('glow', emit=P['glow'], emit_str=1.6), seed, rough=0.0, sub=2)
+    bm = bmesh.new()
+    pts = [(0, 0.95), (-0.32, 0.9), (-0.28, 0.83), (-0.33, 0.76), (0, 0.78)]
+    vs = [bm.verts.new((x, 0, z)) for x, z in pts]
+    bm.faces.new(vs)
+    E.obj_from_bm('banner', bm, M('banner', emit=P['banner'], emit_str=0.5), False)
+
+PROPS = {'Stump': stump, 'TrunkWall': trunk, 'Branch': branch, 'GrassCap': grass_cap, 'Crate': crate, 'StoneBlock': stone_block,
+         'Boulder': boulder, 'Gate': gate, 'Plate': plate, 'Spider': spider, 'Perch': perch, 'Anchor': anchor,
+         'OakBough': oak_bough, 'Acorn': acorn, 'Thorns': thorns, 'GoalFlag': goal_flag}
+
+if __name__ == '__main__':
+    out = sys.argv[-1]
+    os.makedirs(out, exist_ok=True)
+    table, report = {}, {}
+    def srgb(c): return [round((12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055), 4) for v in c[:3]]
+    for name, build in PROPS.items():
+        reset(); E.MATS.clear()
+        build()
+        report[name] = E.join_export(name, out)
+        for m in bpy.data.materials:
+            if not m.name.startswith('Env_') or m.name in table: continue
+            b = m.node_tree.nodes['Principled BSDF']; g = lambda k: b.inputs[k].default_value
+            table[m.name] = {'name': m.name, 'color': srgb(g('Base Color')), 'metallic': round(g('Metallic'), 3),
+                             'smoothness': round(min(0.95, (1 - g('Roughness')) * 0.6), 3), 'emission': srgb(g('Emission Color')),
+                             'emissionStrength': round(g('Emission Strength'), 3), 'alpha': round(g('Alpha'), 3)}
+    with open(os.path.join(out, 'EnvMaterials.json'), 'w') as f:
+        json.dump({'materials': list(table.values())}, f, indent=1)
+    print('PROPS', json.dumps(report))

@@ -1,0 +1,446 @@
+{
+ "materials": [
+  {
+   "name": "Env_bark",
+   "color": [
+    0.3686,
+    0.2039,
+    0.0863
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.12,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_bark2",
+   "color": [
+    0.5412,
+    0.3529,
+    0.1882
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_barkdk",
+   "color": [
+    0.1647,
+    0.0824,
+    0.0314
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_moss",
+   "color": [
+    0.3098,
+    0.6039,
+    0.1725
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_mushcap",
+   "color": [
+    0.4902,
+    1.0,
+    0.3529
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    0.4902,
+    1.0,
+    0.3529
+   ],
+   "emissionStrength": 0.6,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_rings",
+   "color": [
+    0.7843,
+    0.5804,
+    0.3451
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.24,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_leaf",
+   "color": [
+    0.1843,
+    0.549,
+    0.1412
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_grass",
+   "color": [
+    0.1725,
+    0.3922,
+    0.1255
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.06,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_grasslt",
+   "color": [
+    0.3059,
+    0.6039,
+    0.2196
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_wood",
+   "color": [
+    0.6588,
+    0.4549,
+    0.2353
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.24,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_stone",
+   "color": [
+    0.3725,
+    0.4039,
+    0.3529
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.09,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_mosslt",
+   "color": [
+    0.4941,
+    0.8157,
+    0.3529
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_iron",
+   "color": [
+    0.2353,
+    0.2627,
+    0.298
+   ],
+   "metallic": 0.8,
+   "smoothness": 0.39,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_rune",
+   "color": [
+    0.4902,
+    1.0,
+    0.6902
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    0.4902,
+    1.0,
+    0.6902
+   ],
+   "emissionStrength": 1.4,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_stonedk",
+   "color": [
+    0.2353,
+    0.2588,
+    0.2275
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.06,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_silk",
+   "color": [
+    0.9569,
+    0.9647,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    0.9569,
+    0.9647,
+    1.0
+   ],
+   "emissionStrength": 0.6,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_spider",
+   "color": [
+    0.9098,
+    0.9098,
+    0.9412
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.06,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_spidereye",
+   "color": [
+    0.1255,
+    0.1255,
+    0.1882
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_glow",
+   "color": [
+    1.0,
+    0.8784,
+    0.5412
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    0.8784,
+    0.5412
+   ],
+   "emissionStrength": 1.8,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_petal",
+   "color": [
+    0.8471,
+    0.6588,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    0.6275,
+    0.298,
+    0.9098
+   ],
+   "emissionStrength": 1.1,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_acorn",
+   "color": [
+    0.5412,
+    0.3529,
+    0.1412
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_acorncap",
+   "color": [
+    0.3529,
+    0.2275,
+    0.0941
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_bramble",
+   "color": [
+    0.2275,
+    0.3529,
+    0.1255
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_thorn",
+   "color": [
+    0.7529,
+    0.1882,
+    0.251
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_banner",
+   "color": [
+    0.6275,
+    0.298,
+    0.9098
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    0.6275,
+    0.298,
+    0.9098
+   ],
+   "emissionStrength": 0.5,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_pole",
+   "color": [
+    0.8471,
+    0.8157,
+    0.7529
+   ],
+   "metallic": 0.4,
+   "smoothness": 0.42,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  }
+ ]
+}
