@@ -61,6 +61,7 @@ namespace FlexNyx.Gameplay.OnFoot
 
         void Awake()
         {
+            level = HubSession.LevelOr(level); // the level picked in the hub, if we came from there
             Application.targetFrameRate = 60;
             flex = new FlexOnFoot(tuning);
             input = new OnFootInput { tuning = tuning, IsOnFireButton = OnFireButton, UiScale = () => UiScale };
@@ -535,7 +536,8 @@ namespace FlexNyx.Gameplay.OnFoot
             GUI.Label(new Rect(16, 62, 360, 24), $"{secs / 60}:{secs % 60:00}   Lives {lives}   Moths {moths}   Nyx {feed}/{tuning.snacksPerOneUp}", label);
             GUI.Label(new Rect(16, 84, 360, 24), $"Saved moths {GameState.Data.wallet.moths}", label);
 
-            if (GUI.Button(new Rect(w - 120, 40, 104, 30), "3D TEST ▶")) SceneManager.LoadScene(OtherTestScene);
+            if (HubSession.FromHub) { if (GUI.Button(new Rect(w - 120, 40, 104, 30), "◀ HUB")) HubSession.ReturnToHub(); }
+            else if (GUI.Button(new Rect(w - 120, 40, 104, 30), "3D TEST ▶")) SceneManager.LoadScene(OtherTestScene);
 
             // Joystick (drawn where the thumb is).
             if (input.StickActive)

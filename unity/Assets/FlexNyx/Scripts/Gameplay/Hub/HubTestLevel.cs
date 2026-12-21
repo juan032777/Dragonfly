@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FlexNyx.Data;
+using FlexNyx.Save;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -20,7 +21,7 @@ namespace FlexNyx.Gameplay.Hub
         const float MapHalf = 350f;
         const int GridCells = 160;
 
-        class Landmark { public string title; public Vector3 pos; }
+        class Landmark { public string title; public Vector3 pos; public LevelData level; public PlayType type; }
         enum Mode { Fly, Landing, Walk, Mounting }
 
         Mode mode = Mode.Fly;
@@ -30,6 +31,10 @@ namespace FlexNyx.Gameplay.Hub
         CharacterRig rider, flexRig;
         Transform flexView;
         float walkCamYaw;
+        Landmark enterable;
+        float enterableSince;   // time the card was last in reach; it stays up a moment after you pass
+        string toast;
+        float toastT;
         HubFlight sim;
         HubInput input;
         Camera cam;
@@ -77,7 +82,10 @@ namespace FlexNyx.Gameplay.Hub
 
             float startZ = -205f;
             sim.Reset(new Vector3(0f, Mathf.Max(Height(0f, startZ), 0f) + 10f, startZ), 0f);
+            if (HubSession.HasReturn) RestoreReturn();
             camPos = sim.Position - sim.Forward * tuning.camBack + Vector3.up * tuning.camUp;
+            if (mode == Mode.Walk)
+                camPos = walk.Position - Quaternion.Euler(0f, walkCamYaw, 0f) * Vector3.forward * tuning.walkCamBack + Vector3.up * tuning.walkCamUp;
         }
 
         Material Mat(Color c, float smooth = 0.15f)
@@ -238,7 +246,7 @@ namespace FlexNyx.Gameplay.Hub
                     Cylinder("Boss gate: " + name, new Vector3(0f, peak - 2f, 0f), 6f, 26f, new Color(0.32f, 0.28f, 0.36f), root);
                     Box("Gate glow", new Vector3(0f, peak + 25f, 0f), new Vector3(8f, 2f, 8f), new Color(1f, 0.75f, 0.3f), root);
                     sim.Pillars.Add(new HubFlight.Pillar { xz = Vector2.zero, radius = 6f, top = peak + 25f });
-                    landmarks.Add(new Landmark { title = $"Boss gate · {name}", pos = new Vector3(0f, peak, 0f) });
+                    landmarks.Add(new Landmark { title = $"Boss gate · {name}", pos = new Vector3(0f, peak, 0f), level = lv, type = type });
                     continue;
                 }
                 float f = normal > 1 ? (float)k / (normal - 1) : 0f;
@@ -285,7 +293,7 @@ namespace FlexNyx.Gameplay.Hub
                         top.localPosition = new Vector3(0f, 12.5f, 0f);
                         break;
                 }
-                landmarks.Add(new Landmark { title = $"Level {i + 1} · {name} ({kind}) · entering comes in step 3", pos = at });
+                landmarks.Add(new Landmark { title = $"Level {i + 1} · {name} ({kind})", pos = at, level = lv, type = type });
                 k++;
             }
         }
@@ -333,6 +341,98 @@ namespace FlexNyx.Gameplay.Hub
                 case Mode.Walk: UpdateWalk(dt); break;
                 case Mode.Mounting: UpdateMounting(dt); break;
             }
+            var found = FindEnterable();
+            if (found != null) { enterable = found; enterableSince = Time.time; }
+            else if (enterable != null && (Time.time - enterableSince > 3f || (mode != Mode.Fly && mode != Mode.Walk))) enterable = null;
+            if (enterable != null && enterable.level != null && enterable.type != PlayType.Boss && PlayPressed()) EnterLevel(enterable);
+            if (toastT > 0f) toastT -= dt;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            DebugJump();
+#endif
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        int debugIndex = -1;
+        /// <summary>Testing shortcut (editor and development builds only): T flies you to the next landmark.</summary>
+        void DebugJump()
+        {
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb == null || !kb.tKey.wasPressedThisFrame || mode != Mode.Fly || landmarks.Count == 0) return;
+            debugIndex = (debugIndex + 1) % landmarks.Count;
+            var l = landmarks[debugIndex];
+            Vector2 toCentre = -new Vector2(l.pos.x, l.pos.z).normalized;
+            Vector3 at = l.pos - new Vector3(toCentre.x, 0f, toCentre.y) * 12f;
+            at.y = Mathf.Max(Height(at.x, at.z), 0f) + 8f;
+            sim.Reset(at, Mathf.Atan2(toCentre.x, toCentre.y) * Mathf.Rad2Deg);
+            camPos = sim.Position - sim.Forward * tuning.camBack + Vector3.up * tuning.camUp;
+        }
+#endif
+
+        // ---------------------------------------------------------------- levels
+
+        /// <summary>The landmark close enough to enter: fly near it, or walk up to it.</summary>
+        Landmark FindEnterable()
+        {
+            if (mode != Mode.Fly && mode != Mode.Walk) return null;
+            Vector3 me = mode == Mode.Walk ? walk.Position : sim.Position;
+            float reach = mode == Mode.Walk ? 7f : 20f;
+            Landmark best = null;
+            float bestD = reach;
+            foreach (var l in landmarks)
+            {
+                if (l.level == null) continue;
+                if (mode == Mode.Fly && Mathf.Abs(me.y - l.pos.y) > 40f) continue;
+                float d = Vector2.Distance(new Vector2(l.pos.x, l.pos.z), new Vector2(me.x, me.z));
+                if (d < bestD) { bestD = d; best = l; }
+            }
+            return best;
+        }
+
+        static bool PlayPressed()
+        {
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            return (kb != null && kb.pKey.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame);
+        }
+
+        void EnterLevel(Landmark l)
+        {
+            bool walking = mode == Mode.Walk;
+            Vector3 pos = walking ? walk.Position : sim.Position;
+            float yaw = walking ? walk.Yaw : sim.Yaw;
+            HubSession.Enter(l.level, pos, yaw, walking, transTo);
+        }
+
+        /// <summary>Back from a level: on foot, Flex turns away from the door; flying, Nyx carries on
+        /// past the landmark the way she was heading, far enough that its card doesn't pop up again.</summary>
+        void RestoreReturn()
+        {
+            Vector3 pos = HubSession.ReturnPosition;
+            float yaw = HubSession.ReturnWalking ? HubSession.ReturnYaw + 180f : HubSession.ReturnYaw;
+            if (HubSession.ReturnWalking)
+            {
+                transTo = HubSession.ReturnNyxPark;
+                Vector3 step = HubFlight.Dir(yaw, 0f) * 4f;   // a few steps out so the camera isn't inside the door
+                if (Height(pos.x + step.x, pos.z + step.z) >= tuning.shoreHeight) pos += step;
+                walk.Reset(pos, yaw);
+                walkCamYaw = yaw;
+                if (rider != null) rider.SetVisible(false);
+                flexView.gameObject.SetActive(true);
+                SyncFlexView();
+                if (flexRig != null) flexRig.Play("Idle", 0f);
+                nyxView.position = transTo;
+                SetMode(Mode.Walk);
+            }
+            else
+            {
+                Vector3 at = pos + HubFlight.Dir(yaw, 0f) * 25f;
+                at.y = Mathf.Max(at.y, Mathf.Max(Height(at.x, at.z), 0f) + 6f);
+                sim.Reset(at, yaw);
+            }
+            string name = HubSession.LastLevelName ?? "the level";
+            toast = HubSession.LastLevelNewlyCleared ? $"Cleared {name}!" : $"Back from {name}";
+            toastT = 3f;
+            HubSession.ClearReturn();
         }
 
         void SetMode(Mode m) { mode = m; modeT = 0f; }
@@ -486,10 +586,11 @@ namespace FlexNyx.Gameplay.Hub
         bool ActionShown => (mode == Mode.Fly && CanLand) || mode == Mode.Walk;
         bool OnActionButton(Vector2 p) => ActionShown && Vector2.Distance(p, ActionCenterScreen) < 44f * UiScale;
         Rect NextButtonGui => new Rect(Screen.width / UiScale - 120, 40, 104, 30);
+        Rect PlayButtonGui => new Rect(Screen.width / UiScale / 2f - 60f, tuning.referenceScreenHeight - 150f, 120f, 44f);
         bool OnGuiButton(Vector2 screen)
         {
             var g = new Vector2(screen.x / UiScale, (Screen.height - screen.y) / UiScale);
-            return NextButtonGui.Contains(g);
+            return NextButtonGui.Contains(g) || (enterable != null && PlayButtonGui.Contains(g));
         }
 
         GUIStyle label, center;
@@ -522,7 +623,20 @@ namespace FlexNyx.Gameplay.Hub
                 float d = Vector2.Distance(new Vector2(l.pos.x, l.pos.z), new Vector2(me.x, me.z));
                 if (d < best) { best = d; near = l; }
             }
-            if (near != null) GUI.Label(new Rect(w / 2 - 170, 110, 340, 48), near.title, center);
+            if (enterable != null)
+            {
+                GUI.Box(new Rect(w / 2 - 170, h - 210, 340, 116), GUIContent.none);
+                GUI.Label(new Rect(w / 2 - 160, h - 204, 320, 48), enterable.title, center);
+                if (enterable.type == PlayType.Boss)
+                    GUI.Label(new Rect(w / 2 - 160, h - 150, 320, 44), "Sealed until every level here is cleared (step 4)", center);
+                else
+                {
+                    bool done = GameState.Data.progress.Level(enterable.level.id) != null;
+                    if (GUI.Button(PlayButtonGui, done ? "PLAY AGAIN" : "PLAY")) EnterLevel(enterable);
+                }
+            }
+            else if (near != null) GUI.Label(new Rect(w / 2 - 170, 110, 340, 48), near.title, center);
+            if (toastT > 0f) GUI.Label(new Rect(w / 2 - 170, 200, 340, 30), toast, center);
             if (sim.Wind > 0.05f) GUI.Label(new Rect(w / 2 - 170, 160, 340, 24), "The wind turns you back toward the island", center);
             if (Time.timeSinceLevelLoad < 6f)
                 GUI.Label(new Rect(w / 2 - 170, h * 0.62f, 340, 48), "Left side: joystick to fly · right side: drag to look · hold BOOST · LAND over flat ground", center);

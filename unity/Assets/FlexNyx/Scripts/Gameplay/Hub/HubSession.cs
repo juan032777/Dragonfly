@@ -1,0 +1,77 @@
+using FlexNyx.Data;
+using FlexNyx.Save;
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace FlexNyx.Gameplay
+{
+    /// <summary>
+    /// Carries the trip from the hub into a level and back: which level to play, and where Flex and Nyx
+    /// were standing or flying so the hub puts them back in the same spot.
+    /// </summary>
+    [NoAutoStaticsCleanup]
+    public static partial class HubSession
+    {
+        public const string HubScene = "Test_Hub";
+
+        /// <summary>The level picked in the hub, or null when a level scene was opened directly.</summary>
+        public static LevelData Level { get; private set; }
+        public static bool FromHub => Level != null;
+
+        // Where to put the player back in the hub.
+        public static bool HasReturn { get; private set; }
+        public static Vector3 ReturnPosition { get; private set; }
+        public static float ReturnYaw { get; private set; }
+        public static bool ReturnWalking { get; private set; }
+        public static Vector3 ReturnNyxPark { get; private set; }
+        public static string LastLevelName { get; private set; }
+        public static bool LastLevelNewlyCleared { get; private set; }
+        static bool hadRecord;
+        static string lastLevelId;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetForPlay()
+        {
+            Level = null; HasReturn = false; hadRecord = false; lastLevelId = null;
+            LastLevelName = null; LastLevelNewlyCleared = false;
+        }
+
+        public static string SceneFor(PlayType type)
+        {
+            switch (type)
+            {
+                case PlayType.OnFoot: return "Test_OnFoot";
+                case PlayType.Flight3D: return "Test_Flight3D";
+                default: return "Test_Flying"; // boss levels use the flying scene until the boss scene exists
+            }
+        }
+
+        /// <summary>Leave the hub for a level, remembering where to come back to.</summary>
+        public static void Enter(LevelData level, Vector3 position, float yaw, bool walking, Vector3 nyxPark)
+        {
+            Level = level;
+            ReturnPosition = position; ReturnYaw = yaw; ReturnWalking = walking; ReturnNyxPark = nyxPark;
+            HasReturn = true;
+            lastLevelId = level.id;
+            LastLevelName = level.displayName;
+            hadRecord = GameState.Data.progress.Level(level.id) != null;
+            GameState.Save();
+            SceneManager.LoadScene(SceneFor(level.playType));
+        }
+
+        /// <summary>Back to the hub from a level (the level's own save of a clear has already happened).</summary>
+        public static void ReturnToHub()
+        {
+            LastLevelNewlyCleared = !hadRecord && lastLevelId != null && GameState.Data.progress.Level(lastLevelId) != null;
+            Level = null;
+            SceneManager.LoadScene(HubScene);
+        }
+
+        /// <summary>Called by the hub once it has put the player back.</summary>
+        public static void ClearReturn() { HasReturn = false; }
+
+        /// <summary>A level scene's starting data: the hub's pick if there is one, otherwise its own.</summary>
+        public static LevelData LevelOr(LevelData own) => Level != null ? Level : own;
+    }
+}

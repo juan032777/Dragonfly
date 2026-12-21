@@ -59,6 +59,7 @@ namespace FlexNyx.Gameplay.Flying
 
         void Awake()
         {
+            level = HubSession.LevelOr(level); // the level picked in the hub, if we came from there
             Application.targetFrameRate = 60; // phones default to 30
             nyx = new NyxFlight(tuning);
             fire = new FlexFire(tuning);
@@ -453,7 +454,8 @@ namespace FlexNyx.Gameplay.Flying
             GUI.Label(new Rect(16, 40, 300, 24), LevelName.ToUpperInvariant(), label);
             GUI.Label(new Rect(16, 62, 300, 24), $"{Mathf.CeilToInt(framesLeft / 60f)}s   Lives {lives}   Score {score}   Saved moths {GameState.Data.wallet.moths}", label);
 
-            if (GUI.Button(new Rect(w - 120, 40, 104, 30), "FOOT TEST ▶")) SceneManager.LoadScene("Test_OnFoot");
+            if (HubSession.FromHub) { if (GUI.Button(new Rect(w - 120, 40, 104, 30), "◀ HUB")) HubSession.ReturnToHub(); }
+            else if (GUI.Button(new Rect(w - 120, 40, 104, 30), "FOOT TEST ▶")) SceneManager.LoadScene("Test_OnFoot");
 
             // Heat bar.
             GUI.Box(new Rect(16, 90, 120, 10), GUIContent.none);

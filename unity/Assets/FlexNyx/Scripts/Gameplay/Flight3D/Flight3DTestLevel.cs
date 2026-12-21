@@ -51,6 +51,7 @@ namespace FlexNyx.Gameplay.Flight3D
 
         void Awake()
         {
+            level = HubSession.LevelOr(level); // the level picked in the hub, if we came from there
             Application.targetFrameRate = 60;
             sim = new NyxFlight3D(tuning)
             {
@@ -403,7 +404,8 @@ namespace FlexNyx.Gameplay.Flight3D
             GUI.Label(new Rect(16, 40, 320, 24), name.ToUpperInvariant(), label);
             GUI.Label(new Rect(16, 62, 360, 24), $"{secs}s   Lives {lives}   Rings {sim.Rings}   Moths {moths}", label);
             GUI.Label(new Rect(16, 84, 360, 24), $"Saved moths {GameState.Data.wallet.moths}", label);
-            if (GUI.Button(NextButtonGui, "HUB TEST ▶")) SceneManager.LoadScene(NextScene);
+            if (HubSession.FromHub) { if (GUI.Button(NextButtonGui, "◀ HUB")) HubSession.ReturnToHub(); }
+            else if (GUI.Button(NextButtonGui, "HUB TEST ▶")) SceneManager.LoadScene(NextScene);
             GUI.Label(new Rect(16, 106, 360, 24), $"Bugs hit {targetsHit}", label);
             GUI.Box(new Rect(16, 130, 120, 10), GUIContent.none);
             var prevC = GUI.color;
