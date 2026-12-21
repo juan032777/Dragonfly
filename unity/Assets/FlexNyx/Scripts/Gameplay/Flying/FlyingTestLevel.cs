@@ -24,7 +24,7 @@ namespace FlexNyx.Gameplay.Flying
         const float RefScreenHeight = 932f; // HTML layout was designed on a 932 pt tall phone
         const string ArtSet = "ancientforest";
 
-        enum Phase { Ready, Playing, Cleared, GameOver }
+        enum Phase { Ready, Playing, Paused, Cleared, GameOver }
 
         Phase phase;
         float accumulator;
@@ -37,6 +37,8 @@ namespace FlexNyx.Gameplay.Flying
         FlyInput input;
         FlyingRules rules;
         PropSet art;
+        LevelFx fx;
+        float hurtFlash;
 
         Camera cam;
         Vector3 camHome;
@@ -70,6 +72,12 @@ namespace FlexNyx.Gameplay.Flying
             fire = new FlexFire(tuning);
             input = new FlyInput { IsOnFireButton = OnFireButton };
             art = PropSet.Load(ArtSet);
+            fx = gameObject.AddComponent<LevelFx>();
+            fire.Fired += () =>
+            {
+                fx.Play("Shot", 0.7f, 0.08f, 0.05f);
+                fx.Burst(ToWorld(NyxX + tuning.shotOffset.x, nyx.Y + tuning.shotOffset.y, -0.3f), new Color(1f, 0.75f, 0.3f), 3, 1.2f, 0.08f, 0.15f);
+            };
 
             SetUpCamera();
             MakeMaterials();
@@ -311,7 +319,27 @@ namespace FlexNyx.Gameplay.Flying
             rules.Removed += v => { if (v != null) Destroy(v.gameObject); };
             rules.Popup += (x, y, text, golden) => pops.Add(new Pop { world = ToWorld(x, y, -0.5f), text = text, golden = golden });
             rules.Toast += Toast;
-            rules.Hurt += why => { shake = 0.35f; if (why == "floor") nyx.ClampInside(gameH); };
+            rules.Hurt += why =>
+            {
+                shake = 0.35f; hurtFlash = 0.45f;
+                fx.Play("Hurt", 0.9f, 0.02f);
+                fx.Burst(ToWorld(NyxX, nyx.Y, -0.4f), new Color(1f, 0.35f, 0.4f), 14, 2.6f, 0.13f, 0.45f);
+                if (why == "floor") nyx.ClampInside(gameH);
+            };
+            rules.MothCollected += (x, y, golden) =>
+            {
+                fx.Play(golden ? "MothGold" : "Moth", golden ? 0.9f : 0.8f, 0.03f);
+                fx.Burst(ToWorld(x, y, -0.4f), golden ? new Color(1f, 0.8f, 0.25f) : new Color(0.7f, 0.5f, 1f), golden ? 14 : 8, golden ? 2.4f : 1.8f, golden ? 0.15f : 0.11f);
+            };
+            rules.FoeKilled += (x, y, beetle) =>
+            {
+                fx.Play(beetle ? "Crack" : "Pop", 0.85f, 0.06f);
+                fx.Burst(ToWorld(x, y, -0.3f), beetle ? new Color(0.4f, 0.65f, 1f) : new Color(1f, 0.8f, 0.2f), beetle ? 16 : 12, 2.8f, 0.14f, 0.5f);
+            };
+            rules.ArmorHit += (x, y) => { fx.Play("Armor", 0.7f); fx.Burst(ToWorld(x, y, -0.3f), new Color(0.75f, 0.85f, 1f), 5, 1.5f, 0.08f, 0.2f); };
+            rules.WindGrabbed += (x, y) => { fx.Play("Wind", 0.9f, 0f); fx.Burst(ToWorld(x, y, -0.4f), new Color(0.6f, 0.9f, 1f), 20, 3f, 0.14f, 0.6f); };
+            rules.FrogLeaped += (x, y) => fx.Play("Croak", 0.8f, 0.1f);
+            fx.Play("LevelStart", 0.8f, 0f);
             nyx.Reset(gameH);
             fire.Reset();
             accumulator = 0f;
@@ -331,6 +359,12 @@ namespace FlexNyx.Gameplay.Flying
             if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
             rules.God = god;
 #endif
+            // Pause: Esc or P on a keyboard, Start on a controller.
+            var keys = UnityEngine.InputSystem.Keyboard.current;
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            if ((keys != null && (keys.escapeKey.wasPressedThisFrame || keys.pKey.wasPressedThisFrame)) ||
+                (pad != null && pad.startButton.wasPressedThisFrame))
+                SetPaused(phase != Phase.Paused);
             UpdateWidth();
             input.Poll();
             accumulator += Mathf.Min(Time.deltaTime, 0.1f);
@@ -344,6 +378,7 @@ namespace FlexNyx.Gameplay.Flying
 
         void SimStep()
         {
+            if (phase == Phase.Paused) { input.ConsumeEvents(); return; }
             if (phase == Phase.Ready)
             {
                 // A short "Get ready" where Nyx hovers; the first tap starts early.
@@ -363,7 +398,7 @@ namespace FlexNyx.Gameplay.Flying
             if (autopilot) Autopilot();
 #endif
             // Input -> Nyx and Flex (same order as the HTML game: touch events, then update()).
-            for (int i = 0; i < input.FlapPresses; i++) nyx.Press();
+            for (int i = 0; i < input.FlapPresses; i++) if (nyx.Press()) fx.Play("Flap", 0.75f, 0.07f, 0.06f);
             if (!input.FlapHeld && nyx.Holding) nyx.Release();
             fire.Held = input.FireHeld;
             if (input.FirePressed) fire.TryFire(NyxX, nyx.Y);
@@ -375,7 +410,7 @@ namespace FlexNyx.Gameplay.Flying
             rules.Step(NyxX, nyx.Y, fire.Shots);
             ScrollScenery(rules.Speed);
 
-            if (rules.Dead) { phase = Phase.GameOver; return; }
+            if (rules.Dead) { phase = Phase.GameOver; fx.Play("GameOver", 0.9f, 0f); return; }
             if (rules.Cleared) Finish();
         }
 
@@ -426,7 +461,26 @@ namespace FlexNyx.Gameplay.Flying
             GameState.RecordLevel(LevelId, rules.Score / 10, endStars, endMoths);
             GameState.AddMoths(endMoths);
             GameState.Save();
+            fx.Play("LevelClear", 0.9f, 0f);
+            StartCoroutine(StarSounds());
         }
+
+        System.Collections.IEnumerator StarSounds()
+        {
+            yield return new WaitForSecondsRealtime(1.0f);
+            fx.PlaySequence("Star", endStars, 0.28f, 0.9f);
+        }
+
+        void SetPaused(bool on)
+        {
+            if (on && (phase == Phase.Playing || phase == Phase.Ready)) { resumeTo = phase; phase = Phase.Paused; }
+            else if (!on && phase == Phase.Paused) { phase = resumeTo; accumulator = 0f; }
+        }
+        Phase resumeTo;
+
+        // Leaving the app (call, home button) pauses the level.
+        void OnApplicationPause(bool paused) { if (paused) SetPaused(true); }
+        void OnApplicationFocus(bool focus) { if (!focus && !Application.isEditor) SetPaused(true); }
 
         void ScrollScenery(float speedPx)
         {
@@ -631,6 +685,11 @@ namespace FlexNyx.Gameplay.Flying
                 if (pops[i].t > 0.9f) pops.RemoveAt(i);
             }
             if (toastT > 0f) toastT -= Time.deltaTime;
+            if (hurtFlash > 0f) hurtFlash -= Time.deltaTime;
+
+            // Hurt enemies flash and jolt.
+            foreach (var e in rules.foes)
+                if (e.view != null && e.hurt > 0) e.view.position += new Vector3(0.04f * (e.hurt % 2 == 0 ? 1f : -1f), 0f, 0f);
         }
 
         // ---------------------------------------------------------------- HUD + FIRE button
@@ -675,8 +734,37 @@ namespace FlexNyx.Gameplay.Flying
             string wind = rules.WindActive ? $"   <color=#9fe6ff>WIND {Mathf.CeilToInt(rules.WindLeft * 7f)}s</color>" : "";
             GUI.Label(new Rect(16, 72, 520, 24), $"{rules.SecondsLeft}s   <color=#ff7a9a>{hearts}</color>   Moths {rules.RunMoths}{combo}{wind}", label);
 
-            if (HubSession.FromHub) { if (GUI.Button(new Rect(w - 120, 40, 104, 30), "◀ HUB")) HubSession.ReturnToHub(); }
-            else if (GUI.Button(new Rect(w - 120, 40, 104, 30), "FOOT TEST ▶")) SceneManager.LoadScene("Test_OnFoot");
+            if (hurtFlash > 0f)
+            {
+                var c0 = GUI.color; GUI.color = new Color(1f, 0.1f, 0.15f, hurtFlash * 0.55f);
+                GUI.DrawTexture(new Rect(0, 0, w, RefScreenHeight), Texture2D.whiteTexture);
+                GUI.color = c0;
+            }
+            if (phase == Phase.Playing || phase == Phase.Ready)
+            {
+                if (GUI.Button(new Rect(w - 66, 40, 50, 30), "II", button)) SetPaused(true);
+            }
+            else if (phase != Phase.Paused)
+            {
+                if (HubSession.FromHub) { if (GUI.Button(new Rect(w - 120, 40, 104, 30), "◀ HUB")) HubSession.ReturnToHub(); }
+                else if (GUI.Button(new Rect(w - 120, 40, 104, 30), "FOOT TEST ▶")) SceneManager.LoadScene("Test_OnFoot");
+            }
+            if (phase == Phase.Paused)
+            {
+                var c1 = GUI.color; GUI.color = new Color(0f, 0f, 0f, 0.55f);
+                GUI.DrawTexture(new Rect(0, 0, w, RefScreenHeight), Texture2D.whiteTexture);
+                GUI.color = c1;
+                float bx = w / 2 - 110, by = RefScreenHeight * 0.32f;
+                GUI.Label(new Rect(0, by, w, 50), "PAUSED", big);
+                if (GUI.Button(new Rect(bx, by + 70, 220, 48), "RESUME", button)) SetPaused(false);
+                if (GUI.Button(new Rect(bx, by + 128, 220, 48), "RESTART LEVEL", button)) Restart();
+                string quit = HubSession.FromHub ? "BACK TO HUB" : "NEXT TEST SCENE";
+                if (GUI.Button(new Rect(bx, by + 186, 220, 48), quit, button))
+                {
+                    if (HubSession.FromHub) HubSession.ReturnToHub(); else SceneManager.LoadScene("Test_OnFoot");
+                }
+                return;
+            }
 
             // Heat bar.
             GUI.Box(new Rect(16, 100, 120, 8), GUIContent.none);

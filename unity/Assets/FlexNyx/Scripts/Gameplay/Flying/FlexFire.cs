@@ -18,6 +18,9 @@ namespace FlexNyx.Gameplay.Flying
         /// <summary>Live shots, HTML pixels (x right, y down).</summary>
         public readonly List<Vector2> Shots = new List<Vector2>();
 
+        /// <summary>A shot left the blaster (for sound and muzzle sparks).</summary>
+        public event System.Action Fired;
+
         public FlexFire(FlyingTuning tuning) { t = tuning; }
 
         public void Reset()
@@ -36,6 +39,7 @@ namespace FlexNyx.Gameplay.Flying
             Heat = Mathf.Min(1f, Heat + t.heatPerShot);
             if (Heat >= 1f) Overheated = true;
             Shots.Add(new Vector2(x + t.shotOffset.x, y + t.shotOffset.y));
+            Fired?.Invoke();
             return true;
         }
 

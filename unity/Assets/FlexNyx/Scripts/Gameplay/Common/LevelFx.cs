@@ -1,0 +1,141 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FlexNyx.Gameplay
+{
+    /// <summary>
+    /// Sound and sparkles for a level: plays the game's sound effects (Resources/Sfx, rendered from the HTML game's
+    /// synth recipes by Tools/audio/sfx.py) and emits little particle bursts. Add it once per level.
+    /// </summary>
+    public class LevelFx : MonoBehaviour
+    {
+        readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
+        readonly List<AudioSource> voices = new List<AudioSource>();
+        readonly Dictionary<string, float> lastPlayed = new Dictionary<string, float>();
+        ParticleSystem sparks;
+        int next;
+
+        /// <summary>Master volume for effects (0..1). Settings can set this.</summary>
+        public float volume = 0.9f;
+
+        void Awake()
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                var src = gameObject.AddComponent<AudioSource>();
+                src.playOnAwake = false;
+                src.spatialBlend = 0f;
+                voices.Add(src);
+            }
+            if (FindAnyObjectByType<AudioListener>() == null && Camera.main != null) Camera.main.gameObject.AddComponent<AudioListener>();
+            BuildSparks();
+        }
+
+        AudioClip Clip(string name)
+        {
+            if (!clips.TryGetValue(name, out var c)) clips[name] = c = Resources.Load<AudioClip>("Sfx/" + name);
+            return c;
+        }
+
+        /// <summary>Plays a sound. Repeats of the same sound closer than <paramref name="minGap"/> seconds are skipped.</summary>
+        public void Play(string name, float vol = 1f, float pitchJitter = 0.04f, float minGap = 0.03f)
+        {
+            var clip = Clip(name);
+            if (clip == null) return;
+            float now = Time.unscaledTime;
+            if (lastPlayed.TryGetValue(name, out var t) && now - t < minGap) return;
+            lastPlayed[name] = now;
+            var src = voices[next]; next = (next + 1) % voices.Count;
+            src.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
+            src.PlayOneShot(clip, vol * volume);
+        }
+
+        /// <summary>Plays several sounds one after another (star jingles).</summary>
+        public void PlaySequence(string name, int count, float gap, float vol = 1f)
+        {
+            for (int i = 0; i < count; i++) StartCoroutine(Later(name, i * gap, vol, 1f + i * 0.08f));
+        }
+
+        System.Collections.IEnumerator Later(string name, float delay, float vol, float pitch)
+        {
+            yield return new WaitForSecondsRealtime(delay);
+            var clip = Clip(name);
+            if (clip == null) yield break;
+            var src = voices[next]; next = (next + 1) % voices.Count;
+            src.pitch = pitch;
+            src.PlayOneShot(clip, vol * volume);
+        }
+
+        void BuildSparks()
+        {
+            var go = new GameObject("Sparks");
+            go.transform.SetParent(transform, false);
+            sparks = go.AddComponent<ParticleSystem>();
+            sparks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = sparks.main;
+            main.playOnAwake = false;
+            main.loop = true;   // keeps simulating; emission is off, so only Burst() makes sparks
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 600;
+            main.gravityModifier = 0.35f;
+            var emission = sparks.emission; emission.enabled = false;
+            var shape = sparks.shape; shape.enabled = false;
+            var size = sparks.sizeOverLifetime; size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0f));
+            var col = sparks.colorOverLifetime; col.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                         new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            col.color = grad;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+            var mat = new Material(shader);
+            if (mat.HasProperty("_Surface")) { mat.SetFloat("_Surface", 1f); mat.SetFloat("_Blend", 2f); } // transparent, additive
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.renderQueue = 3100;
+            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
+            mat.SetInt("_ZWrite", 0);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.EnableKeyword("_BLENDMODE_ADD");
+            mat.mainTexture = SoftDot();
+            r.sharedMaterial = mat;
+            r.renderMode = ParticleSystemRenderMode.Billboard;
+            sparks.Play();
+        }
+
+        static Texture2D SoftDot()
+        {
+            const int n = 32;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+                    float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                    a = a * a;
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255));
+                }
+            tex.SetPixels32(px); tex.Apply();
+            return tex;
+        }
+
+        /// <summary>A burst of glowing sparks flying out from <paramref name="pos"/>.</summary>
+        public void Burst(Vector3 pos, Color color, int count, float speed = 2f, float size = 0.12f, float life = 0.5f)
+        {
+            var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
+            for (int i = 0; i < count; i++)
+            {
+                float a = (i + Random.value * 0.6f) / count * Mathf.PI * 2f;
+                var dir = new Vector3(Mathf.Cos(a), Mathf.Sin(a), Random.Range(-0.3f, 0.3f));
+                p.position = pos;
+                p.velocity = dir * speed * Random.Range(0.6f, 1.2f);
+                p.startColor = Color.Lerp(color, Color.white, Random.value * 0.35f);
+                p.startSize = size * Random.Range(0.7f, 1.3f);
+                p.startLifetime = life * Random.Range(0.7f, 1.2f);
+                sparks.Emit(p, 1);
+            }
+        }
+    }
+}

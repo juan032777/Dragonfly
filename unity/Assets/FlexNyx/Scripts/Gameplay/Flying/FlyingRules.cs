@@ -47,6 +47,12 @@ namespace FlexNyx.Gameplay.Flying
         public event System.Action<string> Toast;
         /// <summary>Nyx was hit (for shake and sound). The reason: tree, floor, frog, wasp, beetle.</summary>
         public event System.Action<string> Hurt;
+        /// <summary>Feel events (sound and sparkles): x, y in HTML pixels.</summary>
+        public event System.Action<float, float, bool> MothCollected;   // golden
+        public event System.Action<float, float, bool> FoeKilled;       // beetle
+        public event System.Action<float, float> ArmorHit;              // beetle took a shot but lives
+        public event System.Action<float, float> WindGrabbed;
+        public event System.Action<float, float> FrogLeaped;
 
         // ------------------------------------------------------------ state
 
@@ -214,7 +220,7 @@ namespace FlexNyx.Gameplay.Flying
                 float dx = nx - f.x, dy = ny - f.y;
                 bool inRange = Mathf.Abs(dx) < 100f && dy > -gameH * 0.25f && f.x < gameW - 50f;
                 if (inRange && f.state == FrogState.Idle) f.state = FrogState.Alert;
-                if (f.state == FrogState.Alert && Mathf.Abs(dx) < 60f && inRange) f.state = FrogState.Leap;
+                if (f.state == FrogState.Alert && Mathf.Abs(dx) < 60f && inRange) { f.state = FrogState.Leap; FrogLeaped?.Invoke(f.x, f.y); }
                 if (f.state != FrogState.Idle && Mathf.Abs(dx) > 180f) f.state = FrogState.Idle;
                 if (f.state == FrogState.Leap) { f.vx += dx * 0.002f; f.vy += dy * 0.002f; f.vy -= 0.10f; }
                 f.x += f.vx; f.y += f.vy; f.vy += 0.04f;
@@ -261,6 +267,7 @@ namespace FlexNyx.Gameplay.Flying
                     int earned = m.value * ComboMult;
                     RunMoths += earned; MothsCaught++;
                     Popup?.Invoke(m.x, m.y, (Combo >= 3 ? $"x{ComboMult} " : "") + "+" + earned, m.golden);
+                    MothCollected?.Invoke(m.x, m.y, m.golden);
                     Removed?.Invoke(m.view); moths.RemoveAt(i);
                     continue;
                 }
@@ -283,6 +290,7 @@ namespace FlexNyx.Gameplay.Flying
                 if (Mathf.Abs(nx - w.x) < 26f && Mathf.Abs(ny - wy) < 26f)
                 {
                     windActiveT = WindDuration;
+                    WindGrabbed?.Invoke(w.x, wy);
                     Toast?.Invoke("Wind! Moths fly to you!");
                     Removed?.Invoke(w.view); winds.RemoveAt(i);
                     continue;
@@ -333,8 +341,10 @@ namespace FlexNyx.Gameplay.Flying
                             int earned = 2 + Mathf.Min(3, foeCombo / 4);   // f3Collect in ffReward
                             RunMoths += earned; MothsCaught++;
                             Popup?.Invoke(e.x, e.y, (foeCombo > 2 ? foeCombo + "x " : "") + (e.beetle ? "CRACK" : "POP") + " +" + earned, false);
+                            FoeKilled?.Invoke(e.x, e.y, e.beetle);
                             Removed?.Invoke(e.view); foes.RemoveAt(i);
                         }
+                        else ArmorHit?.Invoke(e.x, e.y);
                         break;
                     }
                 }
