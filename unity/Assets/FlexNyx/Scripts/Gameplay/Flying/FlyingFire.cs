@@ -70,7 +70,7 @@ namespace FlexNyx.Gameplay.Flying
                 tex.SetPixel(0, y, c);
             }
             tex.Apply();
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var q = BuildSafe.Primitive(PrimitiveType.Quad);
             Destroy(q.GetComponent<Collider>());
             q.transform.SetParent(root, false);
             var m = new Material(Shader.Find("Sprites/Default")) { mainTexture = tex };

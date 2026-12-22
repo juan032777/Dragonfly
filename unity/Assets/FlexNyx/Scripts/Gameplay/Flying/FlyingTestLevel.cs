@@ -309,7 +309,7 @@ namespace FlexNyx.Gameplay.Flying
 
         Transform Prim(PrimitiveType type, Transform parent, Material mat)
         {
-            var go = GameObject.CreatePrimitive(type);
+            var go = BuildSafe.Primitive(type);
             var col = go.GetComponent<Collider>();
             if (col != null) Destroy(col); // collisions are checked in code, like the HTML game
             go.transform.SetParent(parent, false);
@@ -479,7 +479,7 @@ namespace FlexNyx.Gameplay.Flying
             {
                 // A short "Get ready" where Nyx hovers; the first tap starts early.
                 readyFrames--;
-                if (input.FlapPresses > 0 || readyFrames <= 0) phase = Phase.Playing;
+                if (input.FlapPresses > 0 || readyFrames <= 0) { phase = Phase.Playing; backAtLantern = false; }
                 input.ConsumeEvents();
                 return;
             }
@@ -633,7 +633,7 @@ namespace FlexNyx.Gameplay.Flying
             var root = new GameObject(o.bottom ? "Tree" : "Hanging tree").transform;
             root.SetParent(dynamicRoot, false);
             // Pivot at the crown centre; the trunk runs from there to the floor (or up to the canopy).
-            float trunkLen = (o.bottom ? gameH - o.Cy : o.Cy) + 60f;
+            float trunkLen = (o.bottom ? gameH - o.Cy : o.Cy) + 60f + (o.slideFrom > 0f ? 380f : 0f);   // moving trunks reach further past the edge
             float tw = o.TrunkW / ppu;
             var trunk = Model("TreeTrunk", root);
             if (trunk == null) trunk = Prim(PrimitiveType.Cylinder, root, barkMat);
@@ -1035,7 +1035,7 @@ namespace FlexNyx.Gameplay.Flying
             }
             else if (phase != Phase.Paused)
             {
-                if (HubSession.FromHub) { if (GUI.Button(new Rect(w - 120, 40, 104, 30), "◀ HUB")) HubSession.ReturnToHub(); }
+                if (HubSession.FromHub) { if (GUI.Button(new Rect(w - 120, 40, 104, 30), "◀ " + HubSession.HomeName)) HubSession.ReturnToHub(); }
                 else if (GUI.Button(new Rect(w - 120, 40, 104, 30), "FOOT TEST ▶")) SceneManager.LoadScene("Test_OnFoot");
             }
             if (phase == Phase.Paused)
@@ -1047,7 +1047,7 @@ namespace FlexNyx.Gameplay.Flying
                 GUI.Label(new Rect(0, by, w, 50), "PAUSED", big);
                 if (GUI.Button(new Rect(bx, by + 70, 220, 48), "RESUME", button)) SetPaused(false);
                 if (GUI.Button(new Rect(bx, by + 128, 220, 48), "RESTART LEVEL", button)) Restart();
-                string quit = HubSession.FromHub ? "BACK TO HUB" : "NEXT TEST SCENE";
+                string quit = HubSession.FromHub ? "BACK TO " + HubSession.HomeName : "NEXT TEST SCENE";
                 if (GUI.Button(new Rect(bx, by + 186, 220, 48), quit, button))
                 {
                     if (HubSession.FromHub) HubSession.ReturnToHub(); else SceneManager.LoadScene("Test_OnFoot");
@@ -1079,7 +1079,7 @@ namespace FlexNyx.Gameplay.Flying
             if (toastT > 0f) GUI.Label(new Rect(0, 152, w, 30), toast, hint);
 
             if (phase == Phase.Ready)
-                GUI.Label(new Rect(0, RefScreenHeight * 0.38f, w, 120), IsBoss ? $"{LevelName}\n<size=16>{(Drake ? "Tap near the Drake to strike · FIRE knocks fireballs down" : "Tap near the Owl to strike · FIRE knocks her feathers down")}</size>" : $"{LevelName}\n<size=16>Tap to flap · hold to dive · FIRE to shoot</size>", big);
+                GUI.Label(new Rect(0, RefScreenHeight * 0.38f, w, 120), backAtLantern ? $"{rules.Lives} {(rules.Lives == 1 ? "life" : "lives")} left\n<size=16>Tap to fly on</size>" : IsBoss ? $"{LevelName}\n<size=16>{(Drake ? "Tap near the Drake to strike · FIRE knocks fireballs down" : "Tap near the Owl to strike · FIRE knocks her feathers down")}</size>" : $"{LevelName}\n<size=16>Tap to flap · hold to dive · FIRE to shoot</size>", big);
             if (phase == Phase.Cleared)
             {
                 string stars = new string('★', endStars) + new string('☆', 3 - endStars);

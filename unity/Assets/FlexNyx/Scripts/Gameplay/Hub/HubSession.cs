@@ -70,7 +70,18 @@ namespace FlexNyx.Gameplay
         public static void ReturnToHub()
         {
             LeaveLevel();
-            SceneManager.LoadScene(HubScene);
+            SceneManager.LoadScene(WebPilot.Active ? WebPilot.MenuScene : HubScene);
+        }
+        /// <summary>What the way-out buttons say.</summary>
+        public static string HomeName => WebPilot.Active ? "MENU" : "HUB";
+
+        /// <summary>The two-level web build starts levels from its own page: no hub, no story scenes.</summary>
+        public static void EnterFromWebPilot(LevelData level)
+        {
+            Level = level; HasReturn = false;
+            lastLevelId = level.id; LastLevelName = level.displayName;
+            hadRecord = GameState.Data.progress.Level(level.id) != null;
+            SceneManager.LoadScene(SceneFor(level));
         }
 
         /// <summary>The level is over (its clear is saved); the caller loads the hub, maybe after a story scene.</summary>

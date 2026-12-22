@@ -1,0 +1,85 @@
+using FlexNyx.Data;
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace FlexNyx.Gameplay
+{
+    /// <summary>
+    /// The start page of the small web build P plays on his iPhone: pick one of two levels, play it, come back. Only in that
+    /// build (scene WebPilotMenu, made by Editor/Scenes/WebPilotBuild.cs); the real game starts in the hub.
+    /// </summary>
+    [NoAutoStaticsCleanup]
+    public class WebPilot : MonoBehaviour
+    {
+        public const string MenuScene = "WebPilotMenu";
+        /// <summary>True while playing from this page: levels then come back here instead of to the hub.</summary>
+        public static bool Active { get; private set; }
+
+        public LevelData[] levels;
+        public string[] blurbs;
+        public Font font;
+        public string version = "";
+
+        static WebPilot root;
+        Texture2D white;
+        GUIStyle title, small, name_, blurb;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetForPlay() { Active = false; root = null; }
+
+        void Awake()
+        {
+            if (root != null) { Destroy(gameObject); return; }   // the first one stays for the whole visit
+            root = this; Active = true;
+            DontDestroyOnLoad(gameObject);
+        }
+
+        static bool OnMenu => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == MenuScene;
+
+        void Update()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // The browser sets the pace itself; asking for 60 makes it stutter.
+            if (Application.targetFrameRate != -1) Application.targetFrameRate = -1;
+#endif
+        }
+
+        void OnGUI()
+        {
+            // Browsers have no system fonts for Unity to fall back on, so the page brings one with stars, hearts and arrows.
+            if (font != null && GUI.skin.font != font) GUI.skin.font = font;
+            if (!OnMenu) return;
+            const float H = 932f;
+            float s = Screen.height / H;
+            if (Screen.width / s < 400f) s = Screen.width / 400f;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
+            float w = Screen.width / s, h = Screen.height / s, cw = Mathf.Min(360f, w - 40f), x = (w - cw) / 2f, y = h * 0.16f;
+            if (white == null)
+            {
+                white = Texture2D.whiteTexture;
+                title = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+                small = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                name_ = new GUIStyle(GUI.skin.label) { fontSize = 23, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft };
+                blurb = new GUIStyle(GUI.skin.label) { fontSize = 14, wordWrap = true, alignment = TextAnchor.UpperLeft };
+                title.normal.textColor = new Color(1f, 0.86f, 0.5f); small.normal.textColor = new Color(0.75f, 0.88f, 0.8f);
+                name_.normal.textColor = Color.white; blurb.normal.textColor = new Color(0.8f, 0.92f, 0.85f);
+            }
+            GUI.Label(new Rect(0, y, w, 46), "FLEX & NYX", title);
+            GUI.Label(new Rect(0, y + 44, w, 24), "Wings of the Wild  ·  test build " + version, small);
+            y += 100f;
+            for (int i = 0; levels != null && i < levels.Length; i++, y += 146f)
+            {
+                var r = new Rect(x, y, cw, 130f);
+                var c = GUI.color;
+                GUI.color = i == 0 ? new Color(0.13f, 0.32f, 0.24f, 0.95f) : new Color(0.12f, 0.25f, 0.36f, 0.95f); GUI.DrawTexture(r, white);
+                GUI.color = new Color(1f, 0.86f, 0.5f, 0.9f); GUI.DrawTexture(new Rect(r.x, r.y, 5f, r.height), white);
+                GUI.color = c;
+                GUI.Label(new Rect(r.x + 20, r.y + 14, cw - 40, 30), levels[i].displayName, name_);
+                GUI.Label(new Rect(r.x + 20, r.y + 48, cw - 40, 76), blurbs != null && i < blurbs.Length ? blurbs[i] : "", blurb);
+                if (GUI.Button(r, GUIContent.none, GUIStyle.none)) HubSession.EnterFromWebPilot(levels[i]);
+            }
+            GUI.Label(new Rect(x, y + 8, cw, 48), "Turn your sound on. Works upright or sideways.", small);
+        }
+    }
+}

@@ -40,12 +40,18 @@ namespace FlexNyx.Gameplay
 
         public static void Fire(float screenW, float screenH, bool held, bool overheated, float heat)
         {
+            var hot = Color.Lerp(new Color(0.95f, 0.5f, 0.12f), new Color(0.95f, 0.15f, 0.08f), heat);
+            Button(screenW - FireRight, screenH - FireBottom, FireRadius, overheated ? "COOL" : "FIRE", held, overheated ? new Color(0.35f, 0.1f, 0.1f, 0.75f) : hot);
+        }
+
+        public static void Button(float x, float y, float r, string words, bool held, Color? fill = null)
+        {
             text ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 17, fontStyle = FontStyle.Bold };
             text.normal.textColor = Color.white;
-            float x = screenW - FireRight, y = screenH - FireBottom, r = FireRadius * (held ? 0.94f : 1f);
-            var hot = Color.Lerp(new Color(0.95f, 0.5f, 0.12f), new Color(0.95f, 0.15f, 0.08f), heat);
-            Disc(x, y, r, overheated ? new Color(0.35f, 0.1f, 0.1f, 0.75f) : new Color(hot.r, hot.g, hot.b, held ? 0.9f : 0.62f), new Color(1f, 1f, 1f, 0.9f));
-            GUI.Label(new Rect(x - 40f, y - 14f, 80f, 28f), overheated ? "COOL" : "FIRE", text);
+            var c = fill ?? new Color(0.95f, 0.5f, 0.12f);
+            if (c.a > 0.99f) c.a = held ? 0.9f : 0.62f;
+            Disc(x, y, r * (held ? 0.94f : 1f), c, new Color(1f, 1f, 1f, 0.9f));
+            GUI.Label(new Rect(x - 40f, y - 14f, 80f, 28f), words, text);
         }
 
         /// <summary>origin and knob in the same units as the screen size.</summary>

@@ -175,7 +175,7 @@ namespace FlexNyx.Gameplay
         /// <summary>A soft additive glow (a camera-facing quad) under <paramref name="parent"/>; tint it with SetGlow.</summary>
         public Renderer Glow(Transform parent, Color color, float size)
         {
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var q = BuildSafe.Primitive(PrimitiveType.Quad);
             q.name = "Glow";
             Destroy(q.GetComponent<Collider>());
             q.transform.SetParent(parent, false);

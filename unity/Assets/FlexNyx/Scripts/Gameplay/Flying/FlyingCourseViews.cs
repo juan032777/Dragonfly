@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FlexNyx.Data;
 using FlexNyx.Save;
 using UnityEngine;
 
@@ -39,7 +40,57 @@ namespace FlexNyx.Gameplay.Flying
                 fx.Play("Crack", 0.7f, 0.1f);
                 fx.Burst(ToWorld(x, y, -0.3f), new Color(1f, 0.96f, 0.85f), 22, 2.8f, 0.15f, 0.7f);
             };
+            backFade = 0f; backAtLantern = false;
+            rules.TrunksStir += (x, crash) =>
+            {
+                if (x > gameW + 260f) return;
+                if (crash) { fx.Play("Boom", 0.55f, 0.08f); shake = Mathf.Max(shake, 0.2f); }
+                else fx.Play("Crack", 0.55f, 0.12f);
+                for (int i = 0; i < 2; i++) fx.Burst(ToWorld(x, gameH * (0.25f + 0.5f * i), -0.2f), new Color(0.45f, 0.85f, 0.3f), crash ? 16 : 9, crash ? 4f : 2f, 0.17f, 0.9f);
+            };
+            rules.LanternLit += w =>
+            {
+                fx.Play("Chime", 0.9f, 0f); Toast("Checkpoint!");
+                fx.Burst(ToWorld(NyxX, LampY, -0.4f), LampLit, 30, 3.4f, 0.16f, 0.9f);
+            };
+            rules.SentBack += () =>
+            {
+                // Nyx carries Flex back to the lantern; a short breath before they fly on.
+                backFade = 1f; backAtLantern = true; burstDone = dashSaid = false; riseShown = -1f;
+                nyx.Reset(gameH); fire.Reset(); accumulator = 0f; readyFrames = 100; phase = Phase.Ready;
+            };
             rules.RearWarned += y => fx.Play("Magnet", 0.8f, 0f);
+        }
+
+        // ---------------------------------------------------------------- checkpoint lanterns
+
+        static readonly Color LampLit = new Color(1f, 0.82f, 0.42f);
+        PropSet lampSet;
+        float backFade; bool backAtLantern;
+        float LampY => gameH - 20f - 1.0f * LampSize * tuning.pixelsPerUnit;
+        const float LampSize = 3.1f;
+
+        void SyncLanterns(float now)
+        {
+            foreach (var c in rules.lanterns)
+            {
+                bool near = c.x > -260f && c.x < gameW + 260f;
+                if (!near) { if (c.view != null) { Destroy(c.view.gameObject); c.view = null; } continue; }
+                if (c.view == null)
+                {
+                    c.view = new GameObject("Checkpoint lantern").transform; c.view.SetParent(dynamicRoot, false);
+                    lampSet ??= PropSet.Load("bog");
+                    var prefab = lampSet != null ? lampSet.Get("CheckPost") : null;
+                    if (prefab != null) { var go = Instantiate(prefab, c.view); go.transform.localPosition = Vector3.zero; go.transform.localRotation = prefab.transform.localRotation; go.transform.localScale = prefab.transform.localScale * LampSize; }
+                    else { var post = Prim(PrimitiveType.Cylinder, c.view, barkMat); post.localScale = new Vector3(0.18f, LampSize * 0.7f, 0.18f); post.localPosition = Vector3.up * LampSize * 0.7f; }
+                    var g = fx.Glow(c.view, LampLit * 0.3f, 2.2f); g.name = "glow"; g.transform.localPosition = new Vector3(0.29f * LampSize, 1.09f * LampSize, -0.5f);
+                }
+                c.view.position = ToWorld(c.x, gameH - 20f, 0.3f);
+                var glow = c.view.Find("glow");
+                float flicker = 1f + 0.08f * Mathf.Sin(now * 9f) + 0.05f * Mathf.Sin(now * 23f);
+                glow.localScale = Vector3.one * (c.lit ? 3.7f : 2.2f) * flicker;
+                LevelFx.SetGlow(glow.GetComponent<Renderer>(), LampLit * (c.lit ? 0.8f : 0.3f));
+            }
         }
 
         static int CountBits(int v) => (v & 1) + (v >> 1 & 1) + (v >> 2 & 1);
@@ -324,6 +375,8 @@ namespace FlexNyx.Gameplay.Flying
             float dt = phase == Phase.Paused ? 0f : Time.deltaTime;
             if (!FireWorldId) SyncSky(now, dt);
             if (!rules.Course) return;
+            if (backFade > 0f) backFade = Mathf.Max(0f, backFade - dt * 1.4f);
+            SyncLanterns(now);
             foreach (var g in rules.gusts) SyncGust(g, dt);
             foreach (var p in rules.pods)
             {
@@ -363,6 +416,11 @@ namespace FlexNyx.Gameplay.Flying
         void CourseGUI(float w)
         {
             if (!rules.Course) return;
+            if (backFade > 0.01f)
+            {
+                var c = GUI.color; GUI.color = new Color(0.02f, 0.03f, 0.05f, Mathf.Clamp01(backFade * 1.3f));
+                GUI.DrawTexture(new Rect(0, 0, w, RefScreenHeight), Texture2D.whiteTexture); GUI.color = c;
+            }
             foreach (var a in rules.warnings)
             {
                 var c0 = GUI.color; GUI.color = new Color(1f, 0.9f, 0.5f, 0.5f + 0.5f * Mathf.Sin(a.t * 0.45f));

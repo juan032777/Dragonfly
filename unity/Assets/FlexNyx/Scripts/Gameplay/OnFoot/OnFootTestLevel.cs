@@ -22,7 +22,7 @@ namespace FlexNyx.Gameplay.OnFoot
         /// <summary>Frog Bog (index8.html W1_SEQ.e3). In the editor, keys 1 and 2 switch the test scene between the two.</summary>
         [System.NonSerialized] public string[] frogBogChunks =   // not saved in the scene, so this list is the only one
         {
-            "lilysafe", "lily", "frog", "sinksafe", "lilyFrog", "skim", "sinkLong", "smuglog", "frogs3", "spider1", "tworoads", "sinkclimb", "frogpuzzle", "checkpoint",
+            "lilysafe", "lily", "frog", "sinksafe", "lilyFrog", "skim", "sinkLong", "smuglog", "checkpoint", "frogs3", "spider1", "tworoads", "sinkclimb", "frogpuzzle", "checkpoint",
             "bigfrog1", "bigfrog2", "hidblock", "tree", "spider2", "lilygauntlet", "chute", "highpage", "highbranches", "skim2", "checkpoint",
             "swingfinale", "froglaunch", "treetoprun",
         };
@@ -364,7 +364,7 @@ namespace FlexNyx.Gameplay.OnFoot
 
         Transform Prim(PrimitiveType type, Transform parent, Color color)
         {
-            var go = GameObject.CreatePrimitive(type);
+            var go = BuildSafe.Primitive(type);
             var col = go.GetComponent<Collider>();
             if (col != null) Destroy(col);
             go.transform.SetParent(parent, false);
@@ -831,7 +831,7 @@ namespace FlexNyx.Gameplay.OnFoot
             if (map.beachLook)
             {
                 // The night sea behind the beach, with a pale strip where the moon catches it.
-                var sea = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(sea.GetComponent<Collider>());
+                var sea = BuildSafe.Primitive(PrimitiveType.Cube); Destroy(sea.GetComponent<Collider>());
                 sea.transform.SetParent(root, false);
                 sea.transform.position = new Vector3(map.length / Ppu / 2f, -1.6f, 30f);
                 sea.transform.localScale = new Vector3(map.length / Ppu + 200f, 0.2f, 60f);
@@ -869,7 +869,7 @@ namespace FlexNyx.Gameplay.OnFoot
             {
                 // The cave roof: a dark rock band above the play area with hanging stalactites.
                 var roofMat = new Material(shader) { color = new Color(0.05f, 0.04f, 0.07f) };
-                var roof = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(roof.GetComponent<Collider>());
+                var roof = BuildSafe.Primitive(PrimitiveType.Cube); Destroy(roof.GetComponent<Collider>());
                 roof.transform.SetParent(root, false); roof.GetComponent<Renderer>().sharedMaterial = roofMat;
                 roof.transform.position = new Vector3(map.length / Ppu / 2f, 9.6f, 6f);
                 roof.transform.localScale = new Vector3(map.length / Ppu + 60f, 3f, 20f);
@@ -884,7 +884,7 @@ namespace FlexNyx.Gameplay.OnFoot
             }
             for (int i = 0; i < 70; i++)
             {
-                var f = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(f.GetComponent<Collider>());
+                var f = BuildSafe.Primitive(PrimitiveType.Sphere); Destroy(f.GetComponent<Collider>());
                 f.transform.SetParent(root, false);
                 f.GetComponent<Renderer>().sharedMaterial = flyMat;
                 f.transform.localScale = Vector3.one * (0.05f + (float)rnd.NextDouble() * 0.04f);
@@ -1516,23 +1516,19 @@ namespace FlexNyx.Gameplay.OnFoot
             MagmaGUI(w);
             DrakeGUI(w);
 
-            if (HubSession.FromHub) { if (GUI.Button(new Rect(w - 120, 40, 104, 30), "◀ HUB")) HubSession.ReturnToHub(); }
+            if (HubSession.FromHub) { if (GUI.Button(new Rect(w - 120, 40, 104, 30), "◀ " + HubSession.HomeName)) HubSession.ReturnToHub(); }
             else if (GUI.Button(new Rect(w - 120, 40, 104, 30), "3D TEST ▶")) SceneManager.LoadScene(OtherTestScene);
 
-            // Joystick (drawn where the thumb is).
+            // Joystick on the left (it comes to the thumb), FIRE and jump on the right. Same look as the flying levels.
+            var home = new Vector2(84f, H - 150f);
             if (input.StickActive)
             {
                 var o = new Vector2(input.StickOrigin.x / s, (Screen.height - input.StickOrigin.y) / s);
-                var k = new Vector2(input.StickKnob.x / s, (Screen.height - input.StickKnob.y) / s);
-                float r = tuning.stickRadius;
-                GUI.Box(new Rect(o.x - r, o.y - r, r * 2, r * 2), GUIContent.none);
-                GUI.Box(new Rect(k.x - 18, k.y - 18, 36, 36), GUIContent.none, box);
+                TouchHud.Stick(o, new Vector2(input.StickKnob.x / s, (Screen.height - input.StickKnob.y) / s), tuning.stickRadius, true);
             }
-            else GUI.Label(new Rect(16, H - 120, w * tuning.stickZoneFraction, 30), "◀ ▶ move here", center);
-            GUI.Label(new Rect(w * 0.55f, H - 120, w * 0.4f, 30), "tap = hop · hold = jump", center);
-
-            float fx = w - 70f, fy = H - 214f;
-            GUI.Box(new Rect(fx - 32, fy - 32, 64, 64), "FIRE", box);
+            else TouchHud.Stick(home, home, tuning.stickRadius, false);
+            if (timeLeft > map.TimeLimit(tuning.levelTime) - 12f) GUI.Label(new Rect(w * 0.5f, H - 128, w * 0.48f, 56), "tap = hop\nhold = jump high", center);
+            TouchHud.Button(w - 70f, H - 214f, 32f, "FIRE", input.FireHeld);
 
             if (flex.Ride > 0f) GUI.Label(new Rect(0, 136, w, 26), $"NYX {Mathf.CeilToInt(flex.Ride)}s · HOLD JUMP TO FLY", center);
             if (flex.Silk > 0f) GUI.Label(new Rect(0, 158, w, 26), $"SILK {Mathf.CeilToInt(flex.Silk)}s", center);

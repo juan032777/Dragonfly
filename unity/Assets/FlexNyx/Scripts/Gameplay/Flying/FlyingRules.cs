@@ -21,6 +21,8 @@ namespace FlexNyx.Gameplay.Flying
             public bool bottom, paired;
             public bool rock;   // Fire Realm lava spire: a plain rectangle (index8.html obstStyle 'lava'), not a tree
             public Transform view;
+            // A trunk that moves (hand-placed levels): it starts "slide" px away from its place and arrives as Nyx gets near.
+            public float slide, baseY, slideFrom, slideTo; public bool slams, stirred;
             public float Cx => x + w * 0.5f;
             public float Tip => bottom ? y + h * 0.4f : y + h * 0.6f;   // earthTreeGeom (root style)
             public float Rx => w * 1.5f;
@@ -196,6 +198,7 @@ namespace FlexNyx.Gameplay.Flying
             StepFoes(s, nyxX, nyxY, shots);
             if (FireWorld) StepFire(s, nyxX, nyxY, shots);
             CheckTreesAndFrogs(nyxX, nyxY);
+            if (Course) StepCheckpoints();
         }
 
         // ------------------------------------------------------------ trees
@@ -584,6 +587,7 @@ namespace FlexNyx.Gameplay.Flying
             NoDamage = false;
             Invincible = t.invincibleFrames;
             Hurt?.Invoke(why);
+            if (Course && Lives > 0) sendBack = true;
         }
 
         // ------------------------------------------------------------ end of level

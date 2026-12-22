@@ -57,6 +57,70 @@ namespace FlexNyx.Gameplay.Flying
         /// <summary>A tree hanging from the canopy down to bottomY.</summary>
         void Down(float w, float bottomY, float wide = 46f) => Put(w, x => AddTree(x - wide / 2f, wide, bottomY / 0.6f, false, false));
         void Gap(float w, float mid, float gap, float wide = 46f) { Down(w, mid - gap / 2f, wide); Up(w, mid + gap / 2f, wide); }
+        /// <summary>
+        /// A pair of trunks that move as Nyx comes near: they start open pixels wider and shifted by drift, and are in place
+        /// well before she reaches them. slams: they crash together just behind her.
+        /// </summary>
+        void Moving(float w, float mid, float gap, float wide, float open, float drift = 0f, bool slams = false, float from = 330f, float to = 150f)
+        {
+            void Set(float dy) { var o = trees[trees.Count - 1]; o.slide = dy; o.baseY = o.y; o.slideFrom = from; o.slideTo = to; o.slams = slams; o.y = o.baseY + dy; }
+            Put(w, x => { AddTree(x - wide / 2f, wide, (mid - gap / 2f) / 0.6f, false, false); Set(drift - open / 2f); });
+            Put(w, x => { AddTree(x - wide / 2f, wide, (gameH - mid - gap / 2f) / 0.6f, true, false); Set(drift + open / 2f); });
+        }
+        void StepMovingTrunks(float nx)
+        {
+            foreach (var o in trees)
+            {
+                if (o.slideFrom <= 0f) continue;
+                float d = o.Cx - nx;
+                float k = Mathf.Clamp01((o.slideFrom - d) / (o.slideFrom - o.slideTo));
+                if (k > 0f && !o.stirred) { o.stirred = true; if (o.bottom) TrunksStir?.Invoke(o.Cx, false); }
+                o.y = o.baseY + o.slide * (1f - k * k * (3f - 2f * k));
+                if (!o.slams || d > -o.Rx - 30f) continue;
+                // Behind her now, so it can't hurt: the two crowns crash together.
+                float shut = Mathf.Clamp01((-o.Rx - 30f - d) / 34f);
+                if (shut >= 1f && o.stirred && o.bottom && !o.paired) { o.paired = true; TrunksStir?.Invoke(o.Cx, true); }
+                o.y += (o.bottom ? -1f : 1f) * shut * shut * 105f;
+            }
+        }
+        /// <summary>Trunks start to move (or, with true, have just crashed together behind Nyx).</summary>
+        public event System.Action<float, bool> TrunksStir;
+
+        // ------------------------------------------------------------ checkpoints: lose a life, go back to the last lantern
+
+        public class Lantern { public float w, x; public bool lit; public Transform view; }
+        public readonly List<Lantern> lanterns = new List<Lantern>();
+        public event System.Action<float> LanternLit;
+        /// <summary>A life was lost: Nyx is back at the last lantern (or the start).</summary>
+        public event System.Action SentBack;
+        bool sendBack;
+        float backTo; int backMoths, backSpawned, backCaught;
+
+        void LanternAt(float w) => lanterns.Add(new Lantern { w = w });
+
+        void StepCheckpoints()
+        {
+            if (sendBack) { sendBack = false; GoBack(); return; }
+            foreach (var c in lanterns)
+                if (!c.lit && Dist >= c.w)
+                {
+                    c.lit = true; backTo = c.w; backMoths = RunMoths; backSpawned = MothsSpawned; backCaught = MothsCaught;
+                    LanternLit?.Invoke(c.w);
+                }
+        }
+
+        /// <summary>P's lives rule: one life lost = back to the last lantern, all lives lost = the level from the start.</summary>
+        void GoBack()
+        {
+            ClearAll();
+            Dist = backTo; RunMoths = backMoths; MothsSpawned = backSpawned; MothsCaught = backCaught;
+            planAt = 0; while (planAt < plan.Count && plan[planAt].w < backTo - 60f) planAt++;
+            rearAt = 0; while (rearAt < rearPlan.Count && rearPlan[rearAt].w < backTo) rearAt++;
+            Invincible = 90; WindPush = 0f; Rise = 0f; Tailwind = 0f;
+            StepCourse(0f, lastNx, gameH * 0.4f, null);   // set out what is around her at once
+            SentBack?.Invoke();
+        }
+
         void AddMoth(float x, float y, bool golden) { moths.Add(new Moth { x = x, y = y, ph = x * 0.02f, golden = golden, value = golden ? 5 : 1, trail = !golden }); MothsSpawned++; }
         void MothAt(float w, float y, bool golden = false) => Put(w, x => AddMoth(x, y, golden));
         /// <summary>A trail of n moths from (w0, y0) to (w1, y1), bowed by arch pixels (up is positive).</summary>
@@ -73,7 +137,7 @@ namespace FlexNyx.Gameplay.Flying
         void BeetleAt(float w, float y) => Put(w, x => foes.Add(new Foe { kind = FoeKind.Beetle, x = x, y = y, y0 = y, ph = w * 0.01f, hp = 2, r = 18f }));
         void CocoonAt(float w, float y, bool blocks = false, bool golden = false, int page = -1) =>
             Put(w, x => pods.Add(new Pod { x = x, y = y, blocks = blocks, golden = golden, page = page, ph = w }));
-        void PageAt(float w, float y, int index) => Put(w, x => pageItems.Add(new Page { x = x, y = y, index = index }));
+        void PageAt(float w, float y, int index) => Put(w, x => { if ((PagesFound & 1 << index) == 0) pageItems.Add(new Page { x = x, y = y, index = index }); });
         void FrogJoke(float w, int act, float y = -1f) => Put(w, x => jokes.Add(new JokeFrog { x = x, y = y < 0f ? gameH - 20f : y, act = act }));
         void Orb(float w, float y, PickupKind k) => Put(w, x => pickups.Add(new Pickup { kind = k, x = x, y = y }));
         /// <summary>Wasps from behind: when Nyx has flown w, a warning lights up at each height, then they come.</summary>
@@ -89,7 +153,7 @@ namespace FlexNyx.Gameplay.Flying
         /// </summary>
         void PlanAncientForest()
         {
-            speeds = new List<(float, float)> { (0f, 2.1f), (2200f, 2.3f), (5600f, 2.25f), (8200f, 2.35f), (9700f, 2.6f), (12500f, 2.6f), (15800f, 2.6f), (16300f, 5.2f), (18900f, 5.2f), (20200f, 3.3f), (22300f, 3.0f) };
+            speeds = new List<(float, float)> { (0f, 2.1f), (2200f, 2.3f), (5700f, 2.35f), (7600f, 2.75f), (8450f, 2.75f), (8700f, 2.35f), (9700f, 2.6f), (12500f, 2.6f), (15800f, 2.6f), (16300f, 5.2f), (18900f, 5.2f), (20200f, 3.3f), (22300f, 3.0f) };
 
             // 1. Safe start: moths to follow, one easy tree, and an updraft with moths climbing it. Nothing can hurt here but the trees.
             Trail(420f, 400f, 780f, 400f, 5, 60f);
@@ -104,25 +168,28 @@ namespace FlexNyx.Gameplay.Flying
             Blow(3400f, 3640f, DownWind); Down(3610f, 540f); Trail(3480f, 520f, 3760f, 700f, 5);
             FrogJoke(4020f, 0); Trail(3900f, 560f, 4120f, 480f, 4);
             // Hidden page 1: up in the notch between two hanging trees. Ride the wind up, dive out.
-            Down(4330f, 410f); Blow(4440f, 4600f, UpWind); PageAt(4545f, 120f, 0); MothAt(4500f, 300f); Down(4800f, 410f);
-            Up(5080f, 500f); BeetleAt(5280f, 330f); Up(5420f, 420f); WaspAt(5560f, 250f);
+            Down(4330f, 410f); Blow(4440f, 4600f, UpWind); PageAt(4545f, 120f, 0); MothAt(4500f, 300f); Down(4830f, 395f);
+            Up(5180f, 510f); BeetleAt(5310f, 340f); Up(5450f, 420f); WaspAt(5560f, 250f);
 
             // 3. Set piece: the squeeze. Giant trunks closing in, ending in a corridor.
             Orb(5700f, 430f, PickupKind.Ghost);
-            float[] mid = { 450f, 370f, 470f, 570f, 460f, 350f }, gap = { 340f, 320f, 300f, 285f, 270f, 260f };
+            // They move: each pair starts wide open, groans and closes in as Nyx comes near, and the later ones crash shut behind her.
+            float[] mid = { 450f, 350f, 500f, 610f, 440f, 310f }, gap = SqueezeGaps;
             for (int i = 0; i < mid.Length; i++)
             {
                 float w = 5960f + i * 340f;
-                Gap(w, mid[i], gap[i], 72f);
+                Moving(w, mid[i], gap[i], 72f, 200f, 0f, i >= 2);
                 float next = i + 1 < mid.Length ? mid[i + 1] : 450f;
                 Trail(w - 30f, mid[i], w + 250f, Mathf.Lerp(mid[i], next, 0.8f), 4);
             }
-            for (int i = 0; i < 3; i++) Gap(8020f + i * 130f, 450f, 250f, 72f);
-            Trail(7980f, 450f, 8260f, 450f, 5); MothAt(8370f, 450f, true);
+            float[] tight = { 440f, 500f, 430f, 490f };
+            for (int i = 0; i < 4; i++) { Moving(7990f + i * 135f, tight[i], SqueezeEnd, 72f, 220f, 0f, true); Trail(7960f + i * 135f, tight[i], 8040f + i * 135f, tight[i], 2); }
+            MothAt(8530f, 460f, true);
 
             // 4. Rest: a wind orb and a cloud of moths that fly to her. The frog tries again.
-            Put(8520f, x => winds.Add(new Wind { x = x, y = 430f }));
-            for (int i = 0; i < 18; i++) MothAt(8640f + i * 34f, 200f + (i * 173) % 460);
+            LanternAt(8640f);
+            Put(8760f, x => winds.Add(new Wind { x = x, y = 430f }));
+            for (int i = 0; i < 14; i++) MothAt(8800f + i * 34f, 200f + (i * 173) % 460);
             FrogJoke(8950f, 1);
             // Hidden page 2: at the bottom of a pit between two trees. Dive in, climb out.
             Up(9200f, 500f); PageAt(9345f, 790f, 1); MothAt(9290f, 640f); Up(9640f, 500f);
@@ -146,21 +213,30 @@ namespace FlexNyx.Gameplay.Flying
             Blow(15060f, 15260f, UpWind); Gap(15340f, 330f, 290f); Trail(15100f, 480f, 15360f, 330f, 5);
             Blow(15460f, 15640f, DownWind); Gap(15740f, 590f, 290f); Trail(15480f, 430f, 15760f, 590f, 5);
 
-            // 7. Finale: the big gust. Fast, with a river of moths showing the way, then up through the canopy.
+            // 7. Finale. A second lantern first, so a bump in here costs seconds, not the whole second half.
+            LanternAt(15950f);
+            // The big gust. Fast, with a river of moths showing the way, then up through the canopy.
             dashFrom = 16000f; dashTo = 19300f; riseFrom = 18900f; riseTo = 20100f;
-            float[] dashMid = { 450f, 340f, 540f, 420f };
+            // The gale bends the trees: each gap slides up or down before Nyx gets there, and the moths show where it will stop.
+            float[] dashMid = { 450f, 290f, 560f, 340f, 600f }, bend = { 120f, 190f, -190f, 200f, -200f };
             for (int i = 0; i < dashMid.Length; i++)
             {
-                float w = 16700f + i * 560f, from = i == 0 ? 450f : dashMid[i - 1];
-                Trail(w - 420f, Mathf.Lerp(from, dashMid[i], 0.3f), w + 60f, dashMid[i], 9);
-                Gap(w, dashMid[i], 370f, 60f);
+                float w = 16620f + i * DashStep, from = i == 0 ? 450f : dashMid[i - 1];
+                Trail(w - DashStep * 0.7f, Mathf.Lerp(from, dashMid[i], 0.35f), w + 60f, dashMid[i], 8);
+                Moving(w, dashMid[i], DashGap, 60f, 0f, bend[i], false, 480f, 165f);
             }
+            // Silk blown across two of the gaps: shoot it open at full speed, or slip past it.
+            CocoonAt(16620f + DashStep * 2f, 560f, blocks: true); CocoonAt(16620f + DashStep * 4f, 600f, blocks: true);
             Blow(18640f, 19350f, UpWind * 1.1f); Trail(18560f, 500f, 19300f, 170f, 12);
             Orb(19650f, 330f, PickupKind.Magnet);
             for (int i = 0; i < 44; i++) MothAt(19900f + i * 40f, 355f - Mathf.Sin(i * 0.42f) * 185f, i % 11 == 10);
             FrogJoke(20900f, 3, 330f);
             CourseLength = 22300f;
         }
+
+        // Difficulty of the two set pieces, easy to change: gaps in pixels (Nyx is 12 tall and bobs about 40).
+        static readonly float[] SqueezeGaps = { 270f, 250f, 232f, 216f, 205f, 195f };
+        const float SqueezeEnd = 190f, DashGap = 235f, DashStep = 425f;
 
         const float UpWind = -0.68f, DownWind = 0.30f;
 
@@ -182,14 +258,19 @@ namespace FlexNyx.Gameplay.Flying
         }
 
         /// <summary>Scrolls, places what is coming up, and runs the gusts, cocoons, pages and the swarm.</summary>
+        float lastNx;
         void StepCourse(float s, float nx, float ny, List<Vector2> shots)
         {
+            lastNx = nx;
             Dist += s;
             float ahead = gameW - nx + 220f;   // just off the right edge, tree crowns included
             while (planAt < plan.Count && plan[planAt].w < Dist + ahead) { var e = plan[planAt++]; e.make(nx + e.w - Dist); }
 
             Rise = Mathf.Clamp01((Dist - riseFrom) / (riseTo - riseFrom));
             Tailwind = Mathf.Clamp01((Dist - dashFrom) / 400f) * Mathf.Clamp01((dashTo + 900f - Dist) / 900f);
+
+            StepMovingTrunks(nx);
+            foreach (var c in lanterns) c.x = nx + c.w - Dist;
 
             // Wind.
             float push = 0f;
@@ -219,7 +300,7 @@ namespace FlexNyx.Gameplay.Flying
                 {
                     PodOpened?.Invoke(p.x, p.y, p.page >= 0);
                     if (p.golden) AddMoth(p.x, p.y, true);
-                    if (p.page >= 0) pageItems.Add(new Page { x = p.x, y = p.y - 30f, index = p.page });
+                    if (p.page >= 0 && (PagesFound & 1 << p.page) == 0) pageItems.Add(new Page { x = p.x, y = p.y - 30f, index = p.page });
                     Removed?.Invoke(p.view); pods.RemoveAt(i);
                     continue;
                 }
@@ -272,6 +353,7 @@ namespace FlexNyx.Gameplay.Flying
             foreach (var o in pageItems) Removed?.Invoke(o.view);
             foreach (var o in jokes) Removed?.Invoke(o.view);
             foreach (var o in warnings) Removed?.Invoke(o.view);
+            foreach (var o in lanterns) { Removed?.Invoke(o.view); o.view = null; }
             gusts.Clear(); pods.Clear(); pageItems.Clear(); jokes.Clear(); warnings.Clear();
         }
 
