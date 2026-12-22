@@ -3,13 +3,14 @@ using UnityEngine;
 
 namespace FlexNyx.Gameplay.OnFoot
 {
-    public enum SolidKind { Ground, Block, Ledge, Wall, Log, Rock, Crate, Stump, Trunk, Branch, Boulder, Gate }
+    public enum SolidKind { Ground, Block, Ledge, Wall, Log, Rock, Crate, Stump, Trunk, Branch, Boulder, Gate, Crumble, BreakRock }
 
     public class Solid
     {
         public float x, y, w, h;
         public SolidKind kind;
-        public bool broken; // crates
+        public bool broken; // crates, and rocks smashed by Lava Dash
+        public float by, st, gone; // crumbling bridge stones: home y, time stood on, time until it comes back
     }
 
     public class OneWay { public float x, y, w; }
@@ -180,9 +181,9 @@ namespace FlexNyx.Gameplay.OnFoot
 
         float Rnd() => (float)rng.NextDouble();
 
-        public static OnFootMap Build(IList<string> chunks, OnFootTuning t, bool practicePyramid, int seed = 1, bool bog = false, bool beach = false, bool cave = false, bool ench = false, bool fire = false, bool dunes = false)
+        public static OnFootMap Build(IList<string> chunks, OnFootTuning t, bool practicePyramid, int seed = 1, bool bog = false, bool beach = false, bool cave = false, bool ench = false, bool fire = false, bool dunes = false, bool obsidian = false)
         {
-            var m = new OnFootMap { rng = new System.Random(seed), lenForRamp = t.levelLengthForRamp, screenHeight = t.screenHeight, bog = bog, beachLook = beach, caveLook = cave, enchLook = ench, fireLook = fire, dunesLook = dunes };
+            var m = new OnFootMap { rng = new System.Random(seed), lenForRamp = t.levelLengthForRamp, screenHeight = t.screenHeight, bog = bog, beachLook = beach, caveLook = cave, enchLook = ench, fireLook = fire || obsidian, obsidian = obsidian, dunesLook = dunes };
             m.groundY = Mathf.Round(t.screenHeight * t.groundFraction);
             m.x = -300f;
             m.Ground(1000f);
@@ -680,6 +681,6 @@ namespace FlexNyx.Gameplay.OnFoot
         }
 
         /// <summary>Unbroken crates count as solid, like gAllSolids().</summary>
-        public bool IsSolid(Solid s) => !(s.kind == SolidKind.Crate && s.broken);
+        public bool IsSolid(Solid s) => !((s.kind == SolidKind.Crate || s.kind == SolidKind.BreakRock) && s.broken);
     }
 }

@@ -33,9 +33,23 @@ namespace FlexNyx.Gameplay.OnFoot
         public Kind kind; public float x, y, vx, vy, life, dir;
     }
 
+    /// <summary>A lava geyser (G.fz k:'geyser'): shoots up out of a gap when Flex is near, falls back, waits.</summary>
+    public class Geyser { public float x, y, ph, by, vy; public bool up; }
+    /// <summary>A rotating fire bar (k:'firebar'): n fireballs on an arm spinning round a stone block.</summary>
+    public class Firebar { public float x, y, a, sp; public int n; }
+    /// <summary>The Fire Beetle (item t:'firebeetle'): Lava Dash for 18 s, run on lava and smash rocks.</summary>
+    public class FireBeetleItem { public float x, y; public bool got; }
+
     public partial class OnFootMap
     {
         public bool fireLook;
+        /// <summary>Obsidian Bridges (f9): the cinder look with glassy black obsidian.</summary>
+        public bool obsidian;
+        public readonly List<Geyser> geysers = new List<Geyser>();
+        public readonly List<Firebar> firebars = new List<Firebar>();
+        public readonly List<FireBeetleItem> fireBeetles = new List<FireBeetleItem>();
+
+        void Crumble(float cx, float cy) => solids.Add(new Solid { x = cx, y = cy, w = 62f, h = 18f, kind = SolidKind.Crumble, by = cy });
         public readonly List<FireZone> fireZones = new List<FireZone>();
         public readonly List<FireFoe> fireFoes = new List<FireFoe>();
         public readonly List<FireBit> fireBits = new List<FireBit>();
@@ -92,6 +106,49 @@ namespace FlexNyx.Gameplay.OnFoot
                     Ground(460f);
                     for (int k = 0; k < 4; k++) fireFoes.Add(new FireFoe { kind = FireFoe.Kind.Spark, hx = x - 380f + k * 90f, x = x - 380f + k * 90f, hy = gy - 50f - k % 2 * 60f, y = gy - 60f, ph = k * 1.6f });
                     return true;
+                // ---------- Obsidian Bridges (fireChunk + w2Chunk) ----------
+                case "crumble":
+                case "crumble2":
+                case "lavapool":
+                {
+                    // Stones over a lava gap that crumble half a second after Flex lands, then come back 3 s later.
+                    Ground(80f); x0 = x; float span = type == "lavapool" ? 440f : 360f; int n = type == "lavapool" ? 2 : 3;
+                    for (int k = 0; k < n; k++) Crumble(x0 + 30f + k * (span - 90f) / (n - 1), gy - 8f - (type == "crumble2" ? (k % 2) * 44f : 0f));
+                    AddMoths(x0 + 40f, gy - 70f, 5, true, (span - 60f) / 5f); x += span; Ground(240f); return true;
+                }
+                case "geyser":
+                    Ground(90f); x0 = x; x += 150f;
+                    geysers.Add(new Geyser { x = x0 + 75f, y = gy + 30f, by = gy + 30f, ph = Rnd() * 2f });
+                    AddMoths(x0 + 30f, gy - 120f, 3, true); Ground(280f); return true;
+                case "brock":
+                    Ground(120f); solids.Add(new Solid { x = x + 50f, y = gy - 92f, w = 56f, h = 92f, kind = SolidKind.BreakRock });
+                    AddMoths(x + 40f, gy - 130f, 3, true); Ground(320f); return true;
+                case "firebeetle":
+                    Ground(160f); fireBeetles.Add(new FireBeetleItem { x = x - 80f, y = gy - 40f }); Ground(60f); return true;
+                case "firebar":
+                case "firebar2":
+                {
+                    Ground(type == "firebar2" ? 620f : 460f); int nf = type == "firebar2" ? 2 : 1;
+                    for (int k = 0; k < nf; k++)
+                    {
+                        float px = x - (nf == 2 ? 470f : 300f) + k * 250f;
+                        solids.Add(new Solid { x = px - 20f, y = gy - 150f, w = 40f, h = 40f, kind = SolidKind.Block });
+                        firebars.Add(new Firebar { x = px, y = gy - 130f, a = k * Mathf.PI, sp = (k % 2 == 1 ? -1f : 1f) * 1.7f, n = 5 });
+                    }
+                    AddMoths(x - (nf == 2 ? 560f : 380f), gy - 60f, 5, false, 60f); return true;
+                }
+                case "bridges":
+                    Ground(80f); x0 = x;
+                    for (int k = 0; k < 6; k++) Crumble(x0 + 20f + k * 95f, gy - 8f);
+                    for (int k = 0; k < 4; k++) Crumble(x0 + 70f + k * 130f, gy - 170f);
+                    geysers.Add(new Geyser { x = x0 + 260f, y = gy + 30f, by = gy + 30f, ph = 0.5f });
+                    AddMoths(x0 + 80f, gy - 215f, 8, false, 64f); x += 600f; Ground(240f); return true;
+                case "bridgeclimb":
+                    Ground(80f); x0 = x;
+                    for (int k = 0; k < 5; k++) Crumble(x0 + 30f + k * 100f, gy - 60f - k * 70f);
+                    solids.Add(new Solid { x = x0 + 530f, y = gy - 400f, w = 300f, h = screenHeight + 500f, kind = SolidKind.Ledge });
+                    fireFoes.Add(new FireFoe { kind = FireFoe.Kind.OldDragon, x = x0 + 700f, y = gy - 400f, vx = -30f, minX = x0 + 560f, maxX = x0 + 800f, hp = 2, cool = 1.5f });
+                    AddMoths(x0 + 40f, gy - 110f, 5, false, 100f); x = x0 + 830f; Ground(240f); return true;
                 // ---------- Cinder Path's signature chunks (w2Chunk) ----------
                 case "basalt":
                 {

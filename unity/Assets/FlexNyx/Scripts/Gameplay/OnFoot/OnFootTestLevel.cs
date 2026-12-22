@@ -31,12 +31,15 @@ namespace FlexNyx.Gameplay.OnFoot
         /// <summary>Scorched Dunes (index8.html W2_SEQ.f2). Key 7 in the test scene.</summary>
         public string[] dunesChunks = { "dunestart", "beetle", "quicksand", "sala", "pillars", "sandstorm", "gdrag", "quicksand2", "crates", "sandstorm2", "bdrag", "pillars2", "sala", "beetle", "step" };
         bool Dunes => FromLevel ? level.groundTheme == "dunes" : testLayout == 6;
+        /// <summary>Obsidian Bridges (index8.html FIRE_SEQ.obsidian). Key 8 in the test scene.</summary>
+        public string[] obsidianChunks = { "crumble", "sala", "firebar", "geyser", "bridges", "bdrag", "firebeetle", "lavapool", "firebar2", "slug", "bridgeclimb", "gdrag", "crumble2", "odrag", "geyser", "firebar", "brock", "crumble", "bdrag2" };
+        bool Obsidian => FromLevel ? level.groundTheme == "obsidian" : testLayout == 7;
         bool Ench => FromLevel ? level.groundTheme == "enchanted" : testLayout == 4;
         bool Cave => FromLevel ? level.groundTheme == "cave" : testLayout == 3;
         bool Beach => FromLevel ? level.groundTheme == "beach" : testLayout == 2;
         bool FromLevel => level != null && level.chunks != null && level.chunks.Count > 0;
         bool Bog => FromLevel ? level.groundTheme == "bog" : testLayout == 1;
-        string DefaultName => testLayout == 1 ? "Frog Bog" : testLayout == 2 ? "Crab Cove" : testLayout == 3 ? "Glowshroom Caves" : testLayout == 4 ? "Enchanted Forest" : testLayout == 5 ? "Cinder Path" : testLayout == 6 ? "Scorched Dunes" : "Mossy Trail";
+        string DefaultName => testLayout == 1 ? "Frog Bog" : testLayout == 2 ? "Crab Cove" : testLayout == 3 ? "Glowshroom Caves" : testLayout == 4 ? "Enchanted Forest" : testLayout == 5 ? "Cinder Path" : testLayout == 6 ? "Scorched Dunes" : testLayout == 7 ? "Obsidian Bridges" : "Mossy Trail";
 
         const float Dt = 1f / 60f;
         const string OtherTestScene = "Test_Flight3D";
@@ -213,12 +216,12 @@ namespace FlexNyx.Gameplay.OnFoot
         {
             if (levelRoot != null) Destroy(levelRoot.gameObject);
             crateViews.Clear(); beetleViews.Clear(); mothViews.Clear(); moverViews.Clear(); waspViews.Clear(); acornViews.Clear();
-            ClearCaveViews(); ClearEnchViews(); ClearCinderViews(); ClearDunesViews();
+            ClearCaveViews(); ClearEnchViews(); ClearCinderViews(); ClearDunesViews(); ClearObsidianViews();
             foreach (var b in bolts) Destroy(b.view.gameObject);
             foreach (var s in snacks) Destroy(s.view.gameObject);
             bolts.Clear(); snacks.Clear(); diving = null;
 
-            map = OnFootMap.Build(FromLevel ? (IList<string>)level.chunks : testLayout == 1 ? frogBogChunks : testLayout == 2 ? crabCoveChunks : testLayout == 3 ? glowshroomChunks : testLayout == 4 ? enchantedChunks : testLayout == 5 ? cinderChunks : testLayout == 6 ? dunesChunks : defaultChunks, tuning, practicePyramid: false, bog: Bog, beach: Beach, cave: Cave, ench: Ench, fire: Cinder, dunes: Dunes);
+            map = OnFootMap.Build(FromLevel ? (IList<string>)level.chunks : testLayout == 1 ? frogBogChunks : testLayout == 2 ? crabCoveChunks : testLayout == 3 ? glowshroomChunks : testLayout == 4 ? enchantedChunks : testLayout == 5 ? cinderChunks : testLayout == 6 ? dunesChunks : testLayout == 7 ? obsidianChunks : defaultChunks, tuning, practicePyramid: false, bog: Bog, beach: Beach, cave: Cave, ench: Ench, fire: Cinder, dunes: Dunes, obsidian: Obsidian);
             ApplyLook();
             frogViews.Clear(); skimViews.Clear(); splashed = false; cocoViews.Clear(); waveViews.Clear();
             if (map.skipped.Count > 0) Debug.LogWarning("[Flex & Nyx] On-foot test skipped unknown chunks: " + string.Join(", ", map.skipped));
@@ -341,7 +344,7 @@ namespace FlexNyx.Gameplay.OnFoot
 
             foreach (var s in map.solids)
             {
-                if (s.kind == SolidKind.Boulder || s.kind == SolidKind.Gate) continue;   // they move: BuildPuzzleViews
+                if (s.kind == SolidKind.Boulder || s.kind == SolidKind.Gate || s.kind == SolidKind.Crumble || s.kind == SolidKind.BreakRock) continue;   // they move: BuildPuzzleViews
                 // Ground and ledges reach far below the screen in the HTML game; draw only the top part.
                 float h = Mathf.Min(s.h, map.groundY + 400f - s.y);
                 if (Dress(s, h)) continue;
@@ -379,6 +382,7 @@ namespace FlexNyx.Gameplay.OnFoot
             BuildEnchViews();
             BuildCinderViews();
             BuildDunesViews();
+            BuildObsidianViews();
             foreach (var mk in map.markers)
             {
                 Color mc = mk.kind == "perch" ? new Color(0.65f, 0.3f, 0.95f) : mk.kind == "spider" ? new Color(0.9f, 0.9f, 0.9f) : mk.kind == "anchor" ? new Color(0.8f, 0.8f, 0.6f) : new Color(0.5f, 0.5f, 0.5f);
@@ -698,13 +702,18 @@ namespace FlexNyx.Gameplay.OnFoot
                 {
                     var body = Box(levelRoot, s.x, s.y + 6f, s.w, h - 6f, s.kind == SolidKind.Ground ? 2f : 0.8f,
                         s.kind == SolidKind.Ground ? (map.dunesLook ? new Color(0.55f, 0.38f, 0.2f) : map.fireLook ? new Color(0.09f, 0.05f, 0.045f) : map.beachLook ? new Color(0.3f, 0.24f, 0.15f) : map.caveLook ? new Color(0.09f, 0.075f, 0.12f) : map.enchLook ? new Color(0.1f, 0.075f, 0.15f) : new Color(0.16f, 0.1f, 0.055f)) : map.fireLook ? new Color(0.08f, 0.045f, 0.04f) : new Color(0.11f, 0.12f, 0.1f));
-                    Stretch(map.dunesLook ? "DuneCap" : map.fireLook ? "CinderCap" : map.beachLook ? "SandCap" : map.caveLook ? "CaveCap" : map.enchLook ? "EnchCap" : "GrassCap", levelRoot, s.x - 4f, s.y - 6f, s.w + 8f, 20f, s.kind == SolidKind.Ground ? 2.05f : 0.85f);
+                    var capT = Stretch(map.dunesLook ? "DuneCap" : map.fireLook ? "CinderCap" : map.beachLook ? "SandCap" : map.caveLook ? "CaveCap" : map.enchLook ? "EnchCap" : "GrassCap", levelRoot, s.x - 4f, s.y - 6f, s.w + 8f, 20f, s.kind == SolidKind.Ground ? 2.05f : 0.85f);
+                    if (map.obsidian) Sandstone(capT, new Color(0.24f, 0.18f, 0.3f));   // glassy black-violet obsidian
                     if (s.kind == SolidKind.Ground) DressGround(s);
                     // Front faces: pebbles and roots in the soil, stacked mossy stones on ledges and cliffs.
                     float front = s.kind == SolidKind.Ground ? -1.02f : -0.42f;
                     if (s.kind == SolidKind.Ground && (map.beachLook || map.dunesLook)) { }
                     else if (s.kind == SolidKind.Ground)
-                        for (float x = s.x + 10f; x < s.x + s.w - 30f; x += 64f) Stretch(map.fireLook ? "BasaltFace" : map.caveLook ? "CaveFace" : "SoilFace", levelRoot, x, s.y + 10f, 60f, 46f, 0.1f, front);
+                        for (float x = s.x + 10f; x < s.x + s.w - 30f; x += 64f)
+                        {
+                            var sf = Stretch(map.fireLook ? "BasaltFace" : map.caveLook ? "CaveFace" : "SoilFace", levelRoot, x, s.y + 10f, 60f, 46f, 0.1f, front);
+                            if (map.obsidian) Sandstone(sf, new Color(0.24f, 0.18f, 0.3f));
+                        }
                     else if (s.kind != SolidKind.Ground)
                     {
                         float bottom = Mathf.Min(s.y + h, map.groundY + 60f);
@@ -712,7 +721,8 @@ namespace FlexNyx.Gameplay.OnFoot
                             for (float x = s.x + 4f; x < s.x + s.w - 20f; x += 64f)
                             {
                                 var rf = Stretch(map.fireLook ? "BasaltFace" : map.caveLook ? "CaveFace" : "RockFace", levelRoot, x, y, Mathf.Min(68f, s.x + s.w - x), 64f, 0.2f, front);
-                                if (map.beachLook || map.dunesLook) Sandstone(rf);
+                                if (map.obsidian) Sandstone(rf, new Color(0.24f, 0.18f, 0.3f));
+                                else if (map.beachLook || map.dunesLook) Sandstone(rf);
                                 else if (map.enchLook) Sandstone(rf, new Color(0.34f, 0.3f, 0.55f));
                             }
                     }
@@ -881,9 +891,9 @@ namespace FlexNyx.Gameplay.OnFoot
             if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
             if (kb != null && kb.rightBracketKey.wasPressedThisFrame && phase == Phase.Playing) SkipToNextChunk();
             AutoKeys(kb);
-            if (kb != null && !FromLevel && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame || kb.digit5Key.wasPressedThisFrame || kb.digit6Key.wasPressedThisFrame || kb.digit7Key.wasPressedThisFrame))
+            if (kb != null && !FromLevel && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame || kb.digit5Key.wasPressedThisFrame || kb.digit6Key.wasPressedThisFrame || kb.digit7Key.wasPressedThisFrame || kb.digit8Key.wasPressedThisFrame))
             {
-                testLayout = kb.digit2Key.wasPressedThisFrame ? 1 : kb.digit3Key.wasPressedThisFrame ? 2 : kb.digit4Key.wasPressedThisFrame ? 3 : kb.digit5Key.wasPressedThisFrame ? 4 : kb.digit6Key.wasPressedThisFrame ? 5 : kb.digit7Key.wasPressedThisFrame ? 6 : 0;
+                testLayout = kb.digit2Key.wasPressedThisFrame ? 1 : kb.digit3Key.wasPressedThisFrame ? 2 : kb.digit4Key.wasPressedThisFrame ? 3 : kb.digit5Key.wasPressedThisFrame ? 4 : kb.digit6Key.wasPressedThisFrame ? 5 : kb.digit7Key.wasPressedThisFrame ? 6 : kb.digit8Key.wasPressedThisFrame ? 7 : 0;
                 StartLevel(true); Toast(DefaultName);
             }
 #endif
@@ -1040,6 +1050,8 @@ namespace FlexNyx.Gameplay.OnFoot
             StepCinder(prevY, hx0, hx1, hy0, hy1);
             if (phase != Phase.Playing) return;
             StepDunes();
+            if (phase != Phase.Playing) return;
+            StepObsidian(hx0, hx1, hy0, hy1);
             if (phase != Phase.Playing) return;
             foreach (var t in map.thorns)
             {
@@ -1302,6 +1314,7 @@ namespace FlexNyx.Gameplay.OnFoot
             SyncEnchViews();
             SyncCinderViews();
             SyncDunesViews();
+            SyncObsidianViews();
             foreach (var kv in perchViews)
             {
                 kv.Value.gameObject.SetActive(!kv.Key.got);
@@ -1412,6 +1425,7 @@ namespace FlexNyx.Gameplay.OnFoot
             AutoGUI(w);
 #endif
             DunesGUI(w);
+            ObsidianGUI(w);
 
             if (HubSession.FromHub) { if (GUI.Button(new Rect(w - 120, 40, 104, 30), "◀ HUB")) HubSession.ReturnToHub(); }
             else if (GUI.Button(new Rect(w - 120, 40, 104, 30), "3D TEST ▶")) SceneManager.LoadScene(OtherTestScene);

@@ -42,8 +42,8 @@ namespace FlexNyx.Gameplay.OnFoot
                 float c = (fireT + z.ph) % z.Period;
                 z.on = c < z.OnTime && !ZoneOut(z);
                 z.warn = !z.on && c > z.Period - 0.6f;
-                if (z.on && hx1 > z.x - z.HalfWidth && hx0 < z.x + z.HalfWidth && hy0 < gy && hy1 > gy - z.Height && flex.Carry <= 0f)
-                    if (Hurt() && phase != Phase.Playing) return;
+                if (z.on && hx1 > z.x - z.HalfWidth && hx0 < z.x + z.HalfWidth && hy0 < gy && hy1 > gy - z.Height)
+                    if (FireHurt() && phase != Phase.Playing) return;
             }
             for (int i = map.fireBits.Count - 1; i >= 0; i--)
             {
@@ -53,17 +53,17 @@ namespace FlexNyx.Gameplay.OnFoot
                 {
                     case FireBit.Kind.Trail:
                     case FireBit.Kind.Slime:
-                        if (b.life > 0f && Mathf.Abs(flex.X - b.x) < 14f && hy1 >= gy - 4f && flex.OnGround && flex.Carry <= 0f && Hurt() && phase != Phase.Playing) return;
+                        if (b.life > 0f && Mathf.Abs(flex.X - b.x) < 14f && hy1 >= gy - 4f && flex.OnGround && FireHurt() && phase != Phase.Playing) return;
                         break;
                     case FireBit.Kind.Ball:
                         b.vy += 900f * Dt; b.x += b.vx * Dt; b.y += b.vy * Dt;
                         if (b.y > gy) b.life = 0f;
-                        if (b.life > 0f && Mathf.Abs(b.x - flex.X) < 16f && b.y > hy0 && b.y < hy1 + 4f) { b.life = 0f; if (Hurt() && phase != Phase.Playing) return; }
+                        if (b.life > 0f && Mathf.Abs(b.x - flex.X) < 16f && b.y > hy0 && b.y < hy1 + 4f) { b.life = 0f; if (FireHurt() && phase != Phase.Playing) return; }
                         break;
                     case FireBit.Kind.Breath:
                     {
                         float fx0 = Mathf.Min(b.x, b.x + b.dir * 80f), fx1 = Mathf.Max(b.x, b.x + b.dir * 80f);
-                        if (b.life > 0f && hx1 > fx0 && hx0 < fx1 && hy1 > b.y - 40f && hy0 < b.y && Hurt() && phase != Phase.Playing) return;
+                        if (b.life > 0f && hx1 > fx0 && hx0 < fx1 && hy1 > b.y - 40f && hy0 < b.y && FireHurt() && phase != Phase.Playing) return;
                         break;
                     }
                 }
@@ -137,7 +137,7 @@ namespace FlexNyx.Gameplay.OnFoot
                         if (Mathf.Abs(f.x - flex.X) < 12f && f.y > hy0 && f.y < hy1)
                         {
                             f.alive = false; fx.Burst(W(f.x, f.y), HotCol, 10, 2f, 0.1f, 0.35f);
-                            if (flex.Carry <= 0f && Hurt() && phase != Phase.Playing) return;
+                            if (FireHurt() && phase != Phase.Playing) return;
                         }
                         break;
                 }
@@ -165,7 +165,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 KillFoe(f, msg, reward); flex.VY = -480f; flex.OnGround = false;
                 return false;
             }
-            return flex.Carry <= 0f && Hurt() && phase != Phase.Playing;
+            return flex.Carry <= 0f && !(lavaDash > 0f && f.kind != FireFoe.Kind.OldDragon) && Hurt() && phase != Phase.Playing;
         }
 
         void KillFoe(FireFoe f, string msg, int reward)

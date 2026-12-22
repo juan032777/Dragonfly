@@ -1,11 +1,62 @@
 {
  "materials": [
   {
-   "name": "Env_cinder",
+   "name": "Env_lava",
    "color": [
-    0.1804,
-    0.1176,
-    0.102
+    1.0,
+    0.3529,
+    0.0627
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.36,
+   "emission": [
+    1.0,
+    0.3529,
+    0.0627
+   ],
+   "emissionStrength": 2.5,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_obsid",
+   "color": [
+    0.0706,
+    0.0392,
+    0.0627
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.51,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_obsidlt",
+   "color": [
+    0.1647,
+    0.102,
+    0.1647
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.54,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_basalt",
+   "color": [
+    0.1647,
+    0.102,
+    0.0941
    ],
    "metallic": 0.0,
    "smoothness": 0.03,
@@ -35,31 +86,82 @@
    "alpha": 1.0
   },
   {
-   "name": "Env_lava",
+   "name": "Env_lavahot",
    "color": [
     1.0,
-    0.3529,
-    0.0627
+    0.7529,
+    0.251
    ],
    "metallic": 0.0,
    "smoothness": 0.36,
    "emission": [
     1.0,
-    0.3529,
-    0.0627
+    0.7529,
+    0.251
    ],
-   "emissionStrength": 2.5,
+   "emissionStrength": 3.0,
    "alpha": 1.0
   },
   {
-   "name": "Env_basalt",
+   "name": "Env_basaltdk",
    "color": [
-    0.1647,
-    0.102,
-    0.0941
+    0.0784,
+    0.0392,
+    0.0392
    ],
    "metallic": 0.0,
-   "smoothness": 0.06,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_eye",
+   "color": [
+    1.0,
+    0.8784,
+    0.251
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    0.8784,
+    0.251
+   ],
+   "emissionStrength": 3.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_saladk",
+   "color": [
+    0.5412,
+    0.1412,
+    0.0627
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.42,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_cinder",
+   "color": [
+    0.1804,
+    0.1176,
+    0.102
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.03,
    "emission": [
     1.0,
     1.0,
@@ -86,40 +188,6 @@
    "alpha": 1.0
   },
   {
-   "name": "Env_basaltdk",
-   "color": [
-    0.0784,
-    0.0392,
-    0.0392
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.03,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emissionStrength": 0.0,
-   "alpha": 1.0
-  },
-  {
-   "name": "Env_lavahot",
-   "color": [
-    1.0,
-    0.7529,
-    0.251
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.36,
-   "emission": [
-    1.0,
-    0.7529,
-    0.251
-   ],
-   "emissionStrength": 3.0,
-   "alpha": 1.0
-  },
-  {
    "name": "Env_ashgrey",
    "color": [
     0.3529,
@@ -137,40 +205,6 @@
    "alpha": 1.0
   },
   {
-   "name": "Env_obsidlt",
-   "color": [
-    0.1647,
-    0.102,
-    0.1647
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.54,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emissionStrength": 0.0,
-   "alpha": 1.0
-  },
-  {
-   "name": "Env_eye",
-   "color": [
-    1.0,
-    0.8784,
-    0.251
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.15,
-   "emission": [
-    1.0,
-    0.8784,
-    0.251
-   ],
-   "emissionStrength": 2.5,
-   "alpha": 1.0
-  },
-  {
    "name": "Env_sala",
    "color": [
     0.8784,
@@ -179,23 +213,6 @@
    ],
    "metallic": 0.0,
    "smoothness": 0.3,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emissionStrength": 0.0,
-   "alpha": 1.0
-  },
-  {
-   "name": "Env_saladk",
-   "color": [
-    0.5412,
-    0.1412,
-    0.0627
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.15,
    "emission": [
     1.0,
     1.0,

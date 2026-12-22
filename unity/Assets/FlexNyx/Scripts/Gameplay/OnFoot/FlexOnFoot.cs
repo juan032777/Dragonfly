@@ -180,7 +180,10 @@ namespace FlexNyx.Gameplay.OnFoot
                 bool onMover = false;
                 foreach (var m in map.movers) if (Mathf.Abs(Y - m.y) < 1f && X > m.x && X < m.x + m.w) onMover = true;
                 LandedOnMover = onMover;
-                if (!onMover) { SafeX = X; SafeY = Y; }
+                // A crumbling bridge stone isn't a safe place to be dropped back on: it may be gone by then.
+                bool onCrumble = false;
+                foreach (var cs in map.solids) if (cs.kind == SolidKind.Crumble && Mathf.Abs(Y - cs.y) < 1f && X > cs.x - 8f && X < cs.x + cs.w + 8f) onCrumble = true;
+                if (!onMover && !onCrumble) { SafeX = X; SafeY = Y; }
             }
             else OnGround = false;
 
