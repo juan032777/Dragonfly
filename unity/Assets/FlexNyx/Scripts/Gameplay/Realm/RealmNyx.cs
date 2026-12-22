@@ -8,7 +8,7 @@ namespace FlexNyx.Gameplay.Realm
     /// </summary>
     public partial class RealmLevel
     {
-        enum Job { None, Fetch, Dive, Snatch, PullShield, Bring, Home }
+        enum Job { None, Fetch, Dive, Snatch, PullShield, Bring, Home, Eat }
         Job job; Pick jobPick; Grey jobGrey; Vector3 nyxFrom; float jobT, nyxWait, nyxDizzy; int fetched; Job nyxNext; Grey nyxSees; bool stickOut; const float NyxEvery = 6f, NyxFast = 24f;
 
         /// <summary>What she would do now, for the little picture on the button.</summary>
@@ -24,14 +24,15 @@ namespace FlexNyx.Gameplay.Realm
         void StepNyx(float dt)
         {
             if (nyxWait > 0f) nyxWait -= dt; if (nyxDizzy > 0f) nyxDizzy -= dt; nyxNext = NyxChoice(out var p, out var g); nyxSees = g;
-            if (mode != Mode.Walk) { if (job != Job.None) DropIt(); job = Job.None; return; }
-            if (input.NyxPressed && job == Job.None && nyxDizzy <= 0f)
+            if (mode != Mode.Walk) { if (job != Job.None) DropIt(); job = Job.None; meal = null; return; }
+            if (input.NyxPressed && (job == Job.None || job == Job.Eat && nyxNext != Job.None) && nyxDizzy <= 0f)
             {
                 if (nyxNext == Job.None) return; if (nyxWait > 0f) { fx.Play("Ting", 0.2f); return; }
-                nyxWait = NyxEvery; jobPick = p; jobGrey = g; StartJob(nyxNext); fx.Play("Whoosh", 0.7f); if (nyxNext != Job.Fetch) nyxRig?.Face("Focus", 1f);
+                nyxWait = NyxEvery; meal = null; jobPick = p; jobGrey = g; StartJob(nyxNext); fx.Play("Whoosh", 0.7f); if (nyxNext != Job.Fetch) nyxRig?.Face("Focus", 1f);
             }
             // She picks up loose ammo and hearts nearby by herself.
             if (job == Job.None && nyxDizzy <= 0f && nyxWait < NyxEvery - 1.5f) foreach (var q in picks) if (!q.gone && !q.carried && q.t > 1.2f && (q.kind == PickKind.Ammo && arms.NeedsAmmo || q.kind == PickKind.Heart && hearts < maxHearts) && Vector3.Distance(q.pos, walk.Position) < 13f) { jobPick = q; StartJob(Job.Fetch); break; }
+            if (NyxEats(dt)) return;
             if (job == Job.None) return; jobT += dt; Vector3 to = job == Job.Fetch ? jobPick.pos + Vector3.up * 0.5f : job == Job.Bring ? walk.Position + Vector3.up * 1.7f : job == Job.Home ? NyxSpot() : jobGrey.pos + Vector3.up * 1.5f, was = nyxView.position, d = to - was; float far = d.magnitude, step = NyxFast * dt * (job == Job.Home ? 0.7f : 1f);
             if (job == Job.Fetch && jobPick.gone || (job == Job.Dive || job == Job.Snatch || job == Job.PullShield) && !jobGrey.Alive || jobT > 5f) { DropIt(); job = Job.Home; jobT = 0f; return; }
             // A swoop: down in an arc, up again.

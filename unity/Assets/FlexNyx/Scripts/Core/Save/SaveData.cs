@@ -49,6 +49,7 @@ namespace FlexNyx.Save
         public int seedsFound, seedsPlaced;                  // moon seeds picked up and set in their sockets, one bit each (0-3 the camps, 4 the Light Drop)
         public int campsBeaten;                              // one bit for each alien camp
         public int aliens, creatures, heartsLost, runMoths;  // for the results page
+        public int souls, golden, soulsEaten;                // souls toward the next extra life (8), golden hearts in hand, and all souls eaten
         public bool awake;                                   // Old Mossback has woken: the test version is won
         public bool welcomed;                                // the first Greys, by the village, are beaten
         public bool glow = true;                             // bloom on or off (pause card)

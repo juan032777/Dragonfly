@@ -103,8 +103,8 @@ namespace FlexNyx.Gameplay.Realm
             if (scene > 0f) { SceneHud(w, h); return; }
             if (results) { ResultsPage(w, h); return; }
             for (int i = 0; i < maxHearts; i++) { bool full = i < hearts; float k = heartShake > 0f ? Mathf.Sin(heartShake * 60f) * 2.5f : 0f; GUI.color = full ? new Color(1f, 0.27f, 0.38f) : new Color(0.18f, 0.27f, 0.42f, 0.85f); GUI.DrawTexture(new Rect(14f + i * 33f + k, Top, 34f, 34f), heart); }
-            SeedSlots();
-            GUI.color = Color.white; if (mothFlash > 0f) Label(new Rect(16f, Top + 78f, 200f, 24f), "+ moths   " + GameState.Data.wallet.moths, small, new Color(0.9f, 0.84f, 1f), Mathf.Clamp01(mothFlash * 2f));
+            SeedSlots(); SoulHud();
+            GUI.color = Color.white; if (mothFlash > 0f) Label(new Rect(16f, Top + 97f, 200f, 24f), "+ moths   " + GameState.Data.wallet.moths, small, new Color(0.9f, 0.84f, 1f), Mathf.Clamp01(mothFlash * 2f));
             // Pause.
             TouchHud.Disc(PauseAt.x, PauseAt.y, 21f, new Color(0.10f, 0.16f, 0.30f, 0.85f), new Color(1f, 1f, 1f, 0.9f)); GUI.color = Color.white; GUI.DrawTexture(new Rect(PauseAt.x - 7f, PauseAt.y - 8f, 5f, 16f), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(PauseAt.x + 2f, PauseAt.y - 8f, 5f, 16f), Texture2D.whiteTexture);
             if (WebPilot.Active || Application.isEditor) Label(new Rect(w - 310f, Top + 46f, 294f, 18f), testKeys ? $"{fps:0} fps  {beasts.Count}c {AliveGreys}g {drop} {(int)save.runTime}s {(bot ? botGoal : "")}" : $"{fps:0} fps", new GUIStyle(small) { fontSize = 11, alignment = TextAnchor.MiddleRight }, Color.white, 0.75f);

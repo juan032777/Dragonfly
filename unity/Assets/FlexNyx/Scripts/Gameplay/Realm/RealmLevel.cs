@@ -51,7 +51,7 @@ namespace FlexNyx.Gameplay.Realm
 
         /// <summary>Raise this when a new test version should start everyone from the beginning again.</summary>
         const int Build = 4;
-        void NewRun() { save.build = Build; save.lantern = -1; save.lit.Clear(); save.seen.Clear(); save.moths.Clear(); save.runTime = 0f; save.welcomed = save.awake = false; save.dropsWon = save.seedsFound = save.seedsPlaced = save.campsBeaten = save.aliens = save.creatures = save.heartsLost = save.runMoths = 0; save.gun0 = save.gun1 = -1; save.ammo0 = save.ammo1 = 0; GameState.MarkDirty(); }
+        void NewRun() { save.build = Build; save.lantern = -1; save.lit.Clear(); save.seen.Clear(); save.moths.Clear(); save.runTime = 0f; save.welcomed = save.awake = false; save.dropsWon = save.seedsFound = save.seedsPlaced = save.campsBeaten = save.aliens = save.creatures = save.heartsLost = save.runMoths = save.souls = save.golden = save.soulsEaten = 0; save.gun0 = save.gun1 = -1; save.ammo0 = save.ammo1 = 0; GameState.MarkDirty(); }
 
         // ---------------------------------------------------------------- building
 
@@ -159,7 +159,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 modeT += dt; playT += dt; save.runTime += dt; if (safeT > 0f) safeT -= dt;
                 switch (mode) { case Mode.Fly: Fly(dt); break; case Mode.Landing: Landing(dt); break; case Mode.Walk: Walk(dt); break; case Mode.Mounting: Mounting(dt); break; case Mode.Rescue: Rescue(dt); break; }
-                StepShots(dt); StepFight(dt); StepBeasts(dt); StepGuns(dt); StepNyx(dt); StepDrop(dt); StepSeeds(dt); StepWorld(dt); StepHud(dt);
+                StepShots(dt); StepFight(dt); StepBeasts(dt); StepGuns(dt); StepSouls(dt); StepNyx(dt); StepDrop(dt); StepSeeds(dt); StepWorld(dt); StepHud(dt);
             }
             shine.Step(fps, mood); sky.position = cam.transform.position; land.Update(cam.transform.position); plants.Draw(cam, scene > 0f || results ? sceneLook : Me + Vector3.up);
             fps = Mathf.Lerp(fps, 1f / Mathf.Max(0.001f, Time.unscaledDeltaTime), 0.04f);
@@ -302,7 +302,7 @@ namespace FlexNyx.Gameplay.Realm
         void Hurt(string why)
         {
             if (safeT > 0f) return; hearts--; save.heartsLost++; safeT = 1.6f; heartShake = 0.5f; nyxRig?.Face("Sad", 0.6f); fx.Play("Hurt", 0.9f); if (why != null) Toast(why);
-            if (hearts > 0) return;
+            if (hearts > 0 || UseGolden()) return;
             hearts = maxHearts; EndDrop(20f); if (mode == Mode.Fly || mode == Mode.Landing) { rider?.SetVisible(false); flexView.gameObject.SetActive(true); walk.Position = sim.Position; } safeT = 3f; Toast("Nyx carries you back to your last lantern"); fx.Play("GameOver", 0.6f);
             var l = save.lantern >= 0 && save.lantern < lanterns.Count ? lanterns[save.lantern] : null; StartRescue(l != null ? LanternSpot(l) : new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z));
         }
@@ -348,6 +348,7 @@ namespace FlexNyx.Gameplay.Realm
             if (kb.mKey.wasPressedThisFrame) nyxRig?.Face(new[] { "Happy", "Focus", "Shout", "Sad" }[faceTest++ % 4], 4f);     // her faces, one after another
             if (kb.zKey.wasPressedThisFrame) ToggleBot();
             if (kb.vKey.wasPressedThisFrame) { save.seedsFound = 31; walk.Reset(new Vector3(0f, 46f, -22f), 0f); StandAt(new Vector3(0f, solids.Floor(0f, -22f, 60f), -22f), 0f); }     // all five seeds in hand, at the Moon Tree
+            if (kb.uKey.wasPressedThisFrame) for (int i = 0; i < 8; i++) AddSoul(Me + Quaternion.Euler(0f, camYaw + i * 16f - 56f, 0f) * Vector3.forward * (5f + i % 3 * 1.5f) + Vector3.up, i % 2 == 1, mode == Mode.Fly);     // eight souls
             if (kb.jKey.wasPressedThisFrame) { flexRig?.LightGems(true); rider?.LightGems(true); }      // all four Heartglows, just to look at
             if (kb.cKey.wasPressedThisFrame) camYaw += 45f;
             if (kb.oKey.wasPressedThisFrame) { System.IO.Directory.CreateDirectory("Builds/shots"); ScreenCapture.CaptureScreenshot($"Builds/shots/{System.DateTime.Now:HHmmss}.png"); }
