@@ -66,7 +66,8 @@ namespace FlexNyx.Gameplay.Cutscenes
             set.transform.SetParent(transform, false);
             set.Build();
             fx = gameObject.AddComponent<LevelFx>();
-            if (!string.IsNullOrEmpty(testStory)) storyId = testStory;
+            if (!string.IsNullOrEmpty(StoryFlow.Pending)) storyId = StoryFlow.Pending;   // played from the game
+            else if (!string.IsNullOrEmpty(testStory)) storyId = testStory;
             var db = StoryDb.Load();
             story = db != null ? db.Get(storyId) : null;
             staging = storyId == "before_e7" || storyId == "after_e7" ? new OwlStaging(storyId) : (ICutStaging)new PrologueStagingAdapter();
@@ -101,6 +102,7 @@ namespace FlexNyx.Gameplay.Cutscenes
             done = true;
             fx.StopMusic(1.5f);
             Finished?.Invoke();
+            if (!string.IsNullOrEmpty(StoryFlow.Pending)) StoryFlow.Continue();   // back to the game
         }
 
         public void Replay()

@@ -238,6 +238,25 @@ namespace FlexNyx.Gameplay.Flying
             }
         }
 
+        /// <summary>
+        /// After the boss falls, the first tap on Level Clear plays her "after" story once (The Forest Wakes), then
+        /// goes back to the hub (or to this test scene when it was opened directly).
+        /// </summary>
+        // The boss level's own story (after_e7); the editor boss test runs on the e1 scene, so it uses The Great Owl's.
+        string AfterId => "after_" + (level != null && !string.IsNullOrEmpty(level.bossType) ? level.id : "e7");
+        bool AfterStoryWaiting => boss != null && boss.Defeated && StoryFlow.ShouldPlay(AfterId);
+
+        bool AfterStory()
+        {
+            if (boss == null || !boss.Defeated) return false;
+            string after = AfterId;
+            if (!StoryFlow.ShouldPlay(after)) return false;
+            bool fromHub = HubSession.FromHub;
+            if (fromHub) HubSession.LeaveLevel();   // keeps the hub's return spot and the new-clear note
+            StoryFlow.Play(after, fromHub ? HubSession.HubScene : BossChase.FlyingScene);
+            return true;
+        }
+
 #if UNITY_EDITOR
         /// <summary>Autopilot for the boss: hover near the middle, dodge feathers, and fly in to strike during lunges.</summary>
         void AutoBoss()

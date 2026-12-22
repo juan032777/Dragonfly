@@ -94,6 +94,8 @@ namespace FlexNyx.Gameplay.Hub
         void Awake()
         {
             Application.targetFrameRate = 60;
+            // A new game starts with the Prologue, then comes back here.
+            if (StoryFlow.ShouldPlay("intro")) { StoryFlow.Play("intro", HubSession.HubScene); enabled = false; return; }
             lit = Shader.Find("Universal Render Pipeline/Lit");
             if (lit == null) lit = Shader.Find("Standard");
 

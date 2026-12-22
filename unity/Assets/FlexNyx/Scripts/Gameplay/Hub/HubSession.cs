@@ -57,15 +57,24 @@ namespace FlexNyx.Gameplay
             LastLevelName = level.displayName;
             hadRecord = GameState.Data.progress.Level(level.id) != null;
             GameState.Save();
-            SceneManager.LoadScene(SceneFor(level.playType));
+            // A level with a story scene in front of it (The Great Owl) plays it first, once.
+            string before = "before_" + level.id;
+            if (StoryFlow.ShouldPlay(before)) StoryFlow.Play(before, SceneFor(level.playType));
+            else SceneManager.LoadScene(SceneFor(level.playType));
         }
 
         /// <summary>Back to the hub from a level (the level's own save of a clear has already happened).</summary>
         public static void ReturnToHub()
         {
+            LeaveLevel();
+            SceneManager.LoadScene(HubScene);
+        }
+
+        /// <summary>The level is over (its clear is saved); the caller loads the hub, maybe after a story scene.</summary>
+        public static void LeaveLevel()
+        {
             LastLevelNewlyCleared = !hadRecord && lastLevelId != null && GameState.Data.progress.Level(lastLevelId) != null;
             Level = null;
-            SceneManager.LoadScene(HubScene);
         }
 
         /// <summary>Called by the hub once it has put the player back.</summary>

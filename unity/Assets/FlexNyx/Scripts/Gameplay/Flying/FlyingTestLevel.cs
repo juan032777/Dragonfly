@@ -473,6 +473,7 @@ namespace FlexNyx.Gameplay.Flying
             }
             if (phase != Phase.Playing)
             {
+                if (input.FlapPresses > 0 && phase == Phase.Cleared && AfterStory()) { input.ConsumeEvents(); return; }
                 if (input.FlapPresses > 0) Restart();
                 input.ConsumeEvents();
                 return;
@@ -1044,7 +1045,7 @@ namespace FlexNyx.Gameplay.Flying
             {
                 string stars = new string('★', endStars) + new string('☆', 3 - endStars);
                 GUI.Label(new Rect(0, RefScreenHeight * 0.34f, w, 160),
-                    $"LEVEL CLEAR\n<color=#ffd84a>{stars}</color>\n<size=17>+{endMoths} moths{(newBest ? " · new best!" : "")}</size>\n<size=15>tap to play again</size>", big);
+                    $"LEVEL CLEAR\n<color=#ffd84a>{stars}</color>\n<size=17>+{endMoths} moths{(newBest ? " · new best!" : "")}</size>\n<size=15>{(AfterStoryWaiting ? "tap to continue" : "tap to play again")}</size>", big);
             }
             if (phase == Phase.GameOver)
                 GUI.Label(new Rect(0, RefScreenHeight * 0.4f, w, 80), "GAME OVER\n<size=16>tap to try again</size>", big);
