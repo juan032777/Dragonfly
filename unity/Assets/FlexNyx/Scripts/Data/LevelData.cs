@@ -39,6 +39,8 @@ namespace FlexNyx.Data
         public bool isTutorial;
         [Tooltip("Marked hard in the HTML game (secret-world levels).")]
         public bool isHard;
+        [Tooltip("Optional extra in the hub: not numbered, not on the path of lights, and the boss gate doesn't wait for it. Set by hand; the importer leaves it alone.")]
+        public bool isBonus;
         [Tooltip("Skin id unlocked by finishing this level (secret worlds).")]
         public string rewardSkinId;
     }

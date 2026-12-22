@@ -33,7 +33,7 @@ namespace FlexNyx.Gameplay.Hub
         {
             public string title; public Vector3 pos; public LevelData level; public PlayType type;
             public Transform root;
-            public bool open, cleared;
+            public bool open, cleared, bonus;
             public string lockedBy;   // name of the level to clear first
         }
         enum Mode { Fly, Landing, Walk, Mounting }
@@ -315,13 +315,14 @@ namespace FlexNyx.Gameplay.Hub
             int count = levels != null && levels.Count > 0 ? levels.Count : 13;
             int normal = 0;
             for (int i = 0; i < count; i++)
-                if (!(levels != null && levels[i].playType == PlayType.Boss)) normal++;
+                if (!(levels != null && (levels[i].playType == PlayType.Boss || levels[i].isBonus))) normal++;
 
             // Normal levels spiral inward toward the peak in play order; the boss gate sits on top.
             int k = 0;
             for (int i = 0; i < count; i++)
             {
                 LevelData lv = levels != null && i < levels.Count ? levels[i] : null;
+                if (lv != null && lv.isBonus) continue;   // BuildBonusRaces
                 PlayType type = lv != null ? lv.playType : (i == count - 1 ? PlayType.Boss : (PlayType)(i % 3));
                 string name = lv != null ? lv.displayName : "Level " + (i + 1);
                 if (type == PlayType.Boss)
@@ -343,7 +344,7 @@ namespace FlexNyx.Gameplay.Hub
                 float y = Mathf.Max(Height(x, z), 0f);
                 float faceYaw = Mathf.Atan2(-x, -z) * Mathf.Rad2Deg + 90f;  // side-on to the centre, so you can fly through
                 var at = new Vector3(x, y, z);
-                var lm = new GameObject($"{i + 1:00} {name}").transform;
+                var lm = new GameObject($"{k + 1:00} {name}").transform;
                 lm.SetParent(root, false);
                 lm.position = at;
                 lm.rotation = Quaternion.Euler(0f, faceYaw, 0f);
@@ -381,8 +382,47 @@ namespace FlexNyx.Gameplay.Hub
                         break;
                 }
                 Dress(lm, type == PlayType.OnFoot ? "StumpDoor" : type == PlayType.Flight3D ? "RingGate" : "StoneArch", at, lm.rotation);
-                landmarks.Add(new Landmark { title = $"Level {i + 1} · {name} ({kind})", pos = at, level = lv, type = type, root = lm });
+                landmarks.Add(new Landmark { title = $"Level {k + 1} · {name} ({kind})", pos = at, level = lv, type = type, root = lm });
                 k++;
+            }
+            if (levels != null) BuildBonusRaces(levels, root);
+        }
+
+        /// <summary>
+        /// Optional levels (LevelData.isBonus): a race gate with a chequered banner on the coast east of the start pad. They
+        /// open once the world's first 3D level is cleared, and nothing waits for them.
+        /// </summary>
+        void BuildBonusRaces(List<LevelData> levels, Transform root)
+        {
+            int n = 0;
+            foreach (var lv in levels)
+            {
+                if (lv == null || !lv.isBonus) continue;
+                float ang = (155f - 24f * n++) * Mathf.Deg2Rad, x = Mathf.Sin(ang) * 203f, z = Mathf.Cos(ang) * 203f;
+                var at = new Vector3(x, Mathf.Max(Height(x, z), 0f), z);
+                var lm = new GameObject("Bonus race: " + lv.displayName).transform;
+                lm.SetParent(root, false);
+                lm.SetPositionAndRotation(at, Quaternion.Euler(0f, Mathf.Atan2(-x, -z) * Mathf.Rad2Deg + 90f, 0f));
+                for (int s = 0; s < 16; s++)
+                {
+                    float a = s / 16f * Mathf.PI * 2f;
+                    var seg = Box("Ring", Vector3.zero, new Vector3(1.4f, 2.6f, 1.2f), new Color(1f, 0.8f, 0.25f), lm);
+                    seg.localPosition = new Vector3(Mathf.Cos(a) * 6f, 11f + Mathf.Sin(a) * 6f, 0f);
+                    seg.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg);
+                }
+                Dress(lm, "RingGate", at, lm.rotation);
+                // The chequered banner between two poles, so it reads as a race and not as the next level.
+                foreach (float side in new[] { -8.5f, 8.5f })
+                {
+                    var pole = Box("Pole", Vector3.zero, new Vector3(0.5f, 21f, 0.5f), new Color(0.9f, 0.88f, 0.82f), lm);
+                    pole.localPosition = new Vector3(side, 10f, 0f);
+                    sim.Pillars.Add(new HubFlight.Pillar { xz = new Vector2(pole.position.x, pole.position.z), radius = 0.6f, top = at.y + 20f });
+                }
+                for (int c = 0; c < 14; c++)
+                    for (int r = 0; r < 2; r++)
+                        Box("Banner", Vector3.zero, new Vector3(1.22f, 1.22f, 0.25f), (c + r) % 2 == 0 ? new Color(0.96f, 0.96f, 0.96f) : new Color(0.07f, 0.07f, 0.09f), lm)
+                            .localPosition = new Vector3(-7.9f + c * 1.215f, 18.4f + r * 1.22f, 0f);
+                landmarks.Add(new Landmark { title = $"Bonus race · {lv.displayName}", pos = at, level = lv, type = lv.playType, root = lm, bonus = true });
             }
         }
 
@@ -660,7 +700,7 @@ namespace FlexNyx.Gameplay.Hub
             foreach (var l in landmarks)
             {
                 if (l.level == null) continue;   // start pad
-                if (l.type == PlayType.Boss) continue;
+                if (l.type == PlayType.Boss || l.bonus) continue;
                 l.cleared = Cleared(l.level);
                 l.open = prev == null || prev.cleared;
                 l.lockedBy = prev != null ? prev.level.displayName : null;
@@ -677,13 +717,22 @@ namespace FlexNyx.Gameplay.Hub
                 if (next == null && l.open && !l.cleared) next = l;
             }
 
+            Landmark first3D = landmarks.Find(l => l.level != null && !l.bonus && l.type == PlayType.Flight3D);
+            foreach (var l in landmarks)
+            {
+                if (!l.bonus) continue;
+                l.cleared = Cleared(l.level);
+                l.open = first3D == null || first3D.cleared;
+                l.lockedBy = first3D != null ? first3D.level.displayName : null;
+            }
+
             foreach (var l in landmarks)
             {
                 if (l.root == null) continue;
                 if (!l.open) Tint(l.root, 0.35f);
                 if (l.cleared)
                 {
-                    float top = l.type == PlayType.Boss ? 30f : l.type == PlayType.Flight3D ? 19f : 15f;
+                    float top = l.type == PlayType.Boss ? 30f : l.bonus ? 23f : l.type == PlayType.Flight3D ? 19f : 15f;
                     Box("Cleared flag", l.pos + Vector3.up * top, new Vector3(1.6f, 1.6f, 1.6f), new Color(1f, 0.82f, 0.2f), l.root)
                         .rotation = Quaternion.Euler(45f, 45f, 0f);
                 }

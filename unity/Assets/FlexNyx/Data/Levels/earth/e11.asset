@@ -28,4 +28,5 @@ MonoBehaviour:
   bossType: 
   isTutorial: 0
   isHard: 0
+  isBonus: 1
   rewardSkinId: 
