@@ -900,6 +900,74 @@
    ],
    "emissionStrength": 1.0,
    "alpha": 0.5
+  },
+  {
+   "name": "Env_silk",
+   "color": [
+    0.9137,
+    0.8863,
+    0.8118
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.27,
+   "emission": [
+    1.0,
+    0.9412,
+    0.7529
+   ],
+   "emissionStrength": 0.12,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_silkband",
+   "color": [
+    0.7255,
+    0.6784,
+    0.5647
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.18,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_paper",
+   "color": [
+    1.0,
+    0.9569,
+    0.8392
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.12,
+   "emission": [
+    1.0,
+    0.9137,
+    0.6588
+   ],
+   "emissionStrength": 0.55,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_pencil",
+   "color": [
+    0.3529,
+    0.2745,
+    0.1961
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
   }
  ]
 }

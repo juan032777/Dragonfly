@@ -60,6 +60,7 @@ namespace FlexNyx.Save
         public int score;
         public int stars;
         public int moths;   // best moths in one run
+        public int found;   // hidden things found, one bit each (sketchbook pages)
     }
 
     [Serializable]

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace FlexNyx.Gameplay
@@ -54,6 +55,9 @@ namespace FlexNyx.Gameplay
 
         AudioSource music;
         float musicTarget, musicFade = 1f;
+        // A track that was playing when its scene closed carries on where it was if the next scene asks for it
+        // (the Drake's three phases are three scenes, but one piece of music).
+        const float CarrySeconds = 12f;
 
         /// <summary>Music volume (0..1). The HTML game's default was 45%.</summary>
         public float musicVolume = 0.45f;
@@ -68,12 +72,17 @@ namespace FlexNyx.Gameplay
             }
             var clip = string.IsNullOrEmpty(track) ? null : Resources.Load<AudioClip>("Music/" + track);
             if (clip == null) { StopMusic(fadeSeconds); return; }
-            if (music.clip != clip) { music.clip = clip; music.volume = 0f; music.Play(); }
+            if (music.clip != clip)
+            {
+                music.clip = clip; music.volume = 0f; music.Play();
+                if (MusicCarry.Track == track && Time.realtimeSinceStartup - MusicCarry.At < CarrySeconds && MusicCarry.Seconds < clip.length) music.time = MusicCarry.Seconds;
+                MusicCarry.Track = null;
+            }
             else if (!music.isPlaying) { music.volume = 0f; music.Play(); }
             musicTarget = 1f; musicFade = Mathf.Max(0.01f, fadeSeconds);
         }
 
-        public void StopMusic(float fadeSeconds = 1f) { musicTarget = 0f; musicFade = Mathf.Max(0.01f, fadeSeconds); }
+        public void StopMusic(float fadeSeconds = 1f) { MusicCarry.Track = null; musicTarget = 0f; musicFade = Mathf.Max(0.01f, fadeSeconds); }
 
         /// <summary>Pause keeps the place in the song.</summary>
         public void PauseMusic(bool paused)
@@ -88,6 +97,7 @@ namespace FlexNyx.Gameplay
             float full = musicVolume;
             float step = full / musicFade * Time.unscaledDeltaTime;
             music.volume = Mathf.MoveTowards(music.volume, musicTarget * full, step);
+            if (musicTarget > 0f && music.isPlaying) { MusicCarry.Track = music.clip.name; MusicCarry.Seconds = music.time; MusicCarry.At = Time.realtimeSinceStartup; }
             if (musicTarget == 0f && music.volume <= 0.001f && music.isPlaying) music.Stop();
         }
 
@@ -213,5 +223,13 @@ namespace FlexNyx.Gameplay
                 sparks.Emit(p, 1);
             }
         }
+    }
+
+    /// <summary>Where the last scene's music had got to, so the next scene can pick it up.</summary>
+    [NoAutoStaticsCleanup] // it has to survive the scene load
+    static partial class MusicCarry
+    {
+        public static string Track;
+        public static float Seconds, At;
     }
 }

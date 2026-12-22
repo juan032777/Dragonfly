@@ -276,7 +276,7 @@ namespace FlexNyx.Gameplay.OnFoot
             accumulator = 0f;
             phase = Phase.Playing;
             fx.Play("LevelStart", 0.8f, 0f);
-            if (map.fireLook || map.dunesLook) fx.StopMusic(0.5f); else fx.PlayMusic("AncientForest");
+            fx.PlayMusic(drake != null ? "InfernoDrake" : map.fireLook || map.dunesLook ? "FireRealm" : "AncientForest");
         }
 
         // ---------------------------------------------------------------- Blender props (Art/Environments/MossyTrail, AncientForest)

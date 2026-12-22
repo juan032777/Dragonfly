@@ -73,7 +73,8 @@ namespace FlexNyx.Gameplay.Flying
         float NyxX => gameW * tuning.nyxScreenXFraction;
         string LevelId => testLevel ?? (level != null ? level.id : "e1");
         // Each level's music (Resources/Music). Ancient Forest plays Bolt's lullaby as a forest waltz.
-        string MusicTrack => IsBoss ? null : LevelId == "e1" ? "AncientForest" : null;
+        // The Fire Realm has its own dark version, and the Inferno Drake a heavier one. Other levels are still silent.
+        string MusicTrack => IsBoss ? (Drake ? "InfernoDrake" : null) : LevelId == "e1" ? "AncientForest" : LevelId.StartsWith("f") ? "FireRealm" : null;
         string LevelName => IsBoss ? BossName : testLevel == "f1" ? "Volcanic Hellscape" : testLevel == "f4" ? "Lava Cavern" : testLevel == "f5" ? "Firestorm"
                           : level != null ? level.displayName : "Ancient Forest";
         float LevelSeconds => level != null && level.durationSeconds > 0f ? level.durationSeconds : 80f;
@@ -190,6 +191,7 @@ namespace FlexNyx.Gameplay.Flying
             if (FireWorldId) { BuildFireScenery(); return; }
             var root = new GameObject("Scenery").transform;
             root.SetParent(transform, false);
+            sceneryRoot = root;
             float ppu = tuning.pixelsPerUnit, floorY = -gameH / ppu / 2f;
 
             // Moon, far behind everything (does not scroll).
@@ -202,6 +204,7 @@ namespace FlexNyx.Gameplay.Flying
             else moon.localScale = Vector3.one * 5f;
             moon.position = new Vector3(10f, 6.2f, 26f);   // behind every tree layer
             moon.localScale = Vector3.one * 3.6f;
+            moon.SetParent(transform, true); sceneryMoon = moon;   // it stays when the forest sinks away in the finale
 
             // Ground strip along the floor, and forest floor dressing that scrolls with the action.
             var ground = Prim(PrimitiveType.Cube, root, Mat(new Color(0.09f, 0.19f, 0.05f), 0.1f));
@@ -387,6 +390,7 @@ namespace FlexNyx.Gameplay.Flying
                 fx.Burst(ToWorld(x, y, -0.3f), InfCol, 14, 3.2f, 0.14f, 0.5f);
                 fx.Burst(ToWorld(x, y, -0.2f), new Color(0.45f, 0.8f, 0.35f), 10, 2.6f, 0.16f, 0.6f);
             };
+            WireCourse();
             fx.SetMusicPitch(1f);
             fx.Play("LevelStart", 0.8f, 0f);
             fx.PlayMusic(MusicTrack);
@@ -439,6 +443,7 @@ namespace FlexNyx.Gameplay.Flying
             if (kb != null && kb.cKey.wasPressedThisFrame) { for (int i = 0; i < charges.Length; i++) charges[i]++; Toast("+1 charge of each power-up (C)"); }
             if (kb != null && kb.jKey.wasPressedThisFrame && phase == Phase.Playing) rules.SpawnJar();
             FireTestKeys(kb);
+            if (kb != null && kb.nKey.wasPressedThisFrame && phase == Phase.Playing) rules.SkipSection();
             if (kb != null && kb.oKey.wasPressedThisFrame) { testBoss = !testBoss; Restart(); Toast(testBoss ? "Boss test: The Great Owl (O)" : "Back to Ancient Forest"); }
             rules.God = god;
 #endif
@@ -491,12 +496,14 @@ namespace FlexNyx.Gameplay.Flying
 #endif
             // Input -> Nyx and Flex (same order as the HTML game: touch events, then update()).
             for (int i = 0; i < input.FlapPresses; i++) if (nyx.Press()) { fx.Play("Flap", 0.75f, 0.07f, 0.06f); BossTap(); }
-            if (!input.FlapHeld && nyx.Holding) nyx.Release();
+            if (!input.FlapHeld && nyx.Holding && !PilotOn) nyx.Release();
             fire.Held = input.FireHeld;
             if (input.FirePressed) fire.TryFire(NyxX, nyx.Y);
             input.ConsumeEvents();
 
+            StepCourseFlight();
             nyx.Step();
+            ClampCourseFlight();
             if (nyx.OutOfBounds(gameH) && (rules.Invincible > 0 || rules.Infinite)) nyx.ClampInside(gameH);
             fire.Step(NyxX, nyx.Y, gameW + 40f);
             rules.Step(NyxX, nyx.Y, fire.Shots);
@@ -510,11 +517,27 @@ namespace FlexNyx.Gameplay.Flying
 
 #if UNITY_EDITOR
         bool autopilot, god;
+        bool PilotOn => autopilot && rules.Course;
         int autoCool;
+
+        /// <summary>The pilot for hand-placed levels: the rules know the way, this only taps and dives.</summary>
+        void CoursePilot()
+        {
+            float target = rules.BotTarget(NyxX, nyx.Y, true);
+            if (autoCool > 0) autoCool--;
+            if (nyx.Holding && target - nyx.Y < 70f) nyx.Release();
+            if (!nyx.Holding && target - nyx.Y > 120f && autoCool == 0) { nyx.Press(); autoCool = 12; }
+            else if (nyx.Y > target + 6f && nyx.VY > -3f && autoCool == 0) { nyx.Press(); nyx.Release(); autoCool = 6; }
+            bool shoot = false;
+            foreach (var e in rules.foes) if (e.x > NyxX && Mathf.Abs(e.y - (nyx.Y - 8f)) < e.r + 8f) shoot = true;
+            foreach (var p in rules.pods) if (p.x > NyxX && p.x < NyxX + 500f && Mathf.Abs(p.y - (nyx.Y - 8f)) < p.r + 6f) shoot = true;
+            if (shoot) fire.TryFire(NyxX, nyx.Y);
+        }
 
         /// <summary>Editor test helper (B): flies past trees, chases moths and shoots, for screenshots and checks.</summary>
         void Autopilot()
         {
+            if (rules.Course) { CoursePilot(); return; }
             float x = NyxX, target = gameH * 0.5f;
             FlyingRules.Tree next = null;
             foreach (var o in rules.trees)
@@ -547,6 +570,10 @@ namespace FlexNyx.Gameplay.Flying
         }
 #endif
 
+#if !UNITY_EDITOR
+        const bool PilotOn = false;
+#endif
+
         void Finish()
         {
             phase = Phase.Cleared;
@@ -555,6 +582,7 @@ namespace FlexNyx.Gameplay.Flying
             var before = GameState.Data.progress.Level(LevelId);
             newBest = before == null || rules.Score / 10 > before.score;
             if (testLevel == null) GameState.RecordLevel(LevelId, rules.Score / 10, endStars, endMoths);   // editor test levels don't count
+            SavePages();
             GameState.AddMoths(endMoths);
             GameState.Save();
             fx.Play("LevelClear", 0.9f, 0f);
@@ -814,6 +842,7 @@ namespace FlexNyx.Gameplay.Flying
             }
             SyncAuras(now);
             SyncBoss();
+            SyncCourse(now);
             if (rules.jar != null)
             {
                 var j = rules.jar;
@@ -977,7 +1006,8 @@ namespace FlexNyx.Gameplay.Flying
             GUI.color = prev;
             string hearts = new string('♥', Mathf.Max(0, rules.Lives));
             string combo = rules.Combo >= 3 ? $"   <color=#ff88ff>x{rules.ComboMult} COMBO</color>" : "";
-            string time = IsBoss ? "" : $"{rules.SecondsLeft}s   ";
+            string time = IsBoss || rules.Course ? "" : $"{rules.SecondsLeft}s   ";
+            if (rules.Course) combo += $"   <color=#ffdc73>Pages {CountBits(rules.PagesFound)}/3</color>";
             GUI.Label(new Rect(16, 72, 520, 24), $"{time}<color=#ff7a9a>{hearts}</color>   Moths {rules.RunMoths}{combo}", label);
 
             if (slowTint > 0.01f)
@@ -1048,6 +1078,7 @@ namespace FlexNyx.Gameplay.Flying
                 GUI.color = c;
             }
             BossGUI(w);
+            CourseGUI(w);
             if (toastT > 0f) GUI.Label(new Rect(0, 152, w, 30), toast, hint);
 
             if (phase == Phase.Ready)
@@ -1056,7 +1087,7 @@ namespace FlexNyx.Gameplay.Flying
             {
                 string stars = new string('★', endStars) + new string('☆', 3 - endStars);
                 GUI.Label(new Rect(0, RefScreenHeight * 0.34f, w, 160),
-                    $"LEVEL CLEAR\n<color=#ffd84a>{stars}</color>\n<size=17>+{endMoths} moths{(newBest ? " · new best!" : "")}</size>\n<size=15>{(AfterStoryWaiting ? "tap to continue" : "tap to play again")}</size>", big);
+                    $"LEVEL CLEAR\n<color=#ffd84a>{stars}</color>\n<size=17>+{endMoths} moths{(rules.Course ? $" · {CountBits(rules.PagesFound)} of 3 pages" : "")}{(newBest ? " · new best!" : "")}</size>\n<size=15>{(AfterStoryWaiting ? "tap to continue" : "tap to play again")}</size>", big);
             }
             if (phase == Phase.GameOver)
                 GUI.Label(new Rect(0, RefScreenHeight * 0.4f, w, 80), "GAME OVER\n<size=16>tap to try again</size>", big);

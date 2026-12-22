@@ -320,12 +320,45 @@ def lightning_jar(seed=24):
     blob('glow', (0, -0.12, -0.1), (0.2, 0.02, 0.26), M('jarcore', color=P['bolt'], emit=P['bolt'], emit_str=0.6, alpha=0.18), seed + 2, rough=0.0, sub=2)
     boxm('shine', (-0.2, -0.27, -0.15), (0.03, 0.01, 0.32), M('jarshine', color='#ffffff', emit='#ffffff', emit_str=1.0, alpha=0.5))
 
+def cocoon(seed=31):
+    # A silk cocoon hanging on a thread: pale bands wound round, a soft glow inside. About 1 tall, centred.
+    silk = M('silk', color='#e9e2cf', rough=0.55, emit='#fff0c0', emit_str=0.12)
+    band = M('silkband', color='#b9ad90', rough=0.7)
+    blob('body', (0, 0, 0), (0.34, 0.32, 0.46), silk, seed, rough=0.035, sub=3)
+    for k in range(6):
+        z = -0.32 + k * 0.13; r = 0.345 * math.sqrt(max(0.05, 1 - (z / 0.47) ** 2))
+        torus_m('band', Vector((0, 0, z)), r, 0.024, band, maj=22, mnr=5, rot=R(12 * (-1) ** k, 'X') @ R(9 * (-1) ** (k // 2), 'Y'))
+    cyl('thread', (0, 0, 0.42), 0.02, 0.012, 1.1, silk, segs=5)
+
+def sketch_page(seed=32):
+    # A page from Flex's sketchbook: curled paper, a pencil dragonfly on it. About 1 tall, facing the camera (+Y).
+    paper = M('paper', color='#fff4d6', rough=0.8, emit='#ffe9a8', emit_str=0.55)
+    ink = M('pencil', color='#5a4632')
+    bm = bmesh.new(); nx, nz = 8, 10; rows = []
+    for j in range(nz + 1):
+        rows.append([])
+        for i in range(nx + 1):
+            u, v = i / nx - 0.5, j / nz - 0.5
+            y = 0.05 * math.sin(u * 5) + 0.12 * max(0, u + v - 0.55) * 3 + 0.03 * math.sin(v * 7)
+            rows[-1].append(bm.verts.new((u * 0.72, y, v * 0.95)))
+    for j in range(nz):
+        for i in range(nx): bm.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+    geo = bmesh.ops.extrude_face_region(bm, geom=bm.faces[:])
+    bmesh.ops.translate(bm, verts=[v for v in geo['geom'] if isinstance(v, bmesh.types.BMVert)], vec=(0, 0.02, 0))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    E.obj_from_bm('page', bm, paper, False)
+    boxm('tail', (0, 0.09, -0.08), (0.03, 0.02, 0.42), ink)
+    blob('head', (0, 0.09, 0.19), (0.05, 0.02, 0.05), ink, seed, rough=0.0, sub=1)
+    for sx in (-1, 1):
+        boxm('w1', (0.13 * sx, 0.09, 0.12), (0.24, 0.02, 0.022), ink, rot=R(-18 * sx, 'Y'))
+        boxm('w2', (0.12 * sx, 0.09, 0.02), (0.2, 0.02, 0.022), ink, rot=R(16 * sx, 'Y'))
+
 PROPS = {'TreeTrunk': tree_trunk, 'TreeCrown': tree_crown, 'TreeRoots': tree_roots, 'Wasp': wasp, 'Beetle': beetle,
          'Frog': frog, 'Moth': moth, 'MothGold': lambda: moth(17, True), 'WindOrb': wind_orb, 'Moon': moon,
          'BgTree': bg_tree, 'BgTreeTall': lambda: bg_tree(20, True), 'Fern': fern, 'Mushrooms': mushrooms, 'Rock': rock,
          'Crater': crater, 'BigTree': big_tree, 'FallenLog': fallen_log, 'GrassTuft': grass_tuft,
          'SlowMoOrb': slowmo_orb, 'GhostOrb': ghost_orb, 'MagnetOrb': magnet_orb,
-         'LightningJar': lightning_jar}
+         'LightningJar': lightning_jar, 'Cocoon': cocoon, 'SketchPage': sketch_page}
 
 if __name__ == '__main__':
     out = sys.argv[-1]

@@ -32,12 +32,12 @@ namespace FlexNyx.Gameplay.Flying
         public enum FoeKind { Wasp, Beetle, EmberBat, FireWisp, Magmite }
         public class Foe
         {
-            public FoeKind kind; public float x, y, y0, r, ph, vy, ty, cool; public int hp, hurt; public bool diving, dead; public Transform view;
+            public FoeKind kind; public float x, y, y0, r, ph, vy, ty, cool; public int hp, hurt; public bool diving, dead, rear; public Transform view;
             public bool beetle => kind == FoeKind.Beetle;
         }
         public enum FrogState { Idle, Alert, Leap }
         public class Frog { public float x, y, vx, vy, phase; public FrogState state; public Transform view; }
-        public class Moth { public float x, y, ph; public bool golden; public int value; public Transform view; }
+        public class Moth { public float x, y, ph; public bool golden, trail; public int value; public Transform view; }
         public class Wind { public float x, y, ph; public Transform view; }
         public enum PickupKind { SlowMo, Ghost, Magnet }
         public class Pickup { public PickupKind kind; public float x, y, ph; public Transform view; public float Bob => Mathf.Sin(ph) * 8f; }
@@ -81,7 +81,7 @@ namespace FlexNyx.Gameplay.Flying
 
         public int Frame { get; private set; }
         public int TotalFrames { get; }
-        public float Progress => Mathf.Min(1f, Frame / (float)TotalFrames);
+        public float Progress => Course ? Mathf.Min(1f, Dist / CourseLength) : Mathf.Min(1f, Frame / (float)TotalFrames);
         public int SecondsLeft => Mathf.Max(0, Mathf.CeilToInt((TotalFrames - Frame) / 60f));
         public int Lives { get; private set; }
         public int Invincible { get; private set; }
@@ -134,6 +134,7 @@ namespace FlexNyx.Gameplay.Flying
             Lives = lives;
             TotalFrames = Mathf.Max(60, Mathf.RoundToInt(seconds * 60f));
             rng = new System.Random(seed);
+            if (IsE1) StartCourse();
         }
 
         float R() => (float)rng.NextDouble();
@@ -168,6 +169,8 @@ namespace FlexNyx.Gameplay.Flying
             Speed = speed * DiffSpeed * (SlowMo ? 0.4f : 1f) * (Infinite ? 1.35f : 1f);
             float s = Speed;
 
+            if (Course) { s = Speed = CourseSpeed() * DiffSpeed * (SlowMo ? 0.4f : 1f) * (Infinite ? 1.35f : 1f); StepCourse(s, nyxX, nyxY, shots); }
+
             if (Boss)
             {
                 StepMoths(s, nyxX, nyxY);
@@ -177,7 +180,7 @@ namespace FlexNyx.Gameplay.Flying
                 if (!Infinite && Invincible <= 0 && OutOfPlay(nyxY)) LoseLife("floor");
                 return;
             }
-            if (p > 0.44f && p < 0.46f && winds.Count == 0 && !WindActive)
+            if (!Course && p > 0.44f && p < 0.46f && winds.Count == 0 && !WindActive)
             {
                 SpawnWind();
                 if (IsE1 && !windIntroShown) { windIntroShown = true; Toast?.Invoke("Grab the wind to attract moths!"); }
@@ -205,6 +208,7 @@ namespace FlexNyx.Gameplay.Flying
                 o.x -= s;
                 if (o.x + o.w < -20f - o.w * 1.5f) { Removed?.Invoke(o.view); trees.RemoveAt(i); }
             }
+            if (Course) return;
             obstTimer++;
             if (obstTimer >= obstInterval) { SpawnTree(); obstTimer = 0; }
         }
@@ -266,7 +270,7 @@ namespace FlexNyx.Gameplay.Flying
 
         void StepFrogs(float s, float nx, float ny)
         {
-            if (!FireWorld && frogs.Count < 1 && Frame > 1800 && R() < 0.0005f) AddFrog(gameW + 80f);
+            if (!FireWorld && !Course && frogs.Count < 1 && Frame > 1800 && R() < 0.0005f) AddFrog(gameW + 80f);
             for (int i = frogs.Count - 1; i >= 0; i--)
             {
                 var f = frogs[i];
@@ -298,7 +302,7 @@ namespace FlexNyx.Gameplay.Flying
 
         void StepMoths(float s, float nx, float ny)
         {
-            mothTimer++;
+            if (!Course) mothTimer++;
             if (mothTimer >= mothInterval) { SpawnMoth(); mothTimer = 0; mothInterval = Mathf.Max(120, mothInterval - 1); }
             if (comboT > 0) comboT--; else { Combo = 0; ComboMult = 1; }
 
@@ -323,9 +327,9 @@ namespace FlexNyx.Gameplay.Flying
                 {
                     comboT = ComboWindow; Combo++;
                     ComboMult = Combo >= 8 ? 4 : Combo >= 5 ? 3 : Combo >= 3 ? 2 : 1;
-                    int earned = m.value * ComboMult;
+                    int earned = m.trail ? m.value : m.value * ComboMult;   // trail moths are worth 1 each, so a dense level doesn't flood the wallet
                     RunMoths += earned; MothsCaught++;
-                    Popup?.Invoke(m.x, m.y, (Combo >= 3 ? $"x{ComboMult} " : "") + "+" + earned, m.golden);
+                    Popup?.Invoke(m.x, m.y, (Combo >= 3 && !m.trail ? $"x{ComboMult} " : "") + "+" + earned, m.golden);
                     MothCollected?.Invoke(m.x, m.y, m.golden);
                     Removed?.Invoke(m.view); moths.RemoveAt(i);
                     continue;
@@ -338,7 +342,7 @@ namespace FlexNyx.Gameplay.Flying
 
         void StepWind(float s, float nx, float ny)
         {
-            windTimer++;
+            if (!Course) windTimer++;
             if (windTimer >= windInterval) { SpawnWind(); windTimer = 0; windInterval = 1400 + (int)(R() * 800f); }
             if (windActiveT > 0 && --windActiveT == 0) Toast?.Invoke("Wind faded...");
             for (int i = winds.Count - 1; i >= 0; i--)
@@ -368,9 +372,9 @@ namespace FlexNyx.Gameplay.Flying
             if (magnetT > 0 && --magnetT == 0) { Toast?.Invoke("Magnet faded..."); PowerFaded?.Invoke(PickupKind.Magnet); }
 
             // Spawning (updatePowerupItems / updateMagnet). Slow-Mo and Ghost only while not already on.
-            if (++slowSpawnT >= slowEvery && !SlowMo && R() < 0.5f) { SpawnPickup(PickupKind.SlowMo); slowSpawnT = 0; slowEvery = 2000 + (int)(R() * 1200f); }
-            if (++ghostSpawnT >= ghostEvery && !GhostArmed && R() < 0.4f) { SpawnPickup(PickupKind.Ghost); ghostSpawnT = 0; ghostEvery = 2800 + (int)(R() * 1500f); }
-            if (++magSpawnT >= magEvery) { SpawnPickup(PickupKind.Magnet); magSpawnT = 0; magEvery = 1800 + (int)(R() * 800f); }
+            if (!Course && ++slowSpawnT >= slowEvery && !SlowMo && R() < 0.5f) { SpawnPickup(PickupKind.SlowMo); slowSpawnT = 0; slowEvery = 2000 + (int)(R() * 1200f); }
+            if (!Course && ++ghostSpawnT >= ghostEvery && !GhostArmed && R() < 0.4f) { SpawnPickup(PickupKind.Ghost); ghostSpawnT = 0; ghostEvery = 2800 + (int)(R() * 1500f); }
+            if (!Course && ++magSpawnT >= magEvery) { SpawnPickup(PickupKind.Magnet); magSpawnT = 0; magEvery = 1800 + (int)(R() * 800f); }
 
             for (int i = pickups.Count - 1; i >= 0; i--)
             {
@@ -428,7 +432,7 @@ namespace FlexNyx.Gameplay.Flying
         public void StartInfinite(int minFrames)
         {
             if (Infinite) return;
-            infTotal = infT = Mathf.Max(minFrames, TotalFrames - Frame);
+            infTotal = infT = Mathf.Max(minFrames, Course ? (int)((CourseLength - Dist) / 4f) : TotalFrames - Frame);
             foreach (var o in trees) Smashed?.Invoke(o.Cx, o.Cy);
             foreach (var f in frogs) Smashed?.Invoke(f.x, f.y);
             foreach (var o in trees) Removed?.Invoke(o.view);
@@ -451,7 +455,7 @@ namespace FlexNyx.Gameplay.Flying
         {
             float p = Progress;
             if (foeComboT > 0) foeComboT--; else foeCombo = 0;
-            foeSpawnT++;
+            if (!Course) foeSpawnT++;
             int every = Mathf.Max(70, Mathf.RoundToInt((150f - p * 70f) / Mathf.Max(0.7f, DiffSpeed)));
             if (Frame > 180 && foeSpawnT >= every)
             {
@@ -470,7 +474,8 @@ namespace FlexNyx.Gameplay.Flying
                 var e = foes[i];
                 e.ph += 0.08f;
                 if (e.hurt > 0) e.hurt--;
-                if (e.kind == FoeKind.Beetle) { e.x -= s * 0.85f; e.y = e.y0 + Mathf.Sin(e.ph * 0.5f) * 10f; }
+                if (e.rear) { e.x += 5.2f * (SlowMo ? 0.4f : 1f); e.y = e.y0 + Mathf.Sin(e.ph * 1.6f) * 7f; }
+                else if (e.kind == FoeKind.Beetle) { e.x -= s * 0.85f; e.y = e.y0 + Mathf.Sin(e.ph * 0.5f) * 10f; }
                 else if (e.kind == FoeKind.Wasp) { e.x -= s * 1.25f; e.y = e.y0 + Mathf.Sin(e.ph) * 34f; }
                 else MoveFireFoe(e, s, nx, ny);
             }
@@ -517,7 +522,7 @@ namespace FlexNyx.Gameplay.Flying
                     LoseLife(e.kind.ToString().ToLowerInvariant());
                     continue;
                 }
-                if (e.x < -60f || e.dead) { Removed?.Invoke(e.view); foes.RemoveAt(i); }
+                if ((e.x < -60f && !e.rear) || (e.rear && e.x > gameW + 60f) || e.dead) { Removed?.Invoke(e.view); foes.RemoveAt(i); }
             }
         }
 
@@ -536,7 +541,8 @@ namespace FlexNyx.Gameplay.Flying
                 return;
             }
             if (Invincible > 0) return;
-            if (hy < 0f || hy + hh > gameH - 4f) { LoseLife("floor"); return; }
+            if (Rise > 0.25f) return;                         // above the treetops nothing hurts
+            if ((hy < 0f && !Course) || hy + hh > gameH - 4f) { LoseLife("floor"); return; }   // in a course the wind may press her against the top
             for (int i = trees.Count - 1; i >= 0; i--)
             {
                 var o = trees[i];
@@ -582,7 +588,7 @@ namespace FlexNyx.Gameplay.Flying
 
         // ------------------------------------------------------------ end of level
 
-        public bool Cleared => !Boss && Frame >= TotalFrames && Lives > 0;
+        public bool Cleared => !Boss && Lives > 0 && (Course ? Dist >= CourseLength : Frame >= TotalFrames);
         public bool Dead => Lives <= 0;
 
         /// <summary>calcStars: 3 = 60%+ of moths and never hit, 2 = 30%+, else 1.</summary>
@@ -607,6 +613,7 @@ namespace FlexNyx.Gameplay.Flying
             foreach (var o in hazards) Removed?.Invoke(o.view);
             foreach (var o in enemyShots) Removed?.Invoke(o.view);
             hazards.Clear(); enemyShots.Clear();
+            ClearCourse();
             if (jar != null) { Removed?.Invoke(jar.view); jar = null; }
             trees.Clear(); foes.Clear(); frogs.Clear(); moths.Clear(); winds.Clear(); pickups.Clear();
         }

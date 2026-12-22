@@ -46,6 +46,9 @@ namespace FlexNyx.Gameplay.Flying
             holdFrames = 0;
         }
 
+        /// <summary>Wind: added to her vertical speed before the next step (up is negative).</summary>
+        public void Push(float force) { VY += force; }
+
         public void Step()
         {
             age++;

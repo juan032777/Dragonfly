@@ -120,7 +120,7 @@ namespace FlexNyx.Gameplay.Flight3D
             fire.Reset(); targetsHit = 0;
             frames = 0; lives = startingLives; moths = 0; invincible = 0; flash = 0f; accumulator = 0f;
             phase = Phase.Playing;
-            if (Lava || Magma || Ash) fx.StopMusic(0.3f); else fx.PlayMusic("AncientForest");
+            if (!OwlChase) fx.PlayMusic(Lava || Magma || Ash ? "FireRealm" : "AncientForest");
             fx.Play("LevelStart", 0.8f, 0f);
             lanterns.Clear();
             if (Lava) { Toast("🏮 Grab a glowing ember, then fly it through a lantern to light it. Don't get hit!"); return; }

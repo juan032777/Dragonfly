@@ -75,7 +75,7 @@ namespace FlexNyx.Gameplay.Flight3D
         void StartChase()
         {
             lives = Mathf.Max(1, BossChase.Lives); moths = BossChase.Moths; chaseEndT = -1f;
-            fx.StopMusic(0.5f);
+            fx.PlayMusic(Throat ? "InfernoDrake" : null, 0.5f);
             fx.Play("Thunder", 0.9f, 0f);
             if (Throat) { StartThroat(); return; }
             Toast("🦉 The Owl flees! Chase her through the tree!");

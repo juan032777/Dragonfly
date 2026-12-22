@@ -163,6 +163,15 @@ namespace FlexNyx.Save
             MarkDirty();
         }
 
+        /// <summary>Remembers hidden things found in a finished level (bits add up over several runs).</summary>
+        public static void RecordFound(string levelId, int bits)
+        {
+            var rec = Data.progress.Level(levelId);
+            if (rec == null || (rec.found | bits) == rec.found) return;
+            rec.found |= bits;
+            MarkDirty();
+        }
+
         public static void DefeatBoss(string bossId)
         {
             if (!Data.progress.defeatedBosses.Contains(bossId)) data.progress.defeatedBosses.Add(bossId);
