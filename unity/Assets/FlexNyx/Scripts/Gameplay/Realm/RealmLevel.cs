@@ -36,7 +36,7 @@ namespace FlexNyx.Gameplay.Realm
             map = RealmLayout.Load(); land = new RealmLand(); solids = new RealmSolids(land, map); props = PropSet.Load("realm"); save = GameState.Data.Realm(SaveId);
             fx = gameObject.AddComponent<LevelFx>();
             cam = Camera.main; if (cam == null) cam = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
-            var sun = new GameObject("Sun").AddComponent<Light>(); sun.transform.SetParent(transform, false); RealmLight.Day(cam, sun);
+            var sun = new GameObject("Sun").AddComponent<Light>(); sun.transform.SetParent(transform, false); RealmLight.Day(cam, sun); shine = new RealmShine(cam, transform, save.glow);
             MakeMaterials(); land.Build(transform, ground); BuildWaterAndSky(); BuildLandmarks();
             plants = new RealmPlants(); var single = new HashSet<string>(map.breaks) { "Moth" }; plants.Load(props, still, sway, bob, single);
             SetUpBreakables(); SetUpMoths(); BuildLanterns(); BuildPlayer(); SetUpGreys(); SetUpGuns(); SetUpDrop();
@@ -132,6 +132,7 @@ namespace FlexNyx.Gameplay.Realm
             nyxView = new GameObject("Nyx").transform; nyxView.SetParent(transform, false); flexView = new GameObject("Flex (on foot)").transform; flexView.SetParent(transform, false);
             nyxRig = CharacterRig.SpawnNyx(nyxView, tuning.nyxLength, Vector3.forward); flexRig = CharacterRig.SpawnFlex(flexView, tuning.flexHeight, Vector3.forward);
             if (nyxRig != null) { rider = CharacterRig.SeatRider(nyxRig); nyxRig.Play("Hover", 0f); }
+            flexRig?.Brighten(1.7f); rider?.Brighten(1.7f); nyxRig?.Brighten(1.35f);     // bright enough for the bloom to catch
             // A soft round shadow under whoever you are, so heights are easy to judge.
             var sm = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.02f, 0.05f, 0.04f, 0.5f), renderQueue = 2990 }; sm.mainTexture = SoftDisc(); shadow = Quad("Shadow", 1f, sm);
         }
@@ -154,10 +155,10 @@ namespace FlexNyx.Gameplay.Realm
                 switch (mode) { case Mode.Fly: Fly(dt); break; case Mode.Landing: Landing(dt); break; case Mode.Walk: Walk(dt); break; case Mode.Mounting: Mounting(dt); break; case Mode.Rescue: Rescue(dt); break; }
                 StepShots(dt); StepFight(dt); StepGuns(dt); StepNyx(dt); StepDrop(dt); StepWorld(dt); StepHud(dt);
             }
-            sky.position = cam.transform.position; land.Update(cam.transform.position); plants.Draw(cam, Me + Vector3.up);
+            shine.Step(fps, mood); sky.position = cam.transform.position; land.Update(cam.transform.position); plants.Draw(cam, Me + Vector3.up);
             fps = Mathf.Lerp(fps, 1f / Mathf.Max(0.001f, Time.unscaledDeltaTime), 0.04f);
         }
-        float fps = 60f; bool flexShown = true;
+        RealmShine shine; float fps = 60f; bool flexShown = true;
 
         Vector3 Me => mode == Mode.Walk || mode == Mode.Mounting || mode == Mode.Rescue ? walk.Position : sim.Position;
         void Set(Mode m) { mode = m; modeT = 0f; }
@@ -336,6 +337,9 @@ namespace FlexNyx.Gameplay.Realm
         void TestKeys()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current; if (kb == null) return;
+            if (kb.bKey.wasPressedThisFrame) shine.Glow = !shine.Glow;
+            if (kb.jKey.wasPressedThisFrame) { flexRig?.LightGems(true); rider?.LightGems(true); }      // all four Heartglows, just to look at
+            if (kb.cKey.wasPressedThisFrame) camYaw += 45f;
             if (kb.oKey.wasPressedThisFrame) { System.IO.Directory.CreateDirectory("Builds/shots"); ScreenCapture.CaptureScreenshot($"Builds/shots/{System.DateTime.Now:HHmmss}.png"); }
             if (kb.gKey.wasPressedThisFrame)      // try-out spots: log on foot, flying into the log, castle gate, near a crate, high up, over deep water
             {

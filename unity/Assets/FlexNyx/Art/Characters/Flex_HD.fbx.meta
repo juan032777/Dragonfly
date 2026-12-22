@@ -148,11 +148,40 @@ ModelImporter:
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
-      name: Fall
-      takeName: Fall
-      internalID: 5917537482288442099
+      name: Fire
+      takeName: Fire
+      internalID: -4579541417933013020
       firstFrame: 0
-      lastFrame: 10
+      lastFrame: 8
+      wrapMode: 8
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 0
+      loopBlend: 0
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000u
+      curves: []
+      events: []
+      transformMask: []
+      maskType: 3
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: Ride
+      takeName: Ride
+      internalID: 1206558649160429262
+      firstFrame: 0
+      lastFrame: 30
       wrapMode: 2
       orientationOffsetY: 0
       level: 0
@@ -206,18 +235,18 @@ ModelImporter:
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
-      name: Fire
-      takeName: Fire
-      internalID: -4579541417933013020
+      name: Fall
+      takeName: Fall
+      internalID: 5917537482288442099
       firstFrame: 0
-      lastFrame: 8
-      wrapMode: 8
+      lastFrame: 10
+      wrapMode: 2
       orientationOffsetY: 0
       level: 0
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
-      loopTime: 0
+      loopTime: 1
       loopBlend: 0
       loopBlendOrientation: 0
       loopBlendPositionY: 0
@@ -235,11 +264,11 @@ ModelImporter:
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
-      name: Ride
-      takeName: Ride
-      internalID: 1206558649160429262
+      name: Glide
+      takeName: Glide
+      internalID: 6096901722153810939
       firstFrame: 0
-      lastFrame: 30
+      lastFrame: 12
       wrapMode: 2
       orientationOffsetY: 0
       level: 0

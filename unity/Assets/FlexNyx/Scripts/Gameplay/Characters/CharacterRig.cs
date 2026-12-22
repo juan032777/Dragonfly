@@ -29,7 +29,7 @@ namespace FlexNyx.Gameplay
         {
             var m = Models;
             if (m == null || m.flex == null) return null;
-            return Spawn(closeUp && m.flexHD != null ? m.flexHD : m.flex, parent, Vector3.forward, forward, height, FlexBlenderHeight, b => b.size.y);
+            var rig = Spawn(closeUp && m.flexHD != null ? m.flexHD : m.flex, parent, Vector3.forward, forward, height, FlexBlenderHeight, b => b.size.y); rig.LightGems(); return rig;
         }
 
         /// <summary>Spawns Nyx so her body is `length` units long and her head points along `forward`.</summary>
@@ -108,6 +108,24 @@ namespace FlexNyx.Gameplay
             current = clip;
         }
 
+        /// <summary>The sockets on Flex's chest and back: one lights up for each Heartglow won (Owl, Drake, Leviathan, Tempest). The fifth, the green one, stays dark until Part 2.</summary>
+        public void LightGems(bool all = false)
+        {
+            var won = FlexNyx.Save.GameState.Data.progress.defeatedBosses; string[] boss = { "owl", "dragon", "leviathan", "tempest" }; Color[] glow = { new Color(1f, 0.85f, 0.35f), new Color(1f, 0.42f, 0.24f), new Color(0.31f, 0.75f, 1f), new Color(0.95f, 0.96f, 1f) };
+            foreach (var r in Renderers)
+            {
+                var ms = r.sharedMaterials; Material lamp = null; foreach (var m in ms) if (m != null && m.name.StartsWith("Flex_glow")) lamp = m; if (lamp == null) continue; bool any = false;
+                for (int i = 0; i < ms.Length; i++) for (int k = 0; k < 4; k++) if (ms[i] != null && ms[i].name.StartsWith("Flex_gem" + k) && (all || won.Contains(boss[k]))) { ms[i] = new Material(lamp) { name = ms[i].name + " lit" }; ms[i].SetColor("_BaseColor", glow[k]); ms[i].SetColor("_EmissionColor", glow[k] * 1.5f); any = true; }
+                if (any) r.sharedMaterials = ms;
+            }
+        }
+
+        /// <summary>Makes his lights stronger or weaker than the model's own (for scenes with a bloom).</summary>
+        public void Brighten(float times)
+        {
+            foreach (var r in Renderers) { var ms = r.materials; foreach (var m in ms) if (m.HasProperty("_EmissionColor") && m.IsKeywordEnabled("_EMISSION")) m.SetColor("_EmissionColor", m.GetColor("_EmissionColor") * times); }
+        }
+
         public Transform Bone(string name) => Find(Model, name);
 
         static Transform Find(Transform t, string name)
@@ -152,6 +170,7 @@ namespace FlexNyx.Gameplay
             rig.Renderers = model.GetComponentsInChildren<Renderer>();
             foreach (var r in rig.Renderers) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (rig.Anim != null) { rig.Anim.playAutomatically = false; rig.Anim.cullingType = AnimationCullingType.AlwaysAnimate; }
+            rig.LightGems();
             rig.Play("Ride", 0f);
             return rig;
         }

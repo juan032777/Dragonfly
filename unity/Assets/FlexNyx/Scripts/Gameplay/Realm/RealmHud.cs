@@ -114,11 +114,12 @@ namespace FlexNyx.Gameplay.Realm
 
         void PauseCard(float w, float h)
         {
-            GUI.color = new Color(0f, 0.03f, 0.08f, 0.6f); GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture); GUI.color = Color.white; float x = w / 2f, y = h / 2f - 190f; big.fontSize = 30; Label(new Rect(0, y, w, 40f), "Paused", big, new Color(1f, 0.95f, 0.8f)); y += 58f;
+            GUI.color = new Color(0f, 0.03f, 0.08f, 0.6f); GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture); GUI.color = Color.white; float x = w / 2f, y = h / 2f - 215f; big.fontSize = 30; Label(new Rect(0, y, w, 40f), "Paused", big, new Color(1f, 0.95f, 0.8f)); y += 58f;
             if (Btn(x, y, "Keep playing", new Color(0.27f, 0.7f, 0.4f))) paused = false; y += 58f;
             if (Btn(x, y, "Back to the village", new Color(0.25f, 0.5f, 0.9f))) { paused = false; EndDrop(20f); StandAt(new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z), map.start.yaw); land.Update(walk.Position, true); } y += 58f;
             if (Btn(x, y, $"Nyx's speed: {save.flySpeed + 1} of 4", new Color(0.55f, 0.38f, 0.88f))) { save.flySpeed = (save.flySpeed + 1) % 4; ApplySpeed(); GameState.MarkDirty(); } y += 58f;
             if (Btn(x, y, $"Flex's speed: {save.runSpeed + 1} of 4", new Color(0.55f, 0.38f, 0.88f))) { save.runSpeed = (save.runSpeed + 1) % 4; ApplySpeed(); GameState.MarkDirty(); } y += 58f;
+            if (Btn(x, y, shine.TooSlow ? "Glow: off (too slow)" : shine.Glow ? "Glow: on" : "Glow: off", new Color(0.86f, 0.55f, 0.2f))) { shine.Glow = !shine.Glow; save.glow = shine.Glow; GameState.MarkDirty(); } y += 58f;
             if (WebPilot.Active && Btn(x, y, "Start page", new Color(0.4f, 0.45f, 0.55f))) { GameState.Save(); SceneManager.LoadScene(WebPilot.MenuScene); }
         }
         bool Btn(float x, float y, string words, Color c) { var r = new Rect(x - 130f, y, 260f, 48f); GUI.color = c; GUI.DrawTexture(new Rect(r.x + 24f, r.y, r.width - 48f, r.height), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(r.x, r.y, 48f, 48f), disc); GUI.DrawTexture(new Rect(r.xMax - 48f, r.y, 48f, 48f), disc); GUI.color = Color.white; button.fontSize = 17; Label(r, words, button, Color.white); return GUI.Button(r, GUIContent.none, GUIStyle.none); }

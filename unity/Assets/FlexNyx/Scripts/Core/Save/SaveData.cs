@@ -44,6 +44,7 @@ namespace FlexNyx.Save
         public List<int> moths = new List<int>();            // placed moths taken
         public int gun0 = -1, gun1 = -1, ammo0, ammo1;      // found guns he carries
         public int dropsWon;                                 // Light Drops beaten
+        public bool glow = true;                             // bloom on or off (pause card)
         public int flySpeed = 1, runSpeed = 1;               // the speeds being tried out (pause card)
     }
 

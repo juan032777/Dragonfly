@@ -1,7 +1,9 @@
 # Build both rigged characters, write FBX files and a material table into the Unity project.
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rig_common import *; from kit import reset
-import rig_flex, rig_nyx
+import rig_flex, rig_flex_d, rig_nyx
+
+def flex_d(tri_target=0): arm, mesh = rig_flex_d.build(); return arm, mesh, 0        # Flex is Design D now (rig_flex.py keeps the skeleton's clips)
 
 def srgb(c):
     return [round((12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055), 4) for v in c[:3]]
@@ -23,8 +25,8 @@ only = set(os.environ.get('ONLY', '').split(',')) - {''}   # e.g. ONLY=Flex_HD,N
 table = []
 # Gameplay models plus close-up (HD) models for cutscenes: same rig, clips and materials, more triangles.
 seen = set()
-for name, who, build, anim, tris in (('Flex', 'Flex', rig_flex.build_flex, rig_flex.flex_actions, 38000),
-                                     ('Flex_HD', 'Flex', rig_flex.build_flex, rig_flex.flex_actions, 120000),
+for name, who, build, anim, tris in (('Flex', 'Flex', flex_d, rig_flex_d.flex_d_actions, 38000),
+                                     ('Flex_HD', 'Flex', flex_d, rig_flex_d.flex_d_actions, 120000),
                                      ('Nyx', 'Nyx', rig_nyx.build_nyx, rig_nyx.nyx_actions, 40000),
                                      ('Nyx_HD', 'Nyx', rig_nyx.build_nyx, rig_nyx.nyx_actions, 90000)):
     if only and name not in only: continue
@@ -32,11 +34,12 @@ for name, who, build, anim, tris in (('Flex', 'Flex', rig_flex.build_flex, rig_f
     for a in list(bpy.data.actions): bpy.data.actions.remove(a)
     arm, mesh, _ = build(tri_target=tris); anim(arm)
     for m in [m for m in mesh.data.materials if m]:
-        m.name = who + '_' + m.name.split('.')[0]  # unique per character, stable across runs
+        m.name = who + '_' + m.name.split('.')[0].replace(who + '_', '')  # unique per character, stable across runs
     export_fbx(os.path.join(out, name + '.fbx'), arm, mesh)
     for e in material_table(mesh):
         if e['name'] not in seen: seen.add(e['name']); table.append(e)
     print('EXPORTED', name, tri_count([mesh]), [m.name for m in mesh.data.materials])
-if not only:
-  with open(os.path.join(out, 'CharacterMaterials.json'), 'w') as f:
-    json.dump({'materials': table}, f, indent=1)
+# Colours of the characters just made replace their old ones; everybody else's (the Greys', say) stay.
+path = os.path.join(out, 'CharacterMaterials.json'); old = json.load(open(path))['materials'] if os.path.exists(path) else []; who = {e['name'].split('_')[0] for e in table}
+with open(path, 'w') as f:
+    json.dump({'materials': table + [e for e in old if e['name'].split('_')[0] not in who]}, f, indent=1)
