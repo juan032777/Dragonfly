@@ -1,0 +1,293 @@
+{
+ "materials": [
+  {
+   "name": "Env_beak",
+   "color": [
+    1.0,
+    0.6902,
+    0.1255
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_bird",
+   "color": [
+    0.2275,
+    0.2275,
+    0.2902
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.24,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_birdlt",
+   "color": [
+    0.4157,
+    0.4157,
+    0.4784
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.24,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_eye",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_pod",
+   "color": [
+    1.0,
+    0.9725,
+    0.9098
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.6,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_podseed",
+   "color": [
+    0.5412,
+    0.4784,
+    0.3137
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_spoke",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.4,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_banner",
+   "color": [
+    1.0,
+    0.3529,
+    0.2902
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    0.3529,
+    0.2902
+   ],
+   "emissionStrength": 0.3,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_bannerY",
+   "color": [
+    1.0,
+    0.8157,
+    0.251
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.2,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_check",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.2,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_flag",
+   "color": [
+    1.0,
+    0.251,
+    0.251
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_post",
+   "color": [
+    0.9098,
+    0.8784,
+    0.8157
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.36,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_canopy",
+   "color": [
+    0.2275,
+    0.6039,
+    0.1882
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.12,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_canopydk",
+   "color": [
+    0.1176,
+    0.3529,
+    0.0941
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.12,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_canopylt",
+   "color": [
+    0.6588,
+    0.9098,
+    0.502
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.12,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_cloud",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.06,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.25,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_trunk",
+   "color": [
+    0.4157,
+    0.251,
+    0.1255
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.09,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  }
+ ]
+}

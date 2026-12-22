@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace FlexNyx.Gameplay.Flight3D
 {
-    public enum Obj3DKind { Root, Ring, Moth, Target, Fork, Chest, Thorn, Rock, Log, Branch, Fish, Gate }
+    public enum Obj3DKind { Root, Ring, Moth, Target, Fork, Chest, Thorn, Rock, Log, Branch, Fish, Gate, Spire, Birds, Pod, RaceGate }
 
     public class Obj3D
     {
@@ -50,6 +50,104 @@ namespace FlexNyx.Gameplay.Flight3D
         public System.Action<Obj3D> Removed;
 
         public NyxFlight3D(Flight3DTuning tuning) { t = tuning; }
+
+        // ---------------------------------------------------------------- Treetop Sky Race (index8.html skInit / skBuild / skUpdate)
+
+        /// <summary>Treetop Sky Race: open sky above the forest roof (HTML SK_CY). y measured down; the canopy is at SkyCanopyY.</summary>
+        public bool Sky;
+        public float SpeedMultiplier = 1f;   // level spd3D
+        public const float SkyCanopyY = 60f;
+        public static float SkyX(float z) => Mathf.Sin(z * 0.0012f) * 110f + Mathf.Sin(z * 0.0031f) * 30f;
+        public float SkySpeed => 300f * SpeedMultiplier * (1f + Mathf.Min(1f, Progress) * 0.22f);
+
+        void BuildSky()
+        {
+            float prog = Mathf.Min(1f, Progress), gap = 300f - prog * 70f;
+            while (Built < CamZ + t.buildAhead + 200f)
+            {
+                float z = Built, c = SkyX(z), r = Rnd(), sx = c, sh = 60f;
+                if (r < 0.3f)
+                {
+                    // Tall tree spires poking out of the canopy, in a row to one side.
+                    int n = 1 + (prog > 0.3f ? 1 : 0) + (Rnd() < 0.3f ? 1 : 0); float side = Rnd() < 0.5f ? -1f : 1f;
+                    for (int k = 0; k < n; k++) Add(new Obj3D { kind = Obj3DKind.Spire, z = z + k * 30f, x = c + side * (5f + k * 42f), y = 70f + Rnd() * 55f });
+                    sx = c - side * 60f; sh = 45f;
+                }
+                else if (r < 0.5f)
+                {
+                    int dir = Rnd() < 0.5f ? -1 : 1; float bh = 30f + Rnd() * 60f;
+                    Add(new Obj3D { kind = Obj3DKind.Birds, z = z, dir = dir, y = bh });
+                    sh = bh > 60f ? bh - 40f : bh + 40f;
+                }
+                else if (r < 0.7f)
+                {
+                    float ps = Rnd() < 0.5f ? -1f : 1f;
+                    for (int p = 0; p < 3; p++) Add(new Obj3D { kind = Obj3DKind.Pod, z = z + p * 45f, x = c + ps * (30f + Rnd() * 50f), y = 25f + Rnd() * 80f, ph = Rnd() * 6f });
+                    sx = c - ps * 45f; sh = 60f;
+                }
+                else
+                {
+                    float gh = 35f + Rnd() * 55f, gx = c + (Rnd() * 2f - 1f) * 40f;
+                    Add(new Obj3D { kind = Obj3DKind.RaceGate, z = z, x = gx, y = gh });
+                    Add(new Obj3D { kind = Obj3DKind.Ring, z = z, x = gx, y = SkyCanopyY - gh, gateRing = true });
+                    Built += gap; continue;
+                }
+                float rz = z + gap * 0.55f;
+                Add(new Obj3D { kind = Obj3DKind.Ring, z = rz, x = sx, y = SkyCanopyY - sh });
+                if (Rnd() < 0.6f)
+                    for (int m = 1; m <= 2; m++) Add(new Obj3D { kind = Obj3DKind.Moth, z = rz + m * 50f, x = sx, y = SkyCanopyY - sh, golden = m == 2 && Rnd() < 0.12f });
+                Built += gap;
+            }
+        }
+
+        /// <summary>Bird b (0..2) of a flock: they cross the race left-to-right or back as the flock's phase runs 0..1.</summary>
+        public static Vector2 BirdPos(Obj3D o, int b)
+        {
+            float bx = SkyX(o.z) + o.dir * (-140f + o.ph * 280f);
+            return new Vector2(bx - o.dir * b * 16f, o.y + (b % 2) * 10f);   // y = height above the canopy
+        }
+
+        /// <summary>Gate rings count double in the race (HTML GATE +2).</summary>
+        public int RingValue(Obj3D o) => Sky && o.gateRing ? 2 : 1;
+
+        void StepSky(List<Obj3D> hits, List<Obj3D> collected)
+        {
+            float spd = SkySpeed;
+            CamZ += spd * Dt;
+            BuildSky();
+            float pz = CamZ + t.nyxDistance, c = SkyX(pz);
+            float h = 14f + (1f - (OY + 42f) / 84f) * 104f;   // 14 to 118 above the canopy
+            float tx = c + OX / 42f * 95f, ty = SkyCanopyY - h, k = Mathf.Min(1f, Dt * 7f), opx = PX;
+            PX += (tx - PX) * k; PY += (ty - PY) * k; VX = (PX - opx) / Dt;
+            CamX += ((PX * 0.6f + c * 0.4f) - CamX) * Mathf.Min(1f, Dt * 4f);
+            CamY += ((PY - 16f) - CamY) * Mathf.Min(1f, Dt * 4f);   // HTML 28 above; lower for the bigger Nyx model
+            float ph = SkyCanopyY - PY;
+            foreach (var o in Objects)
+            {
+                if (o.kind == Obj3DKind.Birds) o.ph = Mathf.Clamp01(1f - (o.z - pz + 80f) / 200f);
+                if (o.kind == Obj3DKind.Pod) o.ph += Dt;
+                if (o.done || o.z > pz || o.z < pz - spd * Dt * 1.6f) continue;
+                o.done = true;
+                bool hit = false;
+                switch (o.kind)
+                {
+                    case Obj3DKind.Ring:
+                        if (Dist(PX - o.x, PY - o.y) < (o.gateRing ? 22f : 16f)) { Rings++; o.collected = true; collected.Add(o); }
+                        continue;
+                    case Obj3DKind.Moth:
+                        if (Dist(PX - o.x, PY - o.y) < 13f) { o.collected = true; collected.Add(o); }
+                        continue;
+                    case Obj3DKind.Spire: { float dx = Mathf.Abs(PX - o.x); hit = (dx < 10f && ph < o.y - 10f) || Dist(PX - o.x, ph - o.y) < 26f; break; }
+                    case Obj3DKind.Birds:
+                        for (int b = 0; b < 3; b++) { var bp = BirdPos(o, b); if (Dist(PX - bp.x, ph - bp.y) < 14f) hit = true; }
+                        break;
+                    case Obj3DKind.Pod: hit = Dist(PX - o.x, ph - (o.y + Mathf.Sin(o.ph) * 6f)) < 13f; break;
+                }
+                if (hit) hits.Add(o);
+            }
+            for (int i = Objects.Count - 1; i >= 0; i--)
+                if (Objects[i].z <= CamZ - 20f) { Removed?.Invoke(Objects[i]); Objects.RemoveAt(i); }
+        }
 
         // ---------------------------------------------------------------- River Rapids (index8.html rvInit / rvBuild / rvUpdate)
 
@@ -161,6 +259,12 @@ namespace FlexNyx.Gameplay.Flight3D
             foreach (var sh in Shots) ShotRemoved?.Invoke(sh);
             Shots.Clear();
             Built = t.firstObjectZ; forkCount = 0; skipRootsUntil = 0f;
+            if (Sky)
+            {
+                Built = 420f;
+                PX = SkyX(t.nyxDistance); PY = SkyCanopyY - 60f; CamX = PX; CamY = PY - 24f;
+                OY = (1f - (60f - 14f) / 104f) * 84f - 42f;   // start 60 above the canopy
+            }
             if (River)
             {
                 Built = 420f;
@@ -236,6 +340,7 @@ namespace FlexNyx.Gameplay.Flight3D
         public void Step(List<Obj3D> hitRoots, List<Obj3D> collected)
         {
             if (River) { StepRiver(hitRoots, collected); return; }
+            if (Sky) { StepSky(hitRoots, collected); return; }
             float spd = Speed;
             CamZ += spd * Dt;
             Build();

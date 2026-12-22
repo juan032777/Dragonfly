@@ -50,7 +50,8 @@ namespace FlexNyx.Gameplay.Flight3D
         void Toast(string m) { toast = m; toastT = 1.6f; }
 
         float S => tuning.unitsPerUnity;
-        float LevelSeconds => River ? (level != null && level.theme == "river" && level.durationSeconds > 0f ? level.durationSeconds : 72f)
+        float LevelSeconds => Sky ? (level != null && level.theme == "sky" && level.durationSeconds > 0f ? level.durationSeconds : 72f)
+                            : River ? (level != null && level.theme == "river" && level.durationSeconds > 0f ? level.durationSeconds : 72f)
                                     : level != null && level.durationSeconds > 0f ? level.durationSeconds : tuning.levelSeconds;
         float UiScale => Screen.height / tuning.referenceScreenHeight;
         Vector3 U(float x, float y, float z) => new Vector3(x / S, -y / S, z / S);
@@ -65,8 +66,9 @@ namespace FlexNyx.Gameplay.Flight3D
             {
                 Spawned = MakeView, Removed = o => { if (o.view != null) Destroy(o.view.gameObject); },
                 ShotSpawned = MakeShotView, ShotRemoved = sh => { if (sh.view != null) Destroy(sh.view.gameObject); },
-                ForkMode = !River,   // Hollow Tree Run: the tree splits every third ring (HTML mode 'fork')
-                River = River,
+                ForkMode = !OpenAir,   // Hollow Tree Run: the tree splits every third ring (HTML mode 'fork')
+                River = River, Sky = Sky,
+                SpeedMultiplier = Sky && level != null && level.theme == "sky" && level.flightSpeedMultiplier > 0f ? level.flightSpeedMultiplier : 1f,
                 ForkAhead = () => { Toast("↔ PICK A PATH!"); fx.Play("Whoosh", 0.5f, 0.05f); },
             };
             fire = new FlexFire(new FlyingTuning()); // same heat / overheat rules as side-scroll (ffTryFire)
@@ -98,7 +100,8 @@ namespace FlexNyx.Gameplay.Flight3D
             var tmp = GameObject.CreatePrimitive(PrimitiveType.Sphere); // borrow the pipeline's default material
             ringMaterial = new Material(tmp.GetComponent<Renderer>().sharedMaterial) { color = new Color(1f, 0.85f, 0.25f) };
             Destroy(tmp);
-            if (River) BuildRiverWorld();
+            if (Sky) BuildSkyWorld();
+            else if (River) BuildRiverWorld();
             else { BuildTunnel(); DressTunnel(); }
             BuildNyx();
             Restart();
@@ -111,7 +114,7 @@ namespace FlexNyx.Gameplay.Flight3D
             frames = 0; lives = startingLives; moths = 0; invincible = 0; flash = 0f; accumulator = 0f;
             phase = Phase.Playing;
             fx.PlayMusic("AncientForest"); fx.Play("LevelStart", 0.8f, 0f);
-            Toast(River ? "Fly over logs, under branches, through the waterfalls" : "↔ The tree splits ahead! One side hides a secret, the other has thorns.");
+            Toast(Sky ? "Race through the gates · dodge trees, birds and seed pods" : River ? "Fly over logs, under branches, through the waterfalls" : "↔ The tree splits ahead! One side hides a secret, the other has thorns.");
         }
 
         // ---------------------------------------------------------------- meshes
@@ -334,6 +337,7 @@ namespace FlexNyx.Gameplay.Flight3D
         void MakeView(Obj3D o)
         {
             if (River && MakeRiverView(o)) return;
+            if (Sky && MakeSkyView(o)) return;
             switch (o.kind)
             {
                 case Obj3DKind.Root:
@@ -475,6 +479,12 @@ namespace FlexNyx.Gameplay.Flight3D
                 if (best == null || (o.kind == Obj3DKind.Chest && best.kind != Obj3DKind.Chest) || (o.kind == best.kind && o.z < best.z)) best = o;
             }
             if (best == null) return;
+            if (Sky)
+            {
+                float hs = NyxFlight3D.SkyCanopyY - best.y;
+                sim.SetOffset((best.x - NyxFlight3D.SkyX(best.z)) / 95f * 42f, (1f - (hs - 14f) / 104f) * 84f - 42f);
+                return;
+            }
             if (River)
             {
                 float h = NyxFlight3D.RiverWaterY - best.y;
@@ -490,8 +500,8 @@ namespace FlexNyx.Gameplay.Flight3D
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
             if (kb != null && kb.bKey.wasPressedThisFrame) { autopilot = !autopilot; Toast(autopilot ? "Autopilot (B)" : "Autopilot off"); }
-            if (kb != null && !HubSession.FromHub && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame))
-            { testTheme = kb.digit2Key.wasPressedThisFrame ? 1 : 0; SceneManager.LoadScene(SceneManager.GetActiveScene().name); return; }
+            if (kb != null && !HubSession.FromHub && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame))
+            { testTheme = kb.digit3Key.wasPressedThisFrame ? 2 : kb.digit2Key.wasPressedThisFrame ? 1 : 0; SceneManager.LoadScene(SceneManager.GetActiveScene().name); return; }
 #endif
             input.Poll(Time.deltaTime);
             if (autopilot && phase == Phase.Playing) AutoSteer();
@@ -516,8 +526,9 @@ namespace FlexNyx.Gameplay.Flight3D
             if (flash > 0f) flash -= Dt;
             hits.Clear(); got.Clear(); killed.Clear();
             if (River) StepRiverViews();
-            fire.Held = input.FireHeld && !River;
-            if (input.FirePressed && !River) fire.TryFire(0f, 0f);
+            if (Sky) StepSkyViews();
+            fire.Held = input.FireHeld && !OpenAir;
+            if (input.FirePressed && !OpenAir) fire.TryFire(0f, 0f);
             input.ConsumeEvents();
             fire.Step(0f, 0f, float.MaxValue);
             for (int i = 0; i < fire.Shots.Count; i++) sim.FireShot(); // each FIRE shot becomes a 3D shot
@@ -533,7 +544,8 @@ namespace FlexNyx.Gameplay.Flight3D
             foreach (var o in got)
             {
                 if (o.kind == Obj3DKind.Chest) { moths += 12; Toast("💎 SECRET PATH! +12"); fx.Play("Chime", 0.9f, 0f); }
-                else moths += o.kind == Obj3DKind.Ring ? 1 : (o.golden ? 3 : 1);
+                else moths += o.kind == Obj3DKind.Ring ? sim.RingValue(o) : (o.golden ? 3 : 1);
+                if (o.kind == Obj3DKind.Ring && sim.RingValue(o) > 1) Toast("GATE +2");
                 if (o.kind == Obj3DKind.Ring) fx.Play("Star", 0.6f, 0.05f); else if (o.kind == Obj3DKind.Moth) fx.Play(o.golden ? "MothGold" : "Moth", 0.6f, 0.05f);
                 if (o.view != null) fx.Burst(o.view.position, o.kind == Obj3DKind.Ring ? new Color(1f, 0.85f, 0.3f) : new Color(0.7f, 0.85f, 1f), o.kind == Obj3DKind.Chest ? 30 : 10, 2.5f, 0.1f, 0.5f);
                 if (o.view != null) o.view.gameObject.SetActive(false);
@@ -542,7 +554,7 @@ namespace FlexNyx.Gameplay.Flight3D
             if (hits.Count > 0 && invincible <= 0)
             {
                 flash = 0.45f; fx.Play("Hurt", 0.85f, 0.02f);
-                if (River) { fx.Play("Pop", 0.6f, 0.2f); fx.Burst(nyxView.position, new Color(0.85f, 0.95f, 1f), 24, 3.5f, 0.12f, 0.7f); }
+                if (OpenAir) { fx.Play("Pop", 0.6f, 0.2f); fx.Burst(nyxView.position, new Color(0.85f, 0.95f, 1f), 24, 3.5f, 0.12f, 0.7f); }
                 lives--;
                 invincible = tuning.invincibleFrames;
                 if (lives <= 0) { phase = Phase.GameOver; fx.Play("GameOver", 0.9f, 0f); fx.StopMusic(0.8f); return; }
@@ -615,14 +627,14 @@ namespace FlexNyx.Gameplay.Flight3D
             }
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             float w = Screen.width / s, h = tuning.referenceScreenHeight;
-            string name = River && (level == null || level.theme != "river") ? "River Rapids" : level != null ? level.displayName : "3D Flight Test";
+            string name = Sky && (level == null || level.theme != "sky") ? "Treetop Sky Race" : River && (level == null || level.theme != "river") ? "River Rapids" : level != null ? level.displayName : "3D Flight Test";
             int secs = Mathf.Max(0, Mathf.CeilToInt(LevelSeconds - frames / 60f));
             GUI.Label(new Rect(16, 40, 320, 24), name.ToUpperInvariant(), label);
             GUI.Label(new Rect(16, 62, 360, 24), $"{secs}s   Lives {lives}   Rings {sim.Rings}   Moths {moths}", label);
             GUI.Label(new Rect(16, 84, 360, 24), $"Saved moths {GameState.Data.wallet.moths}", label);
             if (HubSession.FromHub) { if (GUI.Button(NextButtonGui, "◀ HUB")) HubSession.ReturnToHub(); }
             else if (GUI.Button(NextButtonGui, "HUB TEST ▶")) SceneManager.LoadScene(NextScene);
-            if (!River) {
+            if (!OpenAir) {
             GUI.Label(new Rect(16, 106, 360, 24), $"Bugs hit {targetsHit}", label);
             GUI.Box(new Rect(16, 130, 120, 10), GUIContent.none);
             var prevC = GUI.color;
