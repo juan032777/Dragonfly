@@ -33,7 +33,7 @@ namespace FlexNyx.Gameplay.OnFoot
 
         void StepCinder(float prevY, float hx0, float hx1, float hy0, float hy1)
         {
-            if (map.fireFoes.Count == 0 && map.fireZones.Count == 0) return;   // Cinder Path, and Scorched Dunes' dragons
+            if (map.fireFoes.Count == 0 && map.fireZones.Count == 0 && !map.lair) return;   // Cinder Path, and Scorched Dunes' dragons
             fireT += Dt;
             float gy = map.groundY;
             foreach (var z in map.fireZones)

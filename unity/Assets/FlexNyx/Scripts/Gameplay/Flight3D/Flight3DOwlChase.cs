@@ -44,6 +44,11 @@ namespace FlexNyx.Gameplay.Flight3D
             glow.type = LightType.Point; glow.range = 14f; glow.intensity = 3f; glow.color = new Color(1f, 0.78f, 0.47f);
             glow.transform.SetParent(chaseOwl, false); glow.transform.localPosition = new Vector3(0f, 0f, -2f);
 
+            MakeBolt();
+        }
+
+        void MakeBolt()
+        {
             bolt = new GameObject("Light strike").AddComponent<LineRenderer>();
             bolt.transform.SetParent(transform, false);
             bolt.positionCount = 12; bolt.widthMultiplier = 0.12f; bolt.useWorldSpace = true;
@@ -72,6 +77,7 @@ namespace FlexNyx.Gameplay.Flight3D
             lives = Mathf.Max(1, BossChase.Lives); moths = BossChase.Moths; chaseEndT = -1f;
             fx.StopMusic(0.5f);
             fx.Play("Thunder", 0.9f, 0f);
+            if (Throat) { StartThroat(); return; }
             Toast("🦉 The Owl flees! Chase her through the tree!");
         }
 
@@ -79,17 +85,19 @@ namespace FlexNyx.Gameplay.Flight3D
         void LightStrike()
         {
             if (chaseEndT >= 0f) return;
-            BossChase.HP = Mathf.Max(0, BossChase.HP - StrikeDamage);
+            if (Throat && !ThroatStrike()) return;
+            if (!Throat) BossChase.HP = Mathf.Max(0, BossChase.HP - StrikeDamage);
             boltT = 0.6f; owlHurtT = 0.4f;
             fx.Play("Thunder", 0.8f, 0.05f);
             if (chaseOwl != null) fx.Burst(chaseOwl.position, new Color(1f, 0.85f, 0.5f), 24, 4f, 0.16f, 0.6f);
             Toast("💥 LIGHT STRIKE!");
-            if (BossChase.HP <= 0) { chaseEndT = 1.2f; Toast("💥 The Great Owl is falling!"); }
+            if (!Throat && BossChase.HP <= 0) { chaseEndT = 1.2f; Toast("💥 The Great Owl is falling!"); }
         }
 
         void StepChase()
         {
             if (chaseEndT >= 0f) return;
+            if (Throat) { if (sim.Progress >= 1f) EndThroat(); return; }
             if (sim.Progress >= 1f && BossChase.HP > 0) { chaseEndT = 1.2f; Toast("The Owl breaks out of the tree!"); }
         }
 
@@ -97,10 +105,13 @@ namespace FlexNyx.Gameplay.Flight3D
         {
             if (!OwlChase || chaseOwl == null) return;
             float t = Time.time, dt = Time.deltaTime;
+            if (Throat) SyncThroatDrake();
+            else {
             // She stays ahead of Nyx, weaving (HTML: boss.z = camZ + dist + 330 + sin(t*0.7)*40).
             float bz = sim.CamZ + tuning.nyxDistance + 430f + Mathf.Sin(t * 0.7f) * 40f;
             chaseOwl.position = U(TunnelPath.X(bz) + Mathf.Sin(t * 1.3f) * 16f, TunnelPath.Y(bz) - 22f + Mathf.Cos(t * 1.7f) * 8f, bz);
             chaseOwl.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.3f) * 10f);
+            }
             float flap = Mathf.Sin(t * 9f) * 40f - 5f;
             chaseWingR.localRotation = Quaternion.Euler(0f, 0f, flap);
             chaseWingL.localRotation = Quaternion.Euler(0f, 0f, -flap);
@@ -127,7 +138,7 @@ namespace FlexNyx.Gameplay.Flight3D
             if (chaseEndT >= 0f)
             {
                 chaseEndT -= dt;
-                if (chaseEndT < 0.6f) chaseOwl.position += Vector3.down * (0.6f - chaseEndT) * 4f;
+                if (chaseEndT < 0.6f && !Throat) chaseOwl.position += Vector3.down * (0.6f - chaseEndT) * 4f;
                 if (chaseEndT <= 0f) { chaseEndT = 99f; BossChase.EndChase(BossChase.HP, lives, moths); }
             }
         }
@@ -136,11 +147,11 @@ namespace FlexNyx.Gameplay.Flight3D
         {
             if (!OwlChase) return;
             float bw = Mathf.Min(420f, w - 160f), bx = (w - bw) / 2f, by = 120f;
-            GUI.Label(new Rect(bx, by - 24, bw, 22), "THE GREAT OWL", center);
+            GUI.Label(new Rect(bx, by - 24, bw, 22), ChaseName.ToUpperInvariant(), center);
             var prev = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
             GUI.DrawTexture(new Rect(bx - 2, by - 2, bw + 4, 14), Texture2D.whiteTexture);
-            float p = BossChase.HP / (float)OwlBoss.MaxHP;
+            float p = BossChase.HP / (float)(Throat ? OwlBoss.DrakeHP : OwlBoss.MaxHP);
             GUI.color = p > 0.25f ? new Color(1f, 0.35f, 0.05f) : new Color(1f, 0.05f, 0.05f);
             GUI.DrawTexture(new Rect(bx, by, bw * p, 10), Texture2D.whiteTexture);
             GUI.color = prev;

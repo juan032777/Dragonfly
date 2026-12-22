@@ -45,7 +45,7 @@ namespace FlexNyx.Gameplay.OnFoot
         bool Beach => FromLevel ? level.groundTheme == "beach" : testLayout == 2;
         bool FromLevel => level != null && level.chunks != null && level.chunks.Count > 0;
         bool Bog => FromLevel ? level.groundTheme == "bog" : testLayout == 1;
-        string DefaultName => testLayout == 1 ? "Frog Bog" : testLayout == 2 ? "Crab Cove" : testLayout == 3 ? "Glowshroom Caves" : testLayout == 4 ? "Enchanted Forest" : testLayout == 5 ? "Cinder Path" : testLayout == 6 ? "Scorched Dunes" : testLayout == 7 ? "Obsidian Bridges" : testLayout == 8 ? "Ember Mines" : testLayout == 9 ? "Magma Falls" : "Mossy Trail";
+        string DefaultName => testLayout == 1 ? "Frog Bog" : testLayout == 2 ? "Crab Cove" : testLayout == 3 ? "Glowshroom Caves" : testLayout == 4 ? "Enchanted Forest" : testLayout == 5 ? "Cinder Path" : testLayout == 6 ? "Scorched Dunes" : testLayout == 7 ? "Obsidian Bridges" : testLayout == 8 ? "Ember Mines" : testLayout == 9 ? "Magma Falls" : testLayout == 10 ? "The Inferno Drake" : "Mossy Trail";
 
         const float Dt = 1f / 60f;
         const string OtherTestScene = "Test_Flight3D";
@@ -203,6 +203,16 @@ namespace FlexNyx.Gameplay.OnFoot
                 mainCam.backgroundColor = new Color(0.24f, 0.065f, 0.04f);
                 return;
             }
+            if (map.lair)
+            {
+                // The Drake's lair: purple-black rock lit from below, like the flying fight's cavern.
+                if (moonLight != null) { moonLight.intensity = 1.25f; moonLight.color = new Color(1f, 0.74f, 0.6f); }
+                if (rimLight != null) { rimLight.intensity = 0.9f; rimLight.color = new Color(1f, 0.4f, 0.2f); }
+                RenderSettings.ambientLight = new Color(0.38f, 0.22f, 0.26f);
+                RenderSettings.fogColor = new Color(0.17f, 0.045f, 0.075f);
+                mainCam.backgroundColor = new Color(0.12f, 0.03f, 0.06f);
+                return;
+            }
             if (map.fireLook)
             {
                 // Cinder Path: a warm orange key from the volcano glow, a red rim, smoky dark-red sky.
@@ -242,12 +252,12 @@ namespace FlexNyx.Gameplay.OnFoot
         {
             if (levelRoot != null) Destroy(levelRoot.gameObject);
             crateViews.Clear(); beetleViews.Clear(); mothViews.Clear(); moverViews.Clear(); waspViews.Clear(); acornViews.Clear();
-            ClearCaveViews(); ClearEnchViews(); ClearCinderViews(); ClearDunesViews(); ClearObsidianViews(); ClearMinesViews(); ClearMagmaViews();
+            ClearCaveViews(); ClearEnchViews(); ClearCinderViews(); ClearDunesViews(); ClearObsidianViews(); ClearMinesViews(); ClearMagmaViews(); ClearDrakeViews();
             foreach (var b in bolts) Destroy(b.view.gameObject);
             foreach (var s in snacks) Destroy(s.view.gameObject);
             bolts.Clear(); snacks.Clear(); diving = null;
 
-            map = OnFootMap.Build(FromLevel ? (IList<string>)level.chunks : testLayout == 1 ? frogBogChunks : testLayout == 2 ? crabCoveChunks : testLayout == 3 ? glowshroomChunks : testLayout == 4 ? enchantedChunks : testLayout == 5 ? cinderChunks : testLayout == 6 ? dunesChunks : testLayout == 7 ? obsidianChunks : testLayout == 8 ? minesChunks : testLayout == 9 ? magmaChunks : defaultChunks, tuning, practicePyramid: false, bog: Bog, beach: Beach, cave: Cave, ench: Ench, fire: Cinder, dunes: Dunes, obsidian: Obsidian, mines: Mines, magma: Magma);
+            map = OnFootMap.Build(Lair ? lairChunks : FromLevel ? (IList<string>)level.chunks : testLayout == 1 ? frogBogChunks : testLayout == 2 ? crabCoveChunks : testLayout == 3 ? glowshroomChunks : testLayout == 4 ? enchantedChunks : testLayout == 5 ? cinderChunks : testLayout == 6 ? dunesChunks : testLayout == 7 ? obsidianChunks : testLayout == 8 ? minesChunks : testLayout == 9 ? magmaChunks : defaultChunks, tuning, practicePyramid: false, bog: Bog, beach: Beach, cave: Cave, ench: Ench, fire: Cinder, dunes: Dunes, obsidian: Obsidian, mines: Mines, magma: Magma, lair: Lair);
             ApplyLook();
             frogViews.Clear(); skimViews.Clear(); splashed = false; cocoViews.Clear(); waveViews.Clear();
             if (map.skipped.Count > 0) Debug.LogWarning("[Flex & Nyx] On-foot test skipped unknown chunks: " + string.Join(", ", map.skipped));
@@ -403,7 +413,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 }
                 if (s.kind == SolidKind.Crate) crateViews[s] = v;
             }
-            foreach (var o in map.oneWays) if (!map.moons.Exists(m => m.o == o)) Box(levelRoot, o.x, o.y, o.w, 14f, 0.6f, new Color(0.35f, 0.6f, 0.3f));
+            foreach (var o in map.oneWays) if (!map.lairLedges.Contains(o) && !map.moons.Exists(m => m.o == o)) Box(levelRoot, o.x, o.y, o.w, 14f, 0.6f, new Color(0.35f, 0.6f, 0.3f));
             BuildRideAndSwingViews();
             BuildPuzzleViews();
             BuildCaveViews();
@@ -413,6 +423,7 @@ namespace FlexNyx.Gameplay.OnFoot
             BuildObsidianViews();
             BuildMinesViews();
             BuildMagmaViews();
+            BuildDrakeViews();
             foreach (var mk in map.markers)
             {
                 Color mc = mk.kind == "perch" ? new Color(0.65f, 0.3f, 0.95f) : mk.kind == "spider" ? new Color(0.9f, 0.9f, 0.9f) : mk.kind == "anchor" ? new Color(0.8f, 0.8f, 0.6f) : new Color(0.5f, 0.5f, 0.5f);
@@ -818,7 +829,8 @@ namespace FlexNyx.Gameplay.OnFoot
             }
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (map.magma) BuildMagmaBackdrop(root, rnd);
-            for (int layer = 0; layer < 3 && !map.magma; layer++)
+            if (map.lair) BuildLairBackdrop(root, rnd);
+            for (int layer = 0; layer < 3 && !map.magma && !map.lair; layer++)
             {
                 var mat = new Material(shader) { color = map.mines ? Color.Lerp(new Color(0.16f, 0.1f, 0.06f), new Color(0.08f, 0.05f, 0.03f), layer / 2f) : map.dunesLook ? Color.Lerp(new Color(0.88f, 0.64f, 0.4f), new Color(0.92f, 0.7f, 0.47f), layer / 2f) : map.fireLook ? Color.Lerp(new Color(0.07f, 0.03f, 0.03f), new Color(0.1f, 0.035f, 0.03f), layer / 2f) : map.caveLook ? Color.Lerp(new Color(0.07f, 0.055f, 0.1f), new Color(0.04f, 0.03f, 0.06f), layer / 2f) : Color.Lerp(new Color(0.045f, 0.09f, 0.13f), new Color(0.03f, 0.06f, 0.09f), layer / 2f) };
                 if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0f);
@@ -939,9 +951,9 @@ namespace FlexNyx.Gameplay.OnFoot
             if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
             if (kb != null && kb.rightBracketKey.wasPressedThisFrame && phase == Phase.Playing) SkipToNextChunk();
             AutoKeys(kb);
-            if (kb != null && !FromLevel && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame || kb.digit5Key.wasPressedThisFrame || kb.digit6Key.wasPressedThisFrame || kb.digit7Key.wasPressedThisFrame || kb.digit8Key.wasPressedThisFrame || kb.digit9Key.wasPressedThisFrame || kb.mKey.wasPressedThisFrame))
+            if (kb != null && !FromLevel && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame || kb.digit5Key.wasPressedThisFrame || kb.digit6Key.wasPressedThisFrame || kb.digit7Key.wasPressedThisFrame || kb.digit8Key.wasPressedThisFrame || kb.digit9Key.wasPressedThisFrame || kb.mKey.wasPressedThisFrame || kb.nKey.wasPressedThisFrame))
             {
-                testLayout = kb.digit2Key.wasPressedThisFrame ? 1 : kb.digit3Key.wasPressedThisFrame ? 2 : kb.digit4Key.wasPressedThisFrame ? 3 : kb.digit5Key.wasPressedThisFrame ? 4 : kb.digit6Key.wasPressedThisFrame ? 5 : kb.digit7Key.wasPressedThisFrame ? 6 : kb.digit8Key.wasPressedThisFrame ? 7 : kb.digit9Key.wasPressedThisFrame ? 8 : kb.mKey.wasPressedThisFrame ? 9 : 0;
+                testLayout = kb.digit2Key.wasPressedThisFrame ? 1 : kb.digit3Key.wasPressedThisFrame ? 2 : kb.digit4Key.wasPressedThisFrame ? 3 : kb.digit5Key.wasPressedThisFrame ? 4 : kb.digit6Key.wasPressedThisFrame ? 5 : kb.digit7Key.wasPressedThisFrame ? 6 : kb.digit8Key.wasPressedThisFrame ? 7 : kb.digit9Key.wasPressedThisFrame ? 8 : kb.mKey.wasPressedThisFrame ? 9 : kb.nKey.wasPressedThisFrame ? 10 : 0;
                 StartLevel(true); Toast(DefaultName);
             }
 #endif
@@ -1107,6 +1119,8 @@ namespace FlexNyx.Gameplay.OnFoot
             if (phase != Phase.Playing) return;
             StepMagma();
             if (phase != Phase.Playing) return;
+            StepDrake(prevY);
+            if (phase != Phase.Playing) return;
             foreach (var t in map.thorns)
             {
                 if (hx1 > t.x + 4f && hx0 < t.x + t.w - 4f && hy1 > t.y - 24f && flex.Carry <= 0f)
@@ -1254,6 +1268,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 }
                 if (!hit) hit = BoltHitsWisp(b.x, b.y);
                 if (!hit) hit = BoltHitsFire(b.x, b.y);
+                if (!hit) hit = BoltHitsDrake(b.x, b.y);
                 if (hit || b.life <= 0f) { Destroy(b.view.gameObject); bolts.RemoveAt(i); }
             }
         }
@@ -1371,6 +1386,7 @@ namespace FlexNyx.Gameplay.OnFoot
             SyncObsidianViews();
             SyncMinesViews();
             SyncMagmaViews();
+            SyncDrakeViews();
             foreach (var kv in perchViews)
             {
                 kv.Value.gameObject.SetActive(!kv.Key.got);
@@ -1484,6 +1500,7 @@ namespace FlexNyx.Gameplay.OnFoot
             ObsidianGUI(w);
             MinesGUI(w);
             MagmaGUI(w);
+            DrakeGUI(w);
 
             if (HubSession.FromHub) { if (GUI.Button(new Rect(w - 120, 40, 104, 30), "◀ HUB")) HubSession.ReturnToHub(); }
             else if (GUI.Button(new Rect(w - 120, 40, 104, 30), "3D TEST ▶")) SceneManager.LoadScene(OtherTestScene);

@@ -47,6 +47,9 @@ namespace FlexNyx.Gameplay
             }
         }
 
+        /// <summary>The Inferno Drake starts on foot, then hands over to the flying scene by itself.</summary>
+        public static string SceneFor(LevelData level) => level.bossType == "dragon" ? "Test_OnFoot" : SceneFor(level.playType);
+
         /// <summary>Leave the hub for a level, remembering where to come back to.</summary>
         public static void Enter(LevelData level, Vector3 position, float yaw, bool walking, Vector3 nyxPark)
         {
@@ -59,8 +62,8 @@ namespace FlexNyx.Gameplay
             GameState.Save();
             // A level with a story scene in front of it (The Great Owl) plays it first, once.
             string before = "before_" + level.id;
-            if (StoryFlow.ShouldPlay(before)) StoryFlow.Play(before, SceneFor(level.playType));
-            else SceneManager.LoadScene(SceneFor(level.playType));
+            if (StoryFlow.ShouldPlay(before)) StoryFlow.Play(before, SceneFor(level));
+            else SceneManager.LoadScene(SceneFor(level));
         }
 
         /// <summary>Back to the hub from a level (the level's own save of a clear has already happened).</summary>

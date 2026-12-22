@@ -144,12 +144,22 @@ namespace FlexNyx.Gameplay.OnFoot
         void BuildMagmaViews()
         {
             if (!map.magma) return;
+            EnsureFalls();
+            BuildMagmaPieces();
+        }
+
+        void EnsureFalls()
+        {
             if (fallMesh == null)
             {
                 var tex = FallTexture();
                 fallMesh = FallMesh("Lava fall"); bgFallMesh = FallMesh("Lava fall (background)");
                 fallMat = FallMaterial(tex, new Color(1.25f, 1.15f, 1.05f)); bgFallMat = FallMaterial(tex, new Color(0.45f, 0.27f, 0.24f));
             }
+        }
+
+        void BuildMagmaPieces()
+        {
             float gy = map.groundY;
             foreach (var z in map.fireZones)
             {
@@ -227,7 +237,7 @@ namespace FlexNyx.Gameplay.OnFoot
 
         void SyncMagmaViews()
         {
-            if (!map.magma || fallMesh == null) return;
+            if (!(map.magma || map.lair) || fallMesh == null) return;
             float t = Time.time, gy = map.groundY;
             FlowFall(fallMesh, 2.4f, 4f, 0.05f); FlowFall(bgFallMesh, 0.35f, 2f, 0.012f);
             foreach (var (z, fall, splash, mouth) in fallViews)

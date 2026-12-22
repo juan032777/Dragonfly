@@ -181,9 +181,9 @@ namespace FlexNyx.Gameplay.OnFoot
 
         float Rnd() => (float)rng.NextDouble();
 
-        public static OnFootMap Build(IList<string> chunks, OnFootTuning t, bool practicePyramid, int seed = 1, bool bog = false, bool beach = false, bool cave = false, bool ench = false, bool fire = false, bool dunes = false, bool obsidian = false, bool mines = false, bool magma = false)
+        public static OnFootMap Build(IList<string> chunks, OnFootTuning t, bool practicePyramid, int seed = 1, bool bog = false, bool beach = false, bool cave = false, bool ench = false, bool fire = false, bool dunes = false, bool obsidian = false, bool mines = false, bool magma = false, bool lair = false)
         {
-            var m = new OnFootMap { rng = new System.Random(seed), lenForRamp = t.levelLengthForRamp, screenHeight = t.screenHeight, bog = bog, beachLook = beach, caveLook = cave, enchLook = ench, fireLook = fire || obsidian || mines || magma, magma = magma, obsidian = obsidian, mines = mines, dunesLook = dunes };
+            var m = new OnFootMap { rng = new System.Random(seed), lenForRamp = t.levelLengthForRamp, screenHeight = t.screenHeight, bog = bog, beachLook = beach, caveLook = cave, enchLook = ench, fireLook = fire || obsidian || mines || magma || lair, magma = magma, lair = lair, obsidian = obsidian || lair, mines = mines, dunesLook = dunes };
             m.groundY = Mathf.Round(t.screenHeight * t.groundFraction);
             m.x = -300f;
             m.Ground(1000f);
@@ -191,7 +191,7 @@ namespace FlexNyx.Gameplay.OnFoot
             if (practicePyramid) m.Pyramid(140f); // HTML adds it when a level has no chunk list
             foreach (var c in chunks) { m.chunkStarts.Add(new ChunkStart { name = c, x = m.x }); m.Chunk(c); }
             m.Ground(200f);
-            m.goalX = m.x + 40f;
+            m.goalX = lair ? 1e7f : m.x + 40f;   // a boss arena has no flag
             m.Ground(700f);
             m.length = m.x;
             return m;
@@ -299,7 +299,7 @@ namespace FlexNyx.Gameplay.OnFoot
                     break;
                 }
                 default:
-                    if (!WorldOneChunk(type) && !FireChunk(type) && !DunesChunk(type) && !MinesChunk(type) && !MagmaChunk(type)) skipped.Add(type);
+                    if (!WorldOneChunk(type) && !FireChunk(type) && !DunesChunk(type) && !MinesChunk(type) && !MagmaChunk(type) && !LairChunk(type)) skipped.Add(type);
                     break;
             }
         }

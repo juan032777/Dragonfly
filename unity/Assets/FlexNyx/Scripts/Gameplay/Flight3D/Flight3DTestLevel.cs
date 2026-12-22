@@ -50,7 +50,7 @@ namespace FlexNyx.Gameplay.Flight3D
         void Toast(string m) { toast = m; toastT = 1.6f; }
 
         float S => tuning.unitsPerUnity;
-        float LevelSeconds => OwlChase ? ChaseSeconds : Lava ? (level != null && level.theme == "lavatube" && level.durationSeconds > 0f ? level.durationSeconds : 70f) : Climb ? (level != null && level.theme == "climb" && level.durationSeconds > 0f ? level.durationSeconds : 75f)
+        float LevelSeconds => OwlChase ? (Throat ? ThroatSeconds : ChaseSeconds) : Lava ? (level != null && level.theme == "lavatube" && level.durationSeconds > 0f ? level.durationSeconds : 70f) : Climb ? (level != null && level.theme == "climb" && level.durationSeconds > 0f ? level.durationSeconds : 75f)
                             : Sky ? (level != null && (level.theme == "sky" || level.theme == "ashsky") && level.durationSeconds > 0f ? level.durationSeconds : 72f)
                             : River ? (level != null && (level.theme == "river" || level.theme == "magmariver") && level.durationSeconds > 0f ? level.durationSeconds : 72f)
                                     : level != null && level.durationSeconds > 0f ? level.durationSeconds : tuning.levelSeconds;
@@ -103,7 +103,8 @@ namespace FlexNyx.Gameplay.Flight3D
             Destroy(tmp);
             sim.LevelDuration = LevelSeconds;
             if (Lava) ApplyLavaLook();
-            if (Climb) BuildClimbWorld();
+            if (Throat) BuildThroatWorld();
+            else if (Climb) BuildClimbWorld();
             else if (Sky) BuildSkyWorld();
             else if (River) BuildRiverWorld();
             else if (Lava) BuildTunnel();
@@ -517,8 +518,8 @@ namespace FlexNyx.Gameplay.Flight3D
             if (kb != null && kb.bKey.wasPressedThisFrame) { autopilot = !autopilot; Toast(autopilot ? "Autopilot (B)" : "Autopilot off"); }
             if (kb != null && !HubSession.FromHub && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame || kb.digit6Key.wasPressedThisFrame || kb.digit7Key.wasPressedThisFrame || kb.digit8Key.wasPressedThisFrame))
             { BossChase.Active = false; testTheme = kb.digit8Key.wasPressedThisFrame ? 6 : kb.digit7Key.wasPressedThisFrame ? 5 : kb.digit6Key.wasPressedThisFrame ? 4 : kb.digit4Key.wasPressedThisFrame ? 3 : kb.digit3Key.wasPressedThisFrame ? 2 : kb.digit2Key.wasPressedThisFrame ? 1 : 0; SceneManager.LoadScene(SceneManager.GetActiveScene().name); return; }
-            if (kb != null && !HubSession.FromHub && kb.digit5Key.wasPressedThisFrame)
-            { BossChase.Active = true; BossChase.HP = 24; BossChase.Lives = 3; BossChase.Moths = 0; BossChase.TestBoss = true; SceneManager.LoadScene(SceneManager.GetActiveScene().name); return; }
+            if (kb != null && !HubSession.FromHub && (kb.digit5Key.wasPressedThisFrame || kb.digit9Key.wasPressedThisFrame))
+            { BossChase.Active = true; BossChase.Drake = kb.digit9Key.wasPressedThisFrame; BossChase.HP = BossChase.Drake ? 33 : 24; BossChase.Lives = 3; BossChase.Moths = 0; BossChase.TestBoss = true; SceneManager.LoadScene(SceneManager.GetActiveScene().name); return; }
 #endif
             input.Poll(Time.deltaTime);
             if (autopilot && phase == Phase.Playing) AutoSteer();
@@ -552,6 +553,7 @@ namespace FlexNyx.Gameplay.Flight3D
             for (int i = 0; i < fire.Shots.Count; i++) sim.FireShot(); // each FIRE shot becomes a 3D shot
             fire.Shots.Clear();
             sim.Step(hits, got);
+            bool burned = Throat && StepThroatLava();
             sim.StepShots(killed);
             foreach (var o in killed)
             {
@@ -570,6 +572,7 @@ namespace FlexNyx.Gameplay.Flight3D
                 if (o.view != null) fx.Burst(o.view.position, o.kind == Obj3DKind.Ring ? new Color(1f, 0.85f, 0.3f) : new Color(0.7f, 0.85f, 1f), o.kind == Obj3DKind.Chest ? 30 : 10, 2.5f, 0.1f, 0.5f);
                 if (o.view != null) o.view.gameObject.SetActive(false);
             }
+            if (burned) hits.Add(null);
             if (hits.Count > 0 && invincible <= 0 && god) invincible = tuning.invincibleFrames;
             if (hits.Count > 0 && invincible <= 0)
             {
@@ -652,7 +655,7 @@ namespace FlexNyx.Gameplay.Flight3D
             }
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             float w = Screen.width / s, h = tuning.referenceScreenHeight;
-            string name = OwlChase ? "The Great Owl" : Ash && (level == null || level.theme != "ashsky") ? "Ashstorm Canyon" : Magma && (level == null || level.theme != "magmariver") ? "Magma River" : Lava && (level == null || level.theme != "lavatube") ? "Lava Tube Run" : Climb && (level == null || level.theme != "climb") ? "Giant Tree Climb" : Sky && (level == null || (level.theme != "sky" && level.theme != "ashsky")) ? "Treetop Sky Race" : River && (level == null || (level.theme != "river" && level.theme != "magmariver")) ? "River Rapids" : level != null ? level.displayName : "3D Flight Test";
+            string name = OwlChase ? ChaseName : Ash && (level == null || level.theme != "ashsky") ? "Ashstorm Canyon" : Magma && (level == null || level.theme != "magmariver") ? "Magma River" : Lava && (level == null || level.theme != "lavatube") ? "Lava Tube Run" : Climb && (level == null || level.theme != "climb") ? "Giant Tree Climb" : Sky && (level == null || (level.theme != "sky" && level.theme != "ashsky")) ? "Treetop Sky Race" : River && (level == null || (level.theme != "river" && level.theme != "magmariver")) ? "River Rapids" : level != null ? level.displayName : "3D Flight Test";
             int secs = Mathf.Max(0, Mathf.CeilToInt(LevelSeconds - frames / 60f));
             GUI.Label(new Rect(16, 40, 320, 24), name.ToUpperInvariant(), label);
             GUI.Label(new Rect(16, 62, 360, 24), $"{secs}s   Lives {lives}   Rings {sim.Rings}   Moths {moths}", label);
@@ -677,7 +680,7 @@ namespace FlexNyx.Gameplay.Flight3D
                 GUI.Box(new Rect(o.x - 40, o.y - 40, 80, 80), GUIContent.none);
                 GUI.Box(new Rect(k.x - 16, k.y - 16, 32, 32), GUIContent.none);
             }
-            if (phase == Phase.Playing && frames < 240) GUI.Label(new Rect(0, h * 0.7f, w, 30), "Drag to steer · fly through rings · FIRE at the bugs", center);
+            if (phase == Phase.Playing && frames < 240) GUI.Label(new Rect(0, h * 0.7f, w, 30), Throat ? "Drag to steer · rings strike the Drake and hold the lava back" : "Drag to steer · fly through rings · FIRE at the bugs", center);
             ChaseGUI(w);
             if (toastT > 0f) { if (Event.current.type == EventType.Repaint) toastT -= Time.deltaTime; GUI.Label(new Rect(0, h * 0.2f, w, 30), toast, center); }
             if (phase != Phase.Playing) { var pc = GUI.color; GUI.color = new Color(0f, 0f, 0f, 0.55f); GUI.DrawTexture(new Rect(0, h * 0.4f - 10, w, 100), Texture2D.whiteTexture); GUI.color = pc; }

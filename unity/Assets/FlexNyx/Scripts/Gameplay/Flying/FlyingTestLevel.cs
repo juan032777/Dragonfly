@@ -74,7 +74,7 @@ namespace FlexNyx.Gameplay.Flying
         string LevelId => testLevel ?? (level != null ? level.id : "e1");
         // Each level's music (Resources/Music). Ancient Forest plays Bolt's lullaby as a forest waltz.
         string MusicTrack => IsBoss ? null : LevelId == "e1" ? "AncientForest" : null;
-        string LevelName => IsBoss ? "The Great Owl" : testLevel == "f1" ? "Volcanic Hellscape" : testLevel == "f4" ? "Lava Cavern" : testLevel == "f5" ? "Firestorm"
+        string LevelName => IsBoss ? BossName : testLevel == "f1" ? "Volcanic Hellscape" : testLevel == "f4" ? "Lava Cavern" : testLevel == "f5" ? "Firestorm"
                           : level != null ? level.displayName : "Ancient Forest";
         float LevelSeconds => level != null && level.durationSeconds > 0f ? level.durationSeconds : 80f;
 
@@ -83,6 +83,8 @@ namespace FlexNyx.Gameplay.Flying
         void Awake()
         {
             level = HubSession.LevelOr(level); // the level picked in the hub, if we came from there
+            if (BossChase.FromFoot && BossChase.TestDrake) testLevel = "f6";
+            drakeOutside = BossChase.Returning && BossChase.Drake;
             if (BossChase.Returning) testBoss = testBoss || BossChase.TestBoss;
             Application.targetFrameRate = 60; // phones default to 30
             nyx = new NyxFlight(tuning);
@@ -1049,7 +1051,7 @@ namespace FlexNyx.Gameplay.Flying
             if (toastT > 0f) GUI.Label(new Rect(0, 152, w, 30), toast, hint);
 
             if (phase == Phase.Ready)
-                GUI.Label(new Rect(0, RefScreenHeight * 0.38f, w, 120), IsBoss ? $"{LevelName}\n<size=16>Tap near the Owl to strike · FIRE knocks her feathers down</size>" : $"{LevelName}\n<size=16>Tap to flap · hold to dive · FIRE to shoot</size>", big);
+                GUI.Label(new Rect(0, RefScreenHeight * 0.38f, w, 120), IsBoss ? $"{LevelName}\n<size=16>{(Drake ? "Tap near the Drake to strike · FIRE knocks fireballs down" : "Tap near the Owl to strike · FIRE knocks her feathers down")}</size>" : $"{LevelName}\n<size=16>Tap to flap · hold to dive · FIRE to shoot</size>", big);
             if (phase == Phase.Cleared)
             {
                 string stars = new string('★', endStars) + new string('☆', 3 - endStars);

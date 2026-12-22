@@ -18,7 +18,7 @@ namespace FlexNyx.Gameplay.OnFoot
         readonly List<string> autoLines = new List<string>();
         Dictionary<string, int> autoHits, autoFalls, autoStuck;
         HashSet<string> autoSolved;
-        static readonly string[] AutoNames = { "Mossy Trail", "Frog Bog", "Crab Cove", "Glowshroom Caves", "Enchanted Forest", "Cinder Path", "Scorched Dunes", "Obsidian Bridges", "Ember Mines", "Magma Falls" };
+        static readonly string[] AutoNames = { "Mossy Trail", "Frog Bog", "Crab Cove", "Glowshroom Caves", "Enchanted Forest", "Cinder Path", "Scorched Dunes", "Obsidian Bridges", "Ember Mines", "Magma Falls", "The Inferno Drake (on foot)" };
 
         void AutoKeys(UnityEngine.InputSystem.Keyboard kb)
         {
@@ -67,7 +67,7 @@ namespace FlexNyx.Gameplay.OnFoot
         /// <summary>Called from SimStep when the level ended (goal or game over).</summary>
         void AutoLevelEnded()
         {
-            string name = AutoNames[Mathf.Clamp(testLayout, 0, 9)];
+            string name = AutoNames[Mathf.Clamp(testLayout, 0, 10)];
             string line = $"{name}: {(phase == Phase.Goal ? "GOAL" : autoTimedOut ? "OUT OF TIME" : "GAME OVER")} in {autoRunT:0} s, moths {moths}, hits {Fmt(autoHits)}, falls {Fmt(autoFalls)}, " +
                           $"bot stuck {Fmt(autoStuck)}, puzzles skipped {(autoSolved.Count == 0 ? "none" : string.Join(", ", autoSolved))}";
             autoLines.Add(line); Debug.Log("[Autopilot] " + line);
@@ -149,6 +149,8 @@ namespace FlexNyx.Gameplay.OnFoot
                 if (want && !holdNow) { input.JumpEvents.Add(true); autoHold = 6; }
                 return new Vector2(1f, 0f);
             }
+            var drakeStick = AutoDrake(holdNow);
+            if (drakeStick.HasValue) return drakeStick.Value;
             var magmaStick = AutoMagma(holdNow);
             if (magmaStick.HasValue) return magmaStick.Value;
             if (!holdNow)

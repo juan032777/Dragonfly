@@ -8,12 +8,12 @@ namespace FlexNyx.Gameplay.Flying
     /// The Fire Realm look for the side-scroll flying levels (index8.html biome "Volcanic Hellscape": near-black red
     /// sky, an orange moon, volcanoes on the horizon, glowing lava ground and rising embers) plus the views for lava
     /// spires, fire enemies, fireballs, flame jets and baby dragons (Art/Environments/Fire).
-    /// Editor: L cycles the test scene through Ancient Forest, f1, f4 and f5.
+    /// Editor: L cycles the test scene through Ancient Forest, f1, f4, f5 and f6 (the Inferno Drake).
     /// </summary>
     public partial class FlyingTestLevel
     {
         static string testLevel;
-        static readonly string[] TestCycle = { null, "f1", "f4", "f5" };
+        static readonly string[] TestCycle = { null, "f1", "f4", "f5", "f6" };
         PropSet fireArt;
         readonly List<Transform> embers = new List<Transform>();
 
@@ -60,7 +60,7 @@ namespace FlexNyx.Gameplay.Flying
             const int n = 64;
             var tex = new Texture2D(1, n) { wrapMode = TextureWrapMode.Clamp };
             Color top = new Color(0.03f, 0f, 0.008f), mid = new Color(0.1f, 0.016f, 0.03f), bot = new Color(0.22f, 0.04f, 0.06f), glow = new Color(0.75f, 0.2f, 0.04f);
-            if (LevelId == "f4") { top = new Color(0.024f, 0f, 0.04f); mid = new Color(0.063f, 0.008f, 0.047f); bot = new Color(0.125f, 0.03f, 0.094f); glow = new Color(0.6f, 0.12f, 0.06f); }   // lavacave2 purple-maroon
+            if (LevelId == "f4" || DrakeLair) { top = new Color(0.024f, 0f, 0.04f); mid = new Color(0.063f, 0.008f, 0.047f); bot = new Color(0.125f, 0.03f, 0.094f); glow = new Color(0.6f, 0.12f, 0.06f); }   // lavacave2 purple-maroon
             if (LevelId == "f5") { top = new Color(0.02f, 0f, 0f); mid = new Color(0.07f, 0.008f, 0f); bot = new Color(0.16f, 0.016f, 0f); glow = new Color(1f, 0.3f, 0.02f); }      // Firestorm black-red
             for (int y = 0; y < n; y++)
             {
@@ -88,7 +88,7 @@ namespace FlexNyx.Gameplay.Flying
             FireCameraAndLight();
             SkyCard(root);
             RenderSettings.fogEndDistance += 25f;   // let the volcanoes show through the smoke
-            if (LevelId == "f4") BuildCavernBackdrop(root, floorY);
+            if (LevelId == "f4" || DrakeLair) BuildCavernBackdrop(root, floorY);
             else if (LevelId == "f5") BuildFirestormBackdrop(root, floorY);
             else BuildVolcanoBackdrop(root, floorY);
             BuildLavaFloor(root, floorY);
@@ -210,9 +210,9 @@ namespace FlexNyx.Gameplay.Flying
             var fall = new GameObject("Lava fall").transform; fall.SetParent(root, false);
             var fallMat = Mat(new Color(0.9f, 0.3f, 0.06f), 0.2f, new Color(1f, 0.32f, 0.04f) * 1.25f);
             var col = Prim(PrimitiveType.Cube, fall, fallMat);
-            col.localScale = new Vector3(1.3f, top - floorY + 2f, 0.3f);
+            col.localScale = new Vector3(1.3f, (top - floorY) * 3f, 0.3f);
             var core = Prim(PrimitiveType.Cube, fall, Mat(new Color(1f, 0.7f, 0.3f), 0.2f, new Color(1f, 0.62f, 0.2f) * 1.6f));
-            core.localScale = new Vector3(0.35f, top - floorY + 2f, 0.3f); core.localPosition = new Vector3(0f, (top + floorY) / 2f, -0.05f); col.localPosition = new Vector3(0f, (top + floorY) / 2f, 0f);
+            core.localScale = new Vector3(0.35f, (top - floorY) * 3f, 0.3f); core.localPosition = new Vector3(0f, (top + floorY) / 2f, -0.05f); col.localPosition = new Vector3(0f, (top + floorY) / 2f, 0f);
             for (int k = 0; k < 7; k++) { var g = fx.Glow(fall, new Color(1f, 0.45f, 0.1f, 0.4f), 5f); g.transform.localPosition = new Vector3(0f, floorY + k * (top - floorY) / 6f, -0.5f); }
             fall.position = new Vector3(4f, 0f, 26f);
             scenery.Add((fall, 0.12f, 70f));

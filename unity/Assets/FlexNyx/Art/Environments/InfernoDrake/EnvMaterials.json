@@ -1,0 +1,293 @@
+{
+ "materials": [
+  {
+   "name": "Env_eye",
+   "color": [
+    1.0,
+    0.8157,
+    0.1882
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.42,
+   "emission": [
+    1.0,
+    0.8157,
+    0.1882
+   ],
+   "emissionStrength": 3.5,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_fang",
+   "color": [
+    1.0,
+    0.9412,
+    0.8157
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.42,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_horn",
+   "color": [
+    0.9098,
+    0.7843,
+    0.5647
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_hornlow",
+   "color": [
+    0.4157,
+    0.251,
+    0.1882
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_maw",
+   "color": [
+    1.0,
+    0.4157,
+    0.0627
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.42,
+   "emission": [
+    1.0,
+    0.4157,
+    0.0627
+   ],
+   "emissionStrength": 1.5,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_mawhot",
+   "color": [
+    1.0,
+    0.8784,
+    0.502
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.42,
+   "emission": [
+    1.0,
+    0.8784,
+    0.502
+   ],
+   "emissionStrength": 4.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_plate",
+   "color": [
+    0.8784,
+    0.5412,
+    0.1882
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.33,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_platedk",
+   "color": [
+    0.6275,
+    0.2902,
+    0.0941
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.33,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_pupil",
+   "color": [
+    0.102,
+    0.0157,
+    0.0157
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_scale",
+   "color": [
+    0.4784,
+    0.102,
+    0.0706
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.33,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_scaledk",
+   "color": [
+    0.1882,
+    0.0392,
+    0.0471
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.24,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_scalelt",
+   "color": [
+    0.6588,
+    0.1882,
+    0.0941
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.33,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_seam",
+   "color": [
+    1.0,
+    0.4157,
+    0.102
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.42,
+   "emission": [
+    1.0,
+    0.4157,
+    0.102
+   ],
+   "emissionStrength": 2.5,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_bone",
+   "color": [
+    0.2902,
+    0.0784,
+    0.0627
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_membrane",
+   "color": [
+    0.7843,
+    0.2902,
+    0.0784
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.24,
+   "emission": [
+    0.7843,
+    0.2902,
+    0.0784
+   ],
+   "emissionStrength": 0.35,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_rockdk",
+   "color": [
+    0.1412,
+    0.0627,
+    0.0706
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.06,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_rock",
+   "color": [
+    0.2902,
+    0.1333,
+    0.1255
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.06,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  }
+ ]
+}

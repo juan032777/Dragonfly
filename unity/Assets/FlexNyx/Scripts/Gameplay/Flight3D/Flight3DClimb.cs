@@ -109,6 +109,7 @@ namespace FlexNyx.Gameplay.Flight3D
 
         bool MakeClimbView(Obj3D o)
         {
+            if (Throat && MakeThroatView(o)) return true;
             switch (o.kind)
             {
                 case Obj3DKind.Branch:
@@ -169,6 +170,7 @@ namespace FlexNyx.Gameplay.Flight3D
         {
             foreach (var o in sim.Objects)
                 if (o.kind == Obj3DKind.Acorn && o.view != null) { o.view.position = CP(o.angle, NyxFlight3D.ClimbRF, o.y); o.view.Rotate(0f, 0f, 200f * Time.deltaTime); }
+            if (Throat) { StepThroatViews(); return; }
             // Sky warms from deep forest green to sunset as you climb (HTML: sk = y / 4500).
             float sk = Mathf.Clamp01(sim.ClimbY / 4500f);
             var bg = Color.Lerp(new Color(0.11f, 0.29f, 0.23f), new Color(0.82f, 0.48f, 0.31f), sk);

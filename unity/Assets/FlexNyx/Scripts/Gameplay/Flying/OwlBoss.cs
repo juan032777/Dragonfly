@@ -10,7 +10,7 @@ namespace FlexNyx.Gameplay.Flying
     /// knock her feathers out of the air. Below half health she enrages: faster lunges and more feathers.
     /// HTML units: pixels (x right, y down) and 60 steps per second. No Unity objects are made here.
     /// </summary>
-    public class OwlBoss
+    public partial class OwlBoss
     {
         public class Feather { public float x, y, vx, vy, ang; public Transform view; }
 
@@ -18,6 +18,8 @@ namespace FlexNyx.Gameplay.Flying
         public const float TapRange = 130f, ContactRange = 44f, ShieldRange = 58f;
 
         public float X, Y;
+        /// <summary>Full health: 80 for the Owl, 110 for the Inferno Drake (HTML bossMaxHP).</summary>
+        public readonly int Full = MaxHP;
         public int HP = MaxHP;
         public int Phase = 1;                // 2 = enraged (below 50%)
         public int Entry = EntryFrames;      // counts down while she flies in
@@ -30,7 +32,7 @@ namespace FlexNyx.Gameplay.Flying
         public bool ChaseReady;              // hit 30%: the 3D chase starts here (piece 2)
         public readonly List<Feather> feathers = new List<Feather>();
 
-        public float HPFraction => Mathf.Max(0, HP) / (float)MaxHP;
+        public float HPFraction => Mathf.Max(0, HP) / (float)Full;
         public bool Done => Defeated && DeathTimer >= DeathFrames;
 
         public event System.Action<Transform> Removed;
@@ -46,8 +48,9 @@ namespace FlexNyx.Gameplay.Flying
         int attackTimer, chargeTimer, frame, shieldPing, blockCombo;
         bool announced;
 
-        public OwlBoss(float gameW, float gameH, int seed)
+        public OwlBoss(float gameW, float gameH, int seed, bool drake = false)
         {
+            Drake = drake; if (drake) HP = Full = DrakeHP;
             W = gameW; H = gameH;
             rng = new System.Random(seed);
             X = W + 160f; Y = H * 0.35f; tx = W * 0.72f; ty = H * 0.35f;
@@ -76,10 +79,11 @@ namespace FlexNyx.Gameplay.Flying
                 return null;
             }
 
-            if (HPFraction < 0.5f && Phase < 2) { Phase = 2; Enraged?.Invoke(); Toast?.Invoke("THE OWL ENRAGES!"); }
+            if (HPFraction < 0.5f && Phase < 2) { Phase = 2; Enraged?.Invoke(); Toast?.Invoke(Drake ? "THE DRAKE IS FURIOUS!" : "THE OWL ENRAGES!"); }
 
             // Lunge: she dives just in front of Nyx, the moment to tap her.
-            if (!Charging)
+            bool breathing = Drake && StepBreath(nyxY);
+            if (!Charging && !breathing)
             {
                 attackTimer++;
                 if (attackTimer >= (Phase >= 2 ? 220 : 360))
@@ -100,7 +104,7 @@ namespace FlexNyx.Gameplay.Flying
                     FireFeathers(nyxX, nyxY);
                 }
             }
-            else
+            else if (!breathing)
             {
                 float amp = Phase >= 2 ? H * 0.22f : H * 0.16f;
                 ty = H * 0.38f + Mathf.Sin(Anim * 0.6f) * amp;
@@ -108,7 +112,7 @@ namespace FlexNyx.Gameplay.Flying
             }
 
             // Feather volleys with a short warning glow first.
-            if (Telegraph <= 0 && frame % (Phase >= 2 ? 70 : 110) == 0) Telegraph = TelegraphFrames;
+            if (!breathing && Telegraph <= 0 && frame % (Phase >= 2 ? 70 : 110) == 0) Telegraph = TelegraphFrames;
             if (Telegraph > 0 && --Telegraph <= 0) FireFeathers(nyxX, nyxY);
 
             for (int i = feathers.Count - 1; i >= 0; i--)
@@ -142,6 +146,8 @@ namespace FlexNyx.Gameplay.Flying
                     if (gone) shots.RemoveAt(s);
                 }
 
+            if (Drake && !infinite && BreathHits(nyxX, nyxY)) return "breath";
+
             // Infinite Nyx shatters feathers she touches, and each one hurts the owl.
             if (infinite)
             {
@@ -171,10 +177,10 @@ namespace FlexNyx.Gameplay.Flying
             if (Defeated) return;
             HP--; Hurt = 20;
             Struck?.Invoke(X, Y);
-            if (HP > 0 && HP <= MaxHP * 0.3f) ChaseReady = true;
+            if (HP > 0 && HP <= Full * 0.3f) ChaseReady = true;
             if (HP <= 0)
             {
-                Defeated = true; Charging = false;
+                Defeated = true; Charging = false; BreathWarn = BreathOn = 0;
                 foreach (var f in feathers) Removed?.Invoke(f.view);
                 feathers.Clear();
                 Died?.Invoke();
@@ -184,15 +190,15 @@ namespace FlexNyx.Gameplay.Flying
         void FireFeathers(float nyxX, float nyxY)
         {
             int n = Phase >= 2 ? 3 + rng.Next(3) : 2 + rng.Next(3);
-            float speed = Phase >= 2 ? 3.5f + R() * 2f : 2f + R() * 1.5f;
+            float speed = Drake ? (Phase >= 2 ? 4.5f : 3f) + R() * 2f : Phase >= 2 ? 3.5f + R() * 2f : 2f + R() * 1.5f;
             int aimed = Phase >= 2 ? 3 : 1;
             for (int i = 0; i < n; i++)
             {
                 float ang = R() * Mathf.PI * 2f;
-                var f = new Feather { x = X, y = Y, ang = ang };
+                var f = new Feather { x = Drake ? MouthX : X, y = Drake ? MouthY : Y, ang = ang };
                 if (i < aimed)
                 {
-                    var d = new Vector2(nyxX - X, nyxY - Y);
+                    var d = new Vector2(nyxX - f.x, nyxY - f.y);
                     float len = Mathf.Max(1f, d.magnitude);
                     f.vx = d.x / len * speed + (R() - 0.5f) * 0.6f;
                     f.vy = d.y / len * speed + (R() - 0.5f) * 0.6f;

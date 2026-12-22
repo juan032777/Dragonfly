@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3d6428cc4bbbbee5cba8bc61096281a, type: 3}
+  m_Name: HubProps_infernodrake
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.PropSet
+  props:
+  - {fileID: 919132149155446097, guid: 3432f0bc679a2b541c2c4adea118d0b9, type: 3}
+  - {fileID: 919132149155446097, guid: 8ca0779f36b7fd80af0d4a157a4029b7, type: 3}
+  - {fileID: 919132149155446097, guid: 476e2b977869d55c5ed9e327b2e6f714, type: 3}
+  - {fileID: 919132149155446097, guid: c639128ceb5cc652ada4b35b1f15f524, type: 3}
+  - {fileID: 919132149155446097, guid: 44f28dcd876862baa637d9322d18b693, type: 3}
+  - {fileID: 919132149155446097, guid: 895fcdd4e1c5b2a99bd4eae8be2c7009, type: 3}
