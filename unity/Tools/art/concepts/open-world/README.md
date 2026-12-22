@@ -1,8 +1,8 @@
-# The Great Bog: concept pictures and layout
+# The Earth realm (first called The Great Bog): concept pictures and layout
 
 Goes with the project doc `claude/open-world-plan.md`. Concepts, not final art.
 
-- `great_bog_map.jpg`: the whole level from above, named places.
+- `earth_realm_map.jpg`: the whole realm from above. The areas are named after the finished Earth levels.
 - `old_mossback_wakes.jpg`: the finale (approved by P, Dec 22).
 - `phone_screen.jpg`: suggested buttons, hearts, lights and map button.
 - `bog.py`: the 3D layout those pictures were made from. Useful parts:

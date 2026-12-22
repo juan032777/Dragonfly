@@ -34,7 +34,7 @@ def tube(pts,rs,m,n='tube',res=6):
     for p,q,r in zip(sp.points,pts,rs): p.co=(*q,1); p.radius=r
     o=bpy.data.objects.new(n,cu); col.objects.link(o); cu.materials.append(m); return o
 # ---------- land (1 unit = 50 m) ----------
-P=dict(tree=(0,0),land=(-.9,-4.45),hollow=(-4.0,-1.2),heights=(-2.7,3.3),keep=(3.05,3.0),ruins=(4.25,-.7),drown=(2.45,-3.5))
+P=dict(tree=(0,0),land=(-.9,-4.45),hollow=(-4.0,-1.2),heights=(-2.7,3.3),keep=(3.05,3.0),ruins=(4.25,-.7),drown=(2.45,-3.5),beach=(-3.75,-3.75),cove=(4.55,-3.05),log=(1.95,1.62),anc=(.35,3.3),river=(-1.55,1.95))
 sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(max(0,min(1,(x-a)/(b-a))))
 dd=lambda x,y,k:math.hypot(x-P[k][0],y-P[k][1])
 def ht(x,y):
@@ -48,8 +48,11 @@ def ht(x,y):
     k=sm(1.0,.55,dd(x,y,'land')); h=h*(1-k)+k*.16
     k=sm(2.25,1.75,r); h=h*(1-k)+k*(-.35)
     k=sm(1.25,.75,dd(x,y,'drown')); h=h*(1-k)+k*(-.55)
+    h=min(h,.05+.9*max(0,1-sm(1.5,.75,dd(x,y,'beach')))) if dd(x,y,'beach')<1.5 else h
+    h=min(h,.05+.9*max(0,1-sm(1.15,.55,dd(x,y,'cove')))) if dd(x,y,'cove')<1.15 else h
+    k=sm(.62,.25,math.hypot(x-4.75,y+3.35)); h=h*(1-k)-.4*k
     # river from the heights to the lake, and lake to the drowned forest
-    for (x0,y0),(x1,y1),w in(((-2.0,2.3),(-1.1,1.5),.20),((1.1,-1.5),(2.2,-2.9),.26),((1.8,-.2),(3.4,-.6),.16),((-1.8,-.5),(-3.0,-1.0),.15)):
+    for (x0,y0),(x1,y1),w in(((-2.1,2.25),(-1.0,1.35),.36),((1.1,-1.5),(2.2,-2.9),.26),((1.8,-.2),(3.4,-.6),.16),((-1.8,-.5),(-3.0,-1.0),.15)):
         L2=(x1-x0)**2+(y1-y0)**2; t=max(0,min(1,((x-x0)*(x1-x0)+(y-y0)*(y1-y0))/L2)); dx=math.hypot(x-x0-t*(x1-x0)+.12*n2,y-y0-t*(y1-y0)+.12*n); k=sm(w*1.9,w*.8,dx); h=h*(1-k)+k*(-.16)
     e=sm(5.55,6.25,r+.22*n+.1*n2); return h*(1-e)-.75*e
 N=420; R=6.7; vs=[];fs=[];cs=[]
@@ -65,8 +68,10 @@ for j in range(N):
         k=sm(1.0,1.9,sl[j,i]); c=c*(1-k)+rock*(.75+.5*q)*k
         k=sm(1.1,.8,dd(x,y,'ruins'))*.5*(noise.noise(Vector((x*5,y*5,3)))>-.1); c=c*(1-k)+flag*k
         k=sm(1.3,1.0,dd(x,y,'keep'))*.55; c=c*(1-k)+C('#6b5a4a')*k
+        k=max(sm(1.35,.95,dd(x,y,'beach')),sm(1.0,.7,dd(x,y,'cove')))*(h>-.1); c=c*(1-k)+sand*k
+        k=sm(1.9,1.3,dd(x,y,'ruins'))*.45*(1-sm(1.1,.8,dd(x,y,'ruins'))); c=c*(1-k)+C('#7a62b8')*k
         # paths from the landing
-        for a,b in(('land','tree'),('land','hollow'),('land','drown'),('hollow','heights'),('ruins','keep'),('drown','ruins')):
+        for a,b in(('land','tree'),('land','hollow'),('land','drown'),('hollow','heights'),('ruins','keep'),('drown','ruins'),('land','beach'),('ruins','cove')):
             ax,ay=P[a];bx,by=P[b]; L2=(bx-ax)**2+(by-ay)**2; t=((x-ax)*(bx-ax)+(y-ay)*(by-ay))/L2
             if 0<t<1:
                 wv=.35*math.sin(t*9+len(a+b)); dx=abs((x-ax)*(by-ay)-(y-ay)*(bx-ax))/math.sqrt(L2); sgn=((x-ax)*(by-ay)-(y-ay)*(bx-ax))/math.sqrt(L2)-wv*math.sin(math.pi*t)
@@ -99,10 +104,13 @@ def protree(i):
 T=[protree(i) for i in range(8)]
 CAM=dict(map=(0,-99),wake=(1.0,-4.9),hud=(-.55,-5.6))[mode]; CX=lambda y:CAM[0]*min(1,max(0,(-y)/6))
 def onpath(x,y):
-    for a,b in(('land','tree'),('land','hollow'),('land','drown'),('hollow','heights'),('ruins','keep'),('drown','ruins')):
+    for a,b in(('land','tree'),('land','hollow'),('land','drown'),('hollow','heights'),('ruins','keep'),('drown','ruins'),('land','beach'),('ruins','cove')):
         ax,ay=P[a];bx,by=P[b]; L2=(bx-ax)**2+(by-ay)**2; t=((x-ax)*(bx-ax)+(y-ay)*(by-ay))/L2
         if 0<t<1 and abs(((x-ax)*(by-ay)-(y-ay)*(bx-ax))/math.sqrt(L2)-.35*math.sin(t*9+len(a+b))*math.sin(math.pi*t))<.24: return True
     return False
+def recol(src,c,n):
+    me=src.copy(); me.name=n; me.materials[1]=mat(n,c,.7,c,.12); return me
+TE=[recol(T[i],c,'te%d'%i) for i,c in enumerate(('#8f6be0','#5f86e8','#b77be8','#4fb3c8'))]; TA=[recol(T[i],c,'ta%d'%i) for i,c in enumerate(('#c98a2e','#a9b23a','#d9a53c','#8c7a2c'))]
 near=lambda x,y,ks,r:any(dd(x,y,k)<r for k in ks)
 cnt=0
 while cnt<(900 if mode=='map' else 1000):
@@ -111,9 +119,9 @@ while cnt<(900 if mode=='map' else 1000):
     dens=.25+.75*(noise.noise(Vector((x*.8,y*.8,20)))>-.05); dens=1 if dd(x,y,'heights')<1.8 else dens
     if random.random()>dens: continue
     if abs(gh(x+.05,y)-h)+abs(gh(x,y+.05)-h)>.12: continue
-    if onpath(x,y) or (dd(x,y,'drown')<1.55 and y<P['drown'][1]+.4) or (dd(x,y,'hollow')<1.5 and y<P['hollow'][1]+.2) or (dd(x,y,'land')<1.05) or (dd(x,y,'ruins')<1.35 and y<0): continue
+    if dd(x,y,'beach')<1.25 or dd(x,y,'cove')<.95 or (abs(x-2.0)<.55 and -1.6<y-1.62<1.0) or dd(x,y,'river')<.85 or onpath(x,y) or (dd(x,y,'drown')<1.55 and y<P['drown'][1]+.4) or (dd(x,y,'hollow')<1.5 and y<P['hollow'][1]+.2) or (dd(x,y,'land')<1.05) or (dd(x,y,'ruins')<1.35 and y<0): continue
     if mode!='map' and ((abs(x-CX(y))<.95 and y<-1.2) or math.hypot(x-CAM[0],y-CAM[1])<1.5): continue
-    s=random.uniform(.42,.80)*(1.35 if dd(x,y,'heights')<1.7 else 1); obj('tree',T[random.randrange(8)],None,(x,y,h-.03),(random.uniform(-.06,.06),random.uniform(-.06,.06),random.uniform(0,6.3)),s); cnt+=1
+    s=random.uniform(.42,.80)*(1.35 if dd(x,y,'heights')<1.7 else 1); _en=dd(x,y,'ruins')<1.95; _an=abs(x-.35)<1.5 and y>2.5; obj('tree',(TE if _en else TA if _an and random.random()<.55 else T)[random.randrange(8)%4 if _en or _an else random.randrange(8)],None,(x,y,h-.03),(random.uniform(-.06,.06),random.uniform(-.06,.06),random.uniform(0,6.3)),s); cnt+=1
 pad=bm_mesh('pad',lambda b:bmesh.ops.create_circle(b,cap_ends=True,segments=14,radius=.085)); 
 cnt=0
 while cnt<330:
@@ -201,6 +209,35 @@ for i in range(17):
 jl=mat('jl','#7ffcff',.3,'#4ff0ff',2.5)
 for i in range(16): a=random.uniform(0,6.28); q=random.uniform(.1,.85); obj('jl',ico('jl',.04,2),jl,(x0+math.cos(a)*q,y0+math.sin(a)*q,-.05))
 tube([(x0-.25,y0-.2,-.25),(x0-.05,y0-.05,-.02),(x0+.32,y0+.12,.16)],[.10,.16,.05],wood); obj('mast',cone('mast',.022,.012,.62,6),wood,(x0,y0,0),(.22,.18,0))
+palmL=mat('palmL','#4fb548'); 
+def palm(X,Y,s,lean):
+    z=gh(X,Y); a=lean; top=Vector((X+math.cos(a)*.22*s,Y+math.sin(a)*.22*s,z+.62*s)); tube([(X,Y,z-.03),(X+math.cos(a)*.05*s,Y+math.sin(a)*.05*s,z+.32*s),tuple(top)],[.035*s,.027*s,.02*s],bark)
+    for i in range(7):
+        b=i*.898; d=Vector((math.cos(b),math.sin(b),0)); sd=Vector((-math.sin(b),math.cos(b),0)); pr=[(0,0,.012),(.13,.07,.05),(.26,.035,.09),(.36,-.07,.01)]
+        vs_=[];[vs_.extend([tuple(top+(d*q+Vector((0,0,h_))+sd*w_)*s),tuple(top+(d*q+Vector((0,0,h_))-sd*w_)*s)]) for q,h_,w_ in pr]; m_=bpy.data.meshes.new('pl'); m_.from_pydata(vs_,[],[(2*j,2*j+1,2*j+3,2*j+2) for j in range(3)]); obj('pl',m_,palmL)
+for (kx,ky,s_,l_) in((-4.35,-3.05,1.25,3.6),(-3.95,-2.95,1.0,2.4),(-2.95,-3.5,1.15,.4),(-3.1,-4.35,1.2,5.0),(-4.55,-3.55,1.05,3.4),(-2.75,-4.05,.95,5.6)): palm(kx,ky,s_,l_)
+for (kx,ky,c_) in((-3.75,-3.75,'#ff5b5b'),(-3.35,-3.95,'#39b6ff'),(-4.05,-3.95,'#ffc73a')):
+    obj('um',cone('um',.012,.012,.24,5),wood,(kx,ky,gh(kx,ky))); obj('umt',cone('umt',.19,.0,.10,9),mat('um'+c_,c_),(kx,ky,gh(kx,ky)+.20),(.12,.1,0))
+for i in range(4): a=i*1.57+.78; obj('sc',cone('sc',.06,.055,.17,8),mat('scm','#e8c77a'),(-3.55+math.cos(a)*.12,-3.45+math.sin(a)*.12,gh(-3.55,-3.45))); obj('scr',cone('scr',.07,0,.09,8),mat('scm2','#d9ab58'),(-3.55+math.cos(a)*.12,-3.45+math.sin(a)*.12,gh(-3.55,-3.45)+.17))
+crab=mat('crab','#ff5a36')
+for i in range(8):
+    X,Y=3.95+.13*i,-3.62+.05*i+.05*math.sin(i); z=max(gh(X,Y),0)+.05; obj('cr',ico('cr',.075,2,0,(1.25,.9,.65),True),crab,(X,Y,z)); [obj('cl',ico('cl',.026,1),crab,(X+s*.10,Y-.06,z+.03)) for s in(-1,1)]
+for i in range(11): a=i*.571; obj('cvr',rk[i%4],mstone,(4.75+math.cos(a)*.66,-3.35+math.sin(a)*.60,.02),(a,a*2,0),1.3)
+palm(4.25,-2.55,1.0,2.4); palm(4.75,-2.35,1.1,1.2); palm(5.15,-2.35,.95,.4)
+# Hollow Tree Run: one huge fallen trunk you fly through
+def shellmesh(b):
+    n=20; m_=7; R0=[]
+    for j in range(m_):
+        X=-.95+1.9*j/(m_-1); 
+        for rr in(.30,.225): R0.append([b.verts.new((X,math.cos(2*math.pi*i/n)*rr*(1+.10*math.sin(i*2.3+j)),math.sin(2*math.pi*i/n)*rr*(1+.10*math.sin(i*2.3+j)))) for i in range(n)])
+    for j in range(m_-1):
+        for q in(0,1):
+            for i in range(n): b.faces.new((R0[2*j+q][i],R0[2*j+q][(i+1)%n],R0[2*j+2+q][(i+1)%n],R0[2*j+2+q][i]))
+    for e_ in(0,2*(m_-1)):
+        for i in range(n): b.faces.new((R0[e_][i],R0[e_][(i+1)%n],R0[e_+1][(i+1)%n],R0[e_+1][i]))
+lz=max(gh(1.95,1.62),0)+.27; obj('log',bm_mesh('log',shellmesh),mat('logm','#8a5f38'),(1.95,1.62,lz),(0,-.04,-1.25),1.15); 
+for i in range(9): t_=-.8+.2*i; obj('lm',ico('lm',.13,2,.5,(1,1,.45)),L[i%3],(1.95+math.cos(-1.25)*t_,1.62+math.sin(-1.25)*t_,lz+.34+.04*t_))
+tube([(1.7,1.55,lz+.25),(1.62,1.45,lz+.5),(1.72,1.35,lz+.72)],[.07,.05,.02],bark)
 isl=mat('isl','#9b8468')              # Drifting Isles
 for (x,y,z,s) in((.45,3.9,2.45,1.05),(1.75,4.5,2.9,.75),(-.75,4.9,3.0,.62),(1.45,3.1,1.9,.45),(4.9,1.5,1.8,.55)):
     obj('is',ico('isle',.6,3,.35,(1,1,.22)),L[1],(x,y,z),(0,0,x),s); u=obj('isu',cone('isu',.02,.56,.62,9),isl,(x,y,z-.62*s),(0,0,x),s)
