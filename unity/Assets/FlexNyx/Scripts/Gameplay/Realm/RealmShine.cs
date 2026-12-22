@@ -21,7 +21,7 @@ namespace FlexNyx.Gameplay.Realm
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.customReflectionTexture = Sky(); RenderSettings.reflectionIntensity = 1f;
             rim = new GameObject("Light from behind").AddComponent<Light>(); rim.transform.SetParent(parent, false); rim.type = LightType.Directional; rim.color = new Color(0.80f, 0.94f, 1f); rim.intensity = 1.5f; rim.shadows = LightShadows.None; rim.renderMode = LightRenderMode.ForcePixel;
             var go = new GameObject("Bloom"); go.transform.SetParent(parent, false); volume = go.AddComponent<Volume>(); volume.isGlobal = true; var p = ScriptableObject.CreateInstance<VolumeProfile>(); var b = p.Add<Bloom>(true);
-            b.threshold.Override(1.05f); b.intensity.Override(0.55f); b.scatter.Override(0.6f); b.highQualityFiltering.Override(false); b.downscale.Override(BloomDownscaleMode.Quarter); b.maxIterations.Override(4); volume.sharedProfile = p; wanted = glow; Apply();
+            b.threshold.Override(1.2f); b.intensity.Override(0.55f); b.scatter.Override(0.6f); b.highQualityFiltering.Override(false); b.downscale.Override(BloomDownscaleMode.Quarter); b.maxIterations.Override(4); volume.sharedProfile = p; wanted = glow; Apply();
         }
         void Apply() { data.renderPostProcessing = Glow; volume.enabled = Glow; }
 

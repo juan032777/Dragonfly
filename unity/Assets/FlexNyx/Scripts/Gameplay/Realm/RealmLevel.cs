@@ -158,7 +158,7 @@ namespace FlexNyx.Gameplay.Realm
             shine.Step(fps, mood); sky.position = cam.transform.position; land.Update(cam.transform.position); plants.Draw(cam, Me + Vector3.up);
             fps = Mathf.Lerp(fps, 1f / Mathf.Max(0.001f, Time.unscaledDeltaTime), 0.04f);
         }
-        RealmShine shine; float fps = 60f; bool flexShown = true;
+        int faceTest; RealmShine shine; float fps = 60f; bool flexShown = true;
 
         Vector3 Me => mode == Mode.Walk || mode == Mode.Mounting || mode == Mode.Rescue ? walk.Position : sim.Position;
         void Set(Mode m) { mode = m; modeT = 0f; }
@@ -294,7 +294,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void Hurt(string why)
         {
-            if (safeT > 0f) return; hearts--; safeT = 1.6f; heartShake = 0.5f; fx.Play("Hurt", 0.9f); if (why != null) Toast(why);
+            if (safeT > 0f) return; hearts--; safeT = 1.6f; heartShake = 0.5f; nyxRig?.Face("Sad", 0.6f); fx.Play("Hurt", 0.9f); if (why != null) Toast(why);
             if (hearts > 0) return;
             hearts = maxHearts; EndDrop(20f); if (mode == Mode.Fly || mode == Mode.Landing) { rider?.SetVisible(false); flexView.gameObject.SetActive(true); walk.Position = sim.Position; } safeT = 3f; Toast("Nyx carries you back to your last lantern"); fx.Play("GameOver", 0.6f);
             var l = save.lantern >= 0 && save.lantern < lanterns.Count ? lanterns[save.lantern] : null; StartRescue(l != null ? LanternSpot(l) : new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z));
@@ -338,6 +338,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             var kb = UnityEngine.InputSystem.Keyboard.current; if (kb == null) return;
             if (kb.bKey.wasPressedThisFrame) shine.Glow = !shine.Glow;
+            if (kb.mKey.wasPressedThisFrame) nyxRig?.Face(new[] { "Happy", "Focus", "Shout", "Sad" }[faceTest++ % 4], 4f);     // her faces, one after another
             if (kb.jKey.wasPressedThisFrame) { flexRig?.LightGems(true); rider?.LightGems(true); }      // all four Heartglows, just to look at
             if (kb.cKey.wasPressedThisFrame) camYaw += 45f;
             if (kb.oKey.wasPressedThisFrame) { System.IO.Directory.CreateDirectory("Builds/shots"); ScreenCapture.CaptureScreenshot($"Builds/shots/{System.DateTime.Now:HHmmss}.png"); }

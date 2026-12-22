@@ -1,7 +1,9 @@
 # Build both rigged characters, write FBX files and a material table into the Unity project.
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rig_common import *; from kit import reset
-import rig_flex, rig_flex_d, rig_nyx
+import rig_flex, rig_flex_d, rig_nyx_d
+
+def nyx_d(tri_target=0): arm, mesh = rig_nyx_d.build(); return arm, mesh, 0           # Nyx is Design D too
 
 def flex_d(tri_target=0): arm, mesh = rig_flex_d.build(); return arm, mesh, 0        # Flex is Design D now (rig_flex.py keeps the skeleton's clips)
 
@@ -27,8 +29,8 @@ table = []
 seen = set()
 for name, who, build, anim, tris in (('Flex', 'Flex', flex_d, rig_flex_d.flex_d_actions, 38000),
                                      ('Flex_HD', 'Flex', flex_d, rig_flex_d.flex_d_actions, 120000),
-                                     ('Nyx', 'Nyx', rig_nyx.build_nyx, rig_nyx.nyx_actions, 40000),
-                                     ('Nyx_HD', 'Nyx', rig_nyx.build_nyx, rig_nyx.nyx_actions, 90000)):
+                                     ('Nyx', 'Nyx', nyx_d, rig_nyx_d.nyx_d_actions, 40000),
+                                     ('Nyx_HD', 'Nyx', nyx_d, rig_nyx_d.nyx_d_actions, 90000)):
     if only and name not in only: continue
     reset()
     for a in list(bpy.data.actions): bpy.data.actions.remove(a)

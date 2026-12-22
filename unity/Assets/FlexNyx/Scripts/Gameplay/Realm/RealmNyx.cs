@@ -28,7 +28,7 @@ namespace FlexNyx.Gameplay.Realm
             if (input.NyxPressed && job == Job.None && nyxDizzy <= 0f)
             {
                 if (nyxNext == Job.None) return; if (nyxWait > 0f) { fx.Play("Ting", 0.2f); return; }
-                nyxWait = NyxEvery; jobPick = p; jobGrey = g; StartJob(nyxNext); fx.Play("Whoosh", 0.7f);
+                nyxWait = NyxEvery; jobPick = p; jobGrey = g; StartJob(nyxNext); fx.Play("Whoosh", 0.7f); if (nyxNext != Job.Fetch) nyxRig?.Face("Focus", 1f);
             }
             // She picks up loose ammo and hearts nearby by herself.
             if (job == Job.None && nyxDizzy <= 0f && nyxWait < NyxEvery - 1.5f) foreach (var q in picks) if (!q.gone && !q.carried && q.t > 1.2f && (q.kind == PickKind.Ammo && arms.NeedsAmmo || q.kind == PickKind.Heart && hearts < maxHearts) && Vector3.Distance(q.pos, walk.Position) < 13f) { jobPick = q; StartJob(Job.Fetch); break; }
@@ -36,15 +36,15 @@ namespace FlexNyx.Gameplay.Realm
             if (job == Job.Fetch && jobPick.gone || (job == Job.Dive || job == Job.Snatch || job == Job.PullShield) && !jobGrey.Alive || jobT > 5f) { DropIt(); job = Job.Home; jobT = 0f; return; }
             // A swoop: down in an arc, up again.
             nyxView.position = far <= step ? to : was + d / far * step + Vector3.up * Mathf.Sin(Mathf.Clamp01(far / 14f) * Mathf.PI) * 2.2f * dt; if (d.sqrMagnitude > 0.05f) nyxView.rotation = Quaternion.Slerp(nyxView.rotation, Quaternion.LookRotation(d), 1f - Mathf.Exp(-12f * dt)); nyxRig?.Play(job == Job.Bring || job == Job.Home ? "Fly" : "Dive", 0.1f, 1.4f);
-            if (jobPick != null && jobPick.carried) { jobPick.pos = nyxView.position - Vector3.up * 0.75f; jobPick.view.SetPositionAndRotation(jobPick.pos, nyxView.rotation); if (HitCarrying()) { DropIt(); nyxDizzy = 3f; job = Job.Home; jobT = 0f; Toast("They made Nyx drop it!"); fx.Play("Hurt", 0.5f); return; } }
+            if (jobPick != null && jobPick.carried) { jobPick.pos = nyxView.position - Vector3.up * 0.75f; jobPick.view.SetPositionAndRotation(jobPick.pos, nyxView.rotation); if (HitCarrying()) { DropIt(); nyxDizzy = 3f; nyxRig?.Face("Sad", 1f); job = Job.Home; jobT = 0f; Toast("They made Nyx drop it!"); fx.Play("Hurt", 0.5f); return; } }
             if (far > step + 0.25f) return;
             switch (job)
             {
                 case Job.Fetch:
                     if (jobPick.kind == PickKind.Gun && ++fetched == 2 && !stickOut) { stickOut = true; Toast("Nyx brought you... a stick"); fx.Play("Pop", 0.7f); jobPick = Drop(PickKind.Stick, Gun.None, 0, nyxView.position); nyxWait = 0f; }
                     jobPick.carried = true; jobPick.post.enabled = false; fx.Play("Flap", 0.7f); job = Job.Bring; jobT = 0f; break;
-                case Job.Bring: job = Job.Home; jobT = 0f; if (jobPick != null) { var q = jobPick; jobPick = null; q.carried = false; if (q.kind == PickKind.Stick) { fx.Burst(q.pos, new Color(0.6f, 0.4f, 0.2f), 10, 2f, 0.2f, 0.4f); Remove(q); } else if (!Collect(q)) q.t = 0f; } break;
-                case Job.Dive: greys.Stun(jobGrey, 1.3f); HitGrey(jobGrey, 2.5f, d.sqrMagnitude > 0.01f ? d : Vector3.down, jobGrey.Chest, true); fx.Play("Crack", 0.7f); job = Job.Home; jobT = 0f; break;
+                case Job.Bring: job = Job.Home; jobT = 0f; nyxRig?.Face("Happy", 1.5f); if (jobPick != null) { var q = jobPick; jobPick = null; q.carried = false; if (q.kind == PickKind.Stick) { fx.Burst(q.pos, new Color(0.6f, 0.4f, 0.2f), 10, 2f, 0.2f, 0.4f); Remove(q); } else if (!Collect(q)) q.t = 0f; } break;
+                case Job.Dive: nyxRig?.Face("Shout", 0.4f); greys.Stun(jobGrey, 1.3f); HitGrey(jobGrey, 2.5f, d.sqrMagnitude > 0.01f ? d : Vector3.down, jobGrey.Chest, true); fx.Play("Crack", 0.7f); job = Job.Home; jobT = 0f; break;
                 case Job.PullShield: greys.PullShield(jobGrey); fx.Play("Shatter", 0.6f); fx.Burst(jobGrey.Chest, new Color(1f, 0.5f, 0.85f), 18, 3f, 0.3f, 0.6f); Toast("Nyx pulled his shield away!"); job = Job.Home; jobT = 0f; break;
                 case Job.Snatch: greys.Disarm(jobGrey); jobPick = Drop(PickKind.Gun, GunOf(jobGrey), GunInfo.Of(GunOf(jobGrey)).load, nyxView.position); jobPick.carried = true; jobPick.post.enabled = false; Toast("Nyx snatched his gun!"); fx.Play("Reload", 0.7f); job = Job.Bring; jobT = 0f; break;
                 case Job.Home: job = Job.None; break;

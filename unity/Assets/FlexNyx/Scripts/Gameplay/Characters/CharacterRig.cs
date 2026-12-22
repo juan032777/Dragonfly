@@ -13,7 +13,7 @@ namespace FlexNyx.Gameplay
         public const float FlexBlenderHeight = 2.18f, FlexHipsHeight = 0.98f;
         public const float NyxBlenderLength = 3.53f;
         public const float FlexScaleOnNyx = 0.8f;                       // Nyx is drawn 1.25x Flex's size
-        static readonly Vector3 SaddleBlender = new Vector3(0.08f, 0f, -0.43f); // where Flex's feet-origin sits on Nyx
+        static readonly Vector3 SaddleBlender = new Vector3(0.08f, 0f, -0.33f); // where Flex's feet-origin sits on Nyx
 
         public Animation Anim { get; private set; }
         public Renderer[] Renderers { get; private set; }
@@ -37,7 +37,7 @@ namespace FlexNyx.Gameplay
         {
             var m = Models;
             if (m == null || m.nyx == null) return null;
-            return Spawn(closeUp && m.nyxHD != null ? m.nyxHD : m.nyx, parent, Vector3.left, forward, length, NyxBlenderLength, b => b.size.x);
+            var rig = Spawn(closeUp && m.nyxHD != null ? m.nyxHD : m.nyx, parent, Vector3.left, forward, length, NyxBlenderLength, b => b.size.x); NyxFace.Add(rig); return rig;
         }
 
         /// <summary>Spawns a Grey soldier (0 Scout, 1 Trooper, 2 Shield, 3 Sniper, 4 Captain) this tall, facing forward.</summary>
@@ -125,6 +125,9 @@ namespace FlexNyx.Gameplay
         {
             foreach (var r in Renderers) { var ms = r.materials; foreach (var m in ms) if (m.HasProperty("_EmissionColor") && m.IsKeywordEnabled("_EMISSION")) m.SetColor("_EmissionColor", m.GetColor("_EmissionColor") * times); }
         }
+
+        /// <summary>Nyx only: shows Happy, Focus, Shout or Sad for a moment (see NyxFace).</summary>
+        public void Face(string clip, float keep = 0f) { if (TryGetComponent<NyxFace>(out var f)) f.Show(clip, keep); }
 
         public Transform Bone(string name) => Find(Model, name);
 

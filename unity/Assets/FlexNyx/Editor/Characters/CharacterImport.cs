@@ -25,7 +25,7 @@ namespace FlexNyx.EditorTools
         [System.Serializable] class MatEntry { public string name; public float[] color; public float metallic, smoothness; public float[] emission; public float emissionStrength, alpha; }
         [System.Serializable] class MatTable { public MatEntry[] materials; }
 
-        public override uint GetVersion() => 5;
+        public override uint GetVersion() => 9;
 
         bool IsCharacter => assetPath.StartsWith(Folder) && assetPath.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase);
 
@@ -103,6 +103,11 @@ namespace FlexNyx.EditorTools
                 material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
                 material.SetOverrideTag("RenderType", "Transparent");
                 material.renderQueue = (int)RenderQueue.Transparent;
+                if (entry.name.StartsWith("Nyx_wing")) // stained glass with its own shader: under Unity's own light the panes wash out
+                {
+                    var wing = Shader.Find("FlexNyx/Nyx Wing"); if (wing == null) return;
+                    material.shader = wing; material.renderQueue = (int)RenderQueue.Transparent; c = new Color(entry.emission[0], entry.emission[1], entry.emission[2], 0.72f); material.SetColor("_BaseColor", c);
+                }
             }
         }
 
