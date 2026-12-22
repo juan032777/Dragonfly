@@ -18,6 +18,7 @@ namespace FlexNyx.Gameplay.Flight3D
         void BuildSkyWorld()
         {
             earth = PropSet.Load("earth"); skySet = PropSet.Load("sky");
+            if (Ash) { BuildAshWorld(); return; }
             cam.backgroundColor = new Color(0.5f, 0.75f, 0.94f);
             RenderSettings.fogColor = new Color(0.78f, 0.87f, 0.95f);
             RenderSettings.fogStartDistance = 25f; RenderSettings.fogEndDistance = tuning.buildAhead / S * 1.15f;
@@ -125,6 +126,7 @@ namespace FlexNyx.Gameplay.Flight3D
             {
                 case Obj3DKind.Spire:
                 {
+                    if (Ash) { o.view = AshSpire(o); return true; }
                     var t = Model(skySet, "Spire", transform) ?? Prim(PrimitiveType.Cylinder, transform, new Color(0.45f, 0.3f, 0.16f));
                     t.localScale = Vector3.one * (o.y / S);   // crown centre at the spire's height, crown radius ~26 like the HTML
                     t.position = U(o.x, CY + 6f, o.z);
@@ -136,7 +138,7 @@ namespace FlexNyx.Gameplay.Flight3D
                     var flock = new GameObject("Birds").transform; flock.SetParent(transform, false);
                     for (int b = 0; b < 3; b++)
                     {
-                        var t = Model(skySet, "Bird", flock) ?? Prim(PrimitiveType.Sphere, flock, new Color(0.23f, 0.23f, 0.3f));
+                        var t = (Ash ? AshModel("EmberBat", flock) : null) ?? Model(skySet, "Bird", flock) ?? Prim(PrimitiveType.Sphere, flock, new Color(0.23f, 0.23f, 0.3f));
                         t.localScale = Vector3.one * (20f / S);
                     }
                     flock.gameObject.SetActive(false);
@@ -144,9 +146,9 @@ namespace FlexNyx.Gameplay.Flight3D
                 }
                 case Obj3DKind.Pod:
                 {
-                    var t = Model(skySet, "SeedPod", transform) ?? Prim(PrimitiveType.Sphere, transform, Color.white);
-                    t.localScale = Vector3.one * (24f / S);
-                    fx.Glow(t, new Color(1f, 1f, 1f) * 0.25f, 1.4f);
+                    var t = (Ash ? AshModel("FireWisp", transform) : null) ?? Model(skySet, "SeedPod", transform) ?? Prim(PrimitiveType.Sphere, transform, Color.white);
+                    t.localScale = Vector3.one * ((Ash ? 30f : 24f) / S);
+                    fx.Glow(t, Ash ? new Color(1f, 0.5f, 0.15f) * 0.5f : new Color(1f, 1f, 1f) * 0.25f, Ash ? 2f : 1.4f);
                     o.view = t; return true;
                 }
                 case Obj3DKind.RaceGate:
@@ -176,7 +178,9 @@ namespace FlexNyx.Gameplay.Flight3D
                         var bp = NyxFlight3D.BirdPos(o, b);
                         var bt = o.view.GetChild(b);
                         bt.position = U(bp.x, CY - bp.y, o.z);
-                        bt.rotation = Quaternion.Euler(Mathf.Sin(tt * 14f + b) * 28f, o.dir > 0 ? 180f : 0f, 0f);   // wing-beat roll
+                        bt.rotation = Ash ? Quaternion.Euler(0f, 0f, Mathf.Sin(tt * 14f + b) * 12f)   // ember bats face Nyx, wings out
+                                          : Quaternion.Euler(Mathf.Sin(tt * 14f + b) * 28f, o.dir > 0 ? 180f : 0f, 0f);   // wing-beat roll
+                        if (Ash) bt.localScale = new Vector3(20f / S * (0.75f + 0.25f * Mathf.Sin(tt * 18f + b)), 20f / S, 20f / S) * 1.3f;
                     }
                 }
                 else if (o.kind == Obj3DKind.RaceGate) o.view.gameObject.SetActive(o.z - sim.CamZ > 120f);   // HTML hides the gate as it reaches the camera

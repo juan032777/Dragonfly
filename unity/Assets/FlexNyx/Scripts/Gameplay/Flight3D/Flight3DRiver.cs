@@ -17,7 +17,9 @@ namespace FlexNyx.Gameplay.Flight3D
         bool River => !FlexNyx.Gameplay.Flying.BossChase.Active && (testTheme >= 0 ? testTheme == 1 || testTheme == 5 : level != null && (level.theme == "river" || level.theme == "magmariver"));
         /// <summary>Magma River (f10, theme 'magmariver'): River Rapids recoloured into a lava river (HTML fireRecolor 'lava').</summary>
         bool Magma => !FlexNyx.Gameplay.Flying.BossChase.Active && (testTheme >= 0 ? testTheme == 5 : level != null && level.theme == "magmariver");
-        bool Sky => !FlexNyx.Gameplay.Flying.BossChase.Active && (testTheme >= 0 ? testTheme == 2 : level != null && level.theme == "sky");
+        bool Sky => !FlexNyx.Gameplay.Flying.BossChase.Active && (testTheme >= 0 ? testTheme == 2 || testTheme == 6 : level != null && (level.theme == "sky" || level.theme == "ashsky"));
+        /// <summary>Ashstorm Canyon (f12, theme 'ashsky'): Treetop Sky Race recoloured into a burning ash sky (HTML fireRecolor 'ash').</summary>
+        bool Ash => !FlexNyx.Gameplay.Flying.BossChase.Active && (testTheme >= 0 ? testTheme == 6 : level != null && level.theme == "ashsky");
         bool Climb => !FlexNyx.Gameplay.Flying.BossChase.Active && (testTheme >= 0 ? testTheme == 3 : level != null && level.theme == "climb");
         bool OpenAir => River || Sky || Climb;   // not the tunnel: no FIRE, no forks
 

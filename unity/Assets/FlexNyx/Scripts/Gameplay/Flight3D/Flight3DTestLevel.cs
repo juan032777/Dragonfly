@@ -51,7 +51,7 @@ namespace FlexNyx.Gameplay.Flight3D
 
         float S => tuning.unitsPerUnity;
         float LevelSeconds => OwlChase ? ChaseSeconds : Lava ? (level != null && level.theme == "lavatube" && level.durationSeconds > 0f ? level.durationSeconds : 70f) : Climb ? (level != null && level.theme == "climb" && level.durationSeconds > 0f ? level.durationSeconds : 75f)
-                            : Sky ? (level != null && level.theme == "sky" && level.durationSeconds > 0f ? level.durationSeconds : 72f)
+                            : Sky ? (level != null && (level.theme == "sky" || level.theme == "ashsky") && level.durationSeconds > 0f ? level.durationSeconds : 72f)
                             : River ? (level != null && (level.theme == "river" || level.theme == "magmariver") && level.durationSeconds > 0f ? level.durationSeconds : 72f)
                                     : level != null && level.durationSeconds > 0f ? level.durationSeconds : tuning.levelSeconds;
         float UiScale => Screen.height / tuning.referenceScreenHeight;
@@ -119,12 +119,12 @@ namespace FlexNyx.Gameplay.Flight3D
             fire.Reset(); targetsHit = 0;
             frames = 0; lives = startingLives; moths = 0; invincible = 0; flash = 0f; accumulator = 0f;
             phase = Phase.Playing;
-            if (Lava || Magma) fx.StopMusic(0.3f); else fx.PlayMusic("AncientForest");
+            if (Lava || Magma || Ash) fx.StopMusic(0.3f); else fx.PlayMusic("AncientForest");
             fx.Play("LevelStart", 0.8f, 0f);
             lanterns.Clear();
             if (Lava) { Toast("🏮 Grab a glowing ember, then fly it through a lantern to light it. Don't get hit!"); return; }
             if (OwlChase) { StartChase(); return; }
-            Toast(Magma ? "Fly over the rock bars, under the beams, through the lava falls" : Climb ? "Climb to the Owl's nest · dodge branches & webs" : Sky ? "Race through the gates · dodge trees, birds and seed pods" : River ? "Fly over logs, under branches, through the waterfalls" : "↔ The tree splits ahead! One side hides a secret, the other has thorns.");
+            Toast(Ash ? "Race through the gates · dodge burnt spires, ember bats and fire wisps" : Magma ? "Fly over the rock bars, under the beams, through the lava falls" : Climb ? "Climb to the Owl's nest · dodge branches & webs" : Sky ? "Race through the gates · dodge trees, birds and seed pods" : River ? "Fly over logs, under branches, through the waterfalls" : "↔ The tree splits ahead! One side hides a secret, the other has thorns.");
         }
 
         // ---------------------------------------------------------------- meshes
@@ -515,8 +515,8 @@ namespace FlexNyx.Gameplay.Flight3D
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
             if (kb != null && kb.bKey.wasPressedThisFrame) { autopilot = !autopilot; Toast(autopilot ? "Autopilot (B)" : "Autopilot off"); }
-            if (kb != null && !HubSession.FromHub && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame || kb.digit6Key.wasPressedThisFrame || kb.digit7Key.wasPressedThisFrame))
-            { BossChase.Active = false; testTheme = kb.digit7Key.wasPressedThisFrame ? 5 : kb.digit6Key.wasPressedThisFrame ? 4 : kb.digit4Key.wasPressedThisFrame ? 3 : kb.digit3Key.wasPressedThisFrame ? 2 : kb.digit2Key.wasPressedThisFrame ? 1 : 0; SceneManager.LoadScene(SceneManager.GetActiveScene().name); return; }
+            if (kb != null && !HubSession.FromHub && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame || kb.digit6Key.wasPressedThisFrame || kb.digit7Key.wasPressedThisFrame || kb.digit8Key.wasPressedThisFrame))
+            { BossChase.Active = false; testTheme = kb.digit8Key.wasPressedThisFrame ? 6 : kb.digit7Key.wasPressedThisFrame ? 5 : kb.digit6Key.wasPressedThisFrame ? 4 : kb.digit4Key.wasPressedThisFrame ? 3 : kb.digit3Key.wasPressedThisFrame ? 2 : kb.digit2Key.wasPressedThisFrame ? 1 : 0; SceneManager.LoadScene(SceneManager.GetActiveScene().name); return; }
             if (kb != null && !HubSession.FromHub && kb.digit5Key.wasPressedThisFrame)
             { BossChase.Active = true; BossChase.HP = 24; BossChase.Lives = 3; BossChase.Moths = 0; BossChase.TestBoss = true; SceneManager.LoadScene(SceneManager.GetActiveScene().name); return; }
 #endif
@@ -652,7 +652,7 @@ namespace FlexNyx.Gameplay.Flight3D
             }
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             float w = Screen.width / s, h = tuning.referenceScreenHeight;
-            string name = OwlChase ? "The Great Owl" : Magma && (level == null || level.theme != "magmariver") ? "Magma River" : Lava && (level == null || level.theme != "lavatube") ? "Lava Tube Run" : Climb && (level == null || level.theme != "climb") ? "Giant Tree Climb" : Sky && (level == null || level.theme != "sky") ? "Treetop Sky Race" : River && (level == null || (level.theme != "river" && level.theme != "magmariver")) ? "River Rapids" : level != null ? level.displayName : "3D Flight Test";
+            string name = OwlChase ? "The Great Owl" : Ash && (level == null || level.theme != "ashsky") ? "Ashstorm Canyon" : Magma && (level == null || level.theme != "magmariver") ? "Magma River" : Lava && (level == null || level.theme != "lavatube") ? "Lava Tube Run" : Climb && (level == null || level.theme != "climb") ? "Giant Tree Climb" : Sky && (level == null || (level.theme != "sky" && level.theme != "ashsky")) ? "Treetop Sky Race" : River && (level == null || (level.theme != "river" && level.theme != "magmariver")) ? "River Rapids" : level != null ? level.displayName : "3D Flight Test";
             int secs = Mathf.Max(0, Mathf.CeilToInt(LevelSeconds - frames / 60f));
             GUI.Label(new Rect(16, 40, 320, 24), name.ToUpperInvariant(), label);
             GUI.Label(new Rect(16, 62, 360, 24), $"{secs}s   Lives {lives}   Rings {sim.Rings}   Moths {moths}", label);
