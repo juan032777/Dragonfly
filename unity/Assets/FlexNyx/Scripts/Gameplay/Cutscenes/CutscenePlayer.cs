@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FlexNyx.Data;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace FlexNyx.Gameplay.Cutscenes
@@ -17,13 +18,29 @@ namespace FlexNyx.Gameplay.Cutscenes
         public Action<CutscenePlayer, float> tick; // t = seconds since the shot began
     }
 
+    /// <summary>Who stages a story: its shots, the reset for a replay, and acting after the animation pose.</summary>
+    public interface ICutStaging
+    {
+        List<CutShot> Shots(CutscenePlayer p);
+        void Reset(CutscenePlayer p);
+        void Act(CutscenePlayer p, string speaking, float t);
+    }
+
+    class PrologueStagingAdapter : ICutStaging
+    {
+        public List<CutShot> Shots(CutscenePlayer p) => PrologueStaging.Shots(p);
+        public void Reset(CutscenePlayer p) => PrologueStaging.Reset(p);
+        public void Act(CutscenePlayer p, string speaking, float t) => PrologueStaging.Act(p, speaking, t);
+    }
+
     /// <summary>
     /// Plays a story scene in the game's engine: shots with camera moves, the story text from StoryDb, speech box
     /// with name tag and typewriter text, tap to advance (first tap finishes the line), Skip, pause (Esc / P /
     /// controller Start), music and sound cues, and framing that works on an upright phone as well as wide screens.
     /// The staging (which shot shows which panel, and the acting) comes from a staging class such as PrologueStaging.
     /// </summary>
-    public class CutscenePlayer : MonoBehaviour
+    [NoAutoStaticsCleanup] // only the editor's test-story pick is static
+    public partial class CutscenePlayer : MonoBehaviour
     {
         public string storyId = "intro";
         public string music = "BoltsLullaby";
@@ -34,6 +51,9 @@ namespace FlexNyx.Gameplay.Cutscenes
         public LevelFx fx { get; private set; }
         StoryDb.Story story;
         List<CutShot> shots;
+        ICutStaging staging;
+        /// <summary>Editor test: 1 / 2 / 3 play the Prologue / The Great Owl / The Forest Wakes.</summary>
+        static string testStory;
         int index = -1;
         float shotT, flash, shake;
         bool paused, done;
@@ -46,9 +66,11 @@ namespace FlexNyx.Gameplay.Cutscenes
             set.transform.SetParent(transform, false);
             set.Build();
             fx = gameObject.AddComponent<LevelFx>();
+            if (!string.IsNullOrEmpty(testStory)) storyId = testStory;
             var db = StoryDb.Load();
             story = db != null ? db.Get(storyId) : null;
-            shots = PrologueStaging.Shots(this);
+            staging = storyId == "before_e7" || storyId == "after_e7" ? new OwlStaging(storyId) : (ICutStaging)new PrologueStagingAdapter();
+            shots = staging.Shots(this);
             if (!string.IsNullOrEmpty(music)) fx.PlayMusic(music, 2.5f);
             Next();
         }
@@ -84,7 +106,7 @@ namespace FlexNyx.Gameplay.Cutscenes
         public void Replay()
         {
             done = false; index = -1;
-            PrologueStaging.Reset(this);
+            staging.Reset(this);
             fx.PlayMusic(music, 1f);
             Next();
         }
@@ -112,6 +134,14 @@ namespace FlexNyx.Gameplay.Cutscenes
             if ((kb != null && (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame)) || (pad != null && pad.startButton.wasPressedThisFrame))
                 SetPaused(!paused);
             if (paused) return;
+#if UNITY_EDITOR
+            if (kb != null && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame))
+            {
+                testStory = kb.digit2Key.wasPressedThisFrame ? "before_e7" : kb.digit3Key.wasPressedThisFrame ? "after_e7" : "intro";
+                UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+                return;
+            }
+#endif
 
             if (!done && AdvancePressed())
             {
@@ -178,7 +208,7 @@ namespace FlexNyx.Gameplay.Cutscenes
         void LateUpdate()
         {
             if (paused) return;
-            PrologueStaging.Act(this, speaking, shotT);
+            staging.Act(this, speaking, shotT);
         }
 
         // ---------------------------------------------------------------- UI
@@ -244,11 +274,13 @@ namespace FlexNyx.Gameplay.Cutscenes
             bool spoken = !string.IsNullOrEmpty(p.speaker);
             if (spoken)
             {
-                var c = p.speaker == "NYX" ? new Color(0.58f, 0.3f, 0.95f) : p.speaker == "FLEX" ? new Color(0.16f, 0.55f, 0.28f) : new Color(0.45f, 0.45f, 0.5f);
+                var c = p.speaker == "NYX" ? new Color(0.58f, 0.3f, 0.95f) : p.speaker == "FLEX" ? new Color(0.16f, 0.55f, 0.28f)
+                      : p.speaker == "THE GREAT OWL" ? new Color(0.62f, 0.42f, 0.16f) : new Color(0.45f, 0.45f, 0.5f);
+                float tagW = Mathf.Max(116f, nameTag.CalcSize(new GUIContent(p.speaker)).x + 32f);
                 GUI.color = new Color(c.r, c.g, c.b, appear);
-                GUI.Box(new Rect(bx + 22, by - 17, 116, 34), GUIContent.none, tagStyle);
+                GUI.Box(new Rect(bx + 22, by - 17, tagW, 34), GUIContent.none, tagStyle);
                 GUI.color = new Color(1, 1, 1, appear);
-                GUI.Label(new Rect(bx + 22, by - 17, 116, 34), p.speaker, nameTag);
+                GUI.Label(new Rect(bx + 22, by - 17, tagW, 34), p.speaker, nameTag);
             }
             string shown = Text.Substring(0, Typed);
             GUI.Label(new Rect(bx + 24, by + (spoken ? 24 : 14), bw - 48, bh - (spoken ? 40 : 28)), shown, spoken ? body : narration);
