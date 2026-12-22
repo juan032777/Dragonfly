@@ -1,0 +1,203 @@
+{
+ "units": "metres, x east, z north, y up, water at 0",
+ "across": 1300.0,
+ "heightmap": {
+  "size": 1025,
+  "covers": 1430.0000000000002,
+  "low": -25.0,
+  "high": 135.0,
+  "order": "raw: 16-bit little endian, first row = south edge, left = west; png: first row = north"
+ },
+ "areas": [
+  {
+   "name": "Mossy Trail",
+   "kind": "START",
+   "x": -98,
+   "z": -482,
+   "radius": 104,
+   "ground": 8.0
+  },
+  {
+   "name": "Frog Bog",
+   "kind": "full",
+   "x": 265,
+   "z": -379,
+   "radius": 124,
+   "ground": -14.3
+  },
+  {
+   "name": "Glowshroom Caves",
+   "kind": "full",
+   "x": -433,
+   "z": -130,
+   "radius": 150,
+   "ground": 57.0
+  },
+  {
+   "name": "Enchanted Forest",
+   "kind": "full",
+   "x": 460,
+   "z": -76,
+   "radius": 143,
+   "ground": 3.6
+  },
+  {
+   "name": "Jungle Canopy",
+   "kind": "full",
+   "x": 330,
+   "z": 325,
+   "radius": 150,
+   "ground": 25.0
+  },
+  {
+   "name": "Giant Tree Climb",
+   "kind": "full",
+   "x": -292,
+   "z": 357,
+   "radius": 162,
+   "ground": 109.4
+  },
+  {
+   "name": "Ancient Forest",
+   "kind": "small",
+   "x": 38,
+   "z": 357,
+   "radius": 124,
+   "ground": 7.7
+  },
+  {
+   "name": "Tropical Beach",
+   "kind": "small",
+   "x": -406,
+   "z": -406,
+   "radius": 136,
+   "ground": 2.5
+  },
+  {
+   "name": "Crab Cove",
+   "kind": "small",
+   "x": 493,
+   "z": -330,
+   "radius": 98,
+   "ground": -7.9
+  },
+  {
+   "name": "Old Mossback",
+   "kind": "finale",
+   "x": 0,
+   "z": 0,
+   "radius": 156,
+   "ground": -9.1
+  }
+ ],
+ "paths": [
+  [
+   "Mossy Trail",
+   "Old Mossback"
+  ],
+  [
+   "Mossy Trail",
+   "Glowshroom Caves"
+  ],
+  [
+   "Mossy Trail",
+   "Frog Bog"
+  ],
+  [
+   "Mossy Trail",
+   "Tropical Beach"
+  ],
+  [
+   "Glowshroom Caves",
+   "Giant Tree Climb"
+  ],
+  [
+   "Frog Bog",
+   "Enchanted Forest"
+  ],
+  [
+   "Enchanted Forest",
+   "Crab Cove"
+  ],
+  [
+   "Enchanted Forest",
+   "Jungle Canopy"
+  ],
+  [
+   "Jungle Canopy",
+   "Ancient Forest"
+  ],
+  [
+   "Ancient Forest",
+   "Giant Tree Climb"
+  ]
+ ],
+ "rides": [
+  {
+   "name": "River Rapids",
+   "from_": [
+    -247,
+    254
+   ],
+   "to": [
+    -110,
+    150
+   ]
+  },
+  {
+   "name": "Hollow Tree Run",
+   "from_": [
+    176,
+    292
+   ],
+   "to": [
+    247,
+    65
+   ]
+  }
+ ],
+ "skyIslands": [
+  {
+   "x": 49,
+   "z": 422,
+   "y": 125,
+   "radius": 68
+  },
+  {
+   "x": 190,
+   "z": 488,
+   "y": 140,
+   "radius": 48
+  },
+  {
+   "x": -81,
+   "z": 531,
+   "y": 145,
+   "radius": 40
+  },
+  {
+   "x": 157,
+   "z": 336,
+   "y": 105,
+   "radius": 29
+  },
+  {
+   "x": 531,
+   "z": 162,
+   "y": 100,
+   "radius": 35
+  }
+ ],
+ "lake": {
+  "x": 0,
+  "z": 0,
+  "radius": 214,
+  "depth": 9
+ },
+ "mossback": {
+  "width": 292,
+  "length": 325,
+  "height": 45,
+  "facing": "south"
+ }
+}

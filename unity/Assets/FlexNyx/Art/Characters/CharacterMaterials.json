@@ -339,6 +339,295 @@
    ],
    "emissionStrength": 0.0,
    "alpha": 1.0
+  },
+  {
+   "name": "Grey_suit",
+   "color": [
+    0.902,
+    0.9098,
+    0.9333
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.493,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Grey_dark",
+   "color": [
+    0.149,
+    0.1647,
+    0.2118
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.34,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Grey_Scouttrim",
+   "color": [
+    0.3569,
+    0.4196,
+    0.549
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.51,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Grey_glow",
+   "color": [
+    1.0,
+    0.2471,
+    0.6431
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.68,
+   "emission": [
+    1.0,
+    0.2471,
+    0.6431
+   ],
+   "emissionStrength": 1.5,
+   "alpha": 1.0
+  },
+  {
+   "name": "Grey_white",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.595,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 1.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Grey_metal",
+   "color": [
+    0.4902,
+    0.5294,
+    0.5961
+   ],
+   "metallic": 0.9,
+   "smoothness": 0.595,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Grey_suit2",
+   "color": [
+    0.6824,
+    0.7137,
+    0.7765
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.468,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Grey_skindk",
+   "color": [
+    0.4275,
+    0.4784,
+    0.4627
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.34,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Grey_skin",
+   "color": [
+    0.6039,
+    0.6549,
+    0.6235
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.425,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Grey_eye",
+   "color": [
+    0.0196,
+    0.0235,
+    0.0314
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.816,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Grey_glass",
+   "color": [
+    0.749,
+    0.9176,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.825,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 0.09
+  },
+  {
+   "name": "Grey_Troopertrim",
+   "color": [
+    0.5412,
+    0.2471,
+    0.6196
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.51,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Grey_Shieldtrim",
+   "color": [
+    0.7686,
+    0.4157,
+    0.1647
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.51,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Grey_Snipertrim",
+   "color": [
+    0.1843,
+    0.5608,
+    0.5255
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.51,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Grey_Captaintrim",
+   "color": [
+    0.6588,
+    0.1176,
+    0.2902
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.51,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Grey_gold",
+   "color": [
+    0.851,
+    0.6471,
+    0.2275
+   ],
+   "metallic": 0.9,
+   "smoothness": 0.595,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Grey_red",
+   "color": [
+    0.7686,
+    0.1961,
+    0.3608
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.34,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
   }
  ]
 }
