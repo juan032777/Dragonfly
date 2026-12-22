@@ -21,3 +21,7 @@ See the project doc `claude/earth-realm-build-sheets.md`.
 - `earth_realm_blueprint.jpg`: top-down map with positions, grid and travel times (`blueprint.py` draws it).
 - `earth_realm.json`: the same as numbers.
 - `earth_realm_height.raw` / `.png`: the land shape, made by `land.py` (needs bog.py beside it).
+
+## Grey soldiers
+- `alien_face.jpg`, `alien_squad.jpg`, `light_drop.jpg`: looks, roles and the ambush scene.
+- Game models: `Assets/FlexNyx/Art/Characters/Grey<Scout|Trooper|Shield|Sniper|Captain>.fbx` (made by `Tools/art/rig_grey.py`), guns in `Art/Environments/Guns` (`props_greyguns.py`). Not opened in Unity yet.

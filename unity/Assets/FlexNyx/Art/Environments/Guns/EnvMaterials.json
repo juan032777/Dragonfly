@@ -152,6 +152,91 @@
    ],
    "emissionStrength": 0.6,
    "alpha": 1.0
+  },
+  {
+   "name": "Env_xdark",
+   "color": [
+    0.149,
+    0.1647,
+    0.2118
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.18,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_xglow",
+   "color": [
+    1.0,
+    0.2471,
+    0.6431
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.48,
+   "emission": [
+    1.0,
+    0.2471,
+    0.6431
+   ],
+   "emissionStrength": 1.5,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_xmetal",
+   "color": [
+    0.4902,
+    0.5294,
+    0.5961
+   ],
+   "metallic": 0.9,
+   "smoothness": 0.42,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_xshell",
+   "color": [
+    0.7882,
+    0.8157,
+    0.8627
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.36,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_xforce",
+   "color": [
+    1.0,
+    0.4863,
+    0.7686
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.54,
+   "emission": [
+    1.0,
+    0.2471,
+    0.6431
+   ],
+   "emissionStrength": 0.5,
+   "alpha": 0.34
   }
  ]
 }
