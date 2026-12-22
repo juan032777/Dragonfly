@@ -128,7 +128,7 @@ namespace FlexNyx.Gameplay.OnFoot
     /// One on-foot level layout in HTML pixels (y down). Built from chunk names the same way
     /// index8.html's gBuild() does, for the chunk types the test level uses.
     /// </summary>
-    public class OnFootMap
+    public partial class OnFootMap
     {
         public readonly List<Solid> solids = new List<Solid>();
         public readonly List<OneWay> oneWays = new List<OneWay>();
@@ -180,9 +180,9 @@ namespace FlexNyx.Gameplay.OnFoot
 
         float Rnd() => (float)rng.NextDouble();
 
-        public static OnFootMap Build(IList<string> chunks, OnFootTuning t, bool practicePyramid, int seed = 1, bool bog = false, bool beach = false, bool cave = false, bool ench = false)
+        public static OnFootMap Build(IList<string> chunks, OnFootTuning t, bool practicePyramid, int seed = 1, bool bog = false, bool beach = false, bool cave = false, bool ench = false, bool fire = false)
         {
-            var m = new OnFootMap { rng = new System.Random(seed), lenForRamp = t.levelLengthForRamp, screenHeight = t.screenHeight, bog = bog, beachLook = beach, caveLook = cave, enchLook = ench };
+            var m = new OnFootMap { rng = new System.Random(seed), lenForRamp = t.levelLengthForRamp, screenHeight = t.screenHeight, bog = bog, beachLook = beach, caveLook = cave, enchLook = ench, fireLook = fire };
             m.groundY = Mathf.Round(t.screenHeight * t.groundFraction);
             m.x = -300f;
             m.Ground(1000f);
@@ -298,7 +298,7 @@ namespace FlexNyx.Gameplay.OnFoot
                     break;
                 }
                 default:
-                    if (!WorldOneChunk(type)) skipped.Add(type);
+                    if (!WorldOneChunk(type) && !FireChunk(type)) skipped.Add(type);
                     break;
             }
         }
