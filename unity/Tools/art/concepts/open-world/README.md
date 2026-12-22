@@ -25,3 +25,6 @@ See the project doc `claude/earth-realm-build-sheets.md`.
 ## Grey soldiers
 - `alien_face.jpg`, `alien_squad.jpg`, `light_drop.jpg`: looks, roles and the ambush scene.
 - Game models: `Assets/FlexNyx/Art/Characters/Grey<Scout|Trooper|Shield|Sniper|Captain>.fbx` (made by `Tools/art/rig_grey.py`), guns in `Art/Environments/Guns` (`props_greyguns.py`). Not opened in Unity yet.
+
+## Thunderbird
+- `thunderbird_storm.jpg`, `thunderbird_face.jpg`, `thunderbird_moves.jpg`. Game model: `Assets/FlexNyx/Art/Characters/Thunderbird.fbx` (made by `Tools/art/rig_thunder.py`). Not opened in Unity yet.
