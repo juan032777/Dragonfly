@@ -33,13 +33,13 @@ namespace FlexNyx.Gameplay.Realm
         {
             Application.targetFrameRate = 60; testKeys = Application.isEditor || (Application.absoluteURL ?? "").Contains("?dev");
             tuning.cruiseSpeed = 15.5f; tuning.ceiling = 222f; tuning.islandRadius = 650f; tuning.windStartRadius = 640f; tuning.windBand = 45f; tuning.hardRadius = 708f; tuning.camBack = 7.6f; tuning.camUp = 2.9f; tuning.speedChange = 11f; tuning.landMaxAltitude = 16f;
-            map = RealmLayout.Load(); land = new RealmLand(); solids = new RealmSolids(land, map); props = PropSet.Load("realm"); save = GameState.Data.Realm(SaveId);
+            map = RealmLayout.Load(); land = new RealmLand(); solids = new RealmSolids(land, map); props = PropSet.Load("realm"); save = GameState.Data.Realm(SaveId); if (save.build < Build) NewRun();
             fx = gameObject.AddComponent<LevelFx>();
             cam = Camera.main; if (cam == null) cam = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
             var sun = new GameObject("Sun").AddComponent<Light>(); sun.transform.SetParent(transform, false); RealmLight.Day(cam, sun); shine = new RealmShine(cam, transform, save.glow);
             MakeMaterials(); land.Build(transform, ground); BuildWaterAndSky(); BuildLandmarks();
             plants = new RealmPlants(); var single = new HashSet<string>(map.breaks) { "Moth" }; plants.Load(props, still, sway, bob, single);
-            SetUpBreakables(); SetUpMoths(); BuildLanterns(); BuildPlayer(); SetUpGreys(); SetUpGuns(); SetUpDrop();
+            SetUpBreakables(); SetUpMoths(); BuildLanterns(); BuildPlayer(); SetUpGreys(); SetUpBeasts(); SetUpGuns(); SetUpDrop();
 
             sim = new HubFlight(tuning) { GroundHeight = (x, z) => solids.Floor(x, z, sim.Position.y + 0.6f) };
             walk = new RealmWalk(solids, land); input = new RealmInput { UiScale = () => UiScale, RoleAt = RoleAt };
@@ -48,6 +48,10 @@ namespace FlexNyx.Gameplay.Realm
             if (l != null) StandAt(LanternSpot(l), Bearing(LanternSpot(l), Vector3.zero)); else StandAt(new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z), map.start.yaw);
             land.Update(camPos, true); fx.PlayMusic("AncientForest"); BuildHud();
         }
+
+        /// <summary>Raise this when a new test version should start everyone from the beginning again.</summary>
+        const int Build = 3;
+        void NewRun() { save.build = Build; save.lantern = -1; save.runTime = 0f; save.welcomed = false; save.dropsWon = 0; save.gun0 = save.gun1 = -1; save.ammo0 = save.ammo1 = 0; GameState.MarkDirty(); }
 
         // ---------------------------------------------------------------- building
 
@@ -151,14 +155,15 @@ namespace FlexNyx.Gameplay.Realm
             if (testKeys) TestKeys();
             if (!paused)
             {
-                modeT += dt; if (safeT > 0f) safeT -= dt;
+                modeT += dt; playT += dt; save.runTime += dt; if (safeT > 0f) safeT -= dt;
                 switch (mode) { case Mode.Fly: Fly(dt); break; case Mode.Landing: Landing(dt); break; case Mode.Walk: Walk(dt); break; case Mode.Mounting: Mounting(dt); break; case Mode.Rescue: Rescue(dt); break; }
-                StepShots(dt); StepFight(dt); StepGuns(dt); StepNyx(dt); StepDrop(dt); StepWorld(dt); StepHud(dt);
+                StepShots(dt); StepFight(dt); StepBeasts(dt); StepGuns(dt); StepNyx(dt); StepDrop(dt); StepWorld(dt); StepHud(dt);
             }
             shine.Step(fps, mood); sky.position = cam.transform.position; land.Update(cam.transform.position); plants.Draw(cam, Me + Vector3.up);
             fps = Mathf.Lerp(fps, 1f / Mathf.Max(0.001f, Time.unscaledDeltaTime), 0.04f);
         }
-        int faceTest; RealmShine shine; float fps = 60f; bool flexShown = true;
+        /// <summary>Seconds since this page was opened.</summary>
+        float playT; int faceTest; RealmShine shine; float fps = 60f; bool flexShown = true;
 
         Vector3 Me => mode == Mode.Walk || mode == Mode.Mounting || mode == Mode.Rescue ? walk.Position : sim.Position;
         void Set(Mode m) { mode = m; modeT = 0f; }
@@ -209,7 +214,7 @@ namespace FlexNyx.Gameplay.Realm
             Vector2 s = input.Steer; float c = Mathf.Cos(camYaw * Mathf.Deg2Rad), n = Mathf.Sin(camYaw * Mathf.Deg2Rad); var move = new Vector2(s.x * c + s.y * n, -s.x * n + s.y * c);
             if (Aiming && input.Fire) move *= GunInfo.Of(arms.Current).slow; walk.Step(move, input.MainPressed, input.Main, dt); float v = walk.Velocity.magnitude;
             // He faces the way he runs. Aiming turns his upper body; his feet only follow when he stands still or the target is behind him.
-            float aimAt = Mathf.Atan2(aimDir.x, aimDir.z) * Mathf.Rad2Deg; bool target = Aiming && (aimGrey != null || aimBreak != null), still = move.sqrMagnitude < 0.02f; if (target && still) walk.Yaw = Mathf.MoveTowardsAngle(walk.Yaw, aimAt, 720f * dt);
+            float aimAt = Mathf.Atan2(aimDir.x, aimDir.z) * Mathf.Rad2Deg; bool target = Aiming && Target, still = move.sqrMagnitude < 0.02f; if (target && still) walk.Yaw = Mathf.MoveTowardsAngle(walk.Yaw, aimAt, 720f * dt);
             bool behind = target && !still && Mathf.Abs(Mathf.DeltaAngle(walk.Yaw, aimAt)) > 100f; bodyYaw = Mathf.MoveTowardsAngle(bodyYaw, behind ? aimAt : walk.Yaw, 1100f * dt); SyncFlex();
             if (walk.JustJumped) fx.Play("Flap", 0.6f, 0.06f); if (walk.JustDoubled) fx.Play("Flap", 0.8f, 0.06f); if (walk.JustBounced) { fx.Play("Pop", 0.8f, 0.1f); fx.Burst(walk.Position, new Color(0.9f, 0.7f, 1f), 10, 2.5f, 0.25f, 0.5f); }
             if (walk.JustLanded) fx.Burst(walk.Position + Vector3.up * 0.1f, new Color(0.8f, 0.75f, 0.55f) * 0.5f, 6, 1.6f, 0.2f, 0.35f);

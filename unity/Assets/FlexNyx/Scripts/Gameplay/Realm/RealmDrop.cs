@@ -5,7 +5,8 @@ namespace FlexNyx.Gameplay.Realm
 {
     /// <summary>
     /// A Light Drop: the music stops, a pale green beam comes down from a ship in the clouds, and Greys float down in it in three waves. Win and
-    /// the ship flees, leaving a supply crate. Run 80 m away and it just ends. Build step 2 has the first one only, at 60, -360, once Flex has a gun.
+    /// the ship flees, leaving a supply crate. Run 90 m away (190 m flying) and it just ends. The first one comes to the player by itself in the
+    /// first two minutes, gun or no gun, on foot or in the air; after that it waits at its place and starts when you come within 60 m.
     /// </summary>
     public partial class RealmLevel
     {
@@ -19,6 +20,24 @@ namespace FlexNyx.Gameplay.Realm
             dropAt = new Vector3(60f, land.Height(60f, -360f), -360f); dropBeam = Beam("Light Drop", 5.2f, 62f, BeamGreen, out dropBeamLook); dropCore = Beam("Light Drop core", 2.6f, 62f, new Color(0.75f, 1f, 0.85f), out dropCoreLook); dropBeam.position = dropCore.position = dropAt - Vector3.up * 0.5f;
             var s = Spawn("GreyShip", dropAt + Vector3.up * 300f, Quaternion.identity, 1f); ship = s != null ? s.transform : new GameObject("Ship").transform; shipShade = Quad("Ship shade", 34f, new Material(shadow.GetComponent<Renderer>().sharedMaterial)); shipShade.position = dropAt + Vector3.up * 0.12f; HideDrop();
         }
+        bool cameToYou;
+        /// <summary>The first Light Drop finds you: on open ground near where you are, as soon as things are quiet after 65 seconds.</summary>
+        bool FirstDrop(Vector3 me)
+        {
+            if (cameToYou || save.dropsWon > 0 || save.runTime < 65f || fightT > 0f && save.runTime < 105f || arms.Current != Gun.Cannon && ringOpen) return false; float face = mode == Mode.Fly ? sim.Yaw : camYaw; Vector3 best = Vector3.zero; bool found = false;
+            foreach (float far in mode == Mode.Fly ? new[] { 70f, 55f, 85f, 40f } : new[] { 32f, 24f, 40f, 50f })
+            {
+                for (int i = 0; i < 12 && !found; i++) { float a = face + (i % 2 == 0 ? 1f : -1f) * (i + 1) / 2 * 30f; var p = me + Quaternion.Euler(0f, a, 0f) * Vector3.forward * far; p.y = land.Height(p.x, p.z); if (Open(p)) { best = p; found = true; } } if (found) break;
+            }
+            if (!found) return false; cameToYou = true; MoveDrop(best); return true;
+        }
+        /// <summary>Flat, dry and clear for about 9 m round, away from the village and the camps.</summary>
+        bool Open(Vector3 p)
+        {
+            if (p.y < 0.8f || solids.Hill(p.x, p.z) > p.y || Vector2.Distance(new Vector2(p.x, p.z), new Vector2(-98f, -470f)) < 34f || new Vector2(p.x, p.z).magnitude > 600f) return false; foreach (var c in posts) if (Vector3.Distance(c.at, p) < 60f) return false;
+            for (int i = 0; i < 17; i++) { float r = i == 0 ? 0f : i < 9 ? 4.5f : 8.5f, a = i * 0.785f; float x = p.x + Mathf.Sin(a) * r, z = p.z + Mathf.Cos(a) * r, y = land.Height(x, z); if (y < 0.6f || Mathf.Abs(y - p.y) > 2.2f) return false; var q = new Vector3(x, y, z); if (i < 9 && solids.Push(ref q, 0.8f, 1.6f)) return false; } return true;
+        }
+        void MoveDrop(Vector3 at) { dropAt = at; dropBeam.position = dropCore.position = at - Vector3.up * 0.5f; shipShade.position = at + Vector3.up * 0.12f; ship.position = at + Vector3.up * 300f; }
         void HideDrop() { dropBeam.gameObject.SetActive(false); dropCore.gameObject.SetActive(false); ship.gameObject.SetActive(false); shipShade.gameObject.SetActive(false); }
 
         void StepDrop(float dt)
@@ -27,15 +46,16 @@ namespace FlexNyx.Gameplay.Realm
             float wantMood = drop == DropState.Warn || drop == DropState.Fight ? 1f : 0f; if (mood != wantMood) { mood = Mathf.MoveTowards(mood, wantMood, dt * 0.45f); RealmLight.Mood(cam, mood); }
             switch (drop)
             {
-                case DropState.Off: if (there && dropWait <= 0f && arms.HasGun && d < 17f && me.y - dropAt.y < 22f) { drop = DropState.Warn; dropT = 0f; wave = -1; fx.StopMusic(0.7f); fx.Play("Alarm", 0.9f); for (int i = 0; i < 5; i++) { float a = i * 1.26f; fx.Burst(dropAt + new Vector3(Mathf.Sin(a) * 15f, 7f, Mathf.Cos(a) * 15f), new Color(0.12f, 0.14f, 0.18f), 9, 7f, 0.45f, 1.4f); } Big("Something is coming..."); ship.gameObject.SetActive(true); shipShade.gameObject.SetActive(true); } break;
+                case DropState.Off: if (there && (FirstDrop(me) || dropWait <= 0f && save.runTime > 60f && d < 60f && me.y - dropAt.y < 90f)) { drop = DropState.Warn; dropT = 0f; wave = -1; fx.StopMusic(0.7f); fx.Play("Alarm", 0.9f); for (int i = 0; i < 5; i++) { float a = i * 1.26f; fx.Burst(dropAt + new Vector3(Mathf.Sin(a) * 15f, 7f, Mathf.Cos(a) * 15f), new Color(0.12f, 0.14f, 0.18f), 9, 7f, 0.45f, 1.4f); } Big("Something is coming..."); ship.gameObject.SetActive(true); shipShade.gameObject.SetActive(true); } break;
                 case DropState.Warn:
-                    ship.position = dropAt + Vector3.up * Mathf.Lerp(190f, 40f, Mathf.SmoothStep(0f, 1f, dropT / 3.6f)); if (mode == Mode.Walk && !input.Looking) { camPitch = Mathf.MoveTowards(camPitch, -24f, 14f * dt); camYaw = Mathf.MoveTowardsAngle(camYaw, Bearing(walk.Position, dropAt), 60f * dt); }     // look up: here they come if (dropT < 4f) break;
+                    ship.position = dropAt + Vector3.up * Mathf.Lerp(190f, 40f, Mathf.SmoothStep(0f, 1f, dropT / 3.6f)); if (mode == Mode.Walk && !input.Looking) { camPitch = Mathf.MoveTowards(camPitch, -24f, 14f * dt); camYaw = Mathf.MoveTowardsAngle(camYaw, Bearing(walk.Position, dropAt), 60f * dt); }     // look up: here they come
+                    if (dropT < 4f) break;
                     drop = DropState.Fight; dropT = 0f; waveWait = 1.0f; beamPower = 0f; dropBeam.gameObject.SetActive(true); dropCore.gameObject.SetActive(true); fx.Play("Beam", 1f); fx.PlayMusic("LightDrop", 0.4f); fx.Burst(dropAt + Vector3.up * 0.5f, BeamGreen, 60, 8f, 0.6f, 1.1f); shake = 0.6f; Big("Light Drop!"); break;
                 case DropState.Fight:
                     bool wait = waveWait > 0f; beamPower = Mathf.MoveTowards(beamPower, wait || greys.all.Exists(g => g.group == DropGroup && g.state == Grey.State.Hover) ? 1f : 0.22f, dt * 1.6f);
                     if (waveWait > 0f) { waveWait -= dt; if (wave < 0 && !input.Looking) camPitch = Mathf.MoveTowards(camPitch, 0f, 26f * dt); if (waveWait <= 0f) NextWave(); }
                     else if (greys.Alive(DropGroup) == 0) { if (wave >= RealmGreys.Waves.Length - 1) Win(); else { waveWait = 2.6f; fx.Play("Star", 0.7f); Big("Wave " + (wave + 1) + " beaten"); Drop(PickKind.Ammo, Gun.None, 0, dropAt + new Vector3(3f, 1.5f, 0f)); if (hearts < maxHearts) Drop(PickKind.Heart, Gun.None, 0, dropAt + new Vector3(-3f, 1.5f, 0f)); } }
-                    if (d > 80f) { EndDrop(60f); Toast("You got away"); } break;
+                    if (d > (mode == Mode.Fly ? 190f : 90f)) { EndDrop(45f); Toast("You got away"); } break;
                 case DropState.Win:
                     beamPower = Mathf.MoveTowards(beamPower, 0f, dt * 1.5f); ship.position += Vector3.up * (10f + 60f * dropT) * dt; ship.Rotate(0f, 200f * dt, 0f); if (crate != null) StepCrate(dt, me); if (dropT > 4f && crate == null) { drop = DropState.Off; HideDrop(); } break;
                 case DropState.Leave: beamPower = Mathf.MoveTowards(beamPower, 0f, dt * 1.5f); ship.position += Vector3.up * (10f + 50f * dropT) * dt; if (dropT > 3f) { drop = DropState.Off; HideDrop(); } break;

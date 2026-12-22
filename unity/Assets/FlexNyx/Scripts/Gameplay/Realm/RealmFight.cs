@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FlexNyx.Save;
 using UnityEngine;
 
 namespace FlexNyx.Gameplay.Realm
@@ -11,7 +12,7 @@ namespace FlexNyx.Gameplay.Realm
             public GreyKind kind; public Transform root, gun, shield; public CharacterRig rig; public Renderer glow, beam; public Renderer[] body; public float lift, fired;
         }
         /// <summary>A few soldiers who always live somewhere: centre, how far they roam, who.</summary>
-        class Post { public Vector3 at; public float roam, away; public GreyKind[] who; public int group; public bool here, beaten; }
+        class Post { public Vector3 at; public float roam, away; public GreyKind[] who; public int group; public bool here, beaten; public Transform ship, beam; public float up; }
 
         RealmGreys greys; readonly List<Post> posts = new List<Post>(); readonly Dictionary<GreyKind, Stack<GreyView>> spare = new Dictionary<GreyKind, Stack<GreyView>>(); readonly List<GreyView> shown = new List<GreyView>(); readonly Dictionary<Grey, GreyView> views = new Dictionary<Grey, GreyView>();
         Material suit, glass, boltPink; MaterialPropertyBlock flash; readonly List<Transform> pinks = new List<Transform>(); static readonly Color Pink = new Color(1f, 0.25f, 0.65f), BeamGreen = new Color(0.42f, 1f, 0.6f); const float GreyTall = 1.12f;
@@ -19,13 +20,14 @@ namespace FlexNyx.Gameplay.Realm
 
         void SetUpGreys()
         {
-            greys = new RealmGreys(solids, 11); flash = new MaterialPropertyBlock(); var pal = Raw("GreyPalette", 16, 2, TextureFormat.RGBA32); suit = new Material(Resources.Load<Shader>("Realm/RealmSuit")); suit.SetTexture("_BaseMap", pal); glass = new Material(Resources.Load<Shader>("Realm/RealmGlass"));
+            postMat = new Material(Resources.Load<Shader>("Realm/RealmBeam")); postMat.SetTexture("_Noise", noise); postMesh = Tube(1f, 18); greys = new RealmGreys(solids, 11); flash = new MaterialPropertyBlock(); var pal = Raw("GreyPalette", 16, 2, TextureFormat.RGBA32); suit = new Material(Resources.Load<Shader>("Realm/RealmSuit")); suit.SetTexture("_BaseMap", pal); glass = new Material(Resources.Load<Shader>("Realm/RealmGlass"));
             foreach (var s in map.solids) { float top = s.y1 - land.Height(s.x, s.z); if (s.r > 0.9f && s.r < 3.4f && top > 1.1f && top < 3.6f) greys.cover.Add(new Vector3(s.x, s.r, s.z)); }
             greys.Woke = g => { fx.Play("Alarm", 0.35f); Toast("Greys!"); };
             greys.Aiming = g => { if ((g.pos - Me).sqrMagnitude < 40f * 40f) fx.Play("Charge", 0.45f, 0.06f, 0.1f); };
             greys.Shot = g => { fx.Play("Zap", 0.5f, 0.08f, 0.04f); if (views.TryGetValue(g, out var v)) { v.rig?.Restart("Fire"); v.fired = 0.3f; fx.Burst(Muzzle(g), Pink, 4, 1.5f, 0.2f, 0.18f); } };
             Post P(float x, float z, float roam, params GreyKind[] who) { var p = new Post { at = new Vector3(x, land.Height(x, z), z), roam = roam, who = who, group = 100 + posts.Count }; posts.Add(p); return p; }
-            P(-2f, -388f, 16f, GreyKind.Scout); P(330f, 303f, 19f, GreyKind.Scout, GreyKind.Trooper, GreyKind.Scout, GreyKind.Trooper, GreyKind.Shield); P(-430f, -350f, 20f, GreyKind.Scout, GreyKind.Scout); P(-22f, 398f, 20f, GreyKind.Scout, GreyKind.Trooper);
+            P(-2f, -388f, 18f, GreyKind.Scout, GreyKind.Scout, GreyKind.Scout); P(330f, 303f, 19f, GreyKind.Scout, GreyKind.Trooper, GreyKind.Scout, GreyKind.Trooper, GreyKind.Shield); P(-430f, -350f, 20f, GreyKind.Scout, GreyKind.Scout); P(-22f, 398f, 20f, GreyKind.Scout, GreyKind.Trooper);
+            foreach (var p in posts) { var s = Spawn("GreyShip", p.at, Quaternion.identity, 0.42f); p.ship = s != null ? s.transform : new GameObject("Ship").transform; p.beam = Beam("Camp light", 2f, 95f, BeamGreen, out var look); look.sharedMaterial.SetFloat("_Power", 0.5f); p.beam.position = p.at - Vector3.up; }
         }
         static Texture2D Raw(string name, int w, int h, TextureFormat f) { var t = new Texture2D(w, h, f, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = name }; t.LoadRawTextureData(Resources.Load<TextAsset>("Realm/" + name).bytes); t.Apply(false); return t; }
 
@@ -51,12 +53,14 @@ namespace FlexNyx.Gameplay.Realm
         void StepFight(float dt)
         {
             bool foot = mode == Mode.Walk, there = foot || mode == Mode.Fly; Vector3 me = foot ? walk.Position + Vector3.up * 0.9f : Me;
+            Welcome(dt, me, there);
             foreach (var p in posts)
             {
+                StepCamp(p, dt);
                 float d = Vector3.Distance(p.at, me); if (p.away > 0f) p.away -= dt;
-                if (!p.here && d < 95f && p.away <= 0f) { p.here = true; for (int i = 0; i < p.who.Length; i++) { float a = i * 2.4f, r = i == 0 ? 0f : 4f + i; Vector3 at = p.at + new Vector3(Mathf.Sin(a) * r, 1f, Mathf.Cos(a) * r); AddGrey(p.who[i], at, p.group, p.roam, false); } }
+                if (!p.here && d < 140f && p.away <= 0f) { p.here = true; for (int i = 0; i < p.who.Length; i++) { float a = i * 2.4f, r = i == 0 ? 0f : 4f + i; Vector3 at = p.at + new Vector3(Mathf.Sin(a) * r, 1f, Mathf.Cos(a) * r); AddGrey(p.who[i], at, p.group, p.roam, false); } }
                 else if (p.here && greys.Alive(p.group) == 0) { p.here = false; p.away = 240f; if (there && d < 60f) { Toast("All clear"); fx.Play("Star", 0.6f); Drop(PickKind.Ammo, Gun.None, 0, p.at + Vector3.up); if (p.who.Length > 2) Drop(PickKind.Heart, Gun.None, 0, p.at + new Vector3(1.5f, 1f, 0.5f)); } }
-                else if (p.here && d > 135f) { p.here = false; for (int i = greys.all.Count - 1; i >= 0; i--) if (greys.all[i].group == p.group) { Undress(greys.all[i]); greys.all.RemoveAt(i); } }
+                else if (p.here && d > 185f) { p.here = false; for (int i = greys.all.Count - 1; i >= 0; i--) if (greys.all[i].group == p.group) { Undress(greys.all[i]); greys.all.RemoveAt(i); } }
             }
             bool hit = greys.Step(dt, me, foot ? 0.5f : 1.25f, there && safeT <= 0f && !noHurt, there);
             if (hit) { fx.Burst(me, Pink, 18, 3.5f, 0.3f, 0.4f); fightT = 6f; if (!foot) { sim.Speed *= 0.6f; } Hurt(null); }
@@ -67,6 +71,23 @@ namespace FlexNyx.Gameplay.Realm
             }
             left.Clear(); foreach (var g in views.Keys) if (g.state == Grey.State.Gone || !greys.all.Contains(g)) left.Add(g); foreach (var g in left) Undress(g);
             foreach (var kv in views) Show(kv.Key, kv.Value, dt);
+        }
+
+        // ---- the first fight: three Scouts float down across the pond a few seconds after you start, in plain view of the village
+        const int WelcomeGroup = 90; bool welcomeHere;
+        void Welcome(float dt, Vector3 me, bool there)
+        {
+            if (save.welcomed) return; float d = Vector3.Distance(me, new Vector3(-97f, 9f, -468f));
+            if (!welcomeHere) { if (there && playT > 3f && d < 60f) { welcomeHere = true; fx.Play("Beam", 0.7f); Big("Greys in the village!"); foreach (var x in new[] { -105f, -97f, -89f }) { AddGrey(GreyKind.Scout, new Vector3(x, land.Height(x, -455f) + 13f + Mathf.Abs(x + 97f) * 0.3f, -455f), WelcomeGroup, 60f, true).late = 1.6f; fx.Burst(new Vector3(x, 14f, -455f), BeamGreen, 26, 4f, 0.45f, 0.9f); } } return; }
+            if (greys.Alive(WelcomeGroup) == 0) { save.welcomed = true; GameState.MarkDirty(); Toast("The village is safe"); fx.Play("Star", 0.7f); Drop(PickKind.Heart, Gun.None, 0, new Vector3(-97f, 10f, -455f)); }
+            else if (d > 170f) { welcomeHere = false; for (int i = greys.all.Count - 1; i >= 0; i--) if (greys.all[i].group == WelcomeGroup) { Undress(greys.all[i]); greys.all.RemoveAt(i); } }
+        }
+
+        /// <summary>A camp has a small ship hanging over it and a tall green light. When the camp is beaten the ship flees.</summary>
+        void StepCamp(Post p, float dt)
+        {
+            bool busy = p.away <= 0f; p.up = Mathf.MoveTowards(p.up, busy ? 0f : 1f, dt * 0.3f); float eye = Vector3.Distance(p.at, cam.transform.position); bool on = p.up < 1f; if (p.ship.gameObject.activeSelf != on) p.ship.gameObject.SetActive(on);
+            if (on) { p.ship.position = p.at + Vector3.up * (11f + Mathf.Sin(Time.time * 0.8f + p.at.x) * 0.5f + 160f * p.up * p.up); p.ship.Rotate(0f, 22f * dt, 0f); } bool lit = p.up < 0.05f && eye < 700f; if (p.beam.gameObject.activeSelf != lit) p.beam.gameObject.SetActive(lit); if (lit) { float wide = Mathf.Max(1.6f, eye * 0.010f); p.beam.localScale = new Vector3(wide, 95f, wide); }
         }
 
         void Show(Grey g, GreyView v, float dt)

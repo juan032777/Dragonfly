@@ -15,13 +15,13 @@ namespace FlexNyx.Gameplay.Realm
         class Pick { public PickKind kind; public Gun gun; public int ammo; public Vector3 pos; public Transform view; public Renderer post; public float t, back; public bool spot, carried, gone; public Vector3 home; }
         readonly List<Pick> picks = new List<Pick>(); readonly RealmArms arms = new RealmArms(); PropSet guns; Material postMat; Mesh postMesh; Pick swapFor;
         /// <summary>Places a gun is always waiting while you don't have one like it.</summary>
-        static readonly (Gun gun, float x, float z)[] GunSpots = { (Gun.Spark, -40f, -408f), (Gun.Comet, 321f, 308f) };
+        static readonly (Gun gun, float x, float z)[] GunSpots = { (Gun.Spark, -94f, -480f), (Gun.GreyBlaster, -40f, -408f), (Gun.Comet, 321f, 308f), (Gun.GreyRifle, -238f, -262f), (Gun.Spark, 320f, -180f) };
 
         void SetUpGuns()
         {
-            guns = PropSet.Load("guns"); postMat = new Material(Resources.Load<Shader>("Realm/RealmBeam")); postMat.SetTexture("_Noise", noise); postMesh = Tube(1f, 18);
+            guns = PropSet.Load("guns");
             if (save.gun0 >= 0) arms.Take((Gun)save.gun0, save.ammo0, false); if (save.gun1 >= 0) arms.Take((Gun)save.gun1, save.ammo1, false); arms.Refilled = false;
-            foreach (var s in GunSpots) { var p = Drop(PickKind.Gun, s.gun, GunInfo.Of(s.gun).load * 2, new Vector3(s.x, land.Height(s.x, s.z) + 1f, s.z)); p.spot = true; p.home = p.pos; }
+            foreach (var s in GunSpots) { var p = Drop(PickKind.Gun, s.gun, GunInfo.Of(s.gun).load * 2, new Vector3(s.x, land.Height(s.x, s.z) + 1f, s.z)); p.spot = true; p.home = p.pos; }     // tall lights you can see from the air
             armWalk = new Arms(flexRig, tuning.flexHeight / CharacterRig.FlexBlenderHeight); armRide = new Arms(rider, tuning.nyxLength / CharacterRig.NyxBlenderLength * CharacterRig.FlexScaleOnNyx); GunChanged(false);
         }
         void SaveGuns() { save.gun0 = (int)arms.slot[0]; save.gun1 = (int)arms.slot[1]; save.ammo0 = arms.ammo[0]; save.ammo1 = arms.ammo[1]; GameState.MarkDirty(); }
@@ -56,7 +56,7 @@ namespace FlexNyx.Gameplay.Realm
             for (int i = picks.Count - 1; i >= 0; i--)
             {
                 var p = picks[i]; if (p.gone) { p.back -= dt; if (p.back <= 0f && !arms.Holds(p.gun) && (p.home - Me).sqrMagnitude > 25f * 25f) { p.gone = false; p.ammo = GunInfo.Of(p.gun).load * 2; p.view.gameObject.SetActive(true); } continue; }
-                p.t += dt; if (p.carried) continue; float floor = Mathf.Max(solids.Floor(p.pos.x, p.pos.z, p.pos.y), 0f) + 0.95f; p.pos.y = Mathf.MoveTowards(p.pos.y, floor, 7f * dt); p.view.SetPositionAndRotation(p.pos + Vector3.up * Mathf.Sin(p.t * 2.2f) * 0.1f, Quaternion.Euler(0f, p.t * 70f, 0f)); p.post.enabled = (p.pos - Me).sqrMagnitude < 170f * 170f;
+                p.t += dt; if (p.carried) continue; float floor = Mathf.Max(solids.Floor(p.pos.x, p.pos.z, p.pos.y), 0f) + 0.95f; p.pos.y = Mathf.MoveTowards(p.pos.y, floor, 7f * dt); p.view.SetPositionAndRotation(p.pos + Vector3.up * Mathf.Sin(p.t * 2.2f) * 0.1f, Quaternion.Euler(0f, p.t * 70f, 0f)); float eye = Vector3.Distance(p.pos, cam.transform.position); p.post.enabled = eye < (p.spot ? 420f : 170f); if (p.spot) { float wide = Mathf.Max(0.42f, eye * 0.011f); p.post.sharedMaterial.SetFloat("_Power", Mathf.Lerp(0.35f, 1f, eye / 70f)); p.post.transform.localScale = new Vector3(wide, 60f, wide); }
                 if (!can || p.t < 0.35f) continue; float d = Vector3.Distance(p.pos, me); if (d > near) continue;
                 if (d < reach) { if (Collect(p)) continue; } if (p.kind == PickKind.Gun && arms.Full && !arms.Holds(p.gun)) { if (swapFor == null || d < Vector3.Distance(swapFor.pos, me)) swapFor = p; }
             }

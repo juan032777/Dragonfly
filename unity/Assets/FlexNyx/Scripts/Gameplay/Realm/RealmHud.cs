@@ -61,8 +61,21 @@ namespace FlexNyx.Gameplay.Realm
                 if (g.state != Grey.State.Aim && g.state != Grey.State.Fire) continue; Vector3 p = cam.WorldToViewportPoint(g.Chest); if (p.z > 0f && p.x > 0.03f && p.x < 0.97f && p.y > 0.05f && p.y < 0.97f) continue; float a = Mathf.DeltaAngle(cam.transform.eulerAngles.y, Bearing(cam.transform.position, g.pos)); bool rightSide = a > 0f; float y = h * Mathf.Lerp(0.36f, 0.52f, Mathf.InverseLerp(20f, 180f, Mathf.Abs(a))), x = rightSide ? w - 20f : 20f, b = 0.65f + 0.35f * Mathf.Sin(Time.time * 7f);
                 var m = GUI.matrix; GUIUtility.RotateAroundPivot(rightSide ? 0f : 180f, new Vector2(x, y) * UiScale); GUI.color = new Color(1f, 0.3f, 0.68f, b); if (ringTex != null) GUI.DrawTexture(new Rect(x - 15f, y - 21f, 30f, 42f), ringTex); GUI.matrix = m; GUI.color = Color.white;
             }
-            if (bigT > 0f) { big.fontSize = 32; Label(new Rect(0f, h * 0.235f, w, 44f), bigText, big, new Color(0.75f, 1f, 0.85f), Mathf.Clamp01(bigT * 2f) * Mathf.Clamp01((2.6f - bigT) * 5f)); }
+            if (bigT > 0f) { big.fontSize = bigText.Length > 17 ? 26 : 32; Label(new Rect(0f, h * 0.235f, w, 44f), bigText, big, new Color(0.75f, 1f, 0.85f), Mathf.Clamp01(bigT * 2f) * Mathf.Clamp01((2.6f - bigT) * 5f)); }
             if (tipT > 0f) Label(new Rect(20f, h * 0.60f, w - 40f, 50f), tip, mid, new Color(1f, 1f, 0.85f), Mathf.Clamp01(tipT * 2f));
+        }
+        /// <summary>Small round signs for the nearest things worth going to: over the thing itself when it is in the picture, else at the edge, with how far it is.</summary>
+        void Markers(float w, float h)
+        {
+            if (mode == Mode.Rescue) return; Vector3 me = Me; Pick gun = null; float best = 420f; if (!arms.Full) foreach (var p in picks) { if (p.kind != PickKind.Gun || p.gone || p.carried || arms.Holds(p.gun)) continue; float d = Vector3.Distance(p.pos, me); if (d < best) { best = d; gun = p; } }
+            Post camp = null; best = 2000f; foreach (var p in posts) { if (p.away > 0f) continue; float d = Vector3.Distance(p.at, me); if (d < best) { best = d; camp = p; } }
+            if (camp != null) Sign(camp.at + Vector3.up * 5f, me, new Color(0.18f, 0.62f, 0.36f, 0.92f), 3, null, w, h); if (gun != null && !arms.HasGun) Sign(gun.pos, me, new Color(0.16f, 0.36f, 0.62f, 0.92f), (int)gun.gun, null, w, h);
+            if (drop == DropState.Warn || drop == DropState.Fight || drop == DropState.Win && crate != null || cameToYou && save.dropsWon == 0) Sign(dropAt + Vector3.up * 4f, me, new Color(0.36f, 0.85f, 0.5f, 0.95f), -1, "!", w, h);
+        }
+        void Sign(Vector3 at, Vector3 me, Color c, int icon, string word, float w, float h)
+        {
+            float far = Vector3.Distance(at, me); if (far < 16f) return; Vector3 v = cam.WorldToViewportPoint(at); float x, y, top = Top + 104f, low = h - 345f; if (v.z < 0f) { v.x = 1f - v.x; v.y = 0f; } x = v.x * w; y = (1f - v.y) * h; if (v.z < 0f) x = x > w * 0.5f ? w : 0f;
+            x = Mathf.Clamp(x, 27f, w - 27f); y = Mathf.Clamp(y, top, Mathf.Max(top + 40f, low)); TouchHud.Disc(x, y, 17f, c, new Color(1f, 1f, 1f, 0.95f)); if (icon >= 0) Icon(icon, new Vector2(x, y), 29f); else { button.fontSize = 20; Label(new Rect(x - 17f, y - 14f, 34f, 28f), word, button, Color.white); } button.fontSize = 11; Label(new Rect(x - 30f, y + 16f, 60f, 16f), $"{far:0} m", button, Color.white, 0.9f);
         }
         int jobIcon(Job j) => nyxSees != null && nyxSees.kind == GreyKind.Trooper ? 4 : 3;
 
@@ -91,13 +104,13 @@ namespace FlexNyx.Gameplay.Realm
             GUI.color = Color.white; if (mothFlash > 0f) Label(new Rect(16f, Top + 60f, 200f, 24f), "+ moths   " + GameState.Data.wallet.moths, small, new Color(0.9f, 0.84f, 1f), Mathf.Clamp01(mothFlash * 2f));
             // Pause.
             TouchHud.Disc(PauseAt.x, PauseAt.y, 21f, new Color(0.10f, 0.16f, 0.30f, 0.85f), new Color(1f, 1f, 1f, 0.9f)); GUI.color = Color.white; GUI.DrawTexture(new Rect(PauseAt.x - 7f, PauseAt.y - 8f, 5f, 16f), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(PauseAt.x + 2f, PauseAt.y - 8f, 5f, 16f), Texture2D.whiteTexture);
-            if (WebPilot.Active || Application.isEditor) Label(new Rect(w - 150f, Top + 46f, 134f, 18f), $"{fps:0} fps", new GUIStyle(small) { fontSize = 11, alignment = TextAnchor.MiddleRight }, Color.white, 0.75f);
+            if (WebPilot.Active || Application.isEditor) Label(new Rect(w - 310f, Top + 46f, 294f, 18f), testKeys ? $"{fps:0} fps  {beasts.Count}c {AliveGreys}g {nests.Count}n {drop} {(int)save.runTime}s" : $"{fps:0} fps", new GUIStyle(small) { fontSize = 11, alignment = TextAnchor.MiddleRight }, Color.white, 0.75f);
             if (!paused)
             {
                 if (input.StickOn) TouchHud.Stick(new Vector2(input.StickFrom.x / s, h - input.StickFrom.y / s), new Vector2(input.StickNow.x / s, h - input.StickNow.y / s), input.stickRadius, true); else TouchHud.Stick(StickHome, StickHome, input.stickRadius, false);
                 Round(FireAt, FireR, "FIRE", new Color(0.93f, 0.38f, 0.17f), input.Fire, 20); bool foot = mode == Mode.Walk || mode == Mode.Rescue; Round(MainAt, SmallR, foot ? "JUMP" : "BOOST", foot ? new Color(0.25f, 0.55f, 0.92f) : new Color(0.88f, 0.65f, 0.2f), input.Main, 14); if (ActionShown) Round(ActionAt, SmallR, foot ? "FLY" : "LAND", foot ? new Color(0.62f, 0.4f, 0.92f) : new Color(0.27f, 0.7f, 0.4f), false, 14);
             }
-            if (!paused) FightHud(w, h);
+            if (!paused) { Markers(w, h); FightHud(w, h); }
             if (nameT > 0f && bigT <= 0f && !paused) { float a = Mathf.Clamp01(nameT * 1.5f) * Mathf.Clamp01(((nameBig ? 4.2f : 2.4f) - nameT) * 3f); big.fontSize = nameBig ? 34 : 23; Label(new Rect(0f, h * 0.19f, w, 44f), areaName, big, new Color(1f, 0.95f, 0.8f), a); Label(new Rect(0f, h * 0.19f + (nameBig ? 40f : 31f), w, 26f), areaLine, mid, new Color(0.85f, 0.95f, 1f), a); }
             if (toastT > 0f && !paused) Label(new Rect(20f, h * 0.31f, w - 40f, 44f), toast, mid, Color.white, Mathf.Clamp01(toastT * 2f));
             if (Time.timeSinceLevelLoad < 9f && !paused) Label(new Rect(20f, h * 0.60f, w - 40f, 60f), "Left thumb moves · drag on the right to look\nFLY calls Nyx, any time, even in mid-air", mid, new Color(1f, 1f, 0.9f), Mathf.Clamp01(9f - Time.timeSinceLevelLoad));

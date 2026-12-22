@@ -12,7 +12,7 @@ namespace FlexNyx.Gameplay.Realm
         public GreyKind kind; public State state; public Vector3 pos, home; public float yaw, hp, shield, t, wait, leash; public bool armed = true, onLand;
         /// <summary>Which group he belongs to: they wake up together.</summary>
         public int group;
-        public Vector3 go; public float strafe = 1f, think, stunFor, hurtT, panic; public int burst; public bool moving;
+        public Vector3 go; public float late, strafe = 1f, think, stunFor, hurtT, panic; public int burst; public bool moving;
         public object view;
         public bool Alive => state != State.Beamed && state != State.Gone;
         public Vector3 Chest => pos + Vector3.up * 0.95f;
@@ -99,7 +99,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 case Grey.State.Beamed: g.pos.y += (2f + 16f * g.t) * dt; if (g.t > 1.1f) g.state = Grey.State.Gone; return;
                 case Grey.State.Hover:
-                    { float y = world.Floor(g.pos.x, g.pos.z, 9999f > g.pos.y ? g.pos.y : g.pos.y); g.pos.y -= 6.5f * dt; g.yaw = Mathf.MoveTowardsAngle(g.yaw, Bearing(to), 120f * dt); if (g.pos.y <= y) { g.pos.y = y; g.home = g.pos; Go(g, Grey.State.Fight); g.wait = R(0.7f, 1.8f); g.think = 0f; } return; }
+                    { float y = world.Floor(g.pos.x, g.pos.z, 9999f > g.pos.y ? g.pos.y : g.pos.y); g.pos.y -= 6.5f * dt; g.yaw = Mathf.MoveTowardsAngle(g.yaw, Bearing(to), 120f * dt); if (g.pos.y <= y) { g.pos.y = y; g.home = g.pos; Go(g, Grey.State.Fight); g.wait = R(0.7f, 1.8f) + g.late; g.think = 0f; } return; }
                 case Grey.State.Stun: Settle(g, dt); if (g.t > g.stunFor) Go(g, Grey.State.Fight); return;
                 case Grey.State.Patrol:
                     if (present && dist < Sees && Clear(g.Chest, me)) { Wake(g.group); return; }
@@ -164,6 +164,12 @@ namespace FlexNyx.Gameplay.Realm
             Vector3 at = g.pos + Dir(g.yaw) * 0.7f + Vector3.up * 1.15f, d = me - at; float off = 0.035f * d.magnitude; d.x += R(-off, off); d.y += R(-off, off) * 0.5f; d.z += R(-off, off);
             GreyShot s = null; foreach (var q in shots) if (!q.on) { s = q; break; } if (s == null) { if (shots.Count >= 26) return; shots.Add(s = new GreyShot()); }
             s.on = true; s.pos = at; s.dir = d.normalized * k.bolt; s.left = 2.4f; s.from = g; Shot(g);
+        }
+
+        /// <summary>A pink shot from something else of theirs (a drone).</summary>
+        public void Fire(Vector3 at, Vector3 dir, float speed)
+        {
+            GreyShot s = null; foreach (var q in shots) if (!q.on) { s = q; break; } if (s == null) { if (shots.Count >= 26) return; shots.Add(s = new GreyShot()); } s.on = true; s.pos = at; s.dir = dir.normalized * speed; s.left = 3f; s.from = null;
         }
 
         public enum Result { Miss, Blocked, ShieldBroken, Hurt, Beaten }
