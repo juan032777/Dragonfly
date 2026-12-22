@@ -68,10 +68,10 @@ namespace FlexNyx.Gameplay.Realm
         void Markers(float w, float h)
         {
             if (mode == Mode.Rescue) return; Vector3 me = Me; Pick gun = null; float best = 420f; if (!arms.Full) foreach (var p in picks) { if (p.kind != PickKind.Gun || p.gone || p.carried || arms.Holds(p.gun)) continue; float d = Vector3.Distance(p.pos, me); if (d < best) { best = d; gun = p; } }
-            SeedSigns(me, w, h);
+            SeedSigns(me, w, h); LifeSigns(me, w, h);
             Post camp = null; best = 2000f; for (int i = 0; i < posts.Count; i++) { var p = posts[i]; if (p.away > 0f || (save.campsBeaten & 1 << i) != 0) continue; float d = Vector3.Distance(p.at, me); if (d < best) { best = d; camp = p; } }
             if (camp != null) Sign(camp.at + Vector3.up * 5f, me, new Color(0.18f, 0.62f, 0.36f, 0.92f), 3, null, w, h); if (gun != null && !arms.HasGun) Sign(gun.pos, me, new Color(0.16f, 0.36f, 0.62f, 0.92f), (int)gun.gun, null, w, h);
-            if (drop == DropState.Warn || drop == DropState.Fight || drop == DropState.Win && crate != null && Vector3.Distance(me, dropAt) < 220f || cameToYou && save.dropsWon == 0) Sign(dropAt + Vector3.up * 4f, me, new Color(0.36f, 0.85f, 0.5f, 0.95f), -1, "!", w, h);
+            if (drop == DropState.Warn || drop == DropState.Fight || drop == DropState.Win && crate != null && Vector3.Distance(me, dropAt) < 220f || calling || cameToYou && save.dropsWon == 0) Sign(dropAt + Vector3.up * 4f, me, new Color(0.36f, 0.85f, 0.5f, 0.95f), -1, "!", w, h);
         }
         void Sign(Vector3 at, Vector3 me, Color c, int icon, string word, float w, float h, float close = 16f)
         {

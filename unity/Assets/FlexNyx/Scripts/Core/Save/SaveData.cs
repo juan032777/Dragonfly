@@ -47,6 +47,7 @@ namespace FlexNyx.Save
         public int build;                                    // which test version this save was made in; a new version starts a fresh run
         public float runTime;                                // seconds played in this run
         public int seedsFound, seedsPlaced;                  // moon seeds picked up and set in their sockets, one bit each (0-3 the camps, 4 the Light Drop)
+        public int ships;                                    // supply ships shot down
         public int campsBeaten;                              // one bit for each alien camp
         public int aliens, creatures, heartsLost, runMoths;  // for the results page
         public int souls, golden, soulsEaten;                // souls toward the next extra life (8), golden hearts in hand, and all souls eaten

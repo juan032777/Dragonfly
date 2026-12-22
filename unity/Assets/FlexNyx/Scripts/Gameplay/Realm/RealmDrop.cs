@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FlexNyx.Save;
 using UnityEngine;
 
@@ -18,7 +19,15 @@ namespace FlexNyx.Gameplay.Realm
         void SetUpDrop()
         {
             dropAt = new Vector3(60f, land.Height(60f, -360f), -360f); dropBeam = Beam("Light Drop", 5.2f, 62f, BeamGreen, out dropBeamLook); dropCore = Beam("Light Drop core", 2.6f, 62f, new Color(0.75f, 1f, 0.85f), out dropCoreLook); dropBeam.position = dropCore.position = dropAt - Vector3.up * 0.5f;
-            var s = Spawn("GreyShip", dropAt + Vector3.up * 300f, Quaternion.identity, 1f); ship = s != null ? s.transform : new GameObject("Ship").transform; shipShade = Quad("Ship shade", 34f, new Material(shadow.GetComponent<Renderer>().sharedMaterial)); shipShade.position = dropAt + Vector3.up * 0.12f; HideDrop();
+            var s = Spawn("GreyShip", dropAt + Vector3.up * 300f, Quaternion.identity, 1f); ship = s != null ? s.transform : new GameObject("Ship").transform; shipShade = Quad("Ship shade", 34f, new Material(shadow.GetComponent<Renderer>().sharedMaterial)); shipShade.position = dropAt + Vector3.up * 0.12f; HideDrop(); if (save.dropsWon > 0) dropWait = 60f;
+        }
+        bool calling; readonly List<int> dropped = new List<int>();
+        /// <summary>After the first one: a pale light shows over one of the ten checked places, not too near and not too far, and it starts when you go there.</summary>
+        void CallNext(Vector3 me)
+        {
+            if (map.drops == null || map.drops.Length == 0) return; if (dropped.Count >= map.drops.Length - 1) dropped.Clear(); int pick = -1; float best = 1e9f;
+            for (int i = 0; i < map.drops.Length; i++) { if (dropped.Contains(i)) continue; var s = map.drops[i]; float d = Vector2.Distance(new Vector2(me.x, me.z), new Vector2(s.x, s.z)), off = (d < 110f ? 900f : 0f) + Mathf.Max(0f, d - 330f) + Random.Range(0f, 160f); if (off < best) { best = off; pick = i; } }
+            dropped.Add(pick); var at = map.drops[pick]; MoveDrop(new Vector3(at.x, land.Height(at.x, at.z), at.z)); calling = true; dropBeam.gameObject.SetActive(true); fx.Play("Beam", 0.5f); Toast("A strange light in the distance...");
         }
         bool cameToYou;
         /// <summary>The first Light Drop finds you: on open ground near where you are, as soon as things are quiet after 65 seconds.</summary>
@@ -44,9 +53,11 @@ namespace FlexNyx.Gameplay.Realm
         {
             if (dropWait > 0f) dropWait -= dt; if (bigT > 0f) bigT -= dt; if (shake > 0f) shake -= dt; dropT += dt; Vector3 me = Me; float d = Vector2.Distance(new Vector2(me.x, me.z), new Vector2(dropAt.x, dropAt.z)); bool there = mode == Mode.Walk || mode == Mode.Fly;
             float wantMood = drop == DropState.Warn || drop == DropState.Fight ? 1f : 0f; if (mood != wantMood) { mood = Mathf.MoveTowards(mood, wantMood, dt * 0.45f); RealmLight.Mood(cam, mood); }
+            if (drop == DropState.Off && !calling && save.dropsWon > 0 && dropWait <= 0f && there && fightT <= 0f) CallNext(me);
+            if (calling) { float eye = Vector3.Distance(dropAt, cam.transform.position), wide = Mathf.Max(3f, eye * 0.012f); dropBeam.localScale = new Vector3(wide, 90f, wide); dropBeamLook.sharedMaterial.SetFloat("_Power", Mathf.Lerp(0.10f, 0.42f, eye / 260f) * (1f + 0.25f * Mathf.Sin(Time.time * Breath * Mathf.PI * 2f))); }
             switch (drop)
             {
-                case DropState.Off: if (there && (FirstDrop(me) || dropWait <= 0f && save.runTime > 60f && d < 60f && me.y - dropAt.y < 90f)) { drop = DropState.Warn; dropT = 0f; wave = -1; fx.StopMusic(0.7f); fx.Play("Alarm", 0.9f); for (int i = 0; i < 5; i++) { float a = i * 1.26f; fx.Burst(dropAt + new Vector3(Mathf.Sin(a) * 15f, 7f, Mathf.Cos(a) * 15f), new Color(0.12f, 0.14f, 0.18f), 9, 7f, 0.45f, 1.4f); } Big("Something is coming..."); ship.gameObject.SetActive(true); shipShade.gameObject.SetActive(true); } break;
+                case DropState.Off: if (there && (FirstDrop(me) || dropWait <= 0f && save.runTime > 60f && d < 60f && me.y - dropAt.y < 90f)) { calling = false; dropBeam.gameObject.SetActive(false); dropBeam.localScale = new Vector3(5.2f, 62f, 5.2f); drop = DropState.Warn; dropT = 0f; wave = -1; fx.StopMusic(0.7f); fx.Play("Alarm", 0.9f); for (int i = 0; i < 5; i++) { float a = i * 1.26f; fx.Burst(dropAt + new Vector3(Mathf.Sin(a) * 15f, 7f, Mathf.Cos(a) * 15f), new Color(0.12f, 0.14f, 0.18f), 9, 7f, 0.45f, 1.4f); } Big("Something is coming..."); ship.gameObject.SetActive(true); shipShade.gameObject.SetActive(true); } break;
                 case DropState.Warn:
                     ship.position = dropAt + Vector3.up * Mathf.Lerp(190f, 40f, Mathf.SmoothStep(0f, 1f, dropT / 3.6f)); if (mode == Mode.Walk && !input.Looking) { camPitch = Mathf.MoveTowards(camPitch, -24f, 14f * dt); camYaw = Mathf.MoveTowardsAngle(camYaw, Bearing(walk.Position, dropAt), 60f * dt); }     // look up: here they come
                     if (dropT < 4f) break;
@@ -57,7 +68,7 @@ namespace FlexNyx.Gameplay.Realm
                     else if (greys.Alive(DropGroup) == 0) { if (wave >= RealmGreys.Waves.Length - 1) Win(); else { waveWait = 2.6f; fx.Play("Star", 0.7f); Big("Wave " + (wave + 1) + " beaten"); Drop(PickKind.Ammo, Gun.None, 0, dropAt + new Vector3(3f, 1.5f, 0f)); if (hearts < maxHearts) Drop(PickKind.Heart, Gun.None, 0, dropAt + new Vector3(-3f, 1.5f, 0f)); } }
                     if (d > (mode == Mode.Fly ? 190f : 90f)) { EndDrop(45f); Toast("You got away"); } break;
                 case DropState.Win:
-                    beamPower = Mathf.MoveTowards(beamPower, 0f, dt * 1.5f); ship.position += Vector3.up * (10f + 60f * dropT) * dt; ship.Rotate(0f, 200f * dt, 0f); if (crate != null) StepCrate(dt, me); if (dropT > 4f && crate == null) { drop = DropState.Off; HideDrop(); } break;
+                    beamPower = Mathf.MoveTowards(beamPower, 0f, dt * 1.5f); ship.position += Vector3.up * (10f + 60f * dropT) * dt; ship.Rotate(0f, 200f * dt, 0f); if (crate != null) StepCrate(dt, me); if (dropT > 60f && crate != null && d > 160f) { Destroy(crate.gameObject); crate = null; } if (dropT > 4f && crate == null) { drop = DropState.Off; HideDrop(); } break;
                 case DropState.Leave: beamPower = Mathf.MoveTowards(beamPower, 0f, dt * 1.5f); ship.position += Vector3.up * (10f + 50f * dropT) * dt; if (dropT > 3f) { drop = DropState.Off; HideDrop(); } break;
             }
             if (drop == DropState.Off) return; ship.Rotate(0f, 14f * dt, 0f); if (dropBeam.gameObject.activeSelf) { float breath = 1f + 0.16f * Mathf.Sin(Time.time * Breath * Mathf.PI * 2f), slam = Mathf.Clamp01(1f - dropT * 2.5f) * (drop == DropState.Fight ? 1f : 0f); dropBeamLook.sharedMaterial.SetFloat("_Power", beamPower * 0.34f * breath + slam * 0.2f); dropCoreLook.sharedMaterial.SetFloat("_Power", beamPower * 0.17f * breath); }
@@ -65,8 +76,9 @@ namespace FlexNyx.Gameplay.Realm
 
         void NextWave()
         {
-            wave++; var who = RealmGreys.Waves[wave]; Big("Wave " + (wave + 1) + " of " + RealmGreys.Waves.Length); fx.Play("Beam", 0.45f, 0.1f);
-            for (int i = 0; i < who.Length; i++) { float a = i * Mathf.PI * 2f / who.Length + wave; AddGrey(who[i], dropAt + new Vector3(Mathf.Sin(a) * 3.6f, 15f + i * 2.2f, Mathf.Cos(a) * 3.6f), DropGroup, 21f, true); }
+            wave++; var who = new List<GreyKind>(RealmGreys.Waves[wave]); for (int i = 0; i < Mathf.Min(2, save.dropsWon); i++) who.Add(i == 0 ? GreyKind.Scout : GreyKind.Trooper);      // the later ones are a little bigger
+            Big("Wave " + (wave + 1) + " of " + RealmGreys.Waves.Length); fx.Play("Beam", 0.45f, 0.1f);
+            for (int i = 0; i < who.Count; i++) { float a = i * Mathf.PI * 2f / who.Count + wave; AddGrey(who[i], dropAt + new Vector3(Mathf.Sin(a) * 3.6f, 15f + i * 2.2f, Mathf.Cos(a) * 3.6f), DropGroup, 21f, true); }
         }
         void Big(string s) { bigText = s; bigT = 2.6f; }
 

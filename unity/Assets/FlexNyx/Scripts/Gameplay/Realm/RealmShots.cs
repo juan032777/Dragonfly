@@ -16,7 +16,7 @@ namespace FlexNyx.Gameplay.Realm
         readonly List<Bolt> bolts = new List<Bolt>(); readonly List<Break> breaks = new List<Break>(); Material boltBlue, boltOrange;
         float sinceShot = 9f, tapT, fireHeldT, aimBlend; int nextHeart = 4;
         /// <summary>Where he is aiming while FIRE is in use, and the alien or crate there.</summary>
-        Vector3 aimDir = Vector3.forward; Grey aimGrey; Break aimBreak; bool Target => aimGrey != null || aimBeast != null || aimBreak != null; bool Aiming => fireHeldT > 0f;
+        Vector3 aimDir = Vector3.forward; Grey aimGrey; Break aimBreak; bool Target => aimShip || aimGrey != null || aimBeast != null || aimBreak != null; bool Aiming => fireHeldT > 0f;
 
         void SetUpBreakables()
         {
@@ -33,7 +33,7 @@ namespace FlexNyx.Gameplay.Realm
         /// </summary>
         void FindTarget(Vector3 at, float range, bool foot, bool moving)
         {
-            Vector3 face = foot ? Quaternion.Euler(0f, walk.Yaw, 0f) * Vector3.forward : FlyAim, view = foot ? Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward : FlyAim; var keep = aimGrey; var keepB = aimBeast; aimGrey = null; aimBeast = null; aimBreak = null; float score = float.MaxValue;
+            Vector3 face = foot ? Quaternion.Euler(0f, walk.Yaw, 0f) * Vector3.forward : FlyAim, view = foot ? Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward : FlyAim; var keep = aimGrey; var keepB = aimBeast; aimGrey = null; aimBeast = null; aimBreak = null; aimShip = false; float score = float.MaxValue;
             foreach (var g in greys.all)
             {
                 if (!g.Alive) continue; Vector3 d = g.Chest - at; float m = d.magnitude; if (m > range) continue; float a = Vector3.Angle(face, d), b = Vector3.Angle(view, d), open = foot ? (m < 13f ? 180f : 75f) : 22f; if (Mathf.Min(a, b) > open) continue;
@@ -44,6 +44,7 @@ namespace FlexNyx.Gameplay.Realm
                 if (g.doing == Doing.Leave) continue; Vector3 d = g.Mid - at; float m = d.magnitude; if (m > range) continue; float a = Vector3.Angle(face, d), b = Vector3.Angle(view, d), open = foot ? (m < 9f ? 180f : 60f) : 24f; if (Mathf.Min(a, b) > open) continue;
                 float s = m + 3f + Mathf.Min(a, b * 0.9f) * range / (foot ? 130f : 50f) - (g == keepB ? 4f : 0f); if (s < score && Clear(at, g.Mid)) { score = s; aimBeast = g; aimGrey = null; }
             }
+            if (ShipThere) { Vector3 d = cargoAt - at, e = new Vector3(d.x, foot ? 0f : d.y, d.z); if (d.magnitude < CargoRange(range, foot) && Mathf.Min(Vector3.Angle(face, e), Vector3.Angle(view, e)) < (foot ? 60f : 30f) && d.magnitude * 0.6f < score) { aimShip = true; aimGrey = null; aimBeast = null; return; } }
             if (aimGrey != null || aimBeast != null) return;
             foreach (var b in breaks)
             {
@@ -62,13 +63,13 @@ namespace FlexNyx.Gameplay.Realm
             if (can && (input.Fire || tapT > 0f) && !ringOpen)
             {
                 var gun = GunInfo.Of(arms.Current); bool moving = foot && input.Steer.magnitude > 0.15f; Vector3 at = foot ? walk.Position + Vector3.up * 1.1f : sim.Position + Vector3.up * 0.5f; fireHeldT = 0.4f;
-                FindTarget(at, foot ? gun.range : gun.range * 2.1f, foot, moving); Vector3 dir = aimGrey != null ? aimGrey.Chest - at : aimBeast != null ? Lead(at, foot) - at : aimBreak != null ? aimBreak.mid - at : foot ? Quaternion.Euler(0f, walk.Yaw, 0f) * Vector3.forward : FlyAim; aimDir = dir.normalized;
+                FindTarget(at, foot ? gun.range : gun.range * 2.1f, foot, moving); Vector3 dir = aimShip ? cargoAt + cargoDir * CargoSpeed * Vector3.Distance(at, cargoAt) / (62f + (foot ? 0f : sim.Speed)) - at : aimGrey != null ? aimGrey.Chest - at : aimBeast != null ? Lead(at, foot) - at : aimBreak != null ? aimBreak.mid - at : foot ? Quaternion.Euler(0f, walk.Yaw, 0f) * Vector3.forward : FlyAim; aimDir = dir.normalized;
                 if (tapT > 0f && sinceShot >= gun.every || input.Fire && sinceShot >= gun.holdEvery)
                 {
                     tapT = 0f; sinceShot = 0f; Bolt b = null; foreach (var q in bolts) if (!q.on) { b = q; break; }
                     if (b != null)
                     {
-                        Vector3 from = at + aimDir * (foot ? 0.9f : 1.8f); float speed = 62f + (foot ? 0f : sim.Speed); b.on = true; b.pos = from; b.dir = aimDir * speed; b.left = (foot ? gun.range : gun.range * 2.1f) / speed; b.power = gun.power; b.orange = gun.orange; b.look.sharedMaterial = gun.orange ? boltOrange : boltBlue;
+                        Vector3 from = at + aimDir * (foot ? 0.9f : 1.8f); float speed = 62f + (foot ? 0f : sim.Speed); b.on = true; b.pos = from; b.dir = aimDir * speed; b.left = (aimShip ? CargoRange(foot ? gun.range : gun.range * 2.1f, foot) * 1.15f : foot ? gun.range : gun.range * 2.1f) / speed; b.power = gun.power; b.orange = gun.orange; b.look.sharedMaterial = gun.orange ? boltOrange : boltBlue;
                         float big = (foot ? 1f : 1.6f) * (arms.Current == Gun.Cannon ? 0.8f : 1f); b.view.localScale = new Vector3(0.26f, 0.26f, 1.2f) * big; b.view.gameObject.SetActive(true); Turn(b);
                         fx.Play(gun.sound, 0.5f, 0.07f, 0.05f); fx.Burst(from, gun.orange ? new Color(1f, 0.6f, 0.2f) : new Color(0.4f, 0.95f, 1f), 3, 1.4f, 0.16f, 0.16f); kick = 1f;
                     }
@@ -84,6 +85,8 @@ namespace FlexNyx.Gameplay.Realm
                     Vector3 p = b.pos + step * (i / 3f);
                     foreach (var g in greys.all) if (g.Alive && Mathf.Abs(p.y - g.Chest.y) < 1.05f && (p.x - g.pos.x) * (p.x - g.pos.x) + (p.z - g.pos.z) * (p.z - g.pos.z) < 0.75f * 0.75f) { HitGrey(g, b.power, b.dir, p, false); hit = true; break; }
                     if (!hit) for (int q = beasts.Count - 1; q >= 0; q--) { var c = beasts[q]; float wide = c.air ? 1.5f : 0.95f; if (c.doing != Doing.Leave && (c.Mid - p).sqrMagnitude < wide * wide) { HitBeast(c, b.power, b.dir); hit = true; break; } }
+                    if (!hit && InShip(p)) { HitShip(b.power, p); hit = true; break; }
+                    if (!hit) for (int q = supplies.Count - 1; q >= 0; q--) if (!supplies[q].gone && (supplies[q].pos + Vector3.up * 0.7f - p).sqrMagnitude < 1.7f) { OpenSupply(supplies[q]); hit = true; break; }
                     if (!hit) foreach (var k in breaks) if (!k.item.gone && (k.mid - p).sqrMagnitude < (k.size + 0.35f) * (k.size + 0.35f)) { BreakOpen(k); hit = true; break; }
                     if (!hit && (solids.Inside(p, 0.2f) || p.y < 0f)) { fx.Burst(p, p.y < 0f ? new Color(0.8f, 1f, 1f) : new Color(1f, 0.85f, 0.55f), 7, 2.2f, 0.2f, 0.3f); hit = true; }
                 }

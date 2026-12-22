@@ -13,6 +13,8 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>Which group he belongs to: they wake up together.</summary>
         public int group;
         public Vector3 go; public float late, strafe = 1f, think, stunFor, hurtT, panic; public int burst; public bool moving;
+        /// <summary>A patrol's path: where to, which way along it, and how far to one side he walks.</summary>
+        public Vector3[] route; public int leg, step = 1; public float side;
         public object view;
         public bool Alive => state != State.Beamed && state != State.Gone;
         public Vector3 Chest => pos + Vector3.up * 0.95f;
@@ -103,6 +105,13 @@ namespace FlexNyx.Gameplay.Realm
                 case Grey.State.Stun: Settle(g, dt); if (g.t > g.stunFor) Go(g, Grey.State.Fight); return;
                 case Grey.State.Patrol:
                     if (present && dist < Sees && Clear(g.Chest, me)) { Wake(g.group); return; }
+                    if (g.route != null)
+                    {
+                        // Up and down the path, side by side, with a short stop at each end.
+                        if (g.wait > 0f && g.think <= 0f) { g.wait -= dt; Settle(g, dt); return; } Vector3 a = g.route[g.leg], b = g.route[Mathf.Clamp(g.leg - g.step, 0, g.route.Length - 1)], along = a - b; along.y = 0f; Vector3 aim = a + (along.sqrMagnitude > 0.01f ? new Vector3(along.z, 0f, -along.x).normalized : Vector3.zero) * g.side * g.step; g.think -= dt;
+                        if (Flat(aim, g.pos) < 1f || g.think <= 0f) { int next = g.leg + g.step; if (next < 0 || next >= g.route.Length) { g.step = -g.step; next = g.leg + g.step; g.wait = R(1.5f, 3f); g.leg = next; g.think = 0f; g.home = g.pos; return; } g.leg = next; g.think = 9f; g.wait = 0f; }
+                        Walk(g, aim, k.speed * 0.5f, dt, true); g.home = g.pos; Settle(g, dt); return;
+                    }
                     if (Flat(g.go, g.pos) < 0.6f || g.think <= 0f) { if (g.t > g.wait) { g.go = g.home + Dir(R(0f, 360f)) * R(2f, Mathf.Min(8f, g.leash)); g.think = 4f; g.t = 0f; g.wait = R(3f, 6f); } } else { g.think -= dt; Walk(g, g.go, k.speed * 0.42f, dt, true); }
                     Settle(g, dt); return;
                 case Grey.State.Aim:

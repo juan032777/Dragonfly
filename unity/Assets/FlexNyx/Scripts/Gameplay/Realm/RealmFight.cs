@@ -77,6 +77,7 @@ namespace FlexNyx.Gameplay.Realm
                 else if (p.here && greys.Alive(p.group) == 0) { p.here = false; p.away = 240f; CampBeaten(posts.IndexOf(p)); if (there && d < 90f) { fx.Play("Star", 0.6f); Drop(PickKind.Ammo, Gun.None, 0, p.at + Vector3.up); if (p.who.Length > 2) Drop(PickKind.Heart, Gun.None, 0, p.at + new Vector3(1.5f, 1f, 0.5f)); } }
                 else if (p.here && d > 185f) { p.here = false; for (int i = greys.all.Count - 1; i >= 0; i--) if (greys.all[i].group == p.group) { Undress(greys.all[i]); greys.all.RemoveAt(i); } }
             }
+            StepLife(dt);
             bool hit = greys.Step(dt, me, foot ? 0.5f : 1.25f, there && safeT <= 0f && !noHurt, there);
             if (hit) { fx.Burst(me, Pink, 18, 3.5f, 0.3f, 0.4f); fightT = 6f; if (!foot) { sim.Speed *= 0.6f; } Hurt(null); }
             // Shots.
