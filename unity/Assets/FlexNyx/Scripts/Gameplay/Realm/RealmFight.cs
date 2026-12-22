@@ -1,0 +1,106 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FlexNyx.Gameplay.Realm
+{
+    /// <summary>Draws the Greys, their guns and pink shots, and decides what a hit does to Flex or to them. The rules are in RealmGreys.cs.</summary>
+    public partial class RealmLevel
+    {
+        class GreyView
+        {
+            public GreyKind kind; public Transform root, gun, shield; public CharacterRig rig; public Renderer glow, beam; public Renderer[] body; public float lift, fired;
+        }
+        /// <summary>A few soldiers who always live somewhere: centre, how far they roam, who.</summary>
+        class Post { public Vector3 at; public float roam, away; public GreyKind[] who; public int group; public bool here, beaten; }
+
+        RealmGreys greys; readonly List<Post> posts = new List<Post>(); readonly Dictionary<GreyKind, Stack<GreyView>> spare = new Dictionary<GreyKind, Stack<GreyView>>(); readonly List<GreyView> shown = new List<GreyView>(); readonly Dictionary<Grey, GreyView> views = new Dictionary<Grey, GreyView>();
+        Material suit, glass, boltPink; MaterialPropertyBlock flash; readonly List<Transform> pinks = new List<Transform>(); static readonly Color Pink = new Color(1f, 0.25f, 0.65f), BeamGreen = new Color(0.42f, 1f, 0.6f); const float GreyTall = 1.12f;
+        float fightT;
+
+        void SetUpGreys()
+        {
+            greys = new RealmGreys(solids, 11); flash = new MaterialPropertyBlock(); var pal = Raw("GreyPalette", 16, 2, TextureFormat.RGBA32); suit = new Material(Resources.Load<Shader>("Realm/RealmSuit")); suit.SetTexture("_BaseMap", pal); glass = new Material(Resources.Load<Shader>("Realm/RealmGlass"));
+            foreach (var s in map.solids) { float top = s.y1 - land.Height(s.x, s.z); if (s.r > 0.9f && s.r < 3.4f && top > 1.1f && top < 3.6f) greys.cover.Add(new Vector3(s.x, s.r, s.z)); }
+            greys.Woke = g => { fx.Play("Alarm", 0.35f); Toast("Greys!"); };
+            greys.Aiming = g => { if ((g.pos - Me).sqrMagnitude < 40f * 40f) fx.Play("Charge", 0.45f, 0.06f, 0.1f); };
+            greys.Shot = g => { fx.Play("Zap", 0.5f, 0.08f, 0.04f); if (views.TryGetValue(g, out var v)) { v.rig?.Restart("Fire"); v.fired = 0.3f; fx.Burst(Muzzle(g), Pink, 4, 1.5f, 0.2f, 0.18f); } };
+            Post P(float x, float z, float roam, params GreyKind[] who) { var p = new Post { at = new Vector3(x, land.Height(x, z), z), roam = roam, who = who, group = 100 + posts.Count }; posts.Add(p); return p; }
+            P(-2f, -388f, 16f, GreyKind.Scout); P(330f, 303f, 19f, GreyKind.Scout, GreyKind.Trooper, GreyKind.Scout, GreyKind.Trooper, GreyKind.Shield); P(-430f, -350f, 20f, GreyKind.Scout, GreyKind.Scout); P(-22f, 398f, 20f, GreyKind.Scout, GreyKind.Trooper);
+        }
+        static Texture2D Raw(string name, int w, int h, TextureFormat f) { var t = new Texture2D(w, h, f, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = name }; t.LoadRawTextureData(Resources.Load<TextAsset>("Realm/" + name).bytes); t.Apply(false); return t; }
+
+        Vector3 Muzzle(Grey g) => g.pos + Quaternion.Euler(0f, g.yaw, 0f) * new Vector3(0.1f, 1.18f, 0.95f);
+
+        GreyView NewView(GreyKind kind)
+        {
+            if (spare.TryGetValue(kind, out var s) && s.Count > 0) { var o = s.Pop(); o.root.gameObject.SetActive(true); return o; }
+            var v = new GreyView { kind = kind, root = new GameObject("Grey " + kind).transform }; v.root.SetParent(transform, false); v.rig = CharacterRig.SpawnGrey(v.root, (int)kind, (kind == GreyKind.Scout ? 1.57f : kind == GreyKind.Trooper ? 1.6f : 1.64f) * GreyTall);
+            if (v.rig != null)
+            {
+                v.body = v.rig.Renderers; foreach (var r in v.body) { r.sharedMaterials = new[] { suit, glass }; r.receiveShadows = false; }
+                v.rig.Hold("Aim"); Transform Hold(string bone, string model) { var b = v.rig.Bone(bone); var p = guns != null ? guns.Get(model) : null; if (b == null || p == null) return null; var h = new GameObject(model).transform; var m = Instantiate(p, h); m.transform.localPosition = Vector3.zero; foreach (var r in m.GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; } h.SetPositionAndRotation(b.position, v.root.rotation); h.localScale = Vector3.one * 0.92f * GreyTall; h.SetParent(b, true); return h; }
+                v.gun = Hold("hand_n", kind == GreyKind.Trooper ? "GreyRifle" : "GreyBlaster"); if (kind == GreyKind.Shield) v.shield = Hold("hand_p", "GreyShield");
+            }
+            v.glow = fx.Glow(v.root, Pink, 0.2f); Beam("Up", 0.8f, 14f, BeamGreen, out v.beam); v.beam.transform.SetParent(v.root, false); return v;
+        }
+        void Dress(Grey g) { var v = NewView(g.kind); views[g] = v; g.view = v; v.lift = 0f; v.fired = 0f; v.beam.enabled = false; if (v.gun != null) v.gun.gameObject.SetActive(true); if (v.shield != null) v.shield.gameObject.SetActive(true); v.root.localScale = Vector3.one; }
+        void Undress(Grey g) { if (!views.TryGetValue(g, out var v)) return; views.Remove(g); v.root.gameObject.SetActive(false); if (!spare.TryGetValue(v.kind, out var s)) spare[v.kind] = s = new Stack<GreyView>(); s.Push(v); }
+        Grey AddGrey(GreyKind k, Vector3 at, int group, float leash, bool sky) { var g = greys.Add(k, at, group, leash, sky); Dress(g); return g; }
+
+        readonly List<Grey> left = new List<Grey>();
+        void StepFight(float dt)
+        {
+            bool foot = mode == Mode.Walk, there = foot || mode == Mode.Fly; Vector3 me = foot ? walk.Position + Vector3.up * 0.9f : Me;
+            foreach (var p in posts)
+            {
+                float d = Vector3.Distance(p.at, me); if (p.away > 0f) p.away -= dt;
+                if (!p.here && d < 95f && p.away <= 0f) { p.here = true; for (int i = 0; i < p.who.Length; i++) { float a = i * 2.4f, r = i == 0 ? 0f : 4f + i; Vector3 at = p.at + new Vector3(Mathf.Sin(a) * r, 1f, Mathf.Cos(a) * r); AddGrey(p.who[i], at, p.group, p.roam, false); } }
+                else if (p.here && greys.Alive(p.group) == 0) { p.here = false; p.away = 240f; if (there && d < 60f) { Toast("All clear"); fx.Play("Star", 0.6f); Drop(PickKind.Ammo, Gun.None, 0, p.at + Vector3.up); if (p.who.Length > 2) Drop(PickKind.Heart, Gun.None, 0, p.at + new Vector3(1.5f, 1f, 0.5f)); } }
+                else if (p.here && d > 135f) { p.here = false; for (int i = greys.all.Count - 1; i >= 0; i--) if (greys.all[i].group == p.group) { Undress(greys.all[i]); greys.all.RemoveAt(i); } }
+            }
+            bool hit = greys.Step(dt, me, foot ? 0.5f : 1.25f, there && safeT <= 0f && !noHurt, there);
+            if (hit) { fx.Burst(me, Pink, 18, 3.5f, 0.3f, 0.4f); fightT = 6f; if (!foot) { sim.Speed *= 0.6f; } Hurt(null); }
+            // Shots.
+            for (int i = 0; i < greys.shots.Count; i++)
+            {
+                if (i >= pinks.Count) { var t = Piece("Pink shot", Hub.HubArt.LowSphere(), boltPink); t.localScale = new Vector3(0.3f, 0.3f, 0.95f); pinks.Add(t); } var s = greys.shots[i]; var v = pinks[i]; bool was = v.gameObject.activeSelf; if (was != s.on) { v.gameObject.SetActive(s.on); if (!s.on) fx.Burst(s.pos, Pink, 5, 2f, 0.2f, 0.25f); } if (s.on) v.SetPositionAndRotation(s.pos, Quaternion.LookRotation(s.dir));
+            }
+            left.Clear(); foreach (var g in views.Keys) if (g.state == Grey.State.Gone || !greys.all.Contains(g)) left.Add(g); foreach (var g in left) Undress(g);
+            foreach (var kv in views) Show(kv.Key, kv.Value, dt);
+        }
+
+        void Show(Grey g, GreyView v, float dt)
+        {
+            v.root.SetPositionAndRotation(g.pos, Quaternion.Euler(0f, g.yaw, 0f)); if (v.fired > 0f) v.fired -= dt; bool gone = g.state == Grey.State.Beamed; v.beam.enabled = gone; if (gone) { float k = Mathf.Clamp01(1f - g.t / 1.1f); v.beam.sharedMaterial.SetFloat("_Power", 1.4f * k); v.beam.transform.position = new Vector3(g.pos.x, solids.Ground(g.pos.x, g.pos.z), g.pos.z); v.root.localScale = Vector3.one * Mathf.Lerp(0.35f, 1f, k); }
+            if (v.rig != null)
+            {
+                string clip = gone ? "Beamed" : g.state == Grey.State.Hover ? "Hover" : g.state == Grey.State.Stun ? "Hit" : g.state == Grey.State.Aim || g.state == Grey.State.Fire ? "Aim" : g.moving ? "Run" : g.state == Grey.State.Patrol ? "Idle" : g.armed ? "Aim" : "Idle";
+                if (!(v.fired > 0f && g.state == Grey.State.Fire)) v.rig.Play(clip, 0.12f, clip == "Run" ? Mathf.Clamp(RealmGreys.Of(g).speed / 3.6f * (g.state == Grey.State.Patrol ? 0.55f : 1f), 0.5f, 1.6f) : 1f);
+                flash.SetFloat("_Flash", g.hurtT > 0f ? 0.75f : 0f); foreach (var r in v.body) r.SetPropertyBlock(flash, 0);
+            }
+            if (v.gun != null) v.gun.gameObject.SetActive(g.armed); if (v.shield != null) v.shield.gameObject.SetActive(g.HasShield);
+            // The warning: the muzzle glows, bigger and bigger.
+            bool aim = g.state == Grey.State.Aim; v.glow.enabled = aim; if (aim) { float k = Mathf.Clamp01(g.t / RealmGreys.Of(g).aim); v.glow.transform.position = Muzzle(g); v.glow.transform.rotation = cam.transform.rotation; v.glow.transform.localScale = Vector3.one * Mathf.Lerp(0.25f, 1.5f, k * k); LevelFx.SetGlow(v.glow, Pink * Mathf.Lerp(0.4f, 1.3f, k)); }
+        }
+
+        /// <summary>Something of ours hits a soldier.</summary>
+        void HitGrey(Grey g, float power, Vector3 dir, Vector3 at, bool pierce)
+        {
+            fightT = 6f; var r = greys.Hit(g, power, dir, pierce);
+            switch (r)
+            {
+                case RealmGreys.Result.Blocked: fx.Play("Ting", 0.6f, 0.08f, 0.06f); fx.Burst(at, new Color(1f, 0.6f, 0.9f), 6, 2.5f, 0.2f, 0.25f); if (!toldShield) { toldShield = true; tip = "His shield stops shots. Go round him, or send Nyx"; tipT = 4.5f; } break;
+                case RealmGreys.Result.ShieldBroken: fx.Play("Shatter", 0.9f); fx.Burst(at, new Color(1f, 0.5f, 0.85f), 30, 4f, 0.35f, 0.7f); break;
+                case RealmGreys.Result.Hurt: fx.Play("Armor", 0.45f, 0.1f, 0.05f); fx.Burst(at, new Color(0.8f, 1f, 1f), 6, 2.4f, 0.22f, 0.25f); break;
+                case RealmGreys.Result.Beaten: fx.Play("Beamed", 0.8f, 0.06f); fx.Burst(g.Chest, BeamGreen, 26, 3f, 0.35f, 0.8f); Loot(g); break;
+            }
+        }
+        bool toldShield; int sinceAmmo, sinceHeart;
+        void Loot(Grey g)
+        {
+            Moths(3, g.Chest); sinceAmmo++; sinceHeart++; bool ammo = arms.NeedsAmmo && (sinceAmmo >= 3 || Random.value < 0.35f), heart = hearts < maxHearts && (sinceHeart >= 4 || Random.value < 0.15f);
+            if (heart) { sinceHeart = 0; Drop(PickKind.Heart, Gun.None, 0, g.Chest); } else if (ammo) { sinceAmmo = 0; Drop(PickKind.Ammo, Gun.None, 0, g.Chest); }
+            else if (g.armed && !arms.Full && Random.value < 0.3f) Drop(PickKind.Gun, g.kind == GreyKind.Trooper ? Gun.GreyRifle : Gun.GreyBlaster, g.kind == GreyKind.Trooper ? 20 : 10, g.Chest);
+        }
+    }
+}

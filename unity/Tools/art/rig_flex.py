@@ -53,6 +53,21 @@ def build_flex(tri_target=38000):
     bind(mesh, arm)
     return arm, mesh, tris
 
+# ---- running and walking. One leg's whole step in 8 moments, starting as the heel lands; the other leg does the same half a step later.
+# Degrees: thigh forward is minus, knee bends plus, toe down plus. bob = how high the body is, in metres.
+RUN = dict(thigh=(-36, -22, -2, 18, 30, 4, -34, -46), knee=(14, 34, 28, 14, 20, 88, 104, 52), foot=(-10, 2, 0, 12, 34, 30, 8, -8), bob=(-.01, -.055, -.02, .035), lean=13, hips=9, chest=15, arm=44, elbow=78, cannon=16, side=4)
+WALK = dict(thigh=(-24, -17, -6, 7, 18, 8, -14, -25), knee=(4, 15, 9, 5, 14, 48, 44, 14), foot=(-14, -2, 0, 5, 20, 20, 4, -12), bob=(-.015, -.022, .012, .010), lean=4, hips=6, chest=9, arm=24, elbow=28, cannon=8, side=3)
+def gait(arm, name, frames, G):
+    keys = {}
+    for i in range(9):
+        k, n = i % 8, (i + 4) % 8; swing = math.cos(i / 8 * 2 * math.pi)       # +1: his cannon-side leg is in front, so the free arm is too
+        keys[round(frames * i / 8, 3)] = {
+            'root': ('loc', 0, G['bob'][i % 4], 0), 'hips': ('w', 2, G['side'] * math.sin(i / 8 * 2 * math.pi), G['hips'] * swing),
+            'spine': ('w', G['lean'] * .6, 0, -G['hips'] * swing * .7), 'chest': ('w', G['lean'] * .5, 0, -G['chest'] * swing), 'head': ('w', -G['lean'] * .85, 0, (G['chest'] + G['hips'] * .4) * swing * .8),
+            'thigh_p': ('w', G['thigh'][k], 0, 0), 'shin_p': ('w', G['knee'][k], 0, 0), 'foot_p': ('w', G['foot'][k], 0, 0), 'thigh_n': ('w', G['thigh'][n], 0, 0), 'shin_n': ('w', G['knee'][n], 0, 0), 'foot_n': ('w', G['foot'][n], 0, 0),
+            'upper_n': ('w', -G['arm'] * swing + 6, 0, 4), 'fore_n': ('w', -G['elbow'] - 14 * swing, 0, 0), 'upper_p': ('w', G['cannon'] * swing + 4, 0, 0)}
+    action(arm, name, frames, keys)
+
 def flex_actions(arm):
     def mirror(d):  # leg swing helper: (p, n)
         return d
@@ -60,12 +75,7 @@ def flex_actions(arm):
         0: {'spine': (0, 0, 0), 'head': (0, 0, 0)},
         30: {'spine': (-2.5, 0, 0), 'head': (2, 0, 0), 'upper_n': (0, 0, 3)},
         60: {'spine': (0, 0, 0), 'head': (0, 0, 0)}})
-    run = {}
-    for f, ph in ((0, 1), (5, 0), (10, -1), (15, 0), (20, 1)):
-        run[f] = {'thigh_p': (-38 * ph, 0, 0), 'thigh_n': (38 * ph, 0, 0),
-                  'shin_p': (max(0, 55 * ph) + 10, 0, 0), 'shin_n': (max(0, -55 * ph) + 10, 0, 0),
-                  'upper_n': (-30 * ph, 0, 0), 'spine': (-10, 0, 3 * ph), 'root': ('loc', 0, 0.03 * abs(ph), 0)}
-    action(arm, 'Run', 20, run)
+    gait(arm, 'Run', 20, RUN); gait(arm, 'Walk', 24, WALK)
     action(arm, 'Jump', 10, {0: {'thigh_p': (0, 0, 0)},
         10: {'thigh_p': (-45, 0, 0), 'shin_p': (70, 0, 0), 'thigh_n': (-10, 0, 0), 'shin_n': (30, 0, 0), 'upper_n': (-70, 0, 0), 'spine': (-6, 0, 0)}}, loop=False)
     action(arm, 'Fall', 10, {0: {'thigh_p': (-15, 0, 0), 'shin_p': (25, 0, 0), 'thigh_n': (10, 0, 0), 'shin_n': (20, 0, 0), 'upper_n': (0, 0, -40)},

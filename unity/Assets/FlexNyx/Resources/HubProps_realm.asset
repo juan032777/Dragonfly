@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: HubProps_realm
   m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.PropSet
   props:
+  - {fileID: 919132149155446097, guid: c443e20d474fd469a500471b0547a620, type: 3}
   - {fileID: 919132149155446097, guid: 0f62662bb1da41d8c8f5f9af5fc3c075, type: 3}
   - {fileID: 919132149155446097, guid: 15c96f54c1d3d55ab754d0138ec0af3c, type: 3}
   - {fileID: 919132149155446097, guid: fcc35d3ca8c33ff10fd51cbf4572b567, type: 3}
@@ -35,6 +36,8 @@ MonoBehaviour:
   - {fileID: 919132149155446097, guid: 80cda2c56ecc23d2ab46d5ee9c39d560, type: 3}
   - {fileID: 919132149155446097, guid: 8d1ef2c6b87f48b468c23ea597363c84, type: 3}
   - {fileID: 919132149155446097, guid: 382b713a1629de2b93c1454c5a1a5096, type: 3}
+  - {fileID: 919132149155446097, guid: bd92e181ea643ac4af7093c220d34885, type: 3}
+  - {fileID: 919132149155446097, guid: 1d19b3908856414ae5c7d11894dcc19f, type: 3}
   - {fileID: 919132149155446097, guid: 19054bf09125d2b1e273ec7c23b76871, type: 3}
   - {fileID: 919132149155446097, guid: 4a66d1f23ee1588b2ca122f14fc63649, type: 3}
   - {fileID: 919132149155446097, guid: e57f82aa17c65a132d39515cf16872e9, type: 3}
@@ -78,6 +81,7 @@ MonoBehaviour:
   - {fileID: 919132149155446097, guid: f746e9ef5ac12bc5c14105c51e14c0a5, type: 3}
   - {fileID: 919132149155446097, guid: 771e0d3477e1aeb0301bafe733a1ce22, type: 3}
   - {fileID: 919132149155446097, guid: d593433c56bc694542dca6d2c6148e4a, type: 3}
+  - {fileID: 919132149155446097, guid: 31816d0c00b487cf18f7075c74a32f6c, type: 3}
   - {fileID: 919132149155446097, guid: 10832da6fdc2d9f640271eb8f44cca1b, type: 3}
   - {fileID: 919132149155446097, guid: 0057a226162022f55524564a72fd7a27, type: 3}
   - {fileID: 919132149155446097, guid: 2c1107a2b115ff314ce0c9bd94c0e37f, type: 3}

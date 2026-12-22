@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3d6428cc4bbbbee5cba8bc61096281a, type: 3}
+  m_Name: HubProps_guns
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.PropSet
+  props:
+  - {fileID: 919132149155446097, guid: da2830376e2f1a65742a1e4a83ca8bc6, type: 3}
+  - {fileID: 919132149155446097, guid: 808c9c075126c532f269a40df808da08, type: 3}
+  - {fileID: 919132149155446097, guid: 428cece91b1288177a8be2d566b34d77, type: 3}
+  - {fileID: 919132149155446097, guid: 225a3f8a709638ac89bb9aeeaeb0c01b, type: 3}
+  - {fileID: 919132149155446097, guid: ac8ad8bcc0aee1473b13dbbec940b5a8, type: 3}
+  - {fileID: 919132149155446097, guid: 35049318d15ef7c1e28e244e8a13f9d1, type: 3}

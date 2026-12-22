@@ -40,6 +40,16 @@ namespace FlexNyx.Gameplay
             return Spawn(closeUp && m.nyxHD != null ? m.nyxHD : m.nyx, parent, Vector3.left, forward, length, NyxBlenderLength, b => b.size.x);
         }
 
+        /// <summary>Spawns a Grey soldier (0 Scout, 1 Trooper, 2 Shield, 3 Sniper, 4 Captain) this tall, facing forward.</summary>
+        public static CharacterRig SpawnGrey(Transform parent, int kind, float height)
+        {
+            var m = Models; if (m == null || m.greys == null || kind >= m.greys.Length || m.greys[kind] == null) return null;
+            return Spawn(m.greys[kind], parent, Vector3.forward, Vector3.forward, height, height, b => b.size.y);
+        }
+
+        /// <summary>Puts the model in the first frame of a clip right now (for fitting things into hands).</summary>
+        public void Hold(string clip) { if (Anim == null || Anim[clip] == null) return; Anim.Play(clip); Anim[clip].time = 0f; Anim.Sample(); current = clip; }
+
         static CharacterRig Spawn(GameObject prefab, Transform parent, Vector3 modelForward, Vector3 viewForward,
                                   float size, float blenderSize, System.Func<Bounds, float> measure)
         {

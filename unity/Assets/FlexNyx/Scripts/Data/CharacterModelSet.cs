@@ -19,6 +19,9 @@ namespace FlexNyx.Data
         public GameObject flexHD;
         public GameObject nyxHD;
 
+        [Tooltip("The Greys, light copies for the game: Scout, Trooper, Shield, Sniper, Captain.")]
+        public GameObject[] greys = new GameObject[0];
+
         static CharacterModelSet cached;
         static bool looked;
 

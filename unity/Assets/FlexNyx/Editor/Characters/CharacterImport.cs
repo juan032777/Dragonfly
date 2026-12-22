@@ -20,12 +20,12 @@ namespace FlexNyx.EditorTools
         const string Folder = "Assets/FlexNyx/Art/Characters/";
         const string MaterialTable = Folder + "CharacterMaterials.json";
         const string SetPath = "Assets/FlexNyx/Resources/CharacterModels.asset";
-        static readonly HashSet<string> Loops = new HashSet<string> { "Idle", "Run", "Fall", "Ride", "Fly", "Hover", "Dive", "Glide" };
+        static readonly HashSet<string> Loops = new HashSet<string> { "Idle", "Run", "Fall", "Ride", "Fly", "Hover", "Dive", "Glide", "Walk", "Aim" };
 
         [System.Serializable] class MatEntry { public string name; public float[] color; public float metallic, smoothness; public float[] emission; public float emissionStrength, alpha; }
         [System.Serializable] class MatTable { public MatEntry[] materials; }
 
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5;
 
         bool IsCharacter => assetPath.StartsWith(Folder) && assetPath.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase);
 
@@ -160,7 +160,10 @@ namespace FlexNyx.EditorTools
                 set = ScriptableObject.CreateInstance<CharacterModelSet>();
                 AssetDatabase.CreateAsset(set, SetPath);
             }
-            if (set.flex == flex && set.nyx == nyx && set.flexHD == flexHD && set.nyxHD == nyxHD) return;
+            var greys = System.Array.ConvertAll(new[] { "Scout", "Trooper", "Shield", "Sniper", "Captain" }, k => AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "Grey" + k + "Lite.fbx"));
+            bool same = set.greys != null && set.greys.Length == greys.Length; for (int i = 0; same && i < greys.Length; i++) same = set.greys[i] == greys[i];
+            if (same && set.flex == flex && set.nyx == nyx && set.flexHD == flexHD && set.nyxHD == nyxHD) return;
+            set.greys = greys;
             set.flex = flex;
             set.nyx = nyx;
             set.flexHD = flexHD;

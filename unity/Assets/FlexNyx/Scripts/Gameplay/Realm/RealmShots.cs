@@ -5,60 +5,78 @@ using UnityEngine;
 namespace FlexNyx.Gameplay.Realm
 {
     /// <summary>
-    /// FIRE in the realm: Flex's own arm cannon, on foot and from Nyx's back, never runs out. Shots lean toward the nearest thing worth hitting.
-    /// Crates, pots, rotten logs and puffballs break and come back a few minutes after you leave. Found guns come in step 2.
+    /// FIRE in the realm, on foot and from Nyx's back, with the arm cannon or a found gun (numbers in RealmArms.cs). Shots go where Flex faces
+    /// and lean toward the nearest thing worth hitting; he keeps running the way the joystick says and only his upper body turns to aim.
+    /// Crates, pots, rotten logs and puffballs break and come back a few minutes after you leave.
     /// </summary>
     public partial class RealmLevel
     {
-        const float Every = 0.2f, BoltSpeed = 62f;
-        class Bolt { public Transform view; public Vector3 pos, dir; public float left; public RealmPlants.Item target; public bool on; }
+        class Bolt { public Transform view; public Renderer look; public Vector3 pos, dir; public float left, power; public bool on, orange; }
         class Break { public RealmPlants.Item item; public Vector3 mid; public float size; }
-        readonly List<Bolt> bolts = new List<Bolt>(); readonly List<Break> breaks = new List<Break>();
-        float coolT, fireHeldT; float? aimYaw; int nextHeart = 4;
+        readonly List<Bolt> bolts = new List<Bolt>(); readonly List<Break> breaks = new List<Break>(); Material boltBlue, boltOrange;
+        float sinceShot = 9f, tapT, fireHeldT, aimBlend; int nextHeart = 4;
+        /// <summary>Where he is aiming while FIRE is in use, and the alien or crate there.</summary>
+        Vector3 aimDir = Vector3.forward; Grey aimGrey; Break aimBreak; bool Aiming => fireHeldT > 0f;
 
         void SetUpBreakables()
         {
             foreach (var k in map.breaks) if (plants.items.TryGetValue(k, out var l)) foreach (var it in l) breaks.Add(new Break { item = it, size = (k == "Puffball" ? 1.05f : k == "RottenLog" ? 1.1f : 0.8f) * it.scale, mid = it.pos + Vector3.up * (k == "RottenLog" ? 0.45f : 0.6f) * it.scale });
-            var mesh = Gameplay.Hub.HubArt.LowSphere(); var m = new Material(Resources.Load<Material>("ShaderKeep/LitGlow")); m.color = new Color(0.4f, 0.95f, 1f); m.SetColor("_BaseColor", m.color); m.SetColor("_EmissionColor", new Color(0.35f, 1.3f, 1.6f) * 1.6f);
-            for (int i = 0; i < 18; i++) { var t = Piece("Shot", mesh, m); t.localScale = new Vector3(0.3f, 0.3f, 1.5f); t.gameObject.SetActive(false); bolts.Add(new Bolt { view = t }); }
+            var mesh = Hub.HubArt.LowSphere(); Material Glow(Color c, Color e) { var m = new Material(Resources.Load<Material>("ShaderKeep/LitGlow")); m.color = c; m.SetColor("_BaseColor", c); m.SetColor("_EmissionColor", e); return m; }
+            boltBlue = Glow(new Color(0.4f, 0.95f, 1f), new Color(0.55f, 2.1f, 2.5f)); boltOrange = Glow(new Color(1f, 0.6f, 0.25f), new Color(2.6f, 1.0f, 0.2f)); boltPink = Glow(new Color(1f, 0.35f, 0.75f), new Color(2.6f, 0.4f, 1.5f));
+            for (int i = 0; i < 24; i++) { var t = Piece("Shot", mesh, boltBlue); t.gameObject.SetActive(false); bolts.Add(new Bolt { view = t, look = t.GetComponent<Renderer>() }); }
         }
 
-        /// <summary>The thing nearest the middle of his aim, or null.</summary>
-        Break Target(Vector3 at, Vector3 dir, float range, float wide)
+        bool Clear(Vector3 a, Vector3 b) { int n = Mathf.CeilToInt(Vector3.Distance(a, b) / 1.5f); for (int i = 1; i < n; i++) if (solids.Inside(Vector3.Lerp(a, b, i / (float)n), 0.2f)) return false; return true; }
+
+        /// <summary>
+        /// Finds what to aim at. On foot: aliens almost anywhere you can see or face, crates only straight ahead. Flying: near the middle.
+        /// </summary>
+        void FindTarget(Vector3 at, float range, bool foot, bool moving)
         {
-            Break best = null; float score = float.MaxValue;
+            Vector3 face = foot ? Quaternion.Euler(0f, walk.Yaw, 0f) * Vector3.forward : FlyAim, view = foot ? Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward : FlyAim; var keep = aimGrey; aimGrey = null; aimBreak = null; float score = float.MaxValue;
+            foreach (var g in greys.all)
+            {
+                if (!g.Alive) continue; Vector3 d = g.Chest - at; float m = d.magnitude; if (m > range) continue; float a = Vector3.Angle(face, d), b = Vector3.Angle(view, d), open = foot ? (m < 13f ? 180f : 75f) : 22f; if (Mathf.Min(a, b) > open) continue;
+                float s = m + Mathf.Min(a, b * 0.9f) * range / (foot ? 130f : 50f) - (g == keep ? 4f : 0f); if (s < score && Clear(at, g.Chest)) { score = s; aimGrey = g; }
+            }
+            if (aimGrey != null) return;
             foreach (var b in breaks)
             {
-                if (b.item.gone) continue; Vector3 d = b.mid - at; float m = d.magnitude; if (m > range || m < 0.3f) continue; float a = Vector3.Angle(dir, d); if (a > wide && m > 2.5f) continue;
-                float s = m + a * range / 60f; if (s < score && Clear(at, b.mid)) { score = s; best = b; }
+                if (b.item.gone) continue; Vector3 d = b.mid - at; float m = d.magnitude; if (m > range || m < 0.3f) continue; float a = Vector3.Angle(face, d); if (foot && !moving) a = Mathf.Min(a, Vector3.Angle(view, d)); if (a > (foot ? 30f : 15f) && m > 2.2f) continue;
+                float s = m + a * range / 45f; if (s < score && Clear(at, b.mid)) { score = s; aimBreak = b; }
             }
-            return best;
         }
-        bool Clear(Vector3 a, Vector3 b) { int n = Mathf.CeilToInt(Vector3.Distance(a, b) / 1.5f); for (int i = 1; i < n; i++) if (solids.Inside(Vector3.Lerp(a, b, i / (float)n), 0.2f)) return false; return true; }
+        Vector3 FlyAim => Hub.HubFlight.Dir(sim.Yaw + flyLook, sim.Pitch * 0.8f);
 
         void StepShots(float dt)
         {
-            if (coolT > 0f) coolT -= dt; if (fireHeldT > 0f) fireHeldT -= dt; else aimYaw = null; bool foot = mode == Mode.Walk;
-            if ((input.Fire || input.FirePressed) && (foot || mode == Mode.Fly))
+            sinceShot += dt; if (tapT > 0f) tapT -= dt; if (fireHeldT > 0f) fireHeldT -= dt; bool foot = mode == Mode.Walk, can = foot || mode == Mode.Fly; if (input.FirePressed) tapT = 0.15f;
+            aimBlend = Mathf.MoveTowards(aimBlend, Aiming ? 1f : 0f, dt * 7f);
+            if (can && (input.Fire || tapT > 0f) && !ringOpen)
             {
-                fireHeldT = 0.35f;
-                if (coolT <= 0f)
+                var gun = GunInfo.Of(arms.Current); bool moving = foot && input.Steer.magnitude > 0.15f; Vector3 at = foot ? walk.Position + Vector3.up * 1.1f : sim.Position + Vector3.up * 0.5f; fireHeldT = 0.4f;
+                FindTarget(at, foot ? gun.range : gun.range * 2.1f, foot, moving); Vector3 dir = aimGrey != null ? aimGrey.Chest - at : aimBreak != null ? aimBreak.mid - at : foot ? Quaternion.Euler(0f, walk.Yaw, 0f) * Vector3.forward : FlyAim; aimDir = dir.normalized;
+                if (tapT > 0f && sinceShot >= gun.every || input.Fire && sinceShot >= gun.holdEvery)
                 {
-                    coolT = Every; Vector3 at, dir; Break t;
-                    if (foot) { dir = Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward; if (Vector2.Dot(walk.Velocity.normalized, new Vector2(dir.x, dir.z)) < 0.2f && walk.Velocity.magnitude > 2f) dir = Quaternion.Euler(0f, walk.Yaw, 0f) * Vector3.forward; at = walk.Position + Vector3.up * 1.1f; t = Target(at, dir, 38f, 32f); if (t != null) dir = (t.mid - at).normalized; aimYaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg; at += dir * 0.7f; }
-                    else { dir = HubForward; at = sim.Position + Vector3.up * 0.5f; t = Target(at, dir, 85f, 17f); if (t != null) dir = (t.mid - at).normalized; at += dir * 1.8f; }
-                    foreach (var b in bolts) if (!b.on) { b.on = true; b.pos = at; b.dir = dir; b.left = foot ? 0.75f : 1.5f; b.target = t?.item; b.view.localScale = foot ? new Vector3(0.24f, 0.24f, 1.1f) : new Vector3(0.42f, 0.42f, 2.2f); b.view.gameObject.SetActive(true); Turn(b); break; }
-                    fx.Play("Shot", 0.5f, 0.07f, 0.05f); fx.Burst(at, new Color(0.4f, 0.95f, 1f), 3, 1.4f, 0.16f, 0.16f);
+                    tapT = 0f; sinceShot = 0f; Bolt b = null; foreach (var q in bolts) if (!q.on) { b = q; break; }
+                    if (b != null)
+                    {
+                        Vector3 from = at + aimDir * (foot ? 0.9f : 1.8f); float speed = 62f + (foot ? 0f : sim.Speed); b.on = true; b.pos = from; b.dir = aimDir * speed; b.left = (foot ? gun.range : gun.range * 2.1f) / speed; b.power = gun.power; b.orange = gun.orange; b.look.sharedMaterial = gun.orange ? boltOrange : boltBlue;
+                        float big = (foot ? 1f : 1.6f) * (arms.Current == Gun.Cannon ? 0.8f : 1f); b.view.localScale = new Vector3(0.26f, 0.26f, 1.2f) * big; b.view.gameObject.SetActive(true); Turn(b);
+                        fx.Play(gun.sound, 0.5f, 0.07f, 0.05f); fx.Burst(from, gun.orange ? new Color(1f, 0.6f, 0.2f) : new Color(0.4f, 0.95f, 1f), 3, 1.4f, 0.16f, 0.16f); kick = 1f;
+                    }
+                    if (arms.Spend()) { Toast(GunInfo.Of(emptied).name + " is empty"); fx.Play("GunFlip", 0.7f); GunChanged(); }
+                    if (arms.Current != Gun.Cannon) emptied = arms.Current;
                 }
             }
-            float speed = BoltSpeed + (foot ? 0f : sim.Speed);
             foreach (var b in bolts)
             {
-                if (!b.on) continue; b.left -= dt; Vector3 step = b.dir * speed * dt; bool hit = false;
+                if (!b.on) continue; b.left -= dt; Vector3 step = b.dir * dt; bool hit = false;
                 for (int i = 1; i <= 3 && !hit; i++)
                 {
                     Vector3 p = b.pos + step * (i / 3f);
-                    foreach (var k in breaks) if (!k.item.gone && (k.mid - p).sqrMagnitude < (k.size + 0.35f) * (k.size + 0.35f)) { BreakOpen(k); hit = true; break; }
+                    foreach (var g in greys.all) if (g.Alive && Mathf.Abs(p.y - g.Chest.y) < 1.05f && (p.x - g.pos.x) * (p.x - g.pos.x) + (p.z - g.pos.z) * (p.z - g.pos.z) < 0.75f * 0.75f) { HitGrey(g, b.power, b.dir, p, false); hit = true; break; }
+                    if (!hit) foreach (var k in breaks) if (!k.item.gone && (k.mid - p).sqrMagnitude < (k.size + 0.35f) * (k.size + 0.35f)) { BreakOpen(k); hit = true; break; }
                     if (!hit && (solids.Inside(p, 0.2f) || p.y < 0f)) { fx.Burst(p, p.y < 0f ? new Color(0.8f, 1f, 1f) : new Color(1f, 0.85f, 0.55f), 7, 2.2f, 0.2f, 0.3f); hit = true; }
                 }
                 b.pos += step; Turn(b); if (hit || b.left <= 0f) { b.on = false; b.view.gameObject.SetActive(false); }
@@ -70,8 +88,8 @@ namespace FlexNyx.Gameplay.Realm
                 else if (foot && k.item.kind == "Puffball" && !walk.OnGround && walk.VY < 0f && (k.mid - walk.Position).sqrMagnitude < 1.7f * 1.7f) BreakOpen(k);
             }
         }
-        Vector3 HubForward => Gameplay.Hub.HubFlight.Dir(sim.Yaw + flyLook, sim.Pitch * 0.8f);
-        void Turn(Bolt b) => b.view.SetPositionAndRotation(b.pos, Quaternion.LookRotation(b.dir));
+        Gun emptied; float kick;
+        static void Turn(Bolt b) => b.view.SetPositionAndRotation(b.pos, Quaternion.LookRotation(b.dir));
 
         void BreakOpen(Break k)
         {
@@ -84,8 +102,11 @@ namespace FlexNyx.Gameplay.Realm
                 return;
             }
             fx.Play(kind == "Pot" ? "Shatter" : "Crack", 0.8f, 0.08f); int n = 3; if (Random.value < 0.18f) { n = 12; fx.Play("MothGold", 0.8f); }
-            if (hearts < maxHearts && --nextHeart <= 0) { nextHeart = 4; hearts++; heartShake = 0.4f; fx.Play("Star", 0.8f); Toast("A heart!"); }
-            GameState.AddMoths(n); mothCount += n; mothFlash = 1.4f; fx.Play("Moth", 0.6f, 0.06f); fx.Burst(k.mid + Vector3.up * 0.4f, new Color(0.8f, 0.7f, 1f), n * 2, 2.4f, 0.28f, 0.7f);
+            if (hearts < maxHearts && --nextHeart <= 0) { nextHeart = 4; Heal("A heart!"); }
+            if (kind == "Crate" && arms.HasGun && arms.NeedsAmmo && Random.value < 0.35f) Drop(PickKind.Ammo, Gun.None, 0, k.mid);
+            Moths(n, k.mid + Vector3.up * 0.4f);
         }
+        void Heal(string why) { if (hearts >= maxHearts) return; hearts++; heartShake = 0.4f; fx.Play("Star", 0.8f); if (why != null) Toast(why); }
+        void Moths(int n, Vector3 at) { GameState.AddMoths(n); mothCount += n; mothFlash = 1.4f; fx.Play("Moth", 0.6f, 0.06f); fx.Burst(at, new Color(0.8f, 0.7f, 1f), n * 2, 2.4f, 0.28f, 0.7f); }
     }
 }

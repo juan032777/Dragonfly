@@ -18,6 +18,12 @@ namespace FlexNyx.Gameplay.Realm
             sun.type = LightType.Directional; sun.color = warm; sun.intensity = 1.25f; sun.shadows = LightShadows.None; sun.transform.rotation = SunTurn;   // Flex and Nyx use Unity's own light
         }
 
+        /// <summary>k = 1: the sky goes dim and greenish (a Light Drop). 0 = the normal day.</summary>
+        public static void Mood(Camera cam, float k)
+        {
+            Color horizon = Color.Lerp(new Color(0.74f, 0.88f, 0.97f), new Color(0.30f, 0.46f, 0.46f), k); Set("_RealmSun", new Color(1f, 0.93f, 0.78f) * Mathf.Lerp(0.66f, 0.26f, k)); Set("_RealmSkyLight", Color.Lerp(new Color(0.47f, 0.55f, 0.66f), new Color(0.33f, 0.45f, 0.47f), k)); Set("_RealmHorizon", horizon); Set("_RealmZenith", Color.Lerp(new Color(0.20f, 0.52f, 0.92f), new Color(0.06f, 0.17f, 0.24f), k)); RenderSettings.fogColor = horizon; cam.backgroundColor = horizon;
+        }
+
         static void Set(string name, Color c) => Shader.SetGlobalColor(name, c);
     }
 }

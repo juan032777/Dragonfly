@@ -58,7 +58,7 @@ namespace FlexNyx.EditorTools
             p.levels = new[] { db.FindLevel("e1"), db.FindLevel("e3") };
             p.blurbs = new[] { "Flying. Tap to flap, hold to dive, FIRE to shoot.\n3 lives, 2 lanterns, 3 hidden pages.", "On foot. Joystick on the left. Tap the right side to hop, hold to jump high, tap again in the air." };
             p.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/FlexNyx/Art/Fonts/DejaVuSansCondensed-Bold.ttf");
-            p.realm = "Fly or walk anywhere: 11 places, lanterns that save, things to shoot open. FLY and LAND swap Nyx and Flex.";
+            p.realm = "New: two guns, the Greys, and Nyx fights with you. The first gun glows blue, north of the village. A Light Drop waits past it.";
             p.version = System.DateTime.Now.ToString("MMM d");
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), MenuPath);
         }

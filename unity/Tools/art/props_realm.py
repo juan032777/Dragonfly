@@ -18,7 +18,8 @@ COL = {  # name: (colour, glow 0..1)
  'red': '#e8432f', 'red2': '#c93226', 'hutgreen': '#7cc23a', 'hutgreen2': '#5ea032', 'plaster': '#f0dfb8', 'lamp': ('#ffd76a', .95), 'window': ('#ffc85a', .75), 'stone': '#8d8078', 'stone2': '#7b6f69', 'stonelt': '#a69a8e',
  'thorn': '#5a3560', 'thorn2': '#46284f', 'temple': '#d2c8ae', 'temple2': '#b9ad92', 'temple3': '#e6dec8', 'blue': ('#3a86dc', .45), 'moon': ('#cfeaff', .85), 'moonbark': '#eadfc8', 'moonleaf': ('#eceff8', .05), 'moonleaf2': ('#d5def0', .05),
  'shell': '#57a03a', 'shell2': '#6db744', 'line': '#5d4227', 'skin': '#8b9560', 'skin2': '#77814f', 'lid': '#555c36', 'isle': '#5fae3e', 'isle2': '#4c9836', 'dirt': '#97704a', 'dirt2': '#7a583a', 'dark': '#0d0a14', 'sand': '#efcf8c', 'sand2': '#dcb468',
- 'ured': '#ff5148', 'ublue': '#35b0ff', 'uyel': '#ffc531', 'white': '#fbf6ea', 'plank': '#9c6a3c', 'logout': '#94633a', 'logout2': '#7f5230', 'login': '#c99a5e', 'jelly': ('#7ffcff', .9), 'shellpink': '#ffc2b4', 'mothw': ('#c9b4ff', .8)}
+ 'ured': '#ff5148', 'ublue': '#35b0ff', 'uyel': '#ffc531', 'white': '#fbf6ea', 'plank': '#9c6a3c', 'logout': '#94633a', 'logout2': '#7f5230', 'login': '#c99a5e', 'jelly': ('#7ffcff', .9), 'shellpink': '#ffc2b4', 'mothw': ('#c9b4ff', .8),
+ 'cellc': ('#38e6ff', .95), 'cello': ('#ff8a2a', .9), 'steel': '#8b96a8', 'steeldk': '#4b5464', 'heart': ('#ff3f5e', .55), 'heartlt': ('#ff8a9c', .6), 'shipg': '#a9d6b4', 'shipdk': '#5f8f74', 'shipglow': ('#a8ffc4', 1.0), 'crateb': '#3d78c8', 'crateb2': '#2f62ab', 'stripe': '#ffc531'}
 NAMES = list(COL); CELLS = 32; PX = 256; SHADES = 4        # 32 x 32 cells of 8 px; each colour takes 4 cells side by side (dark .. light)
 def cell(name, shade): i = NAMES.index(name) * SHADES + shade; return i % CELLS, i // CELLS
 def rgb(s): return [int(s[i:i + 2], 16) for i in (1, 3, 5)]
@@ -335,12 +336,32 @@ def moth(b):
     b.blob((0, 0, 0), (.09, .09, .2), 'lamp', sub=1, rough=0, bias=1)
 def jelly(b): b.blob((0, 0, 0), (.55, .55, .42), 'jelly', sub=1, rough=0, cut=-.2, bias=1); [b.cone((math.cos(k * 1.57) * .25, math.sin(k * 1.57) * .25, -1.1), .02, .05, 1.0, 'jelly', seg=3) for k in range(4)]
 
+# ---------------------------------------------------------------- step 2: things for the fights
+def ammocell(b):
+    b.cone((0, 0, -.30), .15, .15, .10, 'steeldk', seg=8, turn=False); b.cone((0, 0, -.20), .125, .125, .36, 'cellc', seg=8, turn=False, bias=1); b.cone((0, 0, .16), .15, .15, .10, 'steeldk', seg=8, turn=False); b.cone((0, 0, .26), .07, .05, .06, 'cello', seg=6)
+    for k in range(4): a = k * 1.571; b.box((math.cos(a) * .135, math.sin(a) * .135, -.22), (.04, .04, .40), 'steel', rot=R(math.degrees(a)))
+def heartgem(b):
+    def h(u, v):
+        a = u * 6.2832; s = math.sin(v * math.pi); x = .0165 * 16 * math.sin(a) ** 3; z = .0165 * (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)); return (x * s ** .8, -.13 * math.cos(v * math.pi), z * s ** .8)
+    b.grid(h, 18, 6, lambda c, n: ('heartlt' if c.z > .08 and c.x < -.02 else 'heart', .2), wrap=True)
+def supplycrate(b):
+    b.box((0, 0, 0), (1.7, 1.3, 1.15), ['crateb', 'crateb2']); [b.box((x, 0, -.02), (.16, 1.38, 1.22), 'steel') for x in (-.62, .62)]; b.box((0, 0, .46), (1.78, 1.42, .16), 'stripe'); b.box((0, .70, .40), (.42, .08, .34), 'steeldk'); b.box((0, .75, .48), (.24, .04, .18), 'cellc', bias=1)
+    for x in (-.8, .8):
+        for y in (-.6, .6): b.box((x, y, -.04), (.2, .2, 1.27), 'steeldk')
+def greyship(b):
+    """The Greys' ship, seen from below: 26 m across."""
+    prof = [(2.6, -2.2), (5.0, -1.9), (9.0, -1.1), (12.6, -.2), (13.0, .25), (12.2, .8), (8.0, 1.7), (4.4, 2.3)]
+    for (r0, z0), (r1, z1) in zip(prof[:-1], prof[1:]): b.grid(lambda u, v: ((r0 + (r1 - r0) * v) * math.cos(u * 6.2832), (r0 + (r1 - r0) * v) * math.sin(u * 6.2832), z0 + (z1 - z0) * v), 24, 1, lambda c, n: ('shipglow' if r0 == 9.0 and int((math.atan2(c.y, c.x) + 3.1416) / .2618) % 3 == 0 else b.rnd.choice(['shipg', 'shipg', 'shipdk']), .2), wrap=True)
+    b.cone((0, 0, -2.5), 2.3, 2.7, .5, 'shipglow', seg=16, bias=1); b.blob((0, 0, 2.0), (4.6, 4.6, 3.0), 'shipglow', sub=2, rough=0, cut=0)
+    for k in range(3): a = k * 2.094; b.limb([(math.cos(a) * 6, math.sin(a) * 6, 1.6), (math.cos(a) * 11, math.sin(a) * 11, 3.2), (math.cos(a) * 15, math.sin(a) * 15, 2.4)], [1.1, .7, .1], 'shipdk', seg=5)
+
 PROPS = {'Oak': oak, 'Oak_Far': oak_far, 'OakLight': oaklight, 'OakLight_Far': oaklight_far, 'Pine': pine_, 'Pine_Far': pine_far, 'Jungle': jungle, 'Jungle_Far': jungle_far, 'JungleLeaf': jungleleaf, 'MoonPurple': moonpurple, 'MoonPurple_Far': moonpurple_far, 'MoonBlue': moonblue, 'MoonBlue_Far': moonblue_far,
  'Palm': palm, 'Palm_Far': palm_far, 'Dead': dead, 'Dead_Far': dead_far, 'Bush': bush(['oak2', 'light', 'oak']), 'BushViolet': bush(['mpurple', 'mblue', 'mpurple2']), 'BushGold': bush(['orange', 'gold', 'olive']), 'Fern': fern, 'Rock': rock, 'Boulder': boulder, 'Flowers': flowers, 'Grass': grass, 'Reeds': reeds, 'GlowCluster': glowcluster,
  'LilyPad': lily(False), 'LilyFlower': lily(True), 'Shells': shells, 'Crate': crate, 'Pot': pot, 'RottenLog': rottenlog, 'Puffball': puffball, 'Lantern': lantern, 'LanternLight': lanternlight, 'HutRed': hut('red', 'red2'), 'HutGreen': hut('hutgreen', 'hutgreen2'), 'ShopStall': shopstall, 'CaveMouth': cavemouth, 'GiantTree': gianttree, 'Nest': nest,
  'Castle': castle, 'ThornRing': thornring, 'Temple': temple, 'Column': column, 'Socket': socket, 'Boat': boat, 'SandCastle': sandcastle, 'UmbrellaRed': umbrella('ured'), 'UmbrellaBlue': umbrella('ublue'), 'UmbrellaYellow': umbrella('uyel'), 'HollowLog': hollowlog, 'Mossback': mossback, 'MoonTree': moontree, 'SkyIsle': skyisle, 'Jelly': jelly, 'Moth': moth}
 for n, c in (('Orange', ['orange', 'gold', 'orange']), ('Gold', ['gold', 'yelfl', 'gold']), ('Olive', ['olive', 'light2', 'gold'])): PROPS['Elder' + n] = elder(c); PROPS['Elder%s_Far' % n] = elder_far(c)
 for n, c in (('Violet', 'capv'), ('Cyan', 'capc'), ('Pink', 'capp')): PROPS['Shroom' + n] = shroom(c); PROPS['Shroom%s_Far' % n] = shroom_far(c)
+PROPS.update({'AmmoCell': ammocell, 'HeartGem': heartgem, 'SupplyCrate': supplycrate, 'GreyShip': greyship})      # last, so the others keep their look
 
 if __name__ == '__main__':
     out = sys.argv[1]; pal = sys.argv[2]; only = sys.argv[3].split(',') if len(sys.argv) > 3 else None; os.makedirs(out, exist_ok=True); os.makedirs(pal, exist_ok=True); write_palette(pal); rep = {}
