@@ -23,25 +23,37 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 // that have this newer feature. Hiding it makes Unity use its own older, safe way.
 try { delete WebAssembly.promising; delete WebAssembly.Suspending; } catch (e) {}
 </script>
-<script src="Build/{{{ LOADER_FILENAME }}}"></script>
 <script>
-var msg = document.getElementById('msg');
+// Every build has its own number (the build script writes it here and in version.txt). The files are asked for with that number, so a
+// phone can never mix files it kept from an older build with new ones: that crashed Safari. And an old copy of this page notices and reloads.
+var V = 'BUILDSTAMP', q = new URLSearchParams(location.search), again = q.get('r'), msg = document.getElementById('msg'), tag = '?v=' + V + (again ? '-' + again : '');
+var tried = again && Date.now() - parseInt(again, 36) < 60000;      // just reloaded for this: don't go round in circles
+function fresh() { q.set('r', Date.now().toString(36)); location.replace(location.pathname + '?' + q.toString().replace('dev=', 'dev')); }
+function broken(text) { if (!tried) return fresh(); document.getElementById('load').style.display = 'flex'; msg.textContent = 'It could not start. Close this tab and open the link again. (' + ('' + text).slice(0, 160) + ')'; }
 document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
-createUnityInstance(document.getElementById('unity-canvas'), {
-  dataUrl: "Build/{{{ DATA_FILENAME }}}",
-  frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
-  codeUrl: "Build/{{{ CODE_FILENAME }}}",
-  streamingAssetsUrl: "StreamingAssets",
-  companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
-  productName: "FlexNyxWebTest",
-  productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
-  autoSyncPersistentDataPath: true,
-  devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
-  showBanner: function (text, type) { if (type === 'error') { document.getElementById('load').style.display = 'flex'; msg.textContent = text; } }
-}, function (p) { document.getElementById('fill').style.width = Math.round(p * 100) + '%'; })
-.then(function () { document.getElementById('load').style.display = 'none'; })
-.catch(function (e) { msg.textContent = 'It could not start: ' + e; });
+var playing = false;
+function start() {
+  var s = document.createElement('script'); s.src = 'Build/{{{ LOADER_FILENAME }}}' + tag; s.onerror = function () { broken('loader'); };
+  s.onload = function () {
+    createUnityInstance(document.getElementById('unity-canvas'), {
+      dataUrl: "Build/{{{ DATA_FILENAME }}}" + tag,
+      frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}" + tag,
+      codeUrl: "Build/{{{ CODE_FILENAME }}}" + tag,
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+      productName: "FlexNyxWebTest",
+      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      autoSyncPersistentDataPath: true,
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      showBanner: function (text, type) { if (type === 'error' && !playing) broken(text); }
+    }, function (p) { document.getElementById('fill').style.width = Math.round(p * 100) + '%'; })
+    .then(function () { playing = true; document.getElementById('load').style.display = 'none'; })
+    .catch(broken);
+  };
+  document.body.appendChild(s);
+}
+fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : V; }).then(function (v) { if (v.trim() !== V && !tried) fresh(); else start(); }, start);
 </script>
 </body>
 </html>

@@ -43,6 +43,8 @@ namespace FlexNyx.EditorTools
             });
             PlayerSettings.stripEngineCode = strip;
             var s = report.summary;
+            // The page asks for its files with this number, so a phone never mixes files of two builds (that crashed Safari). Copy version.txt online too.
+            string stamp = System.DateTime.Now.ToString("MMdd-HHmm"), page = Output + "/index.html"; if (File.Exists(page)) { File.WriteAllText(page, File.ReadAllText(page).Replace("BUILDSTAMP", stamp)); File.WriteAllText(Output + "/version.txt", stamp); }
             Debug.Log($"[Flex & Nyx] Web build {s.result}: {s.totalSize / 1048576f:0.0} MB, {s.totalTime.TotalMinutes:0.0} min, {s.totalErrors} errors -> {Path.GetFullPath(Output)}");
         }
 
