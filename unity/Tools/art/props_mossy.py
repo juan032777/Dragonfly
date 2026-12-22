@@ -249,6 +249,27 @@ def palm_tree(seed=25):
     for k in range(3):
         blob('coco', (top[0] + 0.06 * (k - 1), 0.05, top[2] - 0.12), (0.06, 0.06, 0.06), M('coco'), seed + 10 + k, rough=0.05, sub=1)
 
+def palm_tree_bg(seed=29):
+    # Backdrop palm for night silhouettes: a slim curved trunk and long arching fronds built from tapering leaflet
+    # segments, so the outline reads as a palm instead of a few lumps. About 1 wide, 1.7 tall. Same materials.
+    for k in range(10):
+        t = k / 9
+        cyl('seg', (-0.3 * t * t, 0, t * 1.5), 0.07 - 0.025 * t, 0.065 - 0.025 * t, 0.18, M('palmdk', rough=0.8), segs=8, rot=R(12 * t, 'Y'))
+    tx, tz = -0.3, 1.62
+    rnd = random.Random(seed)
+    for k in range(9):
+        a = k / 9 * 2 * math.pi + rnd.random() * 0.3
+        reach, droop = 0.7 + rnd.random() * 0.2, 0.4 + rnd.random() * 0.2
+        for j in range(8):
+            f = (j + 0.5) / 8
+            x = tx + math.cos(a) * reach * f
+            y = math.sin(a) * reach * f * 0.7
+            z = tz + 0.12 * math.sin(f * math.pi) - droop * f * f
+            w = 0.12 * (1 - f * 0.75)
+            o = blob('leaf', (0, 0, 0), (reach / 8 * 0.8, w, 0.012), M('frond'), seed + k * 7 + j, rough=0.05, sub=2)
+            o.location = (x, y, z)
+            o.rotation_euler = (0, math.atan2(-(0.12 * math.pi * math.cos(f * math.pi) - 2 * droop * f), reach), a)
+
 def coconut(seed=26):
     blob('coco', (0, 0, 0), (0.5, 0.5, 0.48), M('coco', rough=0.9), seed, rough=0.1, sub=2)
     for k in range(3):
@@ -444,7 +465,7 @@ PROPS = {'Stump': stump, 'TrunkWall': trunk, 'Branch': branch, 'GrassCap': grass
          'OakBough': oak_bough, 'Acorn': acorn, 'Thorns': thorns, 'GoalFlag': goal_flag,
          'RockFace': rock_face, 'SoilFace': soil_face, 'VineSegment': vine_segment,
          'LilyPad': lily_pad, 'SinkStep': sink_step, 'Skimmer': skimmer, 'Reeds': reeds,
-         'SandCap': sand_cap, 'PalmTree': palm_tree, 'Coconut': coconut, 'Crab': crab, 'WaveCrest': wave_crest,
+         'SandCap': sand_cap, 'PalmTree': palm_tree, 'PalmTreeBg': palm_tree_bg, 'Coconut': coconut, 'Crab': crab, 'WaveCrest': wave_crest,
          'Shell': shell, 'Starfish': starfish, 'Seaweed': seaweed,
          'Stalactite': stalactite, 'GlowShroom': glow_shroom, 'CaveCap': cave_cap, 'CaveFace': cave_face, 'LeafLift': leaf_lift,
          'ShroomDoor': shroom_door, 'Crystal': crystal_cluster, 'Stalagmite': stalagmite, 'CavePillar': cave_pillar,

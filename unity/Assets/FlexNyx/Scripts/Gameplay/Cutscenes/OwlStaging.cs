@@ -34,7 +34,7 @@ namespace FlexNyx.Gameplay.Cutscenes
 
         class State
         {
-            public Transform root, owl, wingL, wingR, glow, fireGlow;
+            public Transform root, owl, wingL, wingR, glow, fireGlow, stern, calm;
             public Light glowLight, fireLight;
             public CharacterRig rider;
             public ColorAdjustments colour;
@@ -121,6 +121,9 @@ namespace FlexNyx.Gameplay.Cutscenes
             s.owl.SetParent(s.root, false);
             s.owl.position = OwlPos;
             var body = Model(owlSet, "GreatOwl", s.owl, OwlPos, Vector3.one * OwlScale, Quaternion.identity);
+            // Her gentle face for "The Forest Wakes": raised brows, heavy lids. Swapped in when the Heartglow bursts free.
+            s.stern = body;
+            s.calm = Model(owlSet, "GreatOwlCalm", s.owl, OwlPos, Vector3.one * OwlScale, Quaternion.identity);
             if (body == null)
             {
                 var b = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.Destroy(b.GetComponent<Collider>());
@@ -343,6 +346,9 @@ namespace FlexNyx.Gameplay.Cutscenes
             float wrapDeg = Mathf.Lerp(-10f, 82f, s.wrap), droop = Mathf.Lerp(-55f, -20f, s.wrap);
             s.wingR.localRotation = Quaternion.Euler(0f, wrapDeg, droop);
             s.wingL.localRotation = Quaternion.Euler(0f, -wrapDeg, -droop);
+            bool gentle = after && s.burst && s.calm != null;
+            if (s.calm != null) s.calm.gameObject.SetActive(gentle);
+            if (s.stern != null) s.stern.gameObject.SetActive(!gentle);
             // Amber eyes, gentler once she is calm.
             var eye = after && s.burst ? new Color(1f, 0.8f, 0.45f) : new Color(1f, 0.6f, 0f);
             foreach (var m in s.owlEyes) { m.SetColor("_BaseColor", eye); m.SetColor("_EmissionColor", eye * (after && s.burst ? 1.6f : 3f)); }

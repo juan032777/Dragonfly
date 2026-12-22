@@ -332,7 +332,7 @@ namespace FlexNyx.Gameplay.Flight3D
         {
             nyxLight = new GameObject("Nyx glow").AddComponent<Light>();
             nyxLight.type = LightType.Point;
-            nyxLight.color = new Color(190 / 255f, 120 / 255f, 255 / 255f);
+            nyxLight.color = new Color(0.82f, 0.76f, 1f);   // soft lavender: the old purple turned the bark pink
             nyxLight.range = 7f;
             nyxLight.intensity = 2f;
             nyxLight.transform.SetParent(nyxView, false);
@@ -607,7 +607,7 @@ namespace FlexNyx.Gameplay.Flight3D
             }
             for (int i = 0; i < fireflies.Count; i += 3) fireflies[i].localScale = Vector3.one * (0.04f + 0.03f * Mathf.Abs(Mathf.Sin(tt * 3f + i)));
             nyxLight.intensity = flash > 0f ? 5f : 2f;
-            nyxLight.color = flash > 0f ? new Color(1f, 0.3f, 0.2f) : new Color(190 / 255f, 120 / 255f, 1f);
+            nyxLight.color = flash > 0f ? new Color(1f, 0.3f, 0.2f) : new Color(0.82f, 0.76f, 1f);
             if (Climb) SyncClimbViews();
             SyncChase();
         }

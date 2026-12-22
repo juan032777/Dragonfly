@@ -14,5 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.PropSet
   props:
   - {fileID: 919132149155446097, guid: e89f30963f191dab934fad965041643b, type: 3}
+  - {fileID: 919132149155446097, guid: b49c83695f8e8b62be05f02327b90490, type: 3}
   - {fileID: 919132149155446097, guid: 9f58eb49dc28ea02b61cdf21c54d65c3, type: 3}
   - {fileID: 919132149155446097, guid: 87b8e0b0f6b054f3e4c2b4fd46db5f7d, type: 3}

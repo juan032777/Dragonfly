@@ -368,7 +368,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 waspViews[w] = v;
             }
             foreach (var ct in map.cocoTrees)
-                Place("PalmTree", levelRoot, ct.x + 20f, ct.y, 150f / Ppu / 1.5f, 0.15f, 180f);
+                Place("PalmTreeBg", levelRoot, ct.x + 20f, ct.y, 150f / Ppu / 1.5f, 0.15f, 180f);
             foreach (var at in map.acornTrees)
             {
                 // An oak bough hanging into the screen top (the acorn drops from it).
@@ -714,7 +714,7 @@ namespace FlexNyx.Gameplay.OnFoot
             var moon = map.caveLook ? null : Model("Moon", root);
             if (moon != null) { moon.localScale = Vector3.one * 5f; moon.position = new Vector3(14f, 9f, 45f); }
             var rnd = new System.Random(5);
-            string[] kinds = map.caveLook ? new[] { "CavePillar", "Stalagmite" } : map.enchLook ? new[] { "EnchTree", "EnchTree" } : map.beachLook ? new[] { "PalmTree", "PalmTree" } : new[] { "BgTree", "BgTreeTall" };
+            string[] kinds = map.caveLook ? new[] { "CavePillar", "Stalagmite" } : map.enchLook ? new[] { "EnchTree", "EnchTree" } : map.beachLook ? new[] { "PalmTreeBg", "PalmTreeBg" } : new[] { "BgTree", "BgTreeTall" };
             if (map.beachLook)
             {
                 // The night sea behind the beach, with a pale strip where the moon catches it.

@@ -16,6 +16,7 @@ namespace FlexNyx.Gameplay.Flight3D
         PropSet owlProps;
         Transform chaseOwl, chaseWingL, chaseWingR;
         LineRenderer bolt;
+        Light boltLight;
         float boltT, owlHurtT, chaseEndT = -1f;
         const int StrikeDamage = 4;
         const float ChaseSeconds = 60f;
@@ -45,10 +46,14 @@ namespace FlexNyx.Gameplay.Flight3D
 
             bolt = new GameObject("Light strike").AddComponent<LineRenderer>();
             bolt.transform.SetParent(transform, false);
-            bolt.positionCount = 8; bolt.widthMultiplier = 0.12f; bolt.useWorldSpace = true;
-            var bm = new Material(ringMaterial) { color = new Color(1f, 0.95f, 0.7f) };
-            bm.EnableKeyword("_EMISSION"); bm.SetColor("_EmissionColor", new Color(1f, 0.9f, 0.5f) * 6f);
+            bolt.positionCount = 12; bolt.widthMultiplier = 0.12f; bolt.useWorldSpace = true;
+            bolt.numCapVertices = 2; bolt.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // Unlit and over-bright so it reads (and blooms) in the dark tunnel; the lit ring material barely showed.
+            var bm = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(2.4f, 2.2f, 1.4f) };
             bolt.sharedMaterial = bm; bolt.enabled = false;
+            boltLight = new GameObject("Strike light").AddComponent<Light>();
+            boltLight.type = LightType.Point; boltLight.range = 30f; boltLight.color = new Color(1f, 0.92f, 0.6f); boltLight.intensity = 0f;
+            boltLight.transform.SetParent(transform, false);
         }
 
         Transform OwlPart(string name, Transform parent, Vector3 scale)
@@ -75,7 +80,7 @@ namespace FlexNyx.Gameplay.Flight3D
         {
             if (chaseEndT >= 0f) return;
             BossChase.HP = Mathf.Max(0, BossChase.HP - StrikeDamage);
-            boltT = 0.6f; owlHurtT = 0.4f; flash = Mathf.Max(flash, 0.1f);
+            boltT = 0.6f; owlHurtT = 0.4f;
             fx.Play("Thunder", 0.8f, 0.05f);
             if (chaseOwl != null) fx.Burst(chaseOwl.position, new Color(1f, 0.85f, 0.5f), 24, 4f, 0.16f, 0.6f);
             Toast("💥 LIGHT STRIKE!");
@@ -93,8 +98,8 @@ namespace FlexNyx.Gameplay.Flight3D
             if (!OwlChase || chaseOwl == null) return;
             float t = Time.time, dt = Time.deltaTime;
             // She stays ahead of Nyx, weaving (HTML: boss.z = camZ + dist + 330 + sin(t*0.7)*40).
-            float bz = sim.CamZ + tuning.nyxDistance + 330f + Mathf.Sin(t * 0.7f) * 40f;
-            chaseOwl.position = U(TunnelPath.X(bz) + Mathf.Sin(t * 1.3f) * 16f, TunnelPath.Y(bz) - 6f + Mathf.Cos(t * 1.7f) * 8f, bz);
+            float bz = sim.CamZ + tuning.nyxDistance + 430f + Mathf.Sin(t * 0.7f) * 40f;
+            chaseOwl.position = U(TunnelPath.X(bz) + Mathf.Sin(t * 1.3f) * 16f, TunnelPath.Y(bz) - 22f + Mathf.Cos(t * 1.7f) * 8f, bz);
             chaseOwl.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.3f) * 10f);
             float flap = Mathf.Sin(t * 9f) * 40f - 5f;
             chaseWingR.localRotation = Quaternion.Euler(0f, 0f, flap);
@@ -105,6 +110,7 @@ namespace FlexNyx.Gameplay.Flight3D
             // The lightning: a jagged line from Nyx to the owl.
             boltT = Mathf.Max(0f, boltT - dt);
             bolt.enabled = boltT > 0f;
+            boltLight.intensity = boltT > 0f ? 12f * (boltT / 0.6f) : 0f;
             if (bolt.enabled)
             {
                 Vector3 a = nyxView.position, b = chaseOwl.position;
@@ -112,10 +118,11 @@ namespace FlexNyx.Gameplay.Flight3D
                 {
                     float k = i / (float)(bolt.positionCount - 1);
                     var p = Vector3.Lerp(a, b, k);
-                    if (i > 0 && i < bolt.positionCount - 1) p += (Vector3)Random.insideUnitCircle * 0.5f;
+                    if (i > 0 && i < bolt.positionCount - 1) p += (Vector3)Random.insideUnitCircle * 0.6f;
                     bolt.SetPosition(i, p);
                 }
-                bolt.widthMultiplier = 0.3f * (boltT / 0.6f);
+                bolt.widthMultiplier = 0.28f * Mathf.Sqrt(boltT / 0.6f);
+                boltLight.transform.position = Vector3.Lerp(a, b, 0.5f);
             }
             if (chaseEndT >= 0f)
             {

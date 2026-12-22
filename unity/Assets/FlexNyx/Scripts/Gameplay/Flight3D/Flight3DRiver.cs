@@ -214,20 +214,32 @@ namespace FlexNyx.Gameplay.Flight3D
         Transform Waterfall(Obj3D o, float c)
         {
             var holder = new GameObject("Waterfall").transform; holder.SetParent(transform, false);
-            float x0 = c - NyxFlight3D.RiverHalfWidth - 20f, x1 = c + NyxFlight3D.RiverHalfWidth + 20f, top = WY - 118f, cell = 6f, hole = 24f;
+            float x0 = c - NyxFlight3D.RiverHalfWidth - 20f, x1 = c + NyxFlight3D.RiverHalfWidth + 20f, top = WY - 118f, hole = 24f;
             float hx = o.x, hy = WY - o.y;
+            // A smooth round opening: fan from the hole's circle out to the curtain's edges (corners included),
+            // instead of square cells that left a stepped edge.
             var verts = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
-            for (float y = top; y < WY; y += cell)
-                for (float x = x0; x < x1; x += cell)
-                {
-                    float mx = x + cell / 2f, my = y + cell / 2f;
-                    if ((mx - hx) * (mx - hx) + (my - hy) * (my - hy) < hole * hole) continue;
-                    int b = verts.Count;
-                    verts.Add(U(x, y, o.z)); verts.Add(U(x + cell, y, o.z)); verts.Add(U(x, y + cell, o.z)); verts.Add(U(x + cell, y + cell, o.z));
-                    uv.Add(new Vector2((x - x0) / 40f, (y - top) / 40f)); uv.Add(new Vector2((x + cell - x0) / 40f, (y - top) / 40f));
-                    uv.Add(new Vector2((x - x0) / 40f, (y + cell - top) / 40f)); uv.Add(new Vector2((x + cell - x0) / 40f, (y + cell - top) / 40f));
-                    tris.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 });
-                }
+            var angles = new List<float>();
+            for (int i = 0; i < 72; i++) angles.Add(i / 72f * Mathf.PI * 2f);
+            foreach (var cx in new[] { x0, x1 }) foreach (var cy in new[] { top, WY })
+            { float a = Mathf.Atan2(cy - hy, cx - hx); if (a < 0f) a += Mathf.PI * 2f; angles.Add(a); }
+            angles.Sort();
+            Vector2 Edge(float a)
+            {
+                float dx = Mathf.Cos(a), dy = Mathf.Sin(a), t = float.MaxValue;
+                if (dx > 1e-5f) t = Mathf.Min(t, (x1 - hx) / dx); else if (dx < -1e-5f) t = Mathf.Min(t, (x0 - hx) / dx);
+                if (dy > 1e-5f) t = Mathf.Min(t, (WY - hy) / dy); else if (dy < -1e-5f) t = Mathf.Min(t, (top - hy) / dy);
+                return new Vector2(hx + dx * t, hy + dy * t);
+            }
+            void Add(Vector2 p) { verts.Add(U(p.x, p.y, o.z)); uv.Add(new Vector2((p.x - x0) / 40f, (p.y - top) / 40f)); }
+            for (int i = 0; i < angles.Count; i++)
+            {
+                float a0 = angles[i], a1 = angles[(i + 1) % angles.Count];
+                int b = verts.Count;
+                Add(new Vector2(hx + Mathf.Cos(a0) * hole, hy + Mathf.Sin(a0) * hole)); Add(Edge(a0));
+                Add(new Vector2(hx + Mathf.Cos(a1) * hole, hy + Mathf.Sin(a1) * hole)); Add(Edge(a1));
+                tris.AddRange(new[] { b, b + 1, b + 2, b + 2, b + 1, b + 3 });
+            }
             var mesh = new Mesh { name = "Waterfall", indexFormat = IndexFormat.UInt32 };
             mesh.SetVertices(verts); mesh.SetUVs(0, uv); mesh.SetTriangles(tris, 0);
             var nrm = new Vector3[verts.Count]; for (int i = 0; i < nrm.Length; i++) nrm[i] = Vector3.back;   // faces the camera
