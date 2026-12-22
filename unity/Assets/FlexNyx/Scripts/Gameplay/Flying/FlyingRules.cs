@@ -10,7 +10,7 @@ namespace FlexNyx.Gameplay.Flying
     /// HTML units: pixels (x right, y down, 0 = top of the playfield) and 60 steps per second. No Unity objects
     /// are made here; the level builds views for whatever is in the lists.
     /// </summary>
-    public class FlyingRules
+    public partial class FlyingRules
     {
         // ------------------------------------------------------------ things in the level
 
@@ -19,6 +19,7 @@ namespace FlexNyx.Gameplay.Flying
         {
             public float x, y, w, h, phase;
             public bool bottom, paired;
+            public bool rock;   // Fire Realm lava spire: a plain rectangle (index8.html obstStyle 'lava'), not a tree
             public Transform view;
             public float Cx => x + w * 0.5f;
             public float Tip => bottom ? y + h * 0.4f : y + h * 0.6f;   // earthTreeGeom (root style)
@@ -28,7 +29,12 @@ namespace FlexNyx.Gameplay.Flying
             public float Cy => bottom ? Tip + Ry : Tip - Ry;
         }
 
-        public class Foe { public bool beetle; public float x, y, y0, r, ph; public int hp, hurt; public Transform view; }
+        public enum FoeKind { Wasp, Beetle, EmberBat, FireWisp, Magmite }
+        public class Foe
+        {
+            public FoeKind kind; public float x, y, y0, r, ph, vy, ty, cool; public int hp, hurt; public bool diving, dead; public Transform view;
+            public bool beetle => kind == FoeKind.Beetle;
+        }
         public enum FrogState { Idle, Alert, Leap }
         public class Frog { public float x, y, vx, vy, phase; public FrogState state; public Transform view; }
         public class Moth { public float x, y, ph; public bool golden; public int value; public Transform view; }
@@ -151,8 +157,12 @@ namespace FlexNyx.Gameplay.Flying
             }
             else
             {
-                speed = 2.0f + Mathf.Pow(p, 1.5f) * 1.2f * DiffRamp;
-                interval = Mathf.Round(Mathf.Max(110f, Mathf.Floor(180f - p * 80f)) * DiffGap * 1.3f);
+                // index8.html update(): base speed and ramp by world; base gap by level; Earth never closer than 110.
+                float baseSpd = FireWorld ? 2.4f : 2.0f, ramp = (FireWorld ? 1.6f : 1.2f) * DiffRamp;
+                speed = baseSpd + Mathf.Pow(p, 1.5f) * ramp;
+                float baseInterval = levelId == "f5" ? 160f : levelId == "f4" ? 170f : 180f;
+                float floor = FireWorld ? 80f : 110f;
+                interval = Mathf.Round(Mathf.Max(floor, Mathf.Floor(baseInterval - p * 80f)) * DiffGap * 1.3f);
             }
             obstInterval = (int)interval;
             Speed = speed * DiffSpeed * (SlowMo ? 0.4f : 1f) * (Infinite ? 1.35f : 1f);
@@ -181,6 +191,7 @@ namespace FlexNyx.Gameplay.Flying
             if (infT > 0 && --infT == 0) { Toast?.Invoke("Infinite power faded"); InfiniteEnded?.Invoke(); }
             StepFrogs(s, nyxX, nyxY);
             StepFoes(s, nyxX, nyxY, shots);
+            if (FireWorld) StepFire(s, nyxX, nyxY, shots);
             CheckTreesAndFrogs(nyxX, nyxY);
         }
 
@@ -202,6 +213,7 @@ namespace FlexNyx.Gameplay.Flying
         {
             float p = Progress, x = gameW + 30f;
             bool bottom = obstTimer % 2 == 0;
+            if (FireWorld) { SpawnFireRock(x, bottom); return; }
             if (IsE1)
             {
                 float w = 38f + R() * 16f;
@@ -238,6 +250,7 @@ namespace FlexNyx.Gameplay.Flying
         /// <summary>earthTreeHit: the trunk box plus the crown ellipse, both a little inside the art.</summary>
         bool TreeHit(Tree o, float hx, float hy, float hw, float hh)
         {
+            if (o.rock) return hx < o.x + o.w && hx + hw > o.x && hy < o.y + o.h && hy + hh > o.y;
             float tx = o.Cx - o.TrunkW * 0.42f, tW = o.TrunkW * 0.84f;
             float ty0 = o.bottom ? o.Cy : 0f, ty1 = o.bottom ? gameH : o.Cy;
             if (hx < tx + tW && hx + hw > tx && hy < ty1 && hy + hh > ty0) return true;
@@ -253,7 +266,7 @@ namespace FlexNyx.Gameplay.Flying
 
         void StepFrogs(float s, float nx, float ny)
         {
-            if (frogs.Count < 1 && Frame > 1800 && R() < 0.0005f) AddFrog(gameW + 80f);
+            if (!FireWorld && frogs.Count < 1 && Frame > 1800 && R() < 0.0005f) AddFrog(gameW + 80f);
             for (int i = frogs.Count - 1; i >= 0; i--)
             {
                 var f = frogs[i];
@@ -443,9 +456,13 @@ namespace FlexNyx.Gameplay.Flying
             if (Frame > 180 && foeSpawnT >= every)
             {
                 foeSpawnT = 0;
-                bool big = R() < 0.25f + p * 0.15f;
-                float y = gameH * (0.15f + R() * 0.62f);
-                foes.Add(new Foe { beetle = big, x = gameW + 40f, y = y, y0 = y, ph = R() * 6f, hp = big ? 2 : 1, r = big ? 18f : 13f });
+                if (FireWorld) foes.Add(PickFireFoe());
+                else
+                {
+                    bool big = R() < 0.25f + p * 0.15f;
+                    float y = gameH * (0.15f + R() * 0.62f);
+                    foes.Add(new Foe { kind = big ? FoeKind.Beetle : FoeKind.Wasp, x = gameW + 40f, y = y, y0 = y, ph = R() * 6f, hp = big ? 2 : 1, r = big ? 18f : 13f });
+                }
             }
 
             for (int i = foes.Count - 1; i >= 0; i--)
@@ -453,8 +470,9 @@ namespace FlexNyx.Gameplay.Flying
                 var e = foes[i];
                 e.ph += 0.08f;
                 if (e.hurt > 0) e.hurt--;
-                if (e.beetle) { e.x -= s * 0.85f; e.y = e.y0 + Mathf.Sin(e.ph * 0.5f) * 10f; }
-                else { e.x -= s * 1.25f; e.y = e.y0 + Mathf.Sin(e.ph) * 34f; }
+                if (e.kind == FoeKind.Beetle) { e.x -= s * 0.85f; e.y = e.y0 + Mathf.Sin(e.ph * 0.5f) * 10f; }
+                else if (e.kind == FoeKind.Wasp) { e.x -= s * 1.25f; e.y = e.y0 + Mathf.Sin(e.ph) * 34f; }
+                else MoveFireFoe(e, s, nx, ny);
             }
 
             // Shots: each shot hits one enemy.
@@ -496,10 +514,10 @@ namespace FlexNyx.Gameplay.Flying
                 if (Invincible <= 0 && !GhostArmed && !Infinite && e.x + e.r > hx && e.x - e.r < hx + 28f && e.y + e.r > hy && e.y - e.r < hy + 16f)
                 {
                     Removed?.Invoke(e.view); foes.RemoveAt(i);
-                    LoseLife(e.beetle ? "beetle" : "wasp");
+                    LoseLife(e.kind.ToString().ToLowerInvariant());
                     continue;
                 }
-                if (e.x < -60f) { Removed?.Invoke(e.view); foes.RemoveAt(i); }
+                if (e.x < -60f || e.dead) { Removed?.Invoke(e.view); foes.RemoveAt(i); }
             }
         }
 
@@ -586,6 +604,9 @@ namespace FlexNyx.Gameplay.Flying
             foreach (var o in moths) Removed?.Invoke(o.view);
             foreach (var o in winds) Removed?.Invoke(o.view);
             foreach (var o in pickups) Removed?.Invoke(o.view);
+            foreach (var o in hazards) Removed?.Invoke(o.view);
+            foreach (var o in enemyShots) Removed?.Invoke(o.view);
+            hazards.Clear(); enemyShots.Clear();
             if (jar != null) { Removed?.Invoke(jar.view); jar = null; }
             trees.Clear(); foes.Clear(); frogs.Clear(); moths.Clear(); winds.Clear(); pickups.Clear();
         }

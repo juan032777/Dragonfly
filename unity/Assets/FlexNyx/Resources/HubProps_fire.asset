@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3d6428cc4bbbbee5cba8bc61096281a, type: 3}
+  m_Name: HubProps_fire
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.PropSet
+  props:
+  - {fileID: 919132149155446097, guid: 42230a173b0c7e465cef39e20c67a271, type: 3}
+  - {fileID: 919132149155446097, guid: 8aad30973f8668df07de34a8e77d9e05, type: 3}
+  - {fileID: 919132149155446097, guid: bb23af04ab2badf51ead3eccfe59b92e, type: 3}
+  - {fileID: 919132149155446097, guid: d110513656bed403f007e31feca6bafe, type: 3}
+  - {fileID: 919132149155446097, guid: 185d012ce4c1f2b4f7abfa369b5c6296, type: 3}
+  - {fileID: 919132149155446097, guid: 48423b2e542679b417919ffdc1779e89, type: 3}
+  - {fileID: 919132149155446097, guid: ed8d5e6f000be07c0df70540f90f1eb5, type: 3}

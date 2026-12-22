@@ -71,10 +71,11 @@ namespace FlexNyx.Gameplay.Flying
         InfiniteForm form;
 
         float NyxX => gameW * tuning.nyxScreenXFraction;
-        string LevelId => level != null ? level.id : "e1";
+        string LevelId => testLevel ?? (level != null ? level.id : "e1");
         // Each level's music (Resources/Music). Ancient Forest plays Bolt's lullaby as a forest waltz.
         string MusicTrack => IsBoss ? null : LevelId == "e1" ? "AncientForest" : null;
-        string LevelName => IsBoss ? "The Great Owl" : level != null ? level.displayName : "Ancient Forest";
+        string LevelName => IsBoss ? "The Great Owl" : testLevel == "f1" ? "Volcanic Hellscape" : testLevel == "f4" ? "Lava Cavern" : testLevel == "f5" ? "Firestorm"
+                          : level != null ? level.displayName : "Ancient Forest";
         float LevelSeconds => level != null && level.durationSeconds > 0f ? level.durationSeconds : 80f;
 
         // ---------------------------------------------------------------- setup
@@ -184,6 +185,7 @@ namespace FlexNyx.Gameplay.Flying
 
         void BuildScenery()
         {
+            if (FireWorldId) { BuildFireScenery(); return; }
             var root = new GameObject("Scenery").transform;
             root.SetParent(transform, false);
             float ppu = tuning.pixelsPerUnit, floorY = -gameH / ppu / 2f;
@@ -360,6 +362,8 @@ namespace FlexNyx.Gameplay.Flying
             rules.ArmorHit += (x, y) => { fx.Play("Armor", 0.7f); fx.Burst(ToWorld(x, y, -0.3f), new Color(0.75f, 0.85f, 1f), 5, 1.5f, 0.08f, 0.2f); };
             rules.WindGrabbed += (x, y) => { fx.Play("Wind", 0.9f, 0f); fx.Burst(ToWorld(x, y, -0.4f), new Color(0.6f, 0.9f, 1f), 20, 3f, 0.14f, 0.6f); };
             rules.FrogLeaped += (x, y) => fx.Play("Croak", 0.8f, 0.1f);
+            rules.JetWarn += (x, top) => fx.Play("Whoosh", 0.35f, 0.1f, 0.3f);
+            rules.WispSpat += (x, y) => fx.Play("Shot", 0.35f, 0.15f, 0.1f);
             rules.PickupGrabbed += (x, y, k) => PowerOn(k, ToWorld(x, y, -0.4f));
             rules.GhostUsed += (x, y) =>
             {
@@ -432,6 +436,7 @@ namespace FlexNyx.Gameplay.Flying
             if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
             if (kb != null && kb.cKey.wasPressedThisFrame) { for (int i = 0; i < charges.Length; i++) charges[i]++; Toast("+1 charge of each power-up (C)"); }
             if (kb != null && kb.jKey.wasPressedThisFrame && phase == Phase.Playing) rules.SpawnJar();
+            FireTestKeys(kb);
             if (kb != null && kb.oKey.wasPressedThisFrame) { testBoss = !testBoss; Restart(); Toast(testBoss ? "Boss test: The Great Owl (O)" : "Back to Ancient Forest"); }
             rules.God = god;
 #endif
@@ -547,7 +552,7 @@ namespace FlexNyx.Gameplay.Flying
             endMoths = rules.RunMoths;
             var before = GameState.Data.progress.Level(LevelId);
             newBest = before == null || rules.Score / 10 > before.score;
-            GameState.RecordLevel(LevelId, rules.Score / 10, endStars, endMoths);
+            if (testLevel == null) GameState.RecordLevel(LevelId, rules.Score / 10, endStars, endMoths);   // editor test levels don't count
             GameState.AddMoths(endMoths);
             GameState.Save();
             fx.Play("LevelClear", 0.9f, 0f);
@@ -770,6 +775,7 @@ namespace FlexNyx.Gameplay.Flying
             }
             foreach (var o in rules.trees)
             {
+                if (o.rock) { if (o.view == null) o.view = MakeRock(o); PlaceRock(o); continue; }
                 if (o.view == null) o.view = MakeTree(o);
                 float sway = Mathf.Sin(now * 0.9f + o.phase) * 1.2f;
                 o.view.position = ToWorld(o.Cx, o.Cy);
@@ -777,7 +783,9 @@ namespace FlexNyx.Gameplay.Flying
             }
             foreach (var e in rules.foes)
             {
-                if (e.view == null) e.view = MakeFoe(e);
+                bool fireFoe = e.kind >= FlyingRules.FoeKind.EmberBat;
+                if (e.view == null) e.view = fireFoe ? MakeFireFoe(e) : MakeFoe(e);
+                if (fireFoe) { SyncFireFoe(e, now); continue; }
                 e.view.position = ToWorld(e.x, e.y, -0.1f);
                 float bob = e.hurt > 0 ? 25f : Mathf.Sin(e.ph * 3f) * 8f;
                 e.view.rotation = Quaternion.Euler(0f, 0f, bob * 0.6f);
@@ -789,6 +797,7 @@ namespace FlexNyx.Gameplay.Flying
                 float squash = f.state == FlyingRules.FrogState.Leap ? 0.8f : 1f + Mathf.Sin(f.phase * 3f) * 0.04f;
                 f.view.localScale = new Vector3(0.45f, 0.45f * squash, 0.45f);
             }
+            SyncFire(now);
             foreach (var m in rules.moths)
             {
                 if (m.view == null) m.view = MakeMoth(m);
