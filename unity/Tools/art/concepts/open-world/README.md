@@ -10,3 +10,8 @@ Goes with the project doc `claude/open-world-plan.md`. Concepts, not final art.
   - `ht(x, y)` = ground height (same 50 m unit), water at 0. Heights are a sketch; the cliffs are exaggerated.
   - `onpath` = the paths between places.
 - Render: `python3 bog.py map out.png 1800 1620 40` (modes `map`, `wake`, `hud`; needs `pip install bpy`), then `post.py`, `label.py` or `hud.py` for the finishing.
+
+## Guns
+- `gun_spark_pistol.jpg`, `gun_comet_rifle.jpg`: looks and starting numbers.
+- Game models: `Assets/FlexNyx/Art/Environments/Guns` (made by `Tools/art/props_guns.py`; scale, grip and muzzle positions are in its header). Not opened in Unity yet.
+- `gun_pose.py`: the arm poses used in the pictures (`aim(bone, point)` turns a Flex_HD bone toward a point).
