@@ -1,0 +1,58 @@
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
+
+namespace FlexNyx.Gameplay
+{
+    /// <summary>On-screen controls drawn the same way in every flying level: the round FIRE button and the 3D joystick.</summary>
+    [NoAutoStaticsCleanup] // only cached textures and a style are static
+    public static class TouchHud
+    {
+        /// <summary>FIRE sits here in every flying level: this far from the right and bottom edges (HTML ffBtn).</summary>
+        public const float FireRight = 66f, FireBottom = 150f, FireRadius = 34f;
+
+        static Texture2D disc, ring;
+        static GUIStyle text;
+
+        /// <summary>A soft-edged disc, or just its rim.</summary>
+        static Texture2D Make(bool rim)
+        {
+            const int N = 128; var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), Vector2.one * N / 2f), a = Mathf.Clamp01(N / 2f - 1f - d);
+                    if (rim) a *= Mathf.Clamp01(d - (N / 2f - 8f));
+                    px[y * N + x] = new Color(1f, 1f, 1f, a);
+                }
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, true) { hideFlags = HideFlags.HideAndDontSave };
+            t.SetPixels32(px); t.Apply(true); return t;
+        }
+
+        public static void Disc(float x, float y, float r, Color fill, Color rim)
+        {
+            if (disc == null) disc = Make(false);
+            if (ring == null) ring = Make(true);
+            var c = GUI.color; var rect = new Rect(x - r, y - r, r * 2f, r * 2f);
+            GUI.color = fill; GUI.DrawTexture(rect, disc);
+            GUI.color = rim; GUI.DrawTexture(rect, ring);
+            GUI.color = c;
+        }
+
+        public static void Fire(float screenW, float screenH, bool held, bool overheated, float heat)
+        {
+            text ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 17, fontStyle = FontStyle.Bold };
+            text.normal.textColor = Color.white;
+            float x = screenW - FireRight, y = screenH - FireBottom, r = FireRadius * (held ? 0.94f : 1f);
+            var hot = Color.Lerp(new Color(0.95f, 0.5f, 0.12f), new Color(0.95f, 0.15f, 0.08f), heat);
+            Disc(x, y, r, overheated ? new Color(0.35f, 0.1f, 0.1f, 0.75f) : new Color(hot.r, hot.g, hot.b, held ? 0.9f : 0.62f), new Color(1f, 1f, 1f, 0.9f));
+            GUI.Label(new Rect(x - 40f, y - 14f, 80f, 28f), overheated ? "COOL" : "FIRE", text);
+        }
+
+        /// <summary>origin and knob in the same units as the screen size.</summary>
+        public static void Stick(Vector2 origin, Vector2 knob, float r, bool active)
+        {
+            Disc(origin.x, origin.y, r, new Color(0.05f, 0.08f, 0.12f, active ? 0.45f : 0.32f), new Color(1f, 1f, 1f, active ? 0.9f : 0.6f));
+            Disc(knob.x, knob.y, r * 0.44f, new Color(0.75f, 0.92f, 1f, active ? 0.95f : 0.65f), new Color(1f, 1f, 1f, 0.95f));
+        }
+    }
+}

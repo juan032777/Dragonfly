@@ -21,7 +21,7 @@ namespace FlexNyx.Gameplay.Flight3D
         /// <summary>Ashstorm Canyon (f12, theme 'ashsky'): Treetop Sky Race recoloured into a burning ash sky (HTML fireRecolor 'ash').</summary>
         bool Ash => !FlexNyx.Gameplay.Flying.BossChase.Active && (testTheme >= 0 ? testTheme == 6 : level != null && level.theme == "ashsky");
         bool Climb => Throat || !FlexNyx.Gameplay.Flying.BossChase.Active && (testTheme >= 0 ? testTheme == 3 : level != null && level.theme == "climb");
-        bool OpenAir => River || Sky || Climb;   // not the tunnel: no FIRE, no forks
+        bool OpenAir => River || Sky || Climb;   // not the tunnel: no forks
 
         PropSet earth, riverSet;
         Transform nyxShadow;
@@ -288,7 +288,7 @@ namespace FlexNyx.Gameplay.Flight3D
         {
             foreach (var o in sim.Objects)
             {
-                if (o.kind != Obj3DKind.Fish || o.view == null) continue;
+                if (o.kind != Obj3DKind.Fish || o.view == null || !o.alive) continue;
                 bool show = o.ph > 0f && o.ph < 1f;
                 o.view.gameObject.SetActive(show);
                 if (!show) continue;

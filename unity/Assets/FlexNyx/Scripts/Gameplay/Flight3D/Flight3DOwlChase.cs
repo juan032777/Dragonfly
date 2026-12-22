@@ -74,7 +74,7 @@ namespace FlexNyx.Gameplay.Flight3D
 
         void StartChase()
         {
-            lives = Mathf.Max(1, BossChase.Lives); moths = BossChase.Moths; chaseEndT = -1f;
+            lives = Mathf.Max(1, BossChase.Lives); moths = BossChase.Moths; chaseEndT = -1f; bossChips = 0;
             fx.PlayMusic(Throat ? "InfernoDrake" : null, 0.5f);
             fx.Play("Thunder", 0.9f, 0f);
             if (Throat) { StartThroat(); return; }
@@ -91,8 +91,9 @@ namespace FlexNyx.Gameplay.Flight3D
             fx.Play("Thunder", 0.8f, 0.05f);
             if (chaseOwl != null) fx.Burst(chaseOwl.position, new Color(1f, 0.85f, 0.5f), 24, 4f, 0.16f, 0.6f);
             Toast("💥 LIGHT STRIKE!");
-            if (!Throat && BossChase.HP <= 0) { chaseEndT = 1.2f; Toast("💥 The Great Owl is falling!"); }
+            if (!Throat && BossChase.HP <= 0) OwlFalls();
         }
+        void OwlFalls() { chaseEndT = 1.2f; owlHurtT = 0.4f; fx.Play("Thunder", 0.8f, 0f); Toast("💥 The Great Owl is falling!"); }
 
         void StepChase()
         {
@@ -110,6 +111,7 @@ namespace FlexNyx.Gameplay.Flight3D
             // She stays ahead of Nyx, weaving (HTML: boss.z = camZ + dist + 330 + sin(t*0.7)*40).
             float bz = sim.CamZ + tuning.nyxDistance + 430f + Mathf.Sin(t * 0.7f) * 40f;
             chaseOwl.position = U(TunnelPath.X(bz) + Mathf.Sin(t * 1.3f) * 16f, TunnelPath.Y(bz) - 22f + Mathf.Cos(t * 1.7f) * 8f, bz);
+            PlaceBoss(TunnelPath.X(bz) + Mathf.Sin(t * 1.3f) * 16f, TunnelPath.Y(bz) - 22f + Mathf.Cos(t * 1.7f) * 8f, bz);
             chaseOwl.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.3f) * 10f);
             }
             float flap = Mathf.Sin(t * 9f) * 40f - 5f;
@@ -146,7 +148,8 @@ namespace FlexNyx.Gameplay.Flight3D
         void ChaseGUI(float w)
         {
             if (!OwlChase) return;
-            float bw = Mathf.Min(420f, w - 160f), bx = (w - bw) / 2f, by = 120f;
+            bool tall = w < 640f;   // upright phone: below the counters, not over them
+            float bw = Mathf.Min(420f, w - (tall ? 48f : 160f)), bx = (w - bw) / 2f, by = tall ? 174f : 120f;
             GUI.Label(new Rect(bx, by - 24, bw, 22), ChaseName.ToUpperInvariant(), center);
             var prev = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
@@ -155,7 +158,7 @@ namespace FlexNyx.Gameplay.Flight3D
             GUI.color = p > 0.25f ? new Color(1f, 0.35f, 0.05f) : new Color(1f, 0.05f, 0.05f);
             GUI.DrawTexture(new Rect(bx, by, bw * p, 10), Texture2D.whiteTexture);
             GUI.color = prev;
-            GUI.Label(new Rect(bx, by + 12, bw, 22), "FLY THROUGH THE RINGS TO STRIKE", center);
+            GUI.Label(new Rect(bx, by + 12, bw, 22), "SHOOT  ·  RINGS STRIKE HARDER", center);
         }
     }
 }

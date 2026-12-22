@@ -4,10 +4,10 @@ using UnityEngine.InputSystem;
 namespace FlexNyx.Gameplay.Flight3D
 {
     /// <summary>
-    /// 3D steering, as in index8.html: touch and drag anywhere; Nyx's offset from the tunnel path
-    /// follows your finger's movement and stays put when you let go (a floating joystick).
-    /// Controller left stick / arrow keys nudge the offset instead (not in the HTML game).
-    /// FIRE button bottom right (hold for rapid fire, it overheats); controller X / right trigger, keys F or X.
+    /// 3D controls (P, Dec 22): a visible joystick on the left steers Nyx, FIRE at the bottom right (hold for rapid fire, it
+    /// overheats). The further the stick is pushed the faster she moves across; let go and she holds her place, the same as a
+    /// controller's left stick. A thumb that lands elsewhere on the left side brings the joystick to it.
+    /// Controller: left stick, X / Square or right trigger. Keyboard (editor): arrows or WASD, F or X.
     /// </summary>
     public class Flight3DInput
     {
@@ -18,22 +18,24 @@ namespace FlexNyx.Gameplay.Flight3D
         public System.Func<Vector2, bool> IsOnFireButton = _ => false;
         public bool FirePressed { get; private set; }
         public bool FireHeld { get; private set; }
-        int fireId = -1;
-        bool mouseFire;
-
-        public bool Dragging { get; private set; }
-        public Vector2 DragOrigin { get; private set; }
-        public Vector2 DragNow { get; private set; }
         public bool AnyPress { get; private set; }
 
-        int touchId = -1;
-        bool mouseDrag;
-        float startOX, startOY;
+        /// <summary>Where the joystick is pushed, -1..1, y up. Follows a controller or the keyboard too.</summary>
+        public Vector2 Stick { get; private set; }
+        public bool StickHeld => stickId >= 0 || mouseStick;
+        /// <summary>The joystick's centre in screen pixels.</summary>
+        public Vector2 StickOrigin => StickHeld ? origin : Home;
+
+        Vector2 Home => new Vector2(tuning.stickLeft, tuning.stickBottom) * UiScale();
+        Vector2 origin, touchStick;
+        int stickId = -1, fireId = -1;
+        bool mouseStick, mouseFire;
 
         public void Poll(float dt)
         {
             AnyPress = false;
             bool fireHeld = false;
+            touchStick = Vector2.zero;
             var ts = Touchscreen.current;
             if (ts != null)
             {
@@ -46,12 +48,13 @@ namespace FlexNyx.Gameplay.Flight3D
                     {
                         AnyPress = true;
                         if (fireId < 0 && IsOnFireButton(pos)) { fireId = id; FirePressed = true; }
-                        else if (touchId < 0 && !IsOnButton(pos)) Begin(id, pos);
+                        else if (stickId < 0 && InStickZone(pos)) { stickId = id; Grab(pos); }
                     }
-                    if (touch.press.isPressed && id == touchId) { still = true; Move(pos); }
-                    if (touch.press.isPressed && id == fireId) fireStill = true;
+                    if (!touch.press.isPressed) continue;
+                    if (id == stickId) { still = true; Push(pos); }
+                    if (id == fireId) fireStill = true;
                 }
-                if (!still) { touchId = -1; Dragging = false; }
+                if (!still) stickId = -1;
                 if (!fireStill) fireId = -1;
                 fireHeld |= fireId >= 0;
             }
@@ -64,19 +67,18 @@ namespace FlexNyx.Gameplay.Flight3D
                 {
                     AnyPress = true;
                     if (IsOnFireButton(pos)) { mouseFire = true; FirePressed = true; }
-                    else if (!IsOnButton(pos)) { mouseDrag = true; Begin(-9, pos); }
+                    else if (InStickZone(pos)) { mouseStick = true; Grab(pos); }
                 }
-                if (mouse.leftButton.isPressed && mouseDrag) Move(pos);
-                if (!mouse.leftButton.isPressed) { mouseDrag = false; mouseFire = false; if (touchId == -9) { touchId = -1; Dragging = false; } }
+                if (!mouse.leftButton.isPressed) mouseStick = mouseFire = false;
+                if (mouseStick) Push(pos);
                 fireHeld |= mouseFire;
             }
 
-            // Controller / keyboard: nudge the offset (y down, like the HTML game).
-            Vector2 stick = Vector2.zero;
+            Vector2 stick = touchStick;
             var pad = Gamepad.current;
             if (pad != null)
             {
-                stick = pad.leftStick.ReadValue();
+                if (!StickHeld) stick = pad.leftStick.ReadValue();
                 if (pad.buttonSouth.wasPressedThisFrame) AnyPress = true;
                 if (pad.buttonWest.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame) FirePressed = true;
                 fireHeld |= pad.buttonWest.isPressed || pad.rightTrigger.isPressed;
@@ -92,30 +94,26 @@ namespace FlexNyx.Gameplay.Flight3D
                 if (kb.fKey.wasPressedThisFrame || kb.xKey.wasPressedThisFrame) FirePressed = true;
                 fireHeld |= kb.fKey.isPressed || kb.xKey.isPressed;
             }
+            Stick = Vector2.ClampMagnitude(stick, 1f);
             FireHeld = fireHeld;
-            if (!Dragging && stick.sqrMagnitude > 0.02f)
-                sim.SetOffset(sim.OX + stick.x * tuning.stickSteerSpeed * dt, sim.OY - stick.y * tuning.stickSteerSpeed * dt);
+            float m = Stick.magnitude;
+            if (m <= tuning.stickDeadzone) return;
+            // Gentle near the middle for lining up a ring, full speed at the edge. The game's y is down.
+            float k = Mathf.Pow((m - tuning.stickDeadzone) / (1f - tuning.stickDeadzone), 1.3f) * tuning.stickSteerSpeed * dt / m;
+            sim.SetOffset(sim.OX + Stick.x * k, sim.OY - Stick.y * k);
         }
 
         /// <summary>Clear one-shot events after a sim step used them.</summary>
         public void ConsumeEvents() { FirePressed = false; }
 
-        void Begin(int id, Vector2 pos)
+        bool InStickZone(Vector2 pos) => !IsOnButton(pos) && pos.x < Screen.width * tuning.stickZoneFraction && pos.y < Screen.height - 130f * UiScale();
+
+        void Grab(Vector2 pos)
         {
-            touchId = id; Dragging = true;
-            DragOrigin = pos; DragNow = pos;
-            startOX = sim.OX; startOY = sim.OY;
+            // On the drawn joystick the push counts from its centre; elsewhere the joystick comes to the thumb.
+            origin = Vector2.Distance(pos, Home) < tuning.stickRadius * 1.3f * UiScale() ? Home : pos;
         }
 
-        void Move(Vector2 pos)
-        {
-            DragNow = pos;
-            float s = UiScale();
-            float screenW = Screen.width / s;                 // width in HTML pixels
-            float k = tuning.dragGain / (screenW * 0.85f);
-            float dx = (pos.x - DragOrigin.x) / s;
-            float dy = -(pos.y - DragOrigin.y) / s;            // screen y is up; the game's y is down
-            sim.SetOffset(startOX + dx * k, startOY + dy * k * tuning.dragYScale);
-        }
+        void Push(Vector2 pos) => touchStick = Vector2.ClampMagnitude((pos - origin) / (tuning.stickRadius * UiScale()), 1f);
     }
 }

@@ -195,7 +195,7 @@ namespace FlexNyx.Gameplay.Flight3D
         /// <summary>Camera orbits the trunk at distance ClimbD, at Nyx's climb height, looking at the trunk's axis (HTML clP).</summary>
         void SyncClimbViews()
         {
-            float H = Screen.height, W = Screen.width, f = W * 0.8f, n = 0.1f;
+            float H = Screen.height, W = Screen.width, f = W * (H > W ? 1.15f : 0.8f), n = 0.1f;   // closer on an upright phone, where Nyx was tiny
             float half = W * 0.5f / f * n, vh = H * 0.5f / f * n;
             cam.projectionMatrix = Matrix4x4.Frustum(-half, half, -vh, vh, n, 200f);
             // Pulled back a little and framed between the climb line and Nyx so she stays on screen when she dives or climbs.

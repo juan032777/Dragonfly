@@ -963,7 +963,7 @@ namespace FlexNyx.Gameplay.Flying
         }
 
         // FIRE button: HTML ffBtn at (W-66, H-150), radius 34, touch radius 34+14.
-        Vector2 FireCenterScreen => new Vector2(Screen.width - 66f * UiScale, 150f * UiScale);
+        Vector2 FireCenterScreen => new Vector2(Screen.width - TouchHud.FireRight * UiScale, TouchHud.FireBottom * UiScale);
 
         bool OnFireButton(Vector2 screenPos) => Vector2.Distance(screenPos, FireCenterScreen) < 48f * UiScale;
 
@@ -1064,10 +1064,7 @@ namespace FlexNyx.Gameplay.Flying
             PowerBar(w);
 
             // FIRE button (drawn where the touch area is).
-            float cx = w - 66f, cy = RefScreenHeight - 150f;
-            GUI.color = fire.Overheated ? new Color(1f, 0.4f, 0.4f, 0.9f) : new Color(1f, 1f, 1f, 0.85f);
-            GUI.Box(new Rect(cx - 34, cy - 34, 68, 68), fire.Overheated ? "COOL" : "FIRE", button);
-            GUI.color = prev;
+            TouchHud.Fire(w, RefScreenHeight, fire.Held, fire.Overheated, fire.Heat);
 
             // Moth and kill pops, at their place in the world.
             foreach (var p in pops)

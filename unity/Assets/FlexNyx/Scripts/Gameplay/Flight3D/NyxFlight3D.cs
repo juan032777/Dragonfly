@@ -11,7 +11,7 @@ namespace FlexNyx.Gameplay.Flight3D
         public float z, x, y;      // ring and moth position
         public float angle, nx, ny, offset; // root: crossing bar along angle, at offset along its normal
         public bool golden, done, collected;
-        public bool alive = true; // targets
+        public bool alive = true; // not shot down
         public float z1;            // fork: the split runs from z to z1
         public bool axisX;          // fork: the divider splits left/right (true) or up/down (false)
         public int good;            // fork: which side (+1 / -1) holds the chest
@@ -19,6 +19,7 @@ namespace FlexNyx.Gameplay.Flight3D
         public float r, ph;         // river: rock radius; fish leap phase 0..1
         public int dir;             // river: fish leaps left (-1) or right (+1)
         public bool gateRing;       // river: the ring inside a waterfall's opening
+        public int damage, down;    // shots taken; a flock's birds shot down (bits)
         public bool small;          // climb: a thin branch beside a web
         public Transform view;
     }
@@ -27,7 +28,7 @@ namespace FlexNyx.Gameplay.Flight3D
     /// 3D flight, step for step the same as index8.html f3Update() and f3Build() for the base
     /// tunnel (no mode). Steering offset (OX, OY) is set by the input; Nyx eases toward it.
     /// </summary>
-    public class NyxFlight3D
+    public partial class NyxFlight3D
     {
         const float Dt = 1f / 60f;
         readonly Flight3DTuning t;
@@ -48,10 +49,6 @@ namespace FlexNyx.Gameplay.Flight3D
         int deliverCount;
         public System.Action ForkAhead;
         public readonly List<Obj3D> Objects = new List<Obj3D>();
-
-        public class Shot { public float x, y, z; public Transform view; }
-        public readonly List<Shot> Shots = new List<Shot>();
-        public System.Action<Shot> ShotSpawned, ShotRemoved;
 
         public System.Action<Obj3D> Spawned;
         public System.Action<Obj3D> Removed;
@@ -204,12 +201,12 @@ namespace FlexNyx.Gameplay.Flight3D
             float h = 14f + (1f - (OY + 42f) / 84f) * 104f;   // 14 to 118 above the canopy
             float tx = c + OX / 42f * 95f, ty = SkyCanopyY - h, k = Mathf.Min(1f, Dt * 7f), opx = PX;
             PX += (tx - PX) * k; PY += (ty - PY) * k; VX = (PX - opx) / Dt;
-            CamX += ((PX * 0.6f + c * 0.4f) - CamX) * Mathf.Min(1f, Dt * 4f);
+            CamX += ((PX * 0.78f + c * 0.22f) - CamX) * Mathf.Min(1f, Dt * 4f);
             CamY += ((PY - 16f) - CamY) * Mathf.Min(1f, Dt * 4f);   // HTML 28 above; lower for the bigger Nyx model
             float ph = SkyCanopyY - PY;
             foreach (var o in Objects)
             {
-                if (o.kind == Obj3DKind.Birds) o.ph = Mathf.Clamp01(1f - (o.z - pz + 80f) / 200f);
+                if (o.kind == Obj3DKind.Birds) o.ph = Mathf.Clamp01(1f - (o.z - pz + 160f) / 400f);   // twice the HTML's time in view, so there is time to shoot
                 if (o.kind == Obj3DKind.Pod) o.ph += Dt;
                 if (o.done || o.z > pz || o.z < pz - spd * Dt * 1.6f) continue;
                 o.done = true;
@@ -224,7 +221,7 @@ namespace FlexNyx.Gameplay.Flight3D
                         continue;
                     case Obj3DKind.Spire: { float dx = Mathf.Abs(PX - o.x); hit = (dx < 10f && ph < o.y - 10f) || Dist(PX - o.x, ph - o.y) < 26f; break; }
                     case Obj3DKind.Birds:
-                        for (int b = 0; b < 3; b++) { var bp = BirdPos(o, b); if (Dist(PX - bp.x, ph - bp.y) < 14f) hit = true; }
+                        for (int b = 0; b < 3; b++) { var bp = BirdPos(o, b); if ((o.down & (1 << b)) == 0 && Dist(PX - bp.x, ph - bp.y) < 14f) hit = true; }
                         break;
                     case Obj3DKind.Pod: hit = Dist(PX - o.x, ph - (o.y + Mathf.Sin(o.ph) * 6f)) < 13f; break;
                 }
@@ -301,12 +298,12 @@ namespace FlexNyx.Gameplay.Flight3D
             float h = 8f + (1f - (OY + 42f) / 84f) * 72f;
             float tx = c + OX / 42f * 78f, ty = RiverWaterY - h, k = Mathf.Min(1f, Dt * 7f), opx = PX;
             PX += (tx - PX) * k; PY += (ty - PY) * k; VX = (PX - opx) / Dt;
-            CamX += ((PX * 0.6f + c * 0.4f) - CamX) * Mathf.Min(1f, Dt * 4f);
+            CamX += ((PX * 0.78f + c * 0.22f) - CamX) * Mathf.Min(1f, Dt * 4f);
             CamY += ((PY - 14f) - CamY) * Mathf.Min(1f, Dt * 4f);   // HTML: 26 above; our Nyx model is bigger, so the camera sits a little lower to keep her on screen
             float ph = RiverWaterY - PY;   // Nyx's height above the water
             foreach (var o in Objects)
             {
-                if (o.kind == Obj3DKind.Fish) o.ph = Mathf.Clamp01(1f - (o.z - pz + 60f) / 160f);
+                if (o.kind == Obj3DKind.Fish) o.ph = Mathf.Clamp01(1f - (o.z - pz + 120f) / 320f);   // twice the HTML's time in the air, so there is time to shoot
                 if (o.done || o.z > pz || o.z < pz - spd * Dt * 1.6f) continue;
                 o.done = true;
                 float dxp = PX - (o.kind == Obj3DKind.Rock ? o.x : c);
@@ -500,37 +497,9 @@ namespace FlexNyx.Gameplay.Flight3D
             }
         }
 
-        /// <summary>Flex fires straight ahead from Nyx (HTML: {x: px, y: py - 3, z: camZ + DIST + 4}).</summary>
-        public void FireShot()
-        {
-            var sh = new Shot { x = PX, y = PY - 3f, z = CamZ + t.nyxDistance + 4f };
-            Shots.Add(sh);
-            ShotSpawned?.Invoke(sh);
-        }
-
-        /// <summary>Move shots forward and hit target bugs. Returns targets destroyed this step.</summary>
-        public void StepShots(List<Obj3D> destroyed)
-        {
-            for (int i = Shots.Count - 1; i >= 0; i--)
-            {
-                var sh = Shots[i];
-                sh.z += t.shotSpeed * Dt;
-                bool hit = false;
-                foreach (var o in Objects)
-                {
-                    if (o.kind != Obj3DKind.Target || !o.alive) continue;
-                    if (Mathf.Abs(o.z - sh.z) < t.shotHitDepth && Dist(o.x - sh.x, o.y - sh.y) < t.shotHitRadius)
-                    {
-                        o.alive = false; destroyed.Add(o); hit = true; break;
-                    }
-                }
-                if (hit || sh.z > CamZ + t.buildAhead) { ShotRemoved?.Invoke(sh); Shots.RemoveAt(i); }
-            }
-        }
-
         static float Dist(float x, float y) => Mathf.Sqrt(x * x + y * y);
 
-        /// <summary>Drag steering (f3PtrMove): start offset + finger movement, clamped to a circle.</summary>
+        /// <summary>Where Nyx should be across the track, clamped to a circle.</summary>
         public void SetOffset(float ox, float oy)
         {
             float l = Dist(ox, oy);

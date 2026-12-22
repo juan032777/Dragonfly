@@ -170,13 +170,14 @@ namespace FlexNyx.Gameplay.Flight3D
                 if (o.view == null) continue;
                 if (o.kind == Obj3DKind.Birds)
                 {
-                    bool show = o.ph > 0f && o.ph < 1f;
+                    bool show = o.alive && o.ph > 0f && o.ph < 1f;
                     o.view.gameObject.SetActive(show);
                     if (!show) continue;
                     for (int b = 0; b < 3 && b < o.view.childCount; b++)
                     {
                         var bp = NyxFlight3D.BirdPos(o, b);
                         var bt = o.view.GetChild(b);
+                        if ((o.down & (1 << b)) != 0) { bt.gameObject.SetActive(false); continue; }
                         bt.position = U(bp.x, CY - bp.y, o.z);
                         bt.rotation = Ash ? Quaternion.Euler(0f, 0f, Mathf.Sin(tt * 14f + b) * 12f)   // ember bats face Nyx, wings out
                                           : Quaternion.Euler(Mathf.Sin(tt * 14f + b) * 28f, o.dir > 0 ? 180f : 0f, 0f);   // wing-beat roll

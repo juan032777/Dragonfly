@@ -27,23 +27,30 @@ namespace FlexNyx.Gameplay.Flight3D
         public float ringOffset = 26f;
         public float rootHalfWidth = 9f;
 
-        [Header("Steering (f3PtrMove): drag anywhere")]
-        [Tooltip("Offset per screen pixel = dragGain / (screen width * 0.85).")]
-        public float dragGain = 96f;
-        public float dragYScale = 1.15f;
+        [Header("Steering: joystick on the left")]
+        [Tooltip("Where the joystick rests, from the left and bottom edges (same height as FIRE).")]
+        public float stickLeft = 84f;
+        public float stickBottom = 150f;
+        public float stickRadius = 54f;
+        public float stickDeadzone = 0.12f;
+        public float stickZoneFraction = 0.5f;
         public float maxOffset = 42f;
         public float followRate = 7f;
         public float cameraFollowRate = 4f;
         public float cameraNyxWeight = 0.55f;
         public float cameraLift = 12f;
-        [Tooltip("Controller/keyboard only (not in the HTML game): offset units per second at full stick.")]
-        public float stickSteerSpeed = 120f;
+        [Tooltip("How fast Nyx moves across at full stick (touch, controller and keyboard).")]
+        public float stickSteerSpeed = 150f;
 
         [Header("Flex FIRE in 3D (ffTryFire + shoot mode)")]
         [Tooltip("Shots fly forward this fast (units per second).")]
         public float shotSpeed = 1100f;
         public float shotHitRadius = 12f;
         public float shotHitDepth = 40f;
+        [Tooltip("Aim help: Flex locks onto things this close to Nyx's line, this far ahead.")]
+        public float lockRadius = 36f;
+        public float lockRadiusTunnel = 24f;
+        public float lockRange = 750f;
         [Tooltip("Chance of a target bug after each ring.")]
         public float targetChance = 0.6f;
         public float targetSpread = 28f;

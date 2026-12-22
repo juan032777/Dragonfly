@@ -26,7 +26,6 @@ namespace FlexNyx.Gameplay.Flight3D
         Phase phase;
         NyxFlight3D sim;
         FlexFire fire;
-        readonly List<Obj3D> killed = new List<Obj3D>();
         int targetsHit;
         Material shotMaterial, targetMaterial;
         Flight3DInput input;
@@ -73,6 +72,7 @@ namespace FlexNyx.Gameplay.Flight3D
                 ForkAhead = () => { Toast("↔ PICK A PATH!"); fx.Play("Whoosh", 0.5f, 0.05f); },
             };
             fire = new FlexFire(new FlyingTuning()); // same heat / overheat rules as side-scroll (ffTryFire)
+            SetUpFire();
             input = new Flight3DInput { tuning = tuning, sim = sim, UiScale = () => UiScale, IsOnButton = OnHudButton, IsOnFireButton = OnFireButton };
             cam = Camera.main;
             if (cam == null)
@@ -125,7 +125,7 @@ namespace FlexNyx.Gameplay.Flight3D
             lanterns.Clear();
             if (Lava) { Toast("🏮 Grab a glowing ember, then fly it through a lantern to light it. Don't get hit!"); return; }
             if (OwlChase) { StartChase(); return; }
-            Toast(Ash ? "Race through the gates · dodge burnt spires, ember bats and fire wisps" : Magma ? "Fly over the rock bars, under the beams, through the lava falls" : Climb ? "Climb to the Owl's nest · dodge branches & webs" : Sky ? "Race through the gates · dodge trees, birds and seed pods" : River ? "Fly over logs, under branches, through the waterfalls" : "↔ The tree splits ahead! One side hides a secret, the other has thorns.");
+            Toast(Ash ? "Race through the gates · shoot ember bats and fire wisps, dodge the spires" : Magma ? "Over, under or straight through: rock bars and beams break under FIRE" : Climb ? "Climb to the Owl's nest · shoot webs and acorns, dodge the big branches" : Sky ? "Race through the gates · shoot birds and seed pods, dodge the trees" : River ? "Over, under or straight through: logs and branches break under FIRE" : "↔ The tree splits ahead! One side hides a secret, the other has thorns.");
         }
 
         // ---------------------------------------------------------------- meshes
@@ -470,14 +470,15 @@ namespace FlexNyx.Gameplay.Flight3D
             go.GetComponent<Renderer>().sharedMaterial = shotMaterial;
             go.transform.SetParent(transform, false);
             go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // long axis down the tunnel
-            go.transform.localScale = new Vector3(0.12f, 0.45f, 0.12f);
-            go.transform.position = U(sh.x, sh.y, sh.z);
+            go.transform.localScale = OpenAir ? new Vector3(0.18f, 0.55f, 0.18f) : new Vector3(0.12f, 0.45f, 0.12f);
+            go.transform.position = ShotPos(sh.x, sh.y, sh.z);
             sh.view = go.transform;
         }
 
         // ---------------------------------------------------------------- loop
 
         bool god, autopilot;
+        float overT;   // time since the level ended: FIRE taps right then must not restart it
 
         /// <summary>Editor test bot: steers for the next chest (good path) or ring, which the builder always puts on the safe side.</summary>
         void AutoSteer()
@@ -525,10 +526,12 @@ namespace FlexNyx.Gameplay.Flight3D
             if (autopilot && phase == Phase.Playing) AutoSteer();
             if (phase != Phase.Playing)
             {
-                if (input.AnyPress) { if (OwlChase) { BossChase.Abort(); return; } Restart(); }
+                overT += Time.deltaTime;
+                if (input.AnyPress && overT > 0.7f) { if (OwlChase) { BossChase.Abort(); return; } Restart(); }
                 SyncViews();
                 return;
             }
+            overT = 0f;
             accumulator += Mathf.Min(Time.deltaTime, 0.1f);
             while (accumulator >= Dt && phase == Phase.Playing)
             {
@@ -542,25 +545,14 @@ namespace FlexNyx.Gameplay.Flight3D
         {
             if (invincible > 0) invincible--;
             if (flash > 0f) flash -= Dt;
-            hits.Clear(); got.Clear(); killed.Clear();
+            hits.Clear(); got.Clear();
             if (River) StepRiverViews();
             if (Sky) StepSkyViews();
             if (Climb) StepClimbViews();
-            fire.Held = input.FireHeld && !OpenAir;
-            if (input.FirePressed && !OpenAir) fire.TryFire(0f, 0f);
-            input.ConsumeEvents();
-            fire.Step(0f, 0f, float.MaxValue);
-            for (int i = 0; i < fire.Shots.Count; i++) sim.FireShot(); // each FIRE shot becomes a 3D shot
-            fire.Shots.Clear();
+            StepFire();
             sim.Step(hits, got);
             bool burned = Throat && StepThroatLava();
-            sim.StepShots(killed);
-            foreach (var o in killed)
-            {
-                targetsHit++; moths += 2;
-                fx.Play("Pop", 0.7f, 0.1f); if (o.view != null) fx.Burst(o.view.position, new Color(1f, 0.85f, 0.3f), 14, 3f, 0.12f, 0.5f);
-                if (o.view != null) o.view.gameObject.SetActive(false);
-            }
+            StepShotHits();
             foreach (var o in got)
             {
                 if (Lava && LavaGot(o)) continue;
@@ -609,7 +601,7 @@ namespace FlexNyx.Gameplay.Flight3D
             for (int i = 0; i < wings.Count; i++) wings[i].localRotation = Quaternion.Euler(0f, 0f, i == 0 ? flap : -flap);
             bool visible = invincible == 0 || (invincible / 4) % 2 == 0;
             foreach (var r in nyxRenderers) r.enabled = visible;
-            foreach (var sh in sim.Shots) if (sh.view != null) sh.view.position = U(sh.x, sh.y, sh.z);
+            foreach (var sh in sim.Shots) if (sh.view != null) { sh.view.position = ShotPos(sh.x, sh.y, sh.z); if (Climb) sh.view.rotation = Quaternion.LookRotation(Tangent(sh.z), Vector3.up) * Quaternion.Euler(90f, 0f, 0f); }
             float tt = Time.time;
             foreach (var o in sim.Objects)
             {
@@ -630,8 +622,8 @@ namespace FlexNyx.Gameplay.Flight3D
         // ---------------------------------------------------------------- HUD
 
         Rect NextButtonGui => new Rect(Screen.width / UiScale - 120, 40, 104, 30);
-        // FIRE button at the same spot as side-scroll: (W-66, H-150), touch radius 48.
-        Vector2 FireCenterScreen => new Vector2(Screen.width - 66f * UiScale, 150f * UiScale);
+        // FIRE button at the same spot in every flying level; touch radius 48.
+        Vector2 FireCenterScreen => new Vector2(Screen.width - TouchHud.FireRight * UiScale, TouchHud.FireBottom * UiScale);
         bool OnFireButton(Vector2 p) => Vector2.Distance(p, FireCenterScreen) < 48f * UiScale;
 
         bool OnHudButton(Vector2 screenPos)
@@ -651,7 +643,7 @@ namespace FlexNyx.Gameplay.Flight3D
                 label = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold };
                 label.normal.textColor = new Color(0.9f, 0.95f, 0.85f);
                 big = new GUIStyle(label) { fontSize = 30, alignment = TextAnchor.MiddleCenter, richText = true };
-                center = new GUIStyle(label) { alignment = TextAnchor.MiddleCenter };
+                center = new GUIStyle(label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
             }
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             float w = Screen.width / s, h = tuning.referenceScreenHeight;
@@ -662,27 +654,16 @@ namespace FlexNyx.Gameplay.Flight3D
             GUI.Label(new Rect(16, 84, 360, 24), $"Saved moths {GameState.Data.wallet.moths}", label);
             if (HubSession.FromHub) { if (GUI.Button(NextButtonGui, "◀ HUB")) HubSession.ReturnToHub(); }
             else if (GUI.Button(NextButtonGui, "HUB TEST ▶")) SceneManager.LoadScene(NextScene);
-            if (!OpenAir) {
-            GUI.Label(new Rect(16, 106, 360, 24), Lava ? $"Bats hit {targetsHit}   🏮 {sim.Lit} lit{(sim.Carry ? "  🔥 carrying an ember" : "")}" : $"Bugs hit {targetsHit}", label);
+            GUI.Label(new Rect(16, 106, 360, 24), Lava ? $"Bats hit {targetsHit}   🏮 {sim.Lit} lit{(sim.Carry ? "  🔥 carrying an ember" : "")}" : $"Shot down {targetsHit}", label);
             GUI.Box(new Rect(16, 130, 120, 10), GUIContent.none);
             var prevC = GUI.color;
             GUI.color = fire.Overheated ? Color.red : Color.Lerp(Color.cyan, new Color(1f, 0.5f, 0f), fire.Heat);
             GUI.DrawTexture(new Rect(16, 130, 120 * fire.Heat, 10), Texture2D.whiteTexture);
-            GUI.color = fire.Overheated ? new Color(1f, 0.4f, 0.4f, 0.9f) : new Color(1f, 1f, 1f, 0.85f);
-            GUI.Box(new Rect(w - 66 - 34, h - 150 - 34, 68, 68), fire.Overheated ? "HOT" : "FIRE");
             GUI.color = prevC;
-            }
-
-            if (input.Dragging)
-            {
-                var o = new Vector2(input.DragOrigin.x / s, (Screen.height - input.DragOrigin.y) / s);
-                var k = new Vector2(input.DragNow.x / s, (Screen.height - input.DragNow.y) / s);
-                GUI.Box(new Rect(o.x - 40, o.y - 40, 80, 80), GUIContent.none);
-                GUI.Box(new Rect(k.x - 16, k.y - 16, 32, 32), GUIContent.none);
-            }
-            if (phase == Phase.Playing && frames < 240) GUI.Label(new Rect(0, h * 0.7f, w, 30), Throat ? "Drag to steer · rings strike the Drake and hold the lava back" : "Drag to steer · fly through rings · FIRE at the bugs", center);
+            ControlsGUI(s, w, h);
+            if (phase == Phase.Playing && frames < 240) GUI.Label(new Rect(0, h * 0.7f, w, 48), Throat ? "Joystick to steer · FIRE at the Drake\nRings strike hard and hold the lava back" : "Joystick to steer · FIRE to shoot", center);
             ChaseGUI(w);
-            if (toastT > 0f) { if (Event.current.type == EventType.Repaint) toastT -= Time.deltaTime; GUI.Label(new Rect(0, h * 0.2f, w, 30), toast, center); }
+            if (toastT > 0f) { if (Event.current.type == EventType.Repaint) toastT -= Time.deltaTime; GUI.Label(new Rect(12, h * (OwlChase ? 0.24f : 0.2f), w - 24, 52), toast, center); }
             if (phase != Phase.Playing) { var pc = GUI.color; GUI.color = new Color(0f, 0f, 0f, 0.55f); GUI.DrawTexture(new Rect(0, h * 0.4f - 10, w, 100), Texture2D.whiteTexture); GUI.color = pc; }
             if (phase == Phase.Cleared) GUI.Label(new Rect(0, h * 0.4f, w, 80), "LEVEL CLEAR\n<size=16>tap to fly again</size>", big);
             if (phase == Phase.GameOver) GUI.Label(new Rect(0, h * 0.4f, w, 80), "GAME OVER\n<size=16>tap to try again</size>", big);

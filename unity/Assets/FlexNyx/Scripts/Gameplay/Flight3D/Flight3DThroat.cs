@@ -195,9 +195,14 @@ namespace FlexNyx.Gameplay.Flight3D
             if (BossChase.HP <= DrakeFloorHP) return false;
             BossChase.HP = Mathf.Max(DrakeFloorHP, BossChase.HP - DrakeStrike);
             if (BossChase.HP > DrakeFloorHP) return true;
+            DrakeReels();
+            return false;
+        }
+
+        void DrakeReels()
+        {
             boltT = 0.6f; owlHurtT = 0.4f; fx.Play("Thunder", 0.9f, 0f); fx.Burst(chaseOwl.position, new Color(1f, 0.6f, 0.2f), 30, 4f, 0.16f, 0.6f);
             Toast("🐉 The Drake is reeling! Race for the crater!");
-            return false;
         }
 
         void EndThroat()
@@ -230,7 +235,9 @@ namespace FlexNyx.Gameplay.Flight3D
         void SyncThroatDrake()
         {
             float t = Time.time, a = sim.ClimbAng + 0.5f + Mathf.Sin(t * 0.8f) * 0.1f, exit = chaseEndT >= 0f ? (1.1f - Mathf.Min(1.1f, chaseEndT)) * 160f : 0f;
-            chaseOwl.position = CP(a, NyxFlight3D.ClimbRF + 8f, camFrameY + 34f + Mathf.Sin(t * 1.3f) * 9f + exit);
+            float dy = camFrameY + 34f + Mathf.Sin(t * 1.3f) * 9f + exit;
+            chaseOwl.position = CP(a, NyxFlight3D.ClimbRF + 8f, dy);
+            PlaceBoss(0f, dy, a);
             // Face the camera with the head turned back down at Nyx.
             chaseOwl.rotation = Quaternion.LookRotation(-Outward(sim.ClimbAng), Vector3.up) * Quaternion.Euler(0f, 0f, -10f + Mathf.Sin(t * 1.1f) * 8f);
         }
