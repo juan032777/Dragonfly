@@ -120,6 +120,12 @@ namespace FlexNyx.Gameplay.OnFoot
                 if (p.step < 4 && p.gate.x - flex.X < 160f && p.gate.x > flex.X) { p.step = 4; foreach (var m in p.sh) m.lit = true; autoSolved.Add("glowshroom door"); }
             foreach (var p in map.runePuzzles)
                 if (!p.solved && p.door.x - flex.X < 160f && p.door.x > flex.X) { foreach (var r2 in p.runes) r2.lit = true; autoSolved.Add("rune door"); }
+            foreach (var p in map.frogLogs)
+                if (!p.solved && p.gate.x - flex.X < 90f && p.gate.x > flex.X && flex.OnGround)
+                {
+                    foreach (var f in p.frogs) if (!f.following) autoSolved.Add("frog log");
+                    foreach (var f in p.frogs) if (!f.onLog) { f.onLog = f.following = true; f.slot = p.On - 1; f.jumpT = 0f; f.jx = f.x; f.jy = f.y; }
+                }
             foreach (var r in map.fairyRings)
                 if (!r.solved && r.gate.x - flex.X < 160f && r.gate.x > flex.X) { for (int i = 0; i < 3; i++) r.lit[i] = 9f; autoSolved.Add("fairy rings"); }
         }
@@ -128,7 +134,7 @@ namespace FlexNyx.Gameplay.OnFoot
         Vector2 AutoStep()
         {
             autoRunT += Dt;
-            if (autoRunT > 240f || timeLeft <= 0f) { autoTimedOut = true; phase = Phase.GameOver; return Vector2.zero; }
+            if (autoRunT > map.TimeLimit(240f) || timeLeft <= 0f) { autoTimedOut = true; phase = Phase.GameOver; return Vector2.zero; }
             AutoPuzzles();
             bool press = false, holdNow = autoHold > 0;
             if (autoHold > 0) { autoHold--; if (autoHold == 0) input.JumpEvents.Add(false); }
@@ -149,6 +155,8 @@ namespace FlexNyx.Gameplay.OnFoot
                 if (want && !holdNow) { input.JumpEvents.Add(true); autoHold = 6; }
                 return new Vector2(1f, 0f);
             }
+            var bogStick = AutoBog(holdNow);
+            if (bogStick.HasValue) return bogStick.Value;
             var drakeStick = AutoDrake(holdNow);
             if (drakeStick.HasValue) return drakeStick.Value;
             var magmaStick = AutoMagma(holdNow);

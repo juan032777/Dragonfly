@@ -26,7 +26,7 @@ namespace FlexNyx.Gameplay.OnFoot
     }
 
     /// <summary>Leaf platform that slides back and forth (HTML mover k:'leaf').</summary>
-    public enum MoverKind { Slide, Lily, Sink }
+    public enum MoverKind { Slide, Lily, Sink, Frog, Still }   // Frog: moved by BigFrog. Still: moved by its puzzle.
 
     /// <summary>
     /// A platform that moves. Slide: back and forth. Lily (HTML k:'lily'): bobs on the water and dips when stood on.
@@ -37,9 +37,10 @@ namespace FlexNyx.Gameplay.OnFoot
         public float x, y, w, ax, range, speed, phase, prevX, prevY;
         public MoverKind kind;
         public float baseY, sink, st, dvy, rt;
-        public bool stood, drop, leaf;
+        public bool stood, drop, leaf, rider;   // rider: Flex is on board, so a leaping frog keeps hold of him
         public void Step(float dt)
         {
+            if (kind == MoverKind.Frog || kind == MoverKind.Still) return;   // stepped (and 'stood' cleared) by their owners
             prevX = x; prevY = y;
             switch (kind)
             {
@@ -299,7 +300,7 @@ namespace FlexNyx.Gameplay.OnFoot
                     break;
                 }
                 default:
-                    if (!WorldOneChunk(type) && !FireChunk(type) && !DunesChunk(type) && !MinesChunk(type) && !MagmaChunk(type) && !LairChunk(type)) skipped.Add(type);
+                    if (!WorldOneChunk(type) && !BogChunk(type) && !FireChunk(type) && !DunesChunk(type) && !MinesChunk(type) && !MagmaChunk(type) && !LairChunk(type)) skipped.Add(type);
                     break;
             }
         }

@@ -90,6 +90,7 @@ namespace FlexNyx.Gameplay.OnFoot
             }
 
             foreach (var m in map.movers) m.Step(Dt);
+            foreach (var f in map.bigFrogs) f.Step(Dt);
             LandedOnMover = false;
 
             if (Silk > 0f) Silk -= Dt;
@@ -169,8 +170,12 @@ namespace FlexNyx.Gameplay.OnFoot
             }
             foreach (var m in map.movers)
             {
-                if (X + t.bodyWidth / 2f > m.x && X - t.bodyWidth / 2f < m.x + m.w && VY >= 0f && PrevY <= m.y + 2f + Mathf.Abs(m.y - m.prevY) && Y >= m.y)
-                { Y = m.y; VY = 0f; landed = true; X += m.x - m.prevX; m.stood = true; }
+                bool over = X + t.bodyWidth / 2f > m.x && X - t.bodyWidth / 2f < m.x + m.w && VY >= 0f;
+                // A leaping frog keeps hold of whoever is on his back, going up and coming down.
+                if (m.rider && VY >= 0f) over = X + (m.x - m.prevX) + t.bodyWidth / 2f > m.x && X + (m.x - m.prevX) - t.bodyWidth / 2f < m.x + m.w;
+                if (over && (m.rider || (PrevY <= m.y + 2f + Mathf.Abs(m.y - m.prevY) && Y >= m.y)))
+                { Y = m.y; VY = 0f; landed = true; X += m.x - m.prevX; m.stood = true; m.rider = m.kind == MoverKind.Frog; }
+                else m.rider = false;
             }
 
             if (landed)

@@ -20,7 +20,14 @@ namespace FlexNyx.Gameplay.OnFoot
         [Tooltip("Chunks used when no level is set (the hub sets one). Default: Mossy Trail (index8.html W1_SEQ.e10).")]
         public string[] defaultChunks = { "lonebeetle", "bricks", "stumps", "vine", "greattree", "canopy", "perchgap", "canopyswing", "treedown", "boulder", "beetle", "thorn", "acorn", "wasp", "staircase" };
         /// <summary>Frog Bog (index8.html W1_SEQ.e3). In the editor, keys 1 and 2 switch the test scene between the two.</summary>
-        public string[] frogBogChunks = { "lily", "frog", "spider1", "skim", "sinkLong", "frogs3", "chute", "highbranches", "spider2", "tree", "lilyFrog", "skim2", "spider3", "crateBridge", "thorn" };
+        [System.NonSerialized] public string[] frogBogChunks =   // not saved in the scene, so this list is the only one
+        {
+            "lilysafe", "lily", "frog", "sinksafe", "lilyFrog", "skim", "sinkLong", "smuglog", "frogs3", "spider1", "tworoads", "sinkclimb", "frogpuzzle", "checkpoint",
+            "bigfrog1", "bigfrog2", "hidblock", "tree", "spider2", "lilygauntlet", "chute", "highpage", "highbranches", "skim2", "checkpoint",
+            "swingfinale", "froglaunch", "treetoprun",
+        };
+        /// <summary>Levels redesigned for the remake (the density pass) use the layouts in this file, not the HTML game's chunk list.</summary>
+        IList<string> LevelChunks => level.id == "e3" ? frogBogChunks : (IList<string>)level.chunks;
         public string[] crabCoveChunks = { "crab", "coconut", "wave", "cliffs", "clifftop", "perchcanyon", "cliffdown", "crab", "wave", "crates", "crab", "wave", "coconut", "step" };
         public string[] glowshroomChunks = { "stalac", "beetle", "crates", "mush", "shroomclimb", "liftpit", "crates", "shroomdoor", "stalac", "wasp", "liftpit2", "beetle", "crates", "step" };
         public string[] enchantedChunks = { "enchgrove", "mush", "beetle", "moonsteps", "wisps", "crates", "fairyring", "shroomclimb", "wisps2", "moonclimb", "beetle", "moonsteps2", "staircase" };
@@ -257,11 +264,11 @@ namespace FlexNyx.Gameplay.OnFoot
             foreach (var s in snacks) Destroy(s.view.gameObject);
             bolts.Clear(); snacks.Clear(); diving = null;
 
-            map = OnFootMap.Build(Lair ? lairChunks : FromLevel ? (IList<string>)level.chunks : testLayout == 1 ? frogBogChunks : testLayout == 2 ? crabCoveChunks : testLayout == 3 ? glowshroomChunks : testLayout == 4 ? enchantedChunks : testLayout == 5 ? cinderChunks : testLayout == 6 ? dunesChunks : testLayout == 7 ? obsidianChunks : testLayout == 8 ? minesChunks : testLayout == 9 ? magmaChunks : defaultChunks, tuning, practicePyramid: false, bog: Bog, beach: Beach, cave: Cave, ench: Ench, fire: Cinder, dunes: Dunes, obsidian: Obsidian, mines: Mines, magma: Magma, lair: Lair);
+            map = OnFootMap.Build(Lair ? lairChunks : FromLevel ? LevelChunks : testLayout == 1 ? frogBogChunks : testLayout == 2 ? crabCoveChunks : testLayout == 3 ? glowshroomChunks : testLayout == 4 ? enchantedChunks : testLayout == 5 ? cinderChunks : testLayout == 6 ? dunesChunks : testLayout == 7 ? obsidianChunks : testLayout == 8 ? minesChunks : testLayout == 9 ? magmaChunks : defaultChunks, tuning, practicePyramid: false, bog: Bog, beach: Beach, cave: Cave, ench: Ench, fire: Cinder, dunes: Dunes, obsidian: Obsidian, mines: Mines, magma: Magma, lair: Lair);
             ApplyLook();
             frogViews.Clear(); skimViews.Clear(); splashed = false; cocoViews.Clear(); waveViews.Clear();
             if (map.skipped.Count > 0) Debug.LogWarning("[Flex & Nyx] On-foot test skipped unknown chunks: " + string.Join(", ", map.skipped));
-            flex.Reset(map);
+            flex.Reset(map); ResetBog();
             flex.CrateBroken = OnCrateBroken;
             flex.RideEnded = () => Toast("Thanks, Nyx!");
             flex.SwingStarted = () => { fx.Play("Shot", 0.6f, 0.1f); if (!swingHint) { swingHint = true; Toast("Push ◀ ▶ to swing · tap jump to let go"); } };
@@ -269,7 +276,7 @@ namespace FlexNyx.Gameplay.OnFoot
 
             if (resetLives) { lives = startingLives; moths = 0; }
             feed = 0; invincible = 0; fireCooldown = 0f;
-            timeLeft = tuning.levelTime;
+            timeLeft = map.TimeLimit(tuning.levelTime);
             screenW = H * mainCam.aspect;
             cam = 0f; camY = 0f;
             nyxX = flex.X; nyxY = flex.Y - 140f;
@@ -295,6 +302,7 @@ namespace FlexNyx.Gameplay.OnFoot
             if (prefab == null && minesSet != null) prefab = minesSet.Get(name);
             if (prefab == null && fireSet != null) prefab = fireSet.Get(name);
             if (prefab == null && magmaSet != null) prefab = magmaSet.Get(name);
+            if (prefab == null) prefab = BogProp(name);
             if (prefab == null) return null;
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
@@ -416,6 +424,7 @@ namespace FlexNyx.Gameplay.OnFoot
             foreach (var o in map.oneWays) if (!map.lairLedges.Contains(o) && !map.moons.Exists(m => m.o == o)) Box(levelRoot, o.x, o.y, o.w, 14f, 0.6f, new Color(0.35f, 0.6f, 0.3f));
             BuildRideAndSwingViews();
             BuildPuzzleViews();
+            BuildBogViews();
             BuildCaveViews();
             BuildEnchViews();
             BuildCinderViews();
@@ -476,6 +485,7 @@ namespace FlexNyx.Gameplay.OnFoot
             }
             foreach (var m in map.movers)
             {
+                if (m.kind == MoverKind.Frog || m.kind == MoverKind.Still) continue;   // drawn by BuildBogViews
                 Transform mv = null;
                 if (m.kind == MoverKind.Lily) mv = Stretch("LilyPad", levelRoot, m.x - 4f, m.y, m.w + 8f, 60f, 0.95f);
                 else if (m.kind == MoverKind.Sink) mv = Stretch("SinkStep", levelRoot, m.x - 2f, m.y, m.w + 4f, 60f, 0.7f);
@@ -1033,6 +1043,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 Toast("GOAL!  Time bonus +" + Mathf.FloorToInt(timeLeft) * 5);
                 GameState.AddMoths(moths);
                 GameState.RecordLevel(level != null ? level.id : "test_foot", Mathf.FloorToInt(timeLeft) * 50, 0, moths);
+                if (pagesFound != 0) GameState.RecordFound(level != null ? level.id : "test_foot", pagesFound);
                 GameState.Save();
                 return;
             }
@@ -1101,6 +1112,7 @@ namespace FlexNyx.Gameplay.OnFoot
                     else if (flex.Carry <= 0f) { if (Hurt() && phase != Phase.Playing) return; }
                 }
             }
+            StepBog(hy0, hy1);
             StepWaspsAndAcorns(prevY, hx0, hx1, hy0, hy1);
             if (phase != Phase.Playing) return;
             StepBeach(prevY, hy0, hy1);
@@ -1329,6 +1341,7 @@ namespace FlexNyx.Gameplay.OnFoot
             fx.Play("Hurt", 0.85f, 0.02f); fx.Burst(W(flex.X, flex.Y - 30f), new Color(1f, 0.35f, 0.4f), 14, 2.4f, 0.12f, 0.45f);
             invincible = tuning.invincibleFrames;
             if (lives <= 0) { phase = Phase.GameOver; fx.Play("GameOver", 0.9f, 0f); fx.StopMusic(0.8f); }
+            else if (map.checkpoints.Count > 0) BackToCheckpoint();
             return true;
         }
 
@@ -1387,6 +1400,7 @@ namespace FlexNyx.Gameplay.OnFoot
             SyncMinesViews();
             SyncMagmaViews();
             SyncDrakeViews();
+            SyncBogViews();
             foreach (var kv in perchViews)
             {
                 kv.Value.gameObject.SetActive(!kv.Key.got);
@@ -1523,6 +1537,7 @@ namespace FlexNyx.Gameplay.OnFoot
             if (flex.Ride > 0f) GUI.Label(new Rect(0, 136, w, 26), $"NYX {Mathf.CeilToInt(flex.Ride)}s · HOLD JUMP TO FLY", center);
             if (flex.Silk > 0f) GUI.Label(new Rect(0, 158, w, 26), $"SILK {Mathf.CeilToInt(flex.Silk)}s", center);
             if (toastT > 0f) GUI.Label(new Rect(0, 110, w, 30), toast, center);
+            BogGUI(w);
             if (phase == Phase.Goal) GUI.Label(new Rect(0, H * 0.4f, w, 80), "GOAL!\n<size=16>tap jump to play again</size>", big);
             if (phase == Phase.GameOver) GUI.Label(new Rect(0, H * 0.4f, w, 80), "GAME OVER\n<size=16>tap jump to try again</size>", big);
         }
