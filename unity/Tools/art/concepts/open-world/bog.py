@@ -84,7 +84,7 @@ me=bpy.data.meshes.new('land'); me.from_pydata(vs,[],fs); ca=me.color_attributes
 for p in me.polygons: p.use_smooth=True
 m=mat('land','#ffffff',.95); nt=m.node_tree; a=nt.nodes.new('ShaderNodeVertexColor'); a.layer_name='c'; nt.links.new(a.outputs[0],nt.nodes['Principled BSDF'].inputs[0]); obj('land',me,m)
 # water
-wm=mat('water','#2f9c96' if mode=='map' else '#2a8d92',.06,alpha=.72); b=wm.node_tree.nodes['Principled BSDF']; nz=wm.node_tree.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=9 if mode=='map' else 16; bu=wm.node_tree.nodes.new('ShaderNodeBump'); bu.inputs['Strength'].default_value=.12; bu.inputs['Distance'].default_value=.05; wm.node_tree.links.new(nz.outputs[0],bu.inputs['Height']); wm.node_tree.links.new(bu.outputs[0],b.inputs['Normal'])
+wm=mat('water','#2f9c96' if mode in('map','top') else '#2a8d92',.06,alpha=.72); b=wm.node_tree.nodes['Principled BSDF']; nz=wm.node_tree.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=9 if mode in('map','top') else 16; bu=wm.node_tree.nodes.new('ShaderNodeBump'); bu.inputs['Strength'].default_value=.12; bu.inputs['Distance'].default_value=.05; wm.node_tree.links.new(nz.outputs[0],bu.inputs['Height']); wm.node_tree.links.new(bu.outputs[0],b.inputs['Normal'])
 wl=-.0
 obj('water',bm_mesh('water',lambda b:bmesh.ops.create_circle(b,cap_ends=True,segments=96,radius=60)),wm,(0,0,wl))
 gh=lambda x,y:ht(x,y)
@@ -102,7 +102,7 @@ def protree(i):
         for k in range(4): add(cone('pc%d%d'%(i,k),.24-.045*k,.03,.26,8),(0,0,.18+.15*k),1,1)
     me=bpy.data.meshes.new('tree%d'%i); b.to_mesh(me); b.free(); me.materials.append(bark); me.materials.append(L[i%4]); return me
 T=[protree(i) for i in range(8)]
-CAM=dict(map=(0,-99),wake=(1.0,-4.9),hud=(-.55,-5.6))[mode]; CX=lambda y:CAM[0]*min(1,max(0,(-y)/6))
+CAM=dict(map=(0,-99),top=(0,-99),wake=(1.0,-4.9),hud=(-.55,-5.6))[mode]; CX=lambda y:CAM[0]*min(1,max(0,(-y)/6))
 def onpath(x,y):
     for a,b in(('land','tree'),('land','hollow'),('land','drown'),('hollow','heights'),('ruins','keep'),('drown','ruins'),('land','beach'),('ruins','cove')):
         ax,ay=P[a];bx,by=P[b]; L2=(bx-ax)**2+(by-ay)**2; t=((x-ax)*(bx-ax)+(y-ay)*(by-ay))/L2
@@ -113,14 +113,14 @@ def recol(src,c,n):
 TE=[recol(T[i],c,'te%d'%i) for i,c in enumerate(('#8f6be0','#5f86e8','#b77be8','#4fb3c8'))]; TA=[recol(T[i],c,'ta%d'%i) for i,c in enumerate(('#c98a2e','#a9b23a','#d9a53c','#8c7a2c'))]
 near=lambda x,y,ks,r:any(dd(x,y,k)<r for k in ks)
 cnt=0
-while cnt<(900 if mode=='map' else 1000):
+while cnt<(900 if mode in('map','top') else 1000):
     x,y=random.uniform(-6,6),random.uniform(-6,6); h=gh(x,y); r=math.hypot(x,y)
     if h<.07 or r>5.75 or near(x,y,('land',),.75) or dd(x,y,'ruins')<1.0 or dd(x,y,'keep')<1.35 or dd(x,y,'hollow')<.55: continue
     dens=.25+.75*(noise.noise(Vector((x*.8,y*.8,20)))>-.05); dens=1 if dd(x,y,'heights')<1.8 else dens
     if random.random()>dens: continue
     if abs(gh(x+.05,y)-h)+abs(gh(x,y+.05)-h)>.12: continue
     if dd(x,y,'beach')<1.25 or dd(x,y,'cove')<.95 or (abs(x-2.0)<.55 and -1.6<y-1.62<1.0) or dd(x,y,'river')<.85 or onpath(x,y) or (dd(x,y,'drown')<1.55 and y<P['drown'][1]+.4) or (dd(x,y,'hollow')<1.5 and y<P['hollow'][1]+.2) or (dd(x,y,'land')<1.05) or (dd(x,y,'ruins')<1.35 and y<0): continue
-    if mode!='map' and ((abs(x-CX(y))<.95 and y<-1.2) or math.hypot(x-CAM[0],y-CAM[1])<1.5): continue
+    if mode not in('map','top') and ((abs(x-CX(y))<.95 and y<-1.2) or math.hypot(x-CAM[0],y-CAM[1])<1.5): continue
     s=random.uniform(.42,.80)*(1.35 if dd(x,y,'heights')<1.7 else 1); _en=dd(x,y,'ruins')<1.95; _an=abs(x-.35)<1.5 and y>2.5; obj('tree',(TE if _en else TA if _an and random.random()<.55 else T)[random.randrange(8)%4 if _en or _an else random.randrange(8)],None,(x,y,h-.03),(random.uniform(-.06,.06),random.uniform(-.06,.06),random.uniform(0,6.3)),s); cnt+=1
 pad=bm_mesh('pad',lambda b:bmesh.ops.create_circle(b,cap_ends=True,segments=14,radius=.085)); 
 cnt=0
@@ -249,6 +249,8 @@ def sun(e,c,rot,ang=.03): l=bpy.data.lights.new('sun','SUN'); l.energy=e; l.colo
 cam=bpy.data.cameras.new('c'); co=obj('cam',cam); S.camera=co
 def look(a,b,lens): co.location=a; co.rotation_euler=(Vector(b)-Vector(a)).to_track_quat('-Z','Y').to_euler(); cam.lens=lens
 if mode=='map': bg.inputs[0].default_value=hx('#a9d4f5'); bg.inputs[1].default_value=.75; sun(3.3,'#ffe6b8',(.85,.45,-.5)); look((0,-12.6,11.2),(0,.05,.35),45)
+elif mode=='top':
+    bg.inputs[0].default_value=hx('#a9d4f5'); bg.inputs[1].default_value=.8; sun(3.0,'#ffe6b8',(.6,.35,-.5)); co.location=(0,0,30); co.rotation_euler=(0,0,0); cam.type='ORTHO'; cam.ortho_scale=13.2
 elif mode=='wake': bg.inputs[0].default_value=hx('#1c2a5c'); bg.inputs[1].default_value=.55; sun(1.5,'#8fb0ff',(.9,.5,.4)); look((1.0,-4.9,.60),(.12,-.6,1.30),29)
 else: bg.inputs[0].default_value=hx('#bfe0f7'); bg.inputs[1].default_value=.7; sun(4.2,'#ffc27a',(1.15,.1,-1.1)); look((-.55,-5.6,1.75),(.1,0,.75),26)
 exec(open(__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/extra.py').read())
