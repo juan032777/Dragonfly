@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3d6428cc4bbbbee5cba8bc61096281a, type: 3}
+  m_Name: HubProps_river
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.PropSet
+  props:
+  - {fileID: 919132149155446097, guid: c8f787760e64716cf0741bda6df7c729, type: 3}
+  - {fileID: 919132149155446097, guid: f2a583aa81ce8e2c3b60c4f06c8da8be, type: 3}
+  - {fileID: 919132149155446097, guid: 9f437b15518c1eb17771844cea0991df, type: 3}
+  - {fileID: 919132149155446097, guid: 6e13e5f1adac9acadd698fe1b4093846, type: 3}

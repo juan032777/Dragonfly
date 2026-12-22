@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace FlexNyx.Gameplay.Flight3D
 {
-    public enum Obj3DKind { Root, Ring, Moth, Target, Fork, Chest, Thorn }
+    public enum Obj3DKind { Root, Ring, Moth, Target, Fork, Chest, Thorn, Rock, Log, Branch, Fish, Gate }
 
     public class Obj3D
     {
@@ -16,6 +16,9 @@ namespace FlexNyx.Gameplay.Flight3D
         public bool axisX;          // fork: the divider splits left/right (true) or up/down (false)
         public int good;            // fork: which side (+1 / -1) holds the chest
         public bool bumped, told;
+        public float r, ph;         // river: rock radius; fish leap phase 0..1
+        public int dir;             // river: fish leaps left (-1) or right (+1)
+        public bool gateRing;       // river: the ring inside a waterfall's opening
         public Transform view;
     }
 
@@ -48,6 +51,103 @@ namespace FlexNyx.Gameplay.Flight3D
 
         public NyxFlight3D(Flight3DTuning tuning) { t = tuning; }
 
+        // ---------------------------------------------------------------- River Rapids (index8.html rvInit / rvBuild / rvUpdate)
+
+        /// <summary>River Rapids: open air, Nyx skims a winding river. y is height above the water, measured down from it (HTML RV_WY).</summary>
+        public bool River;
+        public const float RiverWaterY = 40f, RiverHalfWidth = 95f;
+        public static float RiverX(float z) => Mathf.Sin(z * 0.0018f) * 90f + Mathf.Sin(z * 0.0006f) * 70f;
+        public float RiverSpeed => 270f * (1f + Mathf.Min(1f, Progress) * 0.22f);
+
+        void BuildRiver()
+        {
+            float prog = Mathf.Min(1f, Progress), gap = 330f - prog * 80f;
+            while (Built < CamZ + t.buildAhead + 200f)
+            {
+                float z = Built, c = RiverX(z), r = Rnd(), safeX = c, safeH = 40f;
+                if (r < 0.24f)
+                {
+                    float off = (Rnd() < 0.5f ? -1f : 1f) * (25f + Rnd() * 30f);
+                    Add(new Obj3D { kind = Obj3DKind.Rock, z = z, x = c + off, r = 20f + Rnd() * 8f });
+                    if (Rnd() < 0.5f) Add(new Obj3D { kind = Obj3DKind.Rock, z = z + 40f, x = c - off * 0.9f, r = 16f });
+                    safeX = c - off * 0.3f; safeH = 55f;
+                }
+                else if (r < 0.42f) { Add(new Obj3D { kind = Obj3DKind.Log, z = z }); safeH = 60f; }
+                else if (r < 0.58f) { Add(new Obj3D { kind = Obj3DKind.Branch, z = z }); safeH = 16f; }
+                else if (r < 0.76f)
+                {
+                    int dir = Rnd() < 0.5f ? -1 : 1;
+                    Add(new Obj3D { kind = Obj3DKind.Fish, z = z, dir = dir });
+                    if (Rnd() < 0.5f && prog > 0.3f) Add(new Obj3D { kind = Obj3DKind.Fish, z = z + 70f, dir = -dir });
+                    safeH = 20f; safeX = c;
+                }
+                else
+                {
+                    // Waterfall gate: fly through the opening (the ring sits in it).
+                    float gx = c + (Rnd() * 2f - 1f) * 45f, gh = 22f + Rnd() * 40f;
+                    Add(new Obj3D { kind = Obj3DKind.Gate, z = z, x = gx, y = gh });
+                    Add(new Obj3D { kind = Obj3DKind.Ring, z = z, x = gx, y = RiverWaterY - gh, gateRing = true });
+                    Built += gap; continue;
+                }
+                float rz = z + gap * 0.5f;
+                Add(new Obj3D { kind = Obj3DKind.Ring, z = rz, x = safeX, y = RiverWaterY - safeH });
+                if (Rnd() < 0.6f)
+                    for (int k = 1; k <= 2; k++)
+                    {
+                        float mz = rz + k * 50f;
+                        Add(new Obj3D { kind = Obj3DKind.Moth, z = mz, x = RiverX(mz) + (safeX - c) * 0.5f, y = RiverWaterY - safeH, golden = k == 2 && Rnd() < 0.12f });
+                    }
+                Built += gap;
+            }
+        }
+
+        /// <summary>Where a leaping fish is (HTML: arcs across the river over its leap phase).</summary>
+        public static Vector2 FishPos(Obj3D o)
+        {
+            float c = RiverX(o.z);
+            return new Vector2(c + o.dir * (-RiverWaterY * 1.5f + o.ph * RiverWaterY * 3f), RiverWaterY - Mathf.Sin(o.ph * Mathf.PI) * 50f);
+        }
+
+        void StepRiver(List<Obj3D> hits, List<Obj3D> collected)
+        {
+            float spd = RiverSpeed;
+            CamZ += spd * Dt;
+            BuildRiver();
+            float pz = CamZ + t.nyxDistance, c = RiverX(pz);
+            // Stick left/right moves across the river; up/down sets the height (8 to 80 above the water).
+            float h = 8f + (1f - (OY + 42f) / 84f) * 72f;
+            float tx = c + OX / 42f * 78f, ty = RiverWaterY - h, k = Mathf.Min(1f, Dt * 7f), opx = PX;
+            PX += (tx - PX) * k; PY += (ty - PY) * k; VX = (PX - opx) / Dt;
+            CamX += ((PX * 0.6f + c * 0.4f) - CamX) * Mathf.Min(1f, Dt * 4f);
+            CamY += ((PY - 14f) - CamY) * Mathf.Min(1f, Dt * 4f);   // HTML: 26 above; our Nyx model is bigger, so the camera sits a little lower to keep her on screen
+            float ph = RiverWaterY - PY;   // Nyx's height above the water
+            foreach (var o in Objects)
+            {
+                if (o.kind == Obj3DKind.Fish) o.ph = Mathf.Clamp01(1f - (o.z - pz + 60f) / 160f);
+                if (o.done || o.z > pz || o.z < pz - spd * Dt * 1.6f) continue;
+                o.done = true;
+                float dxp = PX - (o.kind == Obj3DKind.Rock ? o.x : c);
+                bool hit = false;
+                switch (o.kind)
+                {
+                    case Obj3DKind.Ring:
+                        if (Dist(PX - o.x, PY - o.y) < (o.gateRing ? 20f : 16f)) { Rings++; o.collected = true; collected.Add(o); }
+                        continue;
+                    case Obj3DKind.Moth:
+                        if (Dist(PX - o.x, PY - o.y) < 13f) { o.collected = true; collected.Add(o); }
+                        continue;
+                    case Obj3DKind.Rock: hit = Mathf.Abs(dxp) < o.r + 5f && ph < o.r * 1.35f; break;
+                    case Obj3DKind.Log: hit = ph < 38f; break;
+                    case Obj3DKind.Branch: hit = ph > 34f; break;
+                    case Obj3DKind.Fish: { var f = FishPos(o); hit = Dist(PX - f.x, PY - f.y) < 16f; break; }
+                    case Obj3DKind.Gate: hit = Dist(PX - o.x, ph - o.y) > 24f; break;
+                }
+                if (hit) hits.Add(o);
+            }
+            for (int i = Objects.Count - 1; i >= 0; i--)
+                if (Objects[i].z <= CamZ - 20f) { Removed?.Invoke(Objects[i]); Objects.RemoveAt(i); }
+        }
+
         float Rnd() => (float)rng.NextDouble();
 
         public void Reset(int seed)
@@ -61,6 +161,12 @@ namespace FlexNyx.Gameplay.Flight3D
             foreach (var sh in Shots) ShotRemoved?.Invoke(sh);
             Shots.Clear();
             Built = t.firstObjectZ; forkCount = 0; skipRootsUntil = 0f;
+            if (River)
+            {
+                Built = 420f;
+                PX = RiverX(t.nyxDistance); PY = RiverWaterY - 40f; CamX = PX; CamY = PY - 22f;
+                OY = 0f;   // middle height
+            }
         }
 
         public float Speed => t.speed * (1f + Mathf.Min(1f, Progress) * t.speedRamp);
@@ -129,6 +235,7 @@ namespace FlexNyx.Gameplay.Flight3D
         /// <summary>One step. Returns objects Nyx passed this step that hit her or were collected.</summary>
         public void Step(List<Obj3D> hitRoots, List<Obj3D> collected)
         {
+            if (River) { StepRiver(hitRoots, collected); return; }
             float spd = Speed;
             CamZ += spd * Dt;
             Build();
