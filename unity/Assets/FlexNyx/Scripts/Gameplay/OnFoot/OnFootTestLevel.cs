@@ -845,6 +845,7 @@ namespace FlexNyx.Gameplay.OnFoot
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
             if (kb != null && kb.rightBracketKey.wasPressedThisFrame && phase == Phase.Playing) SkipToNextChunk();
+            AutoKeys(kb);
             if (kb != null && !FromLevel && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame || kb.digit5Key.wasPressedThisFrame))
             {
                 testLayout = kb.digit2Key.wasPressedThisFrame ? 1 : kb.digit3Key.wasPressedThisFrame ? 2 : kb.digit4Key.wasPressedThisFrame ? 3 : kb.digit5Key.wasPressedThisFrame ? 4 : 0;
@@ -866,6 +867,9 @@ namespace FlexNyx.Gameplay.OnFoot
         {
             if (phase != Phase.Playing)
             {
+#if UNITY_EDITOR
+                if (auto) { input.ConsumeEvents(); AutoLevelEnded(); return; }
+#endif
                 bool tapped = false;
                 foreach (var e in input.JumpEvents) if (e) tapped = true;
                 input.ConsumeEvents();
@@ -876,6 +880,10 @@ namespace FlexNyx.Gameplay.OnFoot
             if (invincible > 0) invincible--;
             if (toastT > 0f) toastT -= Dt;
 
+            Vector2 stick = input.Stick;
+#if UNITY_EDITOR
+            if (auto) { input.JumpEvents.Clear(); stick = AutoStep(); }
+#endif
             foreach (var press in input.JumpEvents)
             {
                 if (press)
@@ -892,11 +900,14 @@ namespace FlexNyx.Gameplay.OnFoot
             input.ConsumeEvents();
 
             preStepVY = flex.VY;
-            bool fell = flex.Step(input.Stick);
+            bool fell = flex.Step(stick);
             StepPerchesAndSpiders();
-            StepPuzzles(input.Stick.x);
+            StepPuzzles(stick.x);
             if (fell)
             {
+#if UNITY_EDITOR
+                AutoNote("fall");
+#endif
                 if (Hurt() && phase != Phase.Playing) return;
                 flex.Respawn();
             }
@@ -1188,6 +1199,9 @@ namespace FlexNyx.Gameplay.OnFoot
         bool Hurt()
         {
             if (invincible > 0 || phase != Phase.Playing) return false;
+#if UNITY_EDITOR
+            AutoNote("hit");
+#endif
             if (god) { invincible = tuning.invincibleFrames; return false; }
             lives--;
             fx.Play("Hurt", 0.85f, 0.02f); fx.Burst(W(flex.X, flex.Y - 30f), new Color(1f, 0.35f, 0.4f), 14, 2.4f, 0.12f, 0.45f);
@@ -1351,6 +1365,9 @@ namespace FlexNyx.Gameplay.OnFoot
             GUI.Label(new Rect(16, 40, 320, 24), name.ToUpperInvariant(), label);
             GUI.Label(new Rect(16, 62, 360, 24), $"{secs / 60}:{secs % 60:00}   Lives {lives}   Moths {moths}   Nyx {feed}/{tuning.snacksPerOneUp}", label);
             GUI.Label(new Rect(16, 84, 360, 24), $"Saved moths {GameState.Data.wallet.moths}", label);
+#if UNITY_EDITOR
+            AutoGUI(w);
+#endif
 
             if (HubSession.FromHub) { if (GUI.Button(new Rect(w - 120, 40, 104, 30), "◀ HUB")) HubSession.ReturnToHub(); }
             else if (GUI.Button(new Rect(w - 120, 40, 104, 30), "3D TEST ▶")) SceneManager.LoadScene(OtherTestScene);
