@@ -11,7 +11,7 @@ import rig_grey as G
 from rig_grey import egg, limb, hoop, box, rx
 from rig_flex import flex_actions
 
-COL = {'green': '#25a84e', 'dgreen': '#0b3a24', 'lime': '#4fd06a', 'gold': '#e2a832', 'gun': '#434a58', 'suit': '#171a21', 'visor': '#07090d', 'glow': '#ff7a1c', 'water': '#3fd8ff', 'eye': '#ffd84a', 'wing': '#8dffb4', 'gem0': '#12161c', 'gem1': '#12161c', 'gem2': '#12161c', 'gem3': '#12161c', 'gem4': '#12161c'}
+COL = {'green': '#25a84e', 'dgreen': '#0b3a24', 'lime': '#4fd06a', 'gold': '#e2a832', 'gun': '#434a58', 'suit': '#171a21', 'visor': '#07090d', 'glow': '#ff7a1c', 'water': '#3fd8ff', 'eye': '#ffd84a', 'wing': '#8dffb4', 'mark': '#e6fff0', 'scar': '#b4c2b6', 'gem0': '#12161c', 'gem1': '#12161c', 'gem2': '#12161c', 'gem3': '#12161c', 'gem4': '#12161c'}
 GEMS = ('#ffd95a', '#ff6a3c', '#4fc0ff', '#f2f6ff', '#4dff6a'); LIT = 0        # Earth, Fire, Water, Wind, and the green one he is missing until Part 2 (colours not final). LIT = how many are home; the game lights materials Flex_gem0-4 one by one
 MM, PARTS = {}, G.PARTS
 def M(n):
@@ -19,6 +19,8 @@ def M(n):
         c = COL[n]
         if n.startswith('gem'): k = int(n[3]); MM[n] = mat(n, GEMS[k], rough=.15, emit=GEMS[k], emit_str=1.2, coat=0) if k < LIT else mat(n, c, rough=.12, coat=.3)
         elif n == 'wing': MM[n] = mat(n, c, rough=.1, emit='#4dff96', emit_str=.35, coat=0); MM[n].node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .42
+        elif n == 'mark': MM[n] = mat(n, c, rough=.6, emit='#bfffd8', emit_str=.35, coat=0)
+        elif n == 'scar': MM[n] = mat(n, c, metal=.8, rough=.4, coat=0)
         elif n == 'glow': MM[n] = mat(n, c, rough=.2, emit='#ff6a10', emit_str=1.15, coat=0)
         elif n == 'water': MM[n] = mat(n, c, rough=.1, emit='#22bfff', emit_str=1.5, coat=0)
         elif n == 'eye': MM[n] = mat(n, c, rough=.2, emit='#ffc62e', emit_str=1.5, coat=0)
@@ -114,7 +116,7 @@ def build():
         for k in range(3): hoop('kneeb', Kn + V((0, .004, .026 - .026 * k)), (0, 0, 1), .064, .014, 'gun', 'shin_' + sd, n=16)
         cop(Kn + V((0, -.022, .004)), Hp - Kn, fr, .088, 'shin_' + sd); cord('kneespike', [Kn + V((.004 * s, -.115, .03)), Kn + V((.008 * s, -.150, .085)), Kn + V((.010 * s, -.142, .135))], [.026, .015, .003], 'gold', 'shin_' + sd)
         facet('shin', Kn, Fo, ((.17, .082), (.36, .104), (.66, .090), (.88, .074)), fr, 'green', 'shin_' + sd); facet('calf', Kn, Fo, ((.72, .096), (.98, .098)), fr, 'dgreen', 'shin_' + sd)
-        kf = lambda t, r: Kn.lerp(Fo, t) + fr.normalized() * r; loft('shinplate', [[kf(t, r + e) + V((x * s, 0, 0)) for t, x, r in ((.20, 0, .098), (.36, .042, .098), (.70, .030, .098), (.84, 0, .092), (.70, -.030, .098), (.36, -.042, .098))] for e in (-.005, .030)], 'dgreen', 'shin_' + sd, .005); cord('shinglow', [kf(.34, .134), kf(.72, .128)], .0068, 'glow', 'shin_' + sd)
+        kf = lambda t, r: Kn.lerp(Fo, t) + fr.normalized() * r; loft('shinplate', [[kf(t, r + e) + V((x * s, 0, 0)) for t, x, r in ((.20, 0, .098), (.36, .042, .098), (.70, .030, .098), (.84, 0, .092), (.70, -.030, .098), (.36, -.042, .098))] for e in (-.005, .030)], 'dgreen', 'shin_' + sd, .005); cord('shinglow', [kf(.34, .134), kf(.72, .128)], .0068, 'glow', 'shin_' + sd); [cord('scar', [kf(t0, .131) + V((x0, 0, 0)), kf(t1, .130) + V((x1, 0, 0))], [.0034, .0008], 'scar', 'shin_' + sd, n=5) for t0, x0, t1, x1 in (((.40, -.026, .52, -.014), (.62, .020, .56, .028)) if s < 0 else ((.50, .012, .60, .028),))]
         td = V((.16 * s, -1, 0)).normalized(); sd_ = V((-td.y, td.x, 0)); c0 = V((.19 * s, .015, 0)); ft = lambda f, w, h0, h1: [c0 + td * f + sd_ * (w * x) + V((0, 0, h0 + (h1 - h0) * y)) for x, y in ((-1, 0), (-1, .42), (-.52, .92), (0, 1.08), (.52, .92), (1, .42), (1, 0))]
         loft('boot', [ft(-.105, .066, .014, .110), ft(-.02, .084, .014, .170), ft(.095, .088, .014, .140)], 'dgreen', 'foot_' + sd, .006); loft('bootb', [ft(.070, .094, .014, .142), ft(.165, .086, .014, .118)], 'green', 'foot_' + sd, .006); loft('bootc', [ft(.150, .092, .012, .122), ft(.215, .080, .012, .098), ft(.250, .050, .014, .060)], 'gold', 'foot_' + sd, .006)
         loft('sole', [ft(-.118, .072, 0, .022), ft(.09, .098, 0, .022), ft(.215, .086, 0, .022), ft(.258, .054, 0, .022)], 'gun', 'foot_' + sd, .003); loft('heelspur', [ft(-.10, .040, .05, .12), ft(-.165, .012, .085, .125)], 'gold', 'foot_' + sd, .004)
@@ -125,8 +127,18 @@ def build():
         for i, (ln, r, m) in enumerate(((.0, .178, 'green'), (.066, .164, 'dgreen'), (.128, .142, 'green'))):
             n = (up + out * (.62 + i * .28)).normalized(); o1 = (out - n * out.dot(n)).normalized(); c = sh + out * (.022 + ln * .80) + up * (.050 - ln * .95); ov = lambda q, h, ex: [c + n * h + (fw * math.sin(a) + o1 * math.cos(a) * (ex if math.cos(a) > 0 else .95)) * q for a in [math.radians(x) for x in (0, 38, 80, 130, 180, 230, 280, 322)]]
             hh = (1, .45, .45)[i]; S = [ov(r, 0, 1.24), ov(r * .96, .030 * hh, 1.17), ov(r * .66, .080 * hh, 1.0), ov(r * .16, .104 * hh, .8)]; loft('pauldron', S, m, bn, .007); cord('prim', S[0], .0088, 'gold', bn, True)
+            if i == 0:
+                def on(rad, tan, e=.003):                                                                    # a point on this shell: rad = outward from its middle, tan = toward the front
+                    q = math.hypot(rad, tan); a = math.atan2(tan, rad); k = min(1, max(.16, q / r)); pts = ((.16, .104), (.66, .080), (.96, .030), (1.0, 0)); h = next(h0 + (h1 - h0) * (k - k0) / (k1 - k0) for (k0, h0), (k1, h1) in zip(pts, pts[1:]) if k <= k1)
+                    return c + (fw * math.sin(a) + o1 * math.cos(a) * (1.10 if math.cos(a) > 0 else .95)) * q + n * (h + e)
+                line = lambda P2, w, m, e=.003: cord(m, [on(x, y, e) for x, y in P2], w, m, bn, n=5)
+                if s < 0:                                                                                    # Nyx's mark: a dragonfly she scratched on herself, a bit wonky
+                    line([(.052, .004), (.080, -.002), (.108, .003), (.134, -.004), (.156, .001)], [.0062, .0056, .0048, .0040, .0022], 'mark'); G.egg('mark', on(.047, .004, .004), (.0095, .0095, .0095), 'mark', bn, u=10, v=6)
+                    for x0, x1, y1 in ((.064, .050, .062), (.074, .092, .058), (.064, .046, -.058), (.074, .096, -.063)): y = math.copysign(1, y1); line([(x0, .004 * y), ((x0 + x1) / 2 - .009, y1 * .55), (x1 - .004, y1 * .97), (x1 + .008, y1 * .92), ((x0 + x1) / 2 + .010, y1 * .50), (x0 + .006, .004 * y)], .0030, 'mark')
+                for P2 in (((.120, .095), (.090, .122)), ((.128, .078), (.104, .104)), ((.030, -.118), (.070, -.128)), ((-.050, .110), (-.020, .132))) + (((.110, -.050), (.146, -.030)), ((.120, -.066), (.140, -.052)), ((.060, .060), (.094, .050))) * (s > 0): line(P2, [.0036, .0008], 'scar', .0015)
             if i < 2: cord('pglow', [q - n * .015 - (q - c) * .06 for q in S[0]], .0045, 'glow', bn, True)
         cord('pspike', [sh + V((.055 * s, .01, .125)), sh + V((.120 * s, .02, .215)), sh + V((.215 * s, .05, .262)), sh + V((.300 * s, .10, .258))], [.040, .029, .016, .003], 'gold', bn, n=8)
+    for (x0, z0, x1, z1) in ((.060, 1.560, .105, 1.530), (-.215, 1.535, -.170, 1.556), (-.150, 1.402, -.205, 1.425), (.215, 1.420, .180, 1.392)): cord('scar', [sf(x0, z0, .036), sf(x1, z1, .038)], [.0036, .0008], 'scar', 'chest', n=5)   # he fell out of a spaceship
     # ---- free arm and a real hand
     S0, E0, W0 = V((-.27, 0, 1.48)), V((-.34, .02, 1.22)), V((-.37, -.06, .97)); af = V((-.8, -.55, 0)).normalized(); limb('armsuit', S0, E0, .070, .060, 'suit', 'upper_n'); limb('forearmsuit', E0, W0, .058, .050, 'suit', 'fore_n')
     facet('upperarm', S0, E0, ((.34, .076), (.52, .086), (.82, .074)), af, 'green', 'upper_n'); cop(E0, E0 - S0, V((-.5, .85, 0)), .072, 'fore_n')
@@ -161,9 +173,13 @@ def build():
         loft('elytra', [sh2(1, -.02), sh2(1, .012), sh2(.80, .050), sh2(.35, .072)], 'dgreen', 'case_' + sd, .007); cord('elytra_rim', sh2(1, .013), .0095, 'gold', 'case_' + sd, True)
         loft('elytraplate', [sh2(.70, .050), sh2(.62, .078), sh2(.25, .092)], 'green', 'case_' + sd, .006)
         cord('elytra_glow', [bk(.172, 1.47, .055), bk(.176, 1.27, .070), bk(.142, 1.02, .064), bk(.092, .86, .046)], .0062, 'glow', 'case_' + sd)
+        for k, z in (((1, 1.440), (3, 1.190)) if s > 0 else ((0, 1.440), (2, 1.190))):                        # the same Heartglows on his back, where the player sees them
+            c = bk(.112, z, .098); hoop('backring', c, (0, 1, 0), .034, .0085, 'gold', 'case_' + sd, n=18); G.egg('backgem', c, (.029, .016, .029), 'gem%d' % k, 'case_' + sd, u=14, v=8)
         HW = [(0, 0), (.052, -.10), (.100, -.34), (.105, -.60), (.066, -.80), (.012, -.86), (-.022, -.62), (-.020, -.30)]; hw = lambda e: [V(((.075 + x) * s, .182 + e, 1.555 + z)) for x, z in HW]
         loft('hindwing', [hw(0), hw(.006)], 'wing', 'wing_' + sd, 0); cord('wingrim', hw(.003), .0060, 'gold', 'wing_' + sd, True)
         for a, c in (((0, 0), (.030, -.80)), ((.030, -.18), (.092, -.56)), ((.012, -.34), (-.016, -.62)), ((.020, -.44), (.070, -.76))): cord('vein', [V(((.075 + a[0]) * s, .189, 1.555 + a[1])), V(((.075 + c[0]) * s, .189, 1.555 + c[1]))], .0038, 'glow', 'wing_' + sd)
+    c = V((0, .212, 1.578)); loft('clasp', [[c + V((x, e, z)) for x, z in ((0, .066), (.058, .030), (.050, -.034), (0, -.076), (-.050, -.034), (-.058, .030))] for e in (-.05, .012)], 'dgreen', 'chest', .005); cord('clasprim', [c + V((x, .013, z)) for x, z in ((0, .066), (.058, .030), (.050, -.034), (0, -.076), (-.050, -.034), (-.058, .030))], .0075, 'gold', 'chest', True)
+    hoop('backring', c + V((0, .014, 0)), (0, 1, 0), .033, .008, 'gold', 'chest', n=18); G.egg('backgem', c + V((0, .014, 0)), (.028, .015, .028), 'gem4', 'chest', u=14, v=8)
     # ---- head: beetle helmet with a dark face and bright eyes
     HO = lambda w, F, D: [(0, F), (w * .52, F * .80), (w, F * .18), (w * .95, -D * .5), (w * .5, -D * .96), (0, -D * 1.04), (-w * .5, -D * .96), (-w * .95, -D * .5), (-w, F * .18), (-w * .52, F * .80)]
     HS = ((1.650, .058, .118, .060), (1.690, .100, .172, .105), (1.750, .136, .198, .150), (1.820, .158, .200, .186), (1.885, .154, .166, .196), (1.940, .118, .104, .168), (1.972, .050, .040, .090))
@@ -183,14 +199,15 @@ def build():
         cx = [.040, .072, .104, .134]; top = [1.706, 1.728, 1.762, 1.806]; low = [1.655, 1.664, 1.692, 1.742]; loft('cheek', [strip(list(zip(cx, top)), list(zip(cx, low)), e) for e in (.0, .030)], 'green', 'head', .005); cord('cheekrim', [hs(x * s, z, .031) for x, z in zip(cx, top)], .0068, 'gold', 'head')
         loft('chin', [strip([(0, 1.690), (.020, 1.694), (.042, 1.704)], [(0, 1.655), (.018, 1.656), (.036, 1.660)], e) for e in (.0, .036)], 'gold', 'head', .003)
         egg('ear', (.154 * s, .020, 1.795), (.026, .046, .046), 'gun', 'head'); hoop('earring', (.170 * s, .020, 1.795), (1, 0, 0), .040, .0085, 'gold', 'head', n=20); egg('earglow', (.176 * s, .020, 1.795), (.010, .024, .024), 'glow', 'head')
-        cord('crestline', [hs(.060 * s, 1.938, .004), V((.088 * s, .030, 1.958)), V((.080 * s, .120, 1.925)), V((.066 * s, .185, 1.850))], .0062, 'glow', 'head')
     # one bold beetle horn: a flat-sided blade that sweeps up and forward, gold along its front edge
     HP = [((-.150, 1.872), .034, .046), ((-.205, 1.925), .031, .044), ((-.238, 1.990), .026, .039), ((-.246, 2.060), .020, .032), ((-.226, 2.128), .013, .023), ((-.186, 2.182), .003, .006)]
     S = []
     for i_, ((y, z), w, h) in enumerate(HP): a_, b_ = HP[max(0, i_ - 1)][0], HP[min(len(HP) - 1, i_ + 1)][0]; t_ = V((0, b_[0] - a_[0], b_[1] - a_[1])).normalized(); nn = V((0, -t_.z, t_.y)) if t_.z > 0 else V((0, t_.z, -t_.y)); c_ = V((0, y, z)); S.append([c_ + nn * h, c_ + V((w, 0, 0)) + nn * h * .1, c_ + V((w * .7, 0, 0)) - nn * h * .8, c_ - nn * h, c_ + V((-w * .7, 0, 0)) - nn * h * .8, c_ + V((-w, 0, 0)) + nn * h * .1])
     loft('horn', S, 'green', 'head', .003); cord('hornedge', [q[0] for q in S], [.013, .013, .012, .010, .007, .002], 'gold', 'head')
     loft('hornbase', [[V((x, y, z)) for x, y, z in ((0, -.205, 1.868), (.060, -.160, 1.880), (.052, -.050, 1.952), (0, -.020, 1.972), (-.052, -.050, 1.952), (-.060, -.160, 1.880))], [V((x, y, z)) for x, y, z in ((0, -.222, 1.905), (.040, -.175, 1.922), (.034, -.080, 1.978), (0, -.055, 1.992), (-.034, -.080, 1.978), (-.040, -.175, 1.922))]], 'dgreen', 'head', .006)
-    loft('keel', [[V((x * w, y, z + h)) for x, h in ((-1, -.02), (0, .020), (1, -.02))] for y, z, w in ((-.05, 1.978, .012), (.05, 1.984, .024), (.135, 1.950, .022), (.190, 1.880, .014))], 'gold', 'head', .003)
+    KB = ((-.05, 1.982, .012), (.05, 1.990, .026), (.130, 1.966, .030), (.186, 1.905, .030), (.206, 1.825, .026), (.182, 1.745, .018), (.140, 1.690, .006)); kn = [V((0, y - .02, z - 1.80)).normalized() for y, z, _ in KB]
+    loft('keel', [[V((-w, y, z)) - n * .02, V((0, y, z)) + n * .022, V((w, y, z)) - n * .02] for (y, z, w), n in zip(KB, kn)], 'gold', 'head', .003)
+    for s in (-1, 1): cord('backglow', [V((x * s, y, z)) for x, y, z in ((.062, .152, 1.925), (.074, .181, 1.850), (.062, .172, 1.770))], [.004, .0075, .004], 'glow', 'head')
     B = [('root', (0, 0, 0), (0, 0, 0.25), None), ('hips', (0, 0, 0.98), (0, 0, 1.12), 'root'), ('spine', (0, 0, 1.12), (0, 0, 1.32), 'hips'), ('chest', (0, 0, 1.32), (0, 0, 1.55), 'spine'), ('neck', (0, 0, 1.55), (0, 0, 1.66), 'chest'), ('head', (0, 0, 1.66), (0, 0, 1.98), 'neck'),
          ('shoulder_p', (0.08, 0, 1.48), (0.25, 0, 1.5), 'chest'), ('upper_p', (0.27, 0, 1.48), (0.35, 0.03, 1.22), 'shoulder_p'), ('fore_p', (0.35, 0.03, 1.22), (0.38, -0.22, 1.14), 'upper_p'),
          ('shoulder_n', (-0.08, 0, 1.48), (-0.25, 0, 1.5), 'chest'), ('upper_n', (-0.27, 0, 1.48), (-0.34, 0.02, 1.22), 'shoulder_n'), ('fore_n', (-0.34, 0.02, 1.22), (-0.37, -0.06, 0.97), 'upper_n'), ('hand_n', (-0.37, -0.06, 0.97), (-0.375, -0.1, 0.88), 'fore_n')]
