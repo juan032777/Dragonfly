@@ -3,7 +3,9 @@
 # Usage: python3 greys_lite.py <Art/Characters> <Resources/Realm>   writes GreyScoutLite.fbx ... and GreyPalette.bytes (16 x 1 colours, then 16 x 1 glows, RGBA).
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import bpy, rig_grey as G
+import bpy
+if os.environ.get('D'): import rig_grey_d as G      # D=1 python3 greys_lite.py ... = the new look (Design D)
+else: import rig_grey as G
 from kit import reset
 from rig_common import *
 KINDS = ['Scout', 'Trooper', 'Shield', 'Sniper', 'Captain']; BASE = ['suit', 'suit2', 'dark', 'metal', 'skin', 'skindk', 'eye', 'glow', 'white', 'gold', 'red']
