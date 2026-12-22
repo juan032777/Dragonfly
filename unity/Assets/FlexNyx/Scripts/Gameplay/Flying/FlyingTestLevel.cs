@@ -281,7 +281,7 @@ namespace FlexNyx.Gameplay.Flying
             nyxRoot = new GameObject("Nyx").transform;
             nyxRoot.SetParent(transform, false);
             // Blender models (Art/Characters) when imported; simple shapes otherwise.
-            nyxRig = CharacterRig.SpawnNyx(nyxRoot, 0.8f, Vector3.right);
+            nyxRig = CharacterRig.SpawnNyx(nyxRoot, 1.1f, Vector3.right);
             if (nyxRig != null)
             {
                 flexRig = CharacterRig.SeatRider(nyxRig);
@@ -875,7 +875,7 @@ namespace FlexNyx.Gameplay.Flying
             {
                 var v = Prim(PrimitiveType.Capsule, shotRoot, shotMat);
                 v.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                v.localScale = new Vector3(0.09f, 0.16f, 0.09f);
+                v.localScale = new Vector3(0.11f, 0.2f, 0.11f);
                 shotViews.Add(v);
             }
             for (int i = 0; i < shotViews.Count; i++)

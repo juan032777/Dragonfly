@@ -25,7 +25,7 @@ namespace FlexNyx.Gameplay.OnFoot
             flex.SafeX = checkX; flex.SafeY = checkY;
             flex.Silk = 0f; flex.Respawn();
             backFade = 1f;
-            cam = Mathf.Max(0f, checkX - screenW * tuning.camLeadFraction); nyxX = checkX; nyxY = checkY - 140f;
+            cam = Mathf.Max(0f, checkX - screenW * CamLead); nyxX = checkX; nyxY = checkY - 140f;
             foreach (var f in map.bigFrogs) if (f.sx[0] > checkX - 200f) f.Reset();
             foreach (var s in map.spiders) if (s.x > checkX - 40f) s.got = false;
             foreach (var p in map.perches) if (p.x > checkX) p.got = false;

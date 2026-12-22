@@ -280,7 +280,7 @@ namespace FlexNyx.Gameplay.Flying
             {
                 var g = gusts[i];
                 g.x0 = nx + g.w0 - Dist; g.x1 = nx + g.w1 - Dist;
-                if (nx > g.x0 && nx < g.x1) push += g.force * Mathf.Clamp01(Mathf.Min(nx - g.x0, g.x1 - nx) / 24f + 0.2f);
+                if (nx > g.x0 && nx < g.x1) push += g.force * Mathf.Clamp01(Mathf.Min(nx - g.x0, g.x1 - nx) / (g.force < 0f ? 24f : 70f) + (g.force < 0f ? 0.2f : 0f));
                 if (g.x1 < -80f) { Removed?.Invoke(g.view); gusts.RemoveAt(i); }
             }
             if (Rise > 0.4f && ny > gameH * 0.62f) push -= 0.75f;   // the air above the canopy holds her up, clear of the leaves

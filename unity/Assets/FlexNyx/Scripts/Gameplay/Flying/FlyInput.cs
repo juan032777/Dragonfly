@@ -25,7 +25,8 @@ namespace FlexNyx.Gameplay.Flying
 
         readonly HashSet<int> flapTouches = new HashSet<int>();
         readonly HashSet<int> stillDown = new HashSet<int>();
-        int fireTouch = -1;
+        const int None = int.MinValue;   // phones may hand out any number as a finger id
+        int fireTouch = None;
         bool mouseFlap, mouseFire;
 
         public void Poll()
@@ -45,7 +46,7 @@ namespace FlexNyx.Gameplay.Flying
                     {
                         var pos = touch.position.ReadValue();
                         if (IsOnUi(pos)) { }
-                        else if (fireTouch < 0 && IsOnFireButton(pos)) { fireTouch = id; FirePressed = true; }
+                        else if (fireTouch == None && IsOnFireButton(pos)) { fireTouch = id; FirePressed = true; }
                         else if (id != fireTouch) { flapTouches.Add(id); FlapPresses++; }
                     }
                     if (touch.press.isPressed)
@@ -54,10 +55,10 @@ namespace FlexNyx.Gameplay.Flying
                         else if (flapTouches.Contains(id)) stillDown.Add(id);
                     }
                 }
-                if (!fireStillDown) fireTouch = -1;
+                if (!fireStillDown) fireTouch = None;
                 flapTouches.IntersectWith(stillDown);
                 flapHeld |= flapTouches.Count > 0;
-                fireHeld |= fireTouch >= 0;
+                fireHeld |= fireTouch != None;
             }
 
             // Mouse, for testing in the editor without a phone.

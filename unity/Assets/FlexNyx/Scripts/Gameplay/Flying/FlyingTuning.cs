@@ -25,8 +25,8 @@ namespace FlexNyx.Gameplay.Flying
         public int flapCooldownFrames = 2;
         [Tooltip("Taps in the first 300 ms of a level are ignored.")]
         public int startIgnoreFrames = 18;
-        [Tooltip("Frames a press must be held before the dive kicks in (~0.12 s; HTML waited ~0.3 s). Shorter than a tap would cut taps short.")]
-        public int holdDiveThresholdFrames = 7;
+        [Tooltip("Frames a press must be held before the dive kicks in (~0.23 s; HTML waited ~0.3 s). A thumb tap on a phone often lasts 0.1-0.2 s: shorter than that and Nyx drops out of nowhere.")]
+        public int holdDiveThresholdFrames = 14;
         public float holdDivePush = 1.4f;
         [Tooltip("While diving, Nyx drops straight down at least this fast (px per frame).")]
         public float diveSpeed = 11f;
@@ -55,7 +55,7 @@ namespace FlexNyx.Gameplay.Flying
         public float coolOverheated = 0.008f;
         [Tooltip("After overheating, FIRE unlocks when heat drops below this.")]
         public float overheatRecoverBelow = 0.4f;
-        public Vector2 shotOffset = new Vector2(16f, -8f);
+        public Vector2 shotOffset = new Vector2(20f, -11f);
         public float shotSpeed = 15f;
 
         [Header("World scale")]

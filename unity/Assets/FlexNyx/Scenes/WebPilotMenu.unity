@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &2020614161
+--- !u!1 &414724974
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2020614163}
-  - component: {fileID: 2020614162}
+  - component: {fileID: 414724976}
+  - component: {fileID: 414724975}
   m_Layer: 0
   m_Name: Web test menu
   m_TagString: Untagged
@@ -136,13 +136,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &2020614162
+--- !u!114 &414724975
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2020614161}
+  m_GameObject: {fileID: 414724974}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 74e67a8109f893eff08f52b538c576fb, type: 3}
@@ -158,13 +158,13 @@ MonoBehaviour:
   - On foot. Joystick on the left. Tap the right side to hop, hold to jump high, tap again in the air.
   font: {fileID: 12800000, guid: d0fc5fb5ae68d848881bd59326f9e40f, type: 3}
   version: Dec 22
---- !u!4 &2020614163
+--- !u!4 &414724976
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2020614161}
+  m_GameObject: {fileID: 414724974}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -173,7 +173,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2141484822
+--- !u!1 &1227341398
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -181,9 +181,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2141484825}
-  - component: {fileID: 2141484824}
-  - component: {fileID: 2141484823}
+  - component: {fileID: 1227341401}
+  - component: {fileID: 1227341400}
+  - component: {fileID: 1227341399}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -191,21 +191,21 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!81 &2141484823
+--- !u!81 &1227341399
 AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2141484822}
+  m_GameObject: {fileID: 1227341398}
   m_Enabled: 1
---- !u!20 &2141484824
+--- !u!20 &1227341400
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2141484822}
+  m_GameObject: {fileID: 1227341398}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -250,13 +250,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &2141484825
+--- !u!4 &1227341401
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2141484822}
+  m_GameObject: {fileID: 1227341398}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -269,5 +269,5 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 2141484825}
-  - {fileID: 2020614163}
+  - {fileID: 1227341401}
+  - {fileID: 414724976}

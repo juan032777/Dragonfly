@@ -436,6 +436,8 @@ namespace FlexNyx.Gameplay.Flying
             }
         }
 
+        GUIStyle windNote;
+
         void CourseGUI(float w)
         {
             if (!rules.Course) return;
@@ -443,6 +445,24 @@ namespace FlexNyx.Gameplay.Flying
             {
                 var c = GUI.color; GUI.color = new Color(0.02f, 0.03f, 0.05f, Mathf.Clamp01(backFade * 1.3f));
                 GUI.DrawTexture(new Rect(0, 0, w, RefScreenHeight), Texture2D.whiteTexture); GUI.color = c;
+            }
+            if (Mathf.Abs(rules.WindPush) > 0.05f && phase == Phase.Playing)
+            {
+                // Arrows beside Nyx, so the wind lifting or pressing her never looks like the controls slipping.
+                bool up = rules.WindPush < 0f; float px = NyxX / gameW * w, py = nyx.Y / gameH * RefScreenHeight, run = Time.time * 1.5f % 1f;
+                var c1 = GUI.color;
+                for (int i = 0; i < 3; i++)
+                {
+                    float k = (i + run) / 3f;
+                    GUI.color = (up ? new Color(0.6f, 1f, 0.75f) : new Color(1f, 0.7f, 0.45f)) * new Color(1f, 1f, 1f, Mathf.Sin(k * Mathf.PI));
+                    GUI.Label(new Rect(px + 58f, py - 24f + (up ? 44f - 88f * k : 88f * k - 44f), 40, 48), up ? "▲" : "▼", big);
+                }
+                if (!up)
+                {
+                    windNote ??= new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold };
+                    GUI.color = new Color(1f, 0.82f, 0.62f, 0.95f); GUI.Label(new Rect(px - 40f, py + 46f, 220, 24), "Wind! Tap to fight it", windNote);
+                }
+                GUI.color = c1;
             }
             foreach (var a in rules.warnings)
             {

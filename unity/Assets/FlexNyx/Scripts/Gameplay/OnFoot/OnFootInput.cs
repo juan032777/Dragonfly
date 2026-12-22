@@ -26,11 +26,12 @@ namespace FlexNyx.Gameplay.OnFoot
         public Vector2 Stick { get; private set; }
 
         // Touch joystick state, exposed for drawing.
-        public bool StickActive => stickId >= 0 || mouseStick;
+        public bool StickActive => stickId != None || mouseStick;
         public Vector2 StickOrigin { get; private set; }
         public Vector2 StickKnob { get; private set; }
 
-        int stickId = -1, jumpId = -1, fireId = -1;
+        const int None = int.MinValue;   // phones may hand out any number as a finger id
+        int stickId = None, jumpId = None, fireId = None;
         bool mouseStick, mouseJump, mouseFire, padJump, keyJump;
 
         public void Poll()
@@ -55,11 +56,11 @@ namespace FlexNyx.Gameplay.OnFoot
                         if (id == fireId) fireDown = true;
                     }
                 }
-                if (!stickDown) stickId = -1;
-                if (!jumpDown && jumpId >= 0) { jumpId = -1; JumpEvents.Add(false); }
-                if (!fireDown) fireId = -1;
-                if (stickId >= 0) stick = StickValue(s);
-                fireHeld |= fireId >= 0;
+                if (!stickDown) stickId = None;
+                if (!jumpDown && jumpId != None) { jumpId = None; JumpEvents.Add(false); }
+                if (!fireDown) fireId = None;
+                if (stickId != None) stick = StickValue(s);
+                fireHeld |= fireId != None;
             }
 
             var mouse = Mouse.current;
@@ -119,13 +120,13 @@ namespace FlexNyx.Gameplay.OnFoot
 
         void Began(int id, Vector2 pos, float s)
         {
-            if (IsOnFireButton(pos) && fireId < 0) { fireId = id; FirePressed = true; return; }
+            if (IsOnFireButton(pos) && fireId == None) { fireId = id; FirePressed = true; return; }
             if (pos.y > Screen.height - tuning.topDeadZone * s) return; // HUD strip at the top
-            if (pos.x < Screen.width * tuning.stickZoneFraction && stickId < 0)
+            if (pos.x < Screen.width * tuning.stickZoneFraction && stickId == None)
             {
                 stickId = id; StickOrigin = pos; StickKnob = pos;
             }
-            else if (jumpId < 0)
+            else if (jumpId == None)
             {
                 jumpId = id; JumpEvents.Add(true);
             }

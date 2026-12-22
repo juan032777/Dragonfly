@@ -115,7 +115,7 @@ namespace FlexNyx.Gameplay.OnFoot
         bool BoltHitsOwlet(float bx, float by)
         {
             foreach (var o in map.owlets)
-                if (o.alive && Mathf.Abs(bx - o.x) < 22f && Mathf.Abs(by - (o.older ? o.y - 22f : o.y)) < 24f) { BeatOwlet(o); return true; }
+                if (o.alive && Mathf.Abs(bx - o.x) < 26f && Mathf.Abs(by - (o.older ? o.y - 22f : o.y)) < 30f) { BeatOwlet(o); return true; }
             return false;
         }
     }

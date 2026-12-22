@@ -253,7 +253,14 @@ namespace FlexNyx.Gameplay.OnFoot
             mainCam.farClipPlane = 200f;
         }
 
-        float CamDistance => (H / Ppu / 2f) / Mathf.Tan(mainCam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+        /// <summary>The camera sits a bit closer than the HTML game's, so Flex and Nyx are easy to see on a phone. It only crops empty sky.</summary>
+        float ViewH => Lair ? H : H / 1.15f;
+        /// <summary>Top of the picture (px) when the camera isn't following Flex up: the ground stays about 3/4 of the way down.</summary>
+        float ViewTop => Lair ? 0f : map.groundY - 0.765f * ViewH;
+        /// <summary>Held upright the screen is narrow, so Flex stands further left to see what is coming.</summary>
+        float CamLead => mainCam.aspect < 1f ? 0.32f : tuning.camLeadFraction;
+        float CamBack => mainCam.aspect < 1f ? 0.23f : tuning.camBackFraction;
+        float CamDistance => (ViewH / Ppu / 2f) / Mathf.Tan(mainCam.fieldOfView * 0.5f * Mathf.Deg2Rad);
 
         void StartLevel(bool resetLives)
         {
@@ -278,9 +285,9 @@ namespace FlexNyx.Gameplay.OnFoot
             if (resetLives) { lives = startingLives; moths = 0; }
             feed = 0; invincible = 0; fireCooldown = 0f;
             timeLeft = map.TimeLimit(tuning.levelTime);
-            screenW = H * mainCam.aspect;
+            screenW = ViewH * mainCam.aspect;
             cam = 0f; camY = 0f;
-            nyxX = flex.X; nyxY = flex.Y - 140f;
+            nyxX = flex.X; nyxY = flex.Y - 150f;
             accumulator = 0f;
             phase = Phase.Playing;
             fx.Play("LevelStart", 0.8f, 0f);
@@ -443,7 +450,7 @@ namespace FlexNyx.Gameplay.OnFoot
             }
             foreach (var w in map.wasps)
             {
-                var v = Place("Wasp", levelRoot, w.x, w.y, 0.55f);
+                var v = Place("Wasp", levelRoot, w.x, w.y, 0.68f);
                 if (v == null)
                 {
                     v = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.95f, 0.75f, 0.1f));
@@ -510,7 +517,7 @@ namespace FlexNyx.Gameplay.OnFoot
             }
             foreach (var b in map.beetles)
             {
-                var v = Place(b.crab ? "Crab" : "Beetle", levelRoot, b.x, b.y, b.crab ? 0.5f : 0.6f);
+                var v = Place(b.crab ? "Crab" : "Beetle", levelRoot, b.x, b.y, b.crab ? 0.6f : 0.7f);
                 if (v == null) { v = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.15f, 0.45f, 0.3f)); v.localScale = new Vector3(0.4f, 0.26f, 0.3f); }
                 beetleViews[b] = v;
             }
@@ -633,9 +640,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 if (sp.got) continue;
                 if (Mathf.Abs(sp.x - flex.X) < 26f && sp.y > hy0 - 10f && sp.y < hy1 + 10f)
                 {
-                    sp.got = true; flex.Silk = 25f;
-                    fx.Play("Chime", 0.7f, 0f); fx.Burst(W(sp.x, sp.y), Color.white, 16, 2f, 0.1f, 0.5f);
-                    Toast("Spider silk! Tap jump in the air near a glowing branch to swing");
+                    GetSilk(sp);
                 }
             }
         }
@@ -900,8 +905,8 @@ namespace FlexNyx.Gameplay.OnFoot
             nyxView = new GameObject("Nyx").transform;
             nyxView.SetParent(transform, false);
             // Blender models (Art/Characters) when imported; simple shapes otherwise.
-            flexRig = CharacterRig.SpawnFlex(flexView, tuning.bodyHeight / Ppu * 1.2f, Vector3.right);
-            nyxRig = CharacterRig.SpawnNyx(nyxView, 0.6f, Vector3.right);
+            flexRig = CharacterRig.SpawnFlex(flexView, tuning.bodyHeight / Ppu * 1.5f, Vector3.right);
+            nyxRig = CharacterRig.SpawnNyx(nyxView, 0.84f, Vector3.right);
             if (flexRig != null && nyxRig != null)
             {
                 flexRenderers.AddRange(flexRig.Renderers);
@@ -968,7 +973,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 StartLevel(true); Toast(DefaultName);
             }
 #endif
-            screenW = H * mainCam.aspect;
+            screenW = ViewH * mainCam.aspect;
             input.Poll();
             accumulator += Mathf.Min(Time.deltaTime, 0.1f);
             while (accumulator >= Dt)
@@ -1078,7 +1083,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 }
                 if (top == float.MaxValue) { x = c.x + 20f; top = map.groundY; }
                 flex.X = x; flex.Y = top - 1f; flex.VY = 0f; flex.VX = 0f; flex.Climb = null; flex.SafeX = x; flex.SafeY = top - 1f;
-                cam = Mathf.Max(0f, x - screenW * tuning.camLeadFraction);
+                cam = Mathf.Max(0f, x - screenW * CamLead);
                 Toast("▶ " + c.name);
                 return;
             }
@@ -1087,14 +1092,14 @@ namespace FlexNyx.Gameplay.OnFoot
 
         void UpdateCamera()
         {
-            float target = flex.X - screenW * tuning.camLeadFraction;
+            float target = flex.X - screenW * CamLead;
             if (target > cam) cam += (target - cam) * tuning.camLerp;
-            else if (flex.X < cam + screenW * tuning.camBackFraction) cam += ((flex.X - screenW * tuning.camBackFraction) - cam) * tuning.camLerp;
+            else if (flex.X < cam + screenW * CamBack) cam += ((flex.X - screenW * CamBack) - cam) * tuning.camLerp;
             if (cam > map.length - screenW) cam = map.length - screenW;
             if (cam < 0f) cam = 0f;
             // w1Tick: follow Flex upward when he climbs high.
-            float ty = Mathf.Max(0f, H * tuning.camYTargetFraction - flex.Y);
-            if (flex.Carry > 0f) ty = Mathf.Max(0f, H * tuning.camYTargetFraction - flex.SafeY + tuning.carryHeightAboveSafe);
+            float ty = Mathf.Max(0f, ViewTop + ViewH * tuning.camYTargetFraction - flex.Y);
+            if (flex.Carry > 0f) ty = Mathf.Max(0f, ViewTop + ViewH * tuning.camYTargetFraction - flex.SafeY + tuning.carryHeightAboveSafe);
             camY += (ty - camY) * tuning.camYLerp;
         }
 
@@ -1227,24 +1232,13 @@ namespace FlexNyx.Gameplay.OnFoot
             }
         }
 
-        void AddSnack(float x, float y)
-        {
-            var sn = new Snack { x = x, y = y - 26f, vy = -160f };
-            sn.view = Prim(PrimitiveType.Sphere, transform, new Color(0.9f, 0.8f, 0.4f));
-            sn.view.localScale = Vector3.one * 0.09f;
-            snacks.Add(sn);
-        }
-
         void Defeat(Beetle b, string msg)
         {
             b.alive = false;
             moths += 2;
             Toast(msg);
             fx.Play("Crack", 0.8f, 0.06f); fx.Burst(W(b.x, b.y - 12f), new Color(0.4f, 0.65f, 1f), 14, 2.6f, 0.13f, 0.5f);
-            var sn = new Snack { x = b.x, y = b.y - 26f, vy = -160f };
-            sn.view = Prim(PrimitiveType.Sphere, transform, new Color(0.9f, 0.8f, 0.4f));
-            sn.view.localScale = Vector3.one * 0.09f;
-            snacks.Add(sn);
+            AddSnack(b.x, b.y);
         }
 
         void OnCrateBroken(Solid c)
@@ -1261,12 +1255,12 @@ namespace FlexNyx.Gameplay.OnFoot
             if ((pressed || held) && fireCooldown <= 0f && flex.Carry <= 0f)
             {
                 fireCooldown = tuning.fireRate;
-                float ox = flex.X + flex.Face * 18f, oy = flex.Y - 36f;
+                float ox = flex.X + flex.Face * 22f, oy = flex.Y - 36f;
                 for (int i = 0; i < tuning.jetBolts; i++)
                 {
                     var b = new Bolt { x = ox - i * 22f * flex.Face, y = oy + (i - 1) * 3f, vx = tuning.jetSpeed * flex.Face, life = tuning.jetLife };
                     b.view = Prim(PrimitiveType.Sphere, transform, new Color(0.6f, 0.9f, 1f));
-                    b.view.localScale = new Vector3(0.12f, 0.06f, 0.06f);
+                    b.view.localScale = new Vector3(0.24f, 0.1f, 0.1f);
                     bolts.Add(b);
                 }
             }
@@ -1278,9 +1272,10 @@ namespace FlexNyx.Gameplay.OnFoot
                 foreach (var be in map.beetles)
                 {
                     if (!be.alive) continue;
-                    // Placeholder hit area; the real per-weapon targeting (flexTargets) comes later.
-                    if (Mathf.Abs(b.x - be.x) < 22f && Mathf.Abs(b.y - (be.y - 14f)) < 28f) { Defeat(be, "SPLASH +2"); hit = true; break; }
+                    // A little wider than the shell, like every shot target. (Per-weapon targeting comes later.)
+                    if (Mathf.Abs(b.x - be.x) < 26f && Mathf.Abs(b.y - (be.y - 14f)) < 28f) { Defeat(be, "SPLASH +2"); hit = true; break; }
                 }
+                if (!hit) hit = BoltHitsBug(b.x, b.y);
                 if (!hit) hit = BoltHitsWisp(b.x, b.y);
                 if (!hit) hit = BoltHitsOwlet(b.x, b.y);
                 if (!hit) hit = BoltHitsFire(b.x, b.y);
@@ -1306,34 +1301,6 @@ namespace FlexNyx.Gameplay.OnFoot
             }
         }
 
-        // Nyx flies above Flex, swoops down to eat snacks from stomped enemies; 8 snacks = 1-UP.
-        void StepNyx()
-        {
-            float t = Time.time;
-            float tx = flex.X + 18f * flex.Face + Mathf.Sin(t * 1.3f) * 14f;
-            float ty = (flex.Carry > 0f || flex.Lift > 0f) ? flex.Y - 62f : flex.Y - 140f + Mathf.Sin(t * 2f) * 10f;
-            float lx = 0.12f, ly = 0.18f;
-            foreach (var sn in snacks) { sn.t += Dt; sn.vy *= 0.9f; sn.y += sn.vy * Dt; }
-            if (diving == null && snacks.Count > 0 && flex.Carry <= 0f && flex.Lift <= 0f) diving = snacks[0];
-            if (diving != null)
-            {
-                tx = diving.x; ty = diving.y; lx = 0.22f; ly = 0.22f;
-                if (Mathf.Abs(nyxX - tx) + Mathf.Abs(nyxY - ty) < 22f || diving.t > 2.6f)
-                {
-                    snacks.Remove(diving);
-                    Destroy(diving.view.gameObject);
-                    diving = null;
-                    feed++;
-                    Toast("CHOMP!");
-                    fx.Play("Pop", 0.5f, 0.1f);
-                    if (feed >= tuning.snacksPerOneUp) { feed = 0; lives++; Toast("Nyx made you a 1-UP! +1 Life"); }
-                }
-            }
-            if (flex.Carry > 0f || flex.Ride > 0f) { tx = flex.X; ty = flex.Y - 62f; lx = ly = 0.3f; }
-            nyxX += (tx - nyxX) * lx;
-            nyxY += (ty - nyxY) * ly;
-        }
-
         bool Hurt()
         {
             if (invincible > 0 || phase != Phase.Playing) return false;
@@ -1355,7 +1322,7 @@ namespace FlexNyx.Gameplay.OnFoot
 
         void SyncViews()
         {
-            float cx = cam + screenW / 2f, cy = H / 2f - camY;
+            float cx = cam + screenW / 2f, cy = ViewTop + ViewH / 2f - camY;
             var center = ToWorld(cx, cy);
             mainCam.transform.SetPositionAndRotation(new Vector3(center.x, center.y, -CamDistance), Quaternion.identity);
 
@@ -1427,7 +1394,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 if (sw != null)
                 {
                     silkLine.SetPosition(0, ToWorld(sw.a.x, sw.a.y, -0.15f));
-                    silkLine.SetPosition(1, ToWorld(flex.X + 6f * flex.Face, flex.Y - 46f, -0.15f));
+                    silkLine.SetPosition(1, ToWorld(flex.X + 6f * flex.Face, flex.Y - 58f, -0.15f));
                 }
             }
             foreach (var kv in moverViews)
@@ -1436,7 +1403,7 @@ namespace FlexNyx.Gameplay.OnFoot
             {
                 if (!frogViews.TryGetValue(f, out var fv))
                 {
-                    fv = Place("Frog", levelRoot, f.x, f.y, 0.55f, -0.1f);
+                    fv = Place("Frog", levelRoot, f.x, f.y, 0.68f, -0.1f);
                     if (fv == null) { fv = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.25f, 0.65f, 0.25f)); fv.localScale = new Vector3(0.32f, 0.24f, 0.28f); }
                     frogViews[f] = fv;
                 }
@@ -1445,7 +1412,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 fv.position = ToWorld(f.x, f.y, -0.1f);
                 fv.rotation = Quaternion.Euler(0f, flex.X < f.x ? 0f : 180f, f.air ? (f.vy < 0f ? -15f : 10f) : 0f);
                 float crouch = f.air ? 1f : 1f - Mathf.Clamp(0.25f - f.cool, 0f, 0.25f) * 1.2f;   // squats just before a hop
-                fv.localScale = new Vector3(0.55f, 0.55f * crouch, 0.55f);
+                fv.localScale = new Vector3(0.68f, 0.68f * crouch, 0.68f);
             }
             foreach (var c in map.coconuts)
             {
@@ -1473,7 +1440,7 @@ namespace FlexNyx.Gameplay.OnFoot
             {
                 if (!skimViews.TryGetValue(f, out var sv))
                 {
-                    sv = Place("Skimmer", levelRoot, f.x, f.y, 0.45f, -0.1f);
+                    sv = Place("Skimmer", levelRoot, f.x, f.y, 0.56f, -0.1f);
                     if (sv == null) { sv = Prim(PrimitiveType.Sphere, levelRoot, new Color(0.85f, 0.45f, 0.15f)); sv.localScale = new Vector3(0.3f, 0.12f, 0.12f); }
                     skimViews[f] = sv;
                 }
@@ -1482,7 +1449,7 @@ namespace FlexNyx.Gameplay.OnFoot
             }
             SyncOwlets();
             foreach (var b in bolts) b.view.position = ToWorld(b.x, b.y, -0.1f);
-            foreach (var s in snacks) s.view.position = ToWorld(s.x, s.y, -0.1f);
+            SyncSouls();
         }
 
         // ---------------------------------------------------------------- HUD
@@ -1510,8 +1477,8 @@ namespace FlexNyx.Gameplay.OnFoot
             string name = level != null ? level.displayName : DefaultName;
             int secs = Mathf.Max(0, Mathf.CeilToInt(timeLeft));
             GUI.Label(new Rect(16, 40, 320, 24), name.ToUpperInvariant(), label);
-            GUI.Label(new Rect(16, 62, 360, 24), $"{secs / 60}:{secs % 60:00}   Lives {lives}   Moths {moths}   Nyx {feed}/{tuning.snacksPerOneUp}", label);
-            GUI.Label(new Rect(16, 84, 360, 24), $"Saved moths {GameState.Data.wallet.moths}", label);
+            GUI.Label(new Rect(16, 62, 360, 24), $"{secs / 60}:{secs % 60:00}   Lives {lives}   Moths {moths}", label);
+            GUI.Label(new Rect(16, 84, 360, 24), $"Souls {feed}/{tuning.snacksPerOneUp}   Saved moths {GameState.Data.wallet.moths}", label);
 #if UNITY_EDITOR
             AutoGUI(w);
 #endif
