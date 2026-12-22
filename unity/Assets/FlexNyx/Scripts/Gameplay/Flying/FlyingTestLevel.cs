@@ -73,8 +73,8 @@ namespace FlexNyx.Gameplay.Flying
         float NyxX => gameW * tuning.nyxScreenXFraction;
         string LevelId => level != null ? level.id : "e1";
         // Each level's music (Resources/Music). Ancient Forest plays Bolt's lullaby as a forest waltz.
-        string MusicTrack => LevelId == "e1" ? "AncientForest" : null;
-        string LevelName => level != null ? level.displayName : "Ancient Forest";
+        string MusicTrack => IsBoss ? null : LevelId == "e1" ? "AncientForest" : null;
+        string LevelName => IsBoss ? "The Great Owl" : level != null ? level.displayName : "Ancient Forest";
         float LevelSeconds => level != null && level.durationSeconds > 0f ? level.durationSeconds : 80f;
 
         // ---------------------------------------------------------------- setup
@@ -385,6 +385,7 @@ namespace FlexNyx.Gameplay.Flying
             fx.PlayMusic(MusicTrack);
             nyx.Reset(gameH);
             fire.Reset();
+            StartBoss();
             accumulator = 0f;
             readyFrames = 90;
             phase = Phase.Ready;
@@ -430,6 +431,7 @@ namespace FlexNyx.Gameplay.Flying
             if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
             if (kb != null && kb.cKey.wasPressedThisFrame) { for (int i = 0; i < charges.Length; i++) charges[i]++; Toast("+1 charge of each power-up (C)"); }
             if (kb != null && kb.jKey.wasPressedThisFrame && phase == Phase.Playing) rules.SpawnJar();
+            if (kb != null && kb.oKey.wasPressedThisFrame) { testBoss = !testBoss; Restart(); Toast(testBoss ? "Boss test: The Great Owl (O)" : "Back to Ancient Forest"); }
             rules.God = god;
 #endif
             // Pause: Esc or P on a keyboard, Start on a controller.
@@ -476,10 +478,10 @@ namespace FlexNyx.Gameplay.Flying
             }
 
 #if UNITY_EDITOR
-            if (autopilot) Autopilot();
+            if (autopilot) { if (boss != null) AutoBoss(); else Autopilot(); }
 #endif
             // Input -> Nyx and Flex (same order as the HTML game: touch events, then update()).
-            for (int i = 0; i < input.FlapPresses; i++) if (nyx.Press()) fx.Play("Flap", 0.75f, 0.07f, 0.06f);
+            for (int i = 0; i < input.FlapPresses; i++) if (nyx.Press()) { fx.Play("Flap", 0.75f, 0.07f, 0.06f); BossTap(); }
             if (!input.FlapHeld && nyx.Holding) nyx.Release();
             fire.Held = input.FireHeld;
             if (input.FirePressed) fire.TryFire(NyxX, nyx.Y);
@@ -489,8 +491,10 @@ namespace FlexNyx.Gameplay.Flying
             if (nyx.OutOfBounds(gameH) && (rules.Invincible > 0 || rules.Infinite)) nyx.ClampInside(gameH);
             fire.Step(NyxX, nyx.Y, gameW + 40f);
             rules.Step(NyxX, nyx.Y, fire.Shots);
+            StepBoss();
             ScrollScenery(rules.Speed);
 
+            if (phase == Phase.Cleared) return;
             if (rules.Dead) { phase = Phase.GameOver; fx.Play("GameOver", 0.9f, 0f); fx.StopMusic(0.8f); return; }
             if (rules.Cleared) Finish();
         }
@@ -796,6 +800,7 @@ namespace FlexNyx.Gameplay.Flying
                 o.view.rotation = Quaternion.Euler(0f, Mathf.Sin(now * 1.6f + o.ph) * 25f, Mathf.Sin(now * 2f + o.ph) * 8f);
             }
             SyncAuras(now);
+            SyncBoss();
             if (rules.jar != null)
             {
                 var j = rules.jar;
@@ -959,7 +964,8 @@ namespace FlexNyx.Gameplay.Flying
             GUI.color = prev;
             string hearts = new string('♥', Mathf.Max(0, rules.Lives));
             string combo = rules.Combo >= 3 ? $"   <color=#ff88ff>x{rules.ComboMult} COMBO</color>" : "";
-            GUI.Label(new Rect(16, 72, 520, 24), $"{rules.SecondsLeft}s   <color=#ff7a9a>{hearts}</color>   Moths {rules.RunMoths}{combo}", label);
+            string time = IsBoss ? "" : $"{rules.SecondsLeft}s   ";
+            GUI.Label(new Rect(16, 72, 520, 24), $"{time}<color=#ff7a9a>{hearts}</color>   Moths {rules.RunMoths}{combo}", label);
 
             if (slowTint > 0.01f)
             {
@@ -1028,10 +1034,11 @@ namespace FlexNyx.Gameplay.Flying
                 GUI.Label(new Rect(sp.x / s - 60, (Screen.height - sp.y) / s - 12, 120, 24), p.text, p.golden ? popGold : pop);
                 GUI.color = c;
             }
+            BossGUI(w);
             if (toastT > 0f) GUI.Label(new Rect(0, 152, w, 30), toast, hint);
 
             if (phase == Phase.Ready)
-                GUI.Label(new Rect(0, RefScreenHeight * 0.38f, w, 120), $"{LevelName}\n<size=16>Tap to flap · hold to dive · FIRE to shoot</size>", big);
+                GUI.Label(new Rect(0, RefScreenHeight * 0.38f, w, 120), IsBoss ? $"{LevelName}\n<size=16>Tap near the Owl to strike · FIRE knocks her feathers down</size>" : $"{LevelName}\n<size=16>Tap to flap · hold to dive · FIRE to shoot</size>", big);
             if (phase == Phase.Cleared)
             {
                 string stars = new string('★', endStars) + new string('☆', 3 - endStars);

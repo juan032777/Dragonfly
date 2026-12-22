@@ -105,6 +105,8 @@ namespace FlexNyx.Gameplay.Flying
         public const int TransformFrames = 180;
         /// <summary>Editor testing only: hits do nothing.</summary>
         public bool God;
+        /// <summary>Boss level: no trees, frogs, enemies, wind or timer, only moths; the boss decides when it ends.</summary>
+        public bool Boss;
 
         bool IsE1 => levelId == "e1";
 
@@ -156,6 +158,15 @@ namespace FlexNyx.Gameplay.Flying
             Speed = speed * DiffSpeed * (SlowMo ? 0.4f : 1f) * (Infinite ? 1.35f : 1f);
             float s = Speed;
 
+            if (Boss)
+            {
+                StepMoths(s, nyxX, nyxY);
+                StepPickups(s, nyxX, nyxY);
+                StepJar(nyxX, nyxY);
+                if (infT > 0 && --infT == 0) { Toast?.Invoke("Infinite power faded"); InfiniteEnded?.Invoke(); }
+                if (!Infinite && Invincible <= 0 && OutOfPlay(nyxY)) LoseLife("floor");
+                return;
+            }
             if (p > 0.44f && p < 0.46f && winds.Count == 0 && !WindActive)
             {
                 SpawnWind();
@@ -526,6 +537,19 @@ namespace FlexNyx.Gameplay.Flying
             foreach (var f in frogs) if (Mathf.Abs(nx - f.x) < 18f && Mathf.Abs(ny - f.y) < 18f) { LoseLife("frog"); return; }
         }
 
+        bool OutOfPlay(float ny) { float hh = t.hitbox.y, hy = ny - hh / 2f; return hy < 0f || hy + hh > gameH - 4f; }
+
+        /// <summary>Something outside the rules (a boss) hit Nyx. Ignored while invincible or Infinite.</summary>
+        public bool TryHurt(string why)
+        {
+            if (Infinite || Invincible > 0) return false;
+            LoseLife(why);
+            return true;
+        }
+
+        /// <summary>Moths earned outside the rules (blocking boss feathers).</summary>
+        public void AddMoths(int n) { RunMoths += n; }
+
         void LoseLife(string why)
         {
             if (God) { Invincible = t.invincibleFrames; return; }
@@ -537,7 +561,7 @@ namespace FlexNyx.Gameplay.Flying
 
         // ------------------------------------------------------------ end of level
 
-        public bool Cleared => Frame >= TotalFrames && Lives > 0;
+        public bool Cleared => !Boss && Frame >= TotalFrames && Lives > 0;
         public bool Dead => Lives <= 0;
 
         /// <summary>calcStars: 3 = 60%+ of moths and never hit, 2 = 30%+, else 1.</summary>
