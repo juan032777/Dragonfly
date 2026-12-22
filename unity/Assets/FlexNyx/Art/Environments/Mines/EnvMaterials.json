@@ -1,0 +1,242 @@
+{
+ "materials": [
+  {
+   "name": "Env_dirt",
+   "color": [
+    0.2275,
+    0.149,
+    0.0941
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.0,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_dirtlt",
+   "color": [
+    0.3529,
+    0.2275,
+    0.1333
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_gravel",
+   "color": [
+    0.4157,
+    0.3529,
+    0.2902
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_ore",
+   "color": [
+    1.0,
+    0.5412,
+    0.1255
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.42,
+   "emission": [
+    1.0,
+    0.5412,
+    0.1255
+   ],
+   "emissionStrength": 3.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_steel",
+   "color": [
+    0.4392,
+    0.4392,
+    0.502
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.39,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_timberdk",
+   "color": [
+    0.2902,
+    0.1882,
+    0.0941
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.06,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_iron",
+   "color": [
+    0.2275,
+    0.2275,
+    0.2588
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.36,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_orehot",
+   "color": [
+    1.0,
+    0.8157,
+    0.3765
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.42,
+   "emission": [
+    1.0,
+    0.8157,
+    0.3765
+   ],
+   "emissionStrength": 2.4,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_rust",
+   "color": [
+    0.4784,
+    0.2275,
+    0.102
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.18,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_rune",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 1.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_stone",
+   "color": [
+    0.2902,
+    0.251,
+    0.251
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.06,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_stonelt",
+   "color": [
+    0.4157,
+    0.3529,
+    0.3294
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.06,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_timber",
+   "color": [
+    0.4784,
+    0.3294,
+    0.1882
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.09,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_lamp",
+   "color": [
+    1.0,
+    0.8,
+    0.3765
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.42,
+   "emission": [
+    1.0,
+    0.8,
+    0.3765
+   ],
+   "emissionStrength": 3.0,
+   "alpha": 1.0
+  }
+ ]
+}

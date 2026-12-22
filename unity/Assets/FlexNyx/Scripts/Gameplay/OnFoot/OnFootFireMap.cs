@@ -19,10 +19,12 @@ namespace FlexNyx.Gameplay.OnFoot
     /// hopping ground dragons, the old fire-breathing dragon (2 stomps), baby dragons in the air and drifting sparks.</summary>
     public class FireFoe
     {
-        public enum Kind { Salamander, BigSalamander, Slug, GroundDragon, OldDragon, BabyDragon, Spark }
+        public enum Kind { Salamander, BigSalamander, Slug, GroundDragon, OldDragon, BabyDragon, Spark, EmberBat }
         public Kind kind; public bool alive = true;
         public float x, y, vx, vy, minX, maxX, ph, tr, cool, mouth, breath, hurtT, baseY, homeX, hx, hy;
         public int hp = 1, face = 1;
+        public int st;          // ember bat: 0 hanging, 1 diving, 2 rising
+        public float dvx, dvy;  // ember bat dive
         public bool air;
     }
 

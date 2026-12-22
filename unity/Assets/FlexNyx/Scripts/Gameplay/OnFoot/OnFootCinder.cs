@@ -132,6 +132,18 @@ namespace FlexNyx.Gameplay.OnFoot
                         if (FoeTouch(f, prevY, 18f, 24f, "STOMP +2", 2, 10f)) return;
                         break;
                     }
+                    case FireFoe.Kind.EmberBat:
+                        // Hangs from the roof, drops at Flex when he passes under, then flaps back up (HTML t:'ebat').
+                        f.ph += Dt * 3f;
+                        if (f.st == 0)
+                        {
+                            f.x = f.hx + Mathf.Sin(f.ph) * 10f; f.y = f.hy + Mathf.Sin(f.ph * 2f) * 5f;
+                            if (flex.X > f.x - 160f && flex.X < f.x + 40f) { f.st = 1; f.dvx = (flex.X - f.x) * 1.3f; f.dvy = 300f; fx.Play("Whoosh", 0.35f, 0.1f); }
+                        }
+                        else if (f.st == 1) { f.x += f.dvx * Dt; f.y += f.dvy * Dt; if (f.y > map.groundY - 24f) f.st = 2; }
+                        else { f.y -= 170f * Dt; if (f.y <= f.hy) { f.st = 0; f.hx = f.x; } }
+                        if (FoeTouch(f, prevY, 16f, 16f, "STOMP +2", 2, 8f)) return;
+                        break;
                     case FireFoe.Kind.Spark:
                         f.ph += Dt * 2.5f; f.x = f.hx + Mathf.Sin(f.ph) * 40f; f.y = f.hy + Mathf.Cos(f.ph * 1.6f) * 30f;
                         if (Mathf.Abs(f.x - flex.X) < 12f && f.y > hy0 && f.y < hy1)
@@ -181,7 +193,7 @@ namespace FlexNyx.Gameplay.OnFoot
             {
                 if (!f.alive) continue;
                 float hh = f.kind == FireFoe.Kind.OldDragon ? 48f : f.kind == FireFoe.Kind.BigSalamander ? 26f : 20f;
-                float cy = f.kind == FireFoe.Kind.BabyDragon || f.kind == FireFoe.Kind.Spark ? f.y : f.y - hh / 2f;
+                float cy = f.kind == FireFoe.Kind.BabyDragon || f.kind == FireFoe.Kind.Spark || f.kind == FireFoe.Kind.EmberBat ? f.y + 8f : f.y - hh / 2f;
                 if (Mathf.Abs(bx - f.x) < 24f && Mathf.Abs(by - cy) < hh / 2f + 10f)
                 {
                     if (f.hp > 1) { f.hp--; f.hurtT = 0.5f; Toast("ROAR!"); fx.Play("Crack", 0.7f, 0.05f); }
@@ -224,7 +236,8 @@ namespace FlexNyx.Gameplay.OnFoot
             float gy = map.groundY;
             // Lava under the whole level: it shows wherever the ground has a gap.
             // Set back behind the ledges' bodies, so it only shows through the gaps.
-            if (map.fireLook) {
+            if (map.mines) Box(levelRoot, -400f, gy + 40f, map.length + 1200f, 420f, 1.6f, new Color(0.04f, 0.025f, 0.02f)).position += new Vector3(0f, 0f, 1.35f);   // a dark drop, not lava
+            if (map.fireLook && !map.mines) {
             var lava = Stretch("LavaPool", levelRoot, -400f, gy + 34f, map.length + 1200f, 6f, 1.6f, 1.3f);
             if (lava == null) Box(levelRoot, -400f, gy + 34f, map.length + 1200f, 8f, 1.6f, new Color(1f, 0.4f, 0.1f)).position += new Vector3(0f, 0f, 1.3f);
             Box(levelRoot, -400f, gy + 40f, map.length + 1200f, 420f, 1.6f, new Color(0.35f, 0.08f, 0.02f)).position += new Vector3(0f, 0f, 1.35f);
@@ -248,6 +261,7 @@ namespace FlexNyx.Gameplay.OnFoot
                     case FireFoe.Kind.GroundDragon: name = "GroundDragon"; size = 0.75f; break;
                     case FireFoe.Kind.OldDragon: name = "OldDragon"; size = 1.15f; break;
                     case FireFoe.Kind.BabyDragon: name = "BabyDragon"; size = 0.55f; break;
+                    case FireFoe.Kind.EmberBat: name = "EmberBat"; size = 0.5f; break;
                     default: name = "Spark"; size = 0.3f; break;
                 }
                 var v = Place(name, levelRoot, f.x, f.y, size, -0.1f);
@@ -299,6 +313,13 @@ namespace FlexNyx.Gameplay.OnFoot
                 float tilt = f.kind == FireFoe.Kind.GroundDragon && f.air ? (f.vy < 0f ? 12f : -10f) : f.kind == FireFoe.Kind.BigSalamander && f.mouth > 0f ? 10f : 0f;
                 v.rotation = Quaternion.Euler(0f, face == 1 ? 0f : 180f, 0f) * Quaternion.Euler(0f, bob, tilt);
                 if (f.kind == FireFoe.Kind.Spark) v.rotation = Quaternion.Euler(0f, 0f, t * 200f);
+                if (f.kind == FireFoe.Kind.EmberBat)
+                {
+                    // Faces the camera, wings out: flap by squashing its width, tip into the dive.
+                    v.rotation = Quaternion.Euler(0f, 0f, f.st == 1 ? -20f * Mathf.Sign(f.dvx) : Mathf.Sin(f.ph * 1.4f) * 8f);
+                    v.localScale = new Vector3(BaseSize(f) * (0.75f + 0.25f * Mathf.Sin(t * 18f + f.ph)), BaseSize(f), BaseSize(f));
+                    v.position = ToWorld(f.x, f.y + 8f, -0.1f);
+                }
             }
             foreach (var b in map.fireBits)
             {
@@ -332,7 +353,7 @@ namespace FlexNyx.Gameplay.OnFoot
         float BaseSize(FireFoe f) => f.kind switch
         {
             FireFoe.Kind.Salamander => 0.55f, FireFoe.Kind.BigSalamander => 0.85f, FireFoe.Kind.Slug => 0.55f,
-            FireFoe.Kind.GroundDragon => 0.75f, FireFoe.Kind.OldDragon => 1.15f, FireFoe.Kind.BabyDragon => 0.55f, _ => 0.3f,
+            FireFoe.Kind.GroundDragon => 0.75f, FireFoe.Kind.OldDragon => 1.15f, FireFoe.Kind.BabyDragon => 0.55f, FireFoe.Kind.EmberBat => 0.5f, _ => 0.3f,
         };
     }
 }

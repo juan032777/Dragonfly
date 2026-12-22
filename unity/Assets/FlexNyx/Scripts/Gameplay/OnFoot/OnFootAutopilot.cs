@@ -18,7 +18,7 @@ namespace FlexNyx.Gameplay.OnFoot
         readonly List<string> autoLines = new List<string>();
         Dictionary<string, int> autoHits, autoFalls, autoStuck;
         HashSet<string> autoSolved;
-        static readonly string[] AutoNames = { "Mossy Trail", "Frog Bog", "Crab Cove", "Glowshroom Caves", "Enchanted Forest", "Cinder Path", "Scorched Dunes", "Obsidian Bridges" };
+        static readonly string[] AutoNames = { "Mossy Trail", "Frog Bog", "Crab Cove", "Glowshroom Caves", "Enchanted Forest", "Cinder Path", "Scorched Dunes", "Obsidian Bridges", "Ember Mines" };
 
         void AutoKeys(UnityEngine.InputSystem.Keyboard kb)
         {
@@ -67,7 +67,7 @@ namespace FlexNyx.Gameplay.OnFoot
         /// <summary>Called from SimStep when the level ended (goal or game over).</summary>
         void AutoLevelEnded()
         {
-            string name = AutoNames[Mathf.Clamp(testLayout, 0, 7)];
+            string name = AutoNames[Mathf.Clamp(testLayout, 0, 8)];
             string line = $"{name}: {(phase == Phase.Goal ? "GOAL" : autoTimedOut ? "OUT OF TIME" : "GAME OVER")} in {autoRunT:0} s, moths {moths}, hits {Fmt(autoHits)}, falls {Fmt(autoFalls)}, " +
                           $"bot stuck {Fmt(autoStuck)}, puzzles skipped {(autoSolved.Count == 0 ? "none" : string.Join(", ", autoSolved))}";
             autoLines.Add(line); Debug.Log("[Autopilot] " + line);
@@ -118,6 +118,8 @@ namespace FlexNyx.Gameplay.OnFoot
                 if (!p.solved && p.gate.x - flex.X < 160f && p.gate.x > flex.X) { p.boulder.x = p.plateX0 + 20f; p.boulder.y = map.groundY - p.boulder.h; autoSolved.Add("boulder gate"); }
             foreach (var p in map.shroomPuzzles)
                 if (p.step < 4 && p.gate.x - flex.X < 160f && p.gate.x > flex.X) { p.step = 4; foreach (var m in p.sh) m.lit = true; autoSolved.Add("glowshroom door"); }
+            foreach (var p in map.runePuzzles)
+                if (!p.solved && p.door.x - flex.X < 160f && p.door.x > flex.X) { foreach (var r2 in p.runes) r2.lit = true; autoSolved.Add("rune door"); }
             foreach (var r in map.fairyRings)
                 if (!r.solved && r.gate.x - flex.X < 160f && r.gate.x > flex.X) { for (int i = 0; i < 3; i++) r.lit[i] = 9f; autoSolved.Add("fairy rings"); }
         }
