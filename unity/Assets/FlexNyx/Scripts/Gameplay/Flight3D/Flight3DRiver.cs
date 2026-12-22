@@ -14,7 +14,9 @@ namespace FlexNyx.Gameplay.Flight3D
     public partial class Flight3DTestLevel
     {
         static int testTheme = -1;   // editor keys 1 / 2 / 3 pick Hollow Tree / River Rapids / Treetop Sky Race in the test scene
-        bool River => !FlexNyx.Gameplay.Flying.BossChase.Active && (testTheme >= 0 ? testTheme == 1 : level != null && level.theme == "river");
+        bool River => !FlexNyx.Gameplay.Flying.BossChase.Active && (testTheme >= 0 ? testTheme == 1 || testTheme == 5 : level != null && (level.theme == "river" || level.theme == "magmariver"));
+        /// <summary>Magma River (f10, theme 'magmariver'): River Rapids recoloured into a lava river (HTML fireRecolor 'lava').</summary>
+        bool Magma => !FlexNyx.Gameplay.Flying.BossChase.Active && (testTheme >= 0 ? testTheme == 5 : level != null && level.theme == "magmariver");
         bool Sky => !FlexNyx.Gameplay.Flying.BossChase.Active && (testTheme >= 0 ? testTheme == 2 : level != null && level.theme == "sky");
         bool Climb => !FlexNyx.Gameplay.Flying.BossChase.Active && (testTheme >= 0 ? testTheme == 3 : level != null && level.theme == "climb");
         bool OpenAir => River || Sky || Climb;   // not the tunnel: no FIRE, no forks
@@ -28,6 +30,7 @@ namespace FlexNyx.Gameplay.Flight3D
         void BuildRiverWorld()
         {
             earth = PropSet.Load("earth"); riverSet = PropSet.Load("river");
+            if (Magma) { BuildMagmaWorld(); return; }
             var sky = new Color(0.55f, 0.74f, 0.88f);
             cam.backgroundColor = sky;
             RenderSettings.fogColor = new Color(0.72f, 0.8f, 0.82f);
@@ -178,7 +181,7 @@ namespace FlexNyx.Gameplay.Flight3D
             {
                 case Obj3DKind.Rock:
                 {
-                    var t = Model(earth, "RockBig", transform) ?? Prim(PrimitiveType.Sphere, transform, new Color(0.5f, 0.52f, 0.56f));
+                    var t = (Magma ? MagmaModel("CinderRock") : null) ?? Model(earth, "RockBig", transform) ?? Prim(PrimitiveType.Sphere, transform, new Color(0.5f, 0.52f, 0.56f));
                     Fit(t, o.r * 1.6f / S);
                     t.position = U(o.x, WY + o.r * 0.3f, o.z);
                     t.rotation = Quaternion.Euler(0f, o.z * 7f % 360f, 0f);
@@ -186,18 +189,19 @@ namespace FlexNyx.Gameplay.Flight3D
                 }
                 case Obj3DKind.Log:
                 {
-                    var t = Model(riverSet, "RiverLog", transform) ?? Prim(PrimitiveType.Cube, transform, new Color(0.45f, 0.28f, 0.14f));
+                    var t = (Magma ? MagmaModel("BasaltBeam") : null) ?? Model(riverSet, "RiverLog", transform) ?? Prim(PrimitiveType.Cube, transform, new Color(0.45f, 0.28f, 0.14f));
                     t.localScale = new Vector3(span / S, 24f / S, 24f / S);
                     t.position = U(c, WY - 14f, o.z);
                     o.view = t; return true;
                 }
                 case Obj3DKind.Branch:
                 {
+                    if (Magma) { o.view = MagmaBeam(span, 18f, U(c, WY - 76f, o.z)); return true; }
                     o.view = Tiled("LeafyBranch", span, 18f, U(c, WY - 76f, o.z), o.z, new Color(0.3f, 0.6f, 0.25f)); return true;
                 }
                 case Obj3DKind.Fish:
                 {
-                    var t = Model(riverSet, "Fish", transform) ?? Prim(PrimitiveType.Capsule, transform, new Color(0.9f, 0.5f, 0.2f));
+                    var t = (Magma ? MagmaModel("Magmite") : null) ?? Model(riverSet, "Fish", transform) ?? Prim(PrimitiveType.Capsule, transform, new Color(0.9f, 0.5f, 0.2f));
                     t.localScale = Vector3.one * (26f / S);
                     t.gameObject.SetActive(false);
                     o.view = t; return true;
@@ -248,12 +252,14 @@ namespace FlexNyx.Gameplay.Flight3D
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             if (fallMat == null)
             {
-                fallMat = MakeMat(new Color(0.55f, 0.75f, 0.95f, 0.5f), 0.8f, true);
+                fallMat = MakeMat(Magma ? new Color(1f, 0.55f, 0.2f, 0.75f) : new Color(0.55f, 0.75f, 0.95f, 0.5f), 0.8f, true);
                 fallMat.SetFloat("_Cull", 0f);   // seen from either side
-                fallMat.mainTexture = WaterTexture(); fallMat.mainTextureScale = new Vector2(1f, 0.5f);
+                fallMat.mainTexture = Magma ? LavaTexture() : WaterTexture(); fallMat.mainTextureScale = new Vector2(1f, 0.5f);
+                if (Magma) { fallMat.EnableKeyword("_EMISSION"); fallMat.SetTexture("_EmissionMap", fallMat.mainTexture); fallMat.SetColor("_EmissionColor", Color.white * 1.4f); }
             }
             go.AddComponent<MeshRenderer>().sharedMaterial = fallMat;
-            Tiled("Lintel", x1 - x0, 16f, U(c, top + 2f, o.z), o.z, new Color(0.5f, 0.52f, 0.56f)).SetParent(holder, true);
+            if (Magma) MagmaBeam(x1 - x0, 16f, U(c, top + 2f, o.z)).SetParent(holder, true);
+            else Tiled("Lintel", x1 - x0, 16f, U(c, top + 2f, o.z), o.z, new Color(0.5f, 0.52f, 0.56f)).SetParent(holder, true);
             var glow = fx.Glow(holder, new Color(1f, 0.9f, 0.55f) * 0.35f, hole * 2.6f / S);
             glow.transform.position = U(hx, hy, o.z - 1f);
             return holder;
@@ -290,7 +296,7 @@ namespace FlexNyx.Gameplay.Flight3D
                 o.view.rotation = Quaternion.Euler(0f, o.dir > 0 ? 180f : 0f, 0f) * Quaternion.Euler(0f, 0f, (-0.9f + o.ph * 1.8f) * Mathf.Rad2Deg * -1f);
             }
             if (fallMat != null) fallMat.mainTextureOffset = new Vector2(0f, Time.time * 1.2f);
-            if (waterMat != null) waterMat.mainTextureOffset = new Vector2(0f, -Time.time * 0.15f);
+            if (waterMat != null) { waterMat.mainTextureOffset = new Vector2(0f, -Time.time * (Magma ? 0.06f : 0.15f)); if (Magma) waterMat.SetTextureOffset("_EmissionMap", waterMat.mainTextureOffset); }
             if (nyxShadow != null) nyxShadow.position = U(sim.PX, WY - 0.5f, sim.CamZ + tuning.nyxDistance);
         }
     }
