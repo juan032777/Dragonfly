@@ -13,7 +13,7 @@ from rig_flex_d import loft, cord
 from rig_nyx import nyx_actions, TAIL, wings, tail
 
 COL = {'violet': '#7a3ff0', 'dviolet': '#2b1268', 'lilac': '#b794ff', 'gold': '#e8ae38', 'dark': '#160c2e', 'glow': '#ff7a1c', 'eyeo': '#0a2f8f', 'iris': '#23a6ff', 'irisl': '#8fe6ff', 'pupil': '#030716', 'white': '#ffffff',
-       'saddle': '#5a2f1c', 'saddle2': '#8a4f2a', 'wingr': '#ffc766', 'wingm': '#b58cff', 'wingt': '#5fd8ff', 'beetle': '#4fe07a', 'tongue': '#e0567a'}
+       'saddle': '#5a2f1c', 'saddle2': '#8a4f2a', 'wing0': '#ffc25a', 'wing1': '#ff9f80', 'wing2': '#e58ad8', 'wing3': '#b488ff', 'wing4': '#8aa2ff', 'wing5': '#5fd8ff', 'beetle': '#4fe07a', 'tongue': '#e0567a'}
 MM = {}
 def M(n):
     if n not in MM:
@@ -27,7 +27,7 @@ def M(n):
         elif n == 'pupil': m = mat(n, c, rough=.04, coat=.6)
         elif n == 'white': m = mat(n, c, rough=.2, emit=c, emit_str=1.4, coat=0)
         elif n == 'beetle': m = mat(n, c, rough=.5, emit='#2fd060', emit_str=.5, coat=0)
-        elif n.startswith('wing'): m = mat(n, c, rough=.34, emit={'wingr': '#ff9a2e', 'wingm': '#8a4dff', 'wingt': '#22b8ff'}[n], emit_str=.42, coat=0); al = {'wingr': .56, 'wingm': .42, 'wingt': .46}[n]
+        elif n.startswith('wing'): m = mat(n, c, rough=.34, emit=('#ff9626', '#ff6a40', '#d050c0', '#8a4dff', '#4a6cff', '#22b8ff')[int(n[4])], emit_str=.42, coat=0); al = .50
         else: m = mat(n, c, rough=.65, coat=0)
         if al: m.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = al
         MM[n] = m
@@ -135,7 +135,9 @@ def build():
         for i in range(7): th = math.radians(100 * i / 6); R.append([bm.verts.new(c + (side * math.cos(math.radians(180 * j / 16)) + dn(th) * math.sin(math.radians(180 * j / 16))) * rl) for j in range(17)])
         for A, B in zip(R, R[1:]):
             for j in range(16): bm.faces.new((A[j], B[j], B[j + 1], A[j + 1]))
-        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0004); bmesh.ops.rotate(bm, cent=c, matrix=Matrix.Rotation(math.radians(-60), 3, side), verts=bm.verts); bmesh.ops.solidify(bm, geom=list(bm.faces), thickness=.006); G.put('lidlow', bm, 'violet', 'low_' + sd_)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0004); bmesh.ops.rotate(bm, cent=c, matrix=Matrix.Rotation(math.radians(-72), 3, side), verts=bm.verts); bmesh.ops.solidify(bm, geom=list(bm.faces), thickness=.006); G.put('lidlow', bm, 'violet', 'low_' + sd_)
+        # the grin: a curl at the corner of her mouth, drawn on the lower lid so it only shows when the lid comes up (Happy)
+        P_ = [V((c.x + math.sqrt(max(.0004, (rl + .006) ** 2 - (y - .146) ** 2 - (z - c.z) ** 2)), y * s, z)) for y, z in ((.140, .034), (.176, .034), (.210, .054), (.234, .100))]; cord('grin', [c + Matrix.Rotation(math.radians(-56), 3, side) @ (p - c) for p in P_], [.0070, .0075, .0065, .0020], 'dark', 'low_' + sd_)
         # brow and crest blades sweeping back from the eyes
         cord('brow', [V((.850, .050 * s, .214)), V((.790, .108 * s, .296)), V((.670, .176 * s, .338)), V((.530, .222 * s, .318))], [.008, .019, .020, .006], 'gold', 'brow_' + sd_, n=8)
         for k, (y, z, L_, hh, mm) in enumerate(((.050, .262, .330, .200, 'violet'), (.112, .248, .285, .125, 'lilac'), (.168, .205, .220, .050, 'violet'))):
@@ -150,23 +152,25 @@ def build():
     # ---- wings: gold leading edge, stained-glass cells from amber to violet to blue
     for nm, wx, ln, ld, tr, raise_, sweep in (('wingF_', .30, 1.86, .110, .285, .30, .07), ('wingB_', .06, 1.74, .100, .390, .14, -.32)):
         for s, sd_ in ((-1, 'L'), (1, 'R')):
-            o = V((wx, .12 * s, .24)); f = V((sweep, s, raise_)).normalized(); up = V((0, -raise_ * s, 1)).normalized(); up = (up - f * up.dot(f)).normalized(); ch = f.cross(up) * s; ch = ch if ch.x > 0 else -ch; bn = nm + sd_; NX, NY = 22, 4
+            o = V((wx, .12 * s, .24)); f = V((sweep, s, raise_)).normalized(); up = V((0, -raise_ * s, 1)).normalized(); up = (up - f * up.dot(f)).normalized(); ch = f.cross(up) * s; ch = ch if ch.x > 0 else -ch; bn = nm + sd_; _ = 0
             lead = lambda a: ld * (.30 + 1.0 * math.sin(math.pi * min(1, .10 + a * .80)) ** .8) * (1 if a < .86 else 1 - ((a - .86) / .14) ** 2 * .75)
             trail = lambda a: -tr * (.16 + 1.0 * math.sin(math.pi * min(1, a * .92 + .05)) ** .85 * (.80 + .35 * a)) * (1 if a < .84 else 1 - ((a - .84) / .16) ** 2 * .82)
-            def pt(i, j): a = i / NX; v = j / NY; l, t = lead(a), trail(a) * (1 - .055 * (i % 2) * (v > .9)); return o + f * (.045 + a * ln) + ch * (l + (t - l) * v) + up * (.030 * math.sin(math.pi * v) * (1 - a * .4) + .035 * a * a)
-            for z_, mm in enumerate(('wingr', 'wingm', 'wingt')):
-                bm = bmesh.new()
-                for i in range(NX):
-                    for j in range(NY):
-                        g = (i + .5) / NX + .085 * (j - 1.5) + .018 * math.sin(i * 2.1 + j * 1.7); z0 = 0 if g < .30 else 1 if g < .68 else 2
-                        if z0 != z_: continue
-                        q = [pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)]; A = [bm.verts.new(p + up * .0022) for p in q]; B = [bm.verts.new(p - up * .0022) for p in q]; bm.faces.new(A); bm.faces.new(B[::-1])
-                G.put('membrane', bm, mm, bn, False)
-            cord('leadedge', [o + f * .02] + [pt(i, 0) for i in range(0, NX + 1, 2)], [.028] + [.024 - .019 * i / (NX / 2) for i in range(NX // 2 + 1)], 'gold', bn, n=7)
-            for j in (1, 2, 3): cord('vein', [pt(i, j) for i in range(0, NX + 1, 2)], [.0085 - .0060 * i / (NX / 2) for i in range(NX // 2 + 1)], 'gold', bn, n=5)
-            cord('trailedge', [pt(i, NY) for i in range(NX + 1)], .0042, 'gold', bn, n=5)
-            for i in range(2, NX, 2): cord('cross', [pt(i, j) for j in range(NY + 1)], .0034, 'gold', bn, n=4)
-            a_, b_ = int(NX * .76), int(NX * .92); loft('stigma', [[pt(a_, 0) + up * e, pt((a_ + b_) // 2, 0) + ch * .014 + up * e, pt(b_, 0) + up * e, pt(b_, 0).lerp(pt(b_, 1), .45) + up * e, pt(a_, 0).lerp(pt(a_, 1), .55) + up * e] for e in (-.010, .010)], 'glow', bn, .002)
+            NC, NY = 12, 5; H = 2 * NC                                                    # honeycomb panes, like a real dragonfly's: every second row is shifted half a pane
+            def pt(h, v, dz=0): a = min(1, h / H); l, t = lead(a), trail(a) * (1 - .05 * (h % 2) * (v > .99)); v = v + dz; return o + f * (.045 + a * ln) + ch * (l + (t - l) * v) + up * (.030 * math.sin(math.pi * v) * (1 - a * .4) + .035 * a * a)
+            def node(h, j): return pt(h, j / NY, 0 if j in (0, NY) else (-.034 if (h + j) % 2 else .034) * (h > 0))
+            bms = [bmesh.new() for _ in range(6)]
+            for j in range(NY):
+                for h0 in range(-(j % 2), H, 2):
+                    hs = [h for h in (h0, h0 + 1, h0 + 2) if 0 <= h <= H]
+                    if len(hs) < 2: continue
+                    g = (h0 + 1) / H + .040 * (j - 2) + .015 * math.sin(h0 * 2.1 + j * 1.7); bm = bms[max(0, min(5, int(g * 6.2 - .1)))]; q = [node(h, j) for h in hs] + [node(h, j + 1) for h in hs[::-1]]
+                    bm.faces.new([bm.verts.new(p + up * .0022) for p in q]); bm.faces.new([bm.verts.new(p - up * .0022) for p in q][::-1])
+                    if h0 > 0: cord('cross', [node(h0, j), node(h0, j + 1)], .0036, 'gold', bn, n=4)
+            for z_, bm in enumerate(bms): G.put('membrane', bm, 'wing%d' % z_, bn, False) if bm.faces else bm.free()
+            cord('leadedge', [o + f * .02] + [pt(h, 0) for h in range(0, H + 1, 2)], [.028] + [.024 - .019 * h / H for h in range(0, H + 1, 2)], 'gold', bn, n=7)
+            for j in range(1, NY): cord('vein', [node(h, j) for h in range(H + 1)], [(.0078 if j in (1, 3) else .0050) * (1 - .55 * h / H) for h in range(H + 1)], 'gold', bn, n=4)
+            cord('trailedge', [node(h, NY) for h in range(H + 1)], .0042, 'gold', bn, n=5)
+            A_, M_, B_ = H * .76, H * .84, H * .92; e_ = lambda h, v: pt(int(round(h / 2) * 2), v); loft('stigma', [[e_(A_, 0) + up * e, e_(M_, 0) + ch * .014 + up * e, e_(B_, 0) + up * e, e_(B_, .10) + up * e, e_(A_, .12) + up * e] for e in (-.010, .010)], 'glow', bn, .002)
     B = [('root', (0, 0, -0.4), (0, 0, -0.2), None), ('thorax', (-0.02, 0, 0.1), (0.42, 0, 0.12), 'root'), ('head', (0.42, 0, 0.12), (0.85, 0, 0.2), 'thorax')]
     for i in range(5): (x0, z0), (x1, z1) = TAIL[i], TAIL[i + 1]; B.append(('tail%d' % (i + 1), (x0, 0, z0), (x1, 0, z1), 'thorax' if i == 0 else 'tail%d' % i))
     for side_, sy in (('L', -1), ('R', 1)):
@@ -189,7 +193,7 @@ def nyx_d_actions(arm):
     nyx_actions(arm); b = {**wings(12, 8), **tail(0, 0)}; pose = lambda **k: {**b, **face(**k)}
     # face clips: play them on the lids, brows and jaw only, over whatever she is doing
     def clip(n, end, a, z, **k): action(arm, n, end, {0: pose(), a: pose(**k), z: pose(**k), end: pose()}, loop=False)
-    clip('Blink', 8, 3, 5, lid=74); clip('Happy', 30, 6, 24, low=44, jaw=17, brow=-10, tilt=6); clip('Focus', 30, 5, 25, lid=26, low=18, brow=9, tilt=-10); clip('Shout', 24, 5, 17, lid=16, jaw=30, brow=9, tilt=-12)
+    clip('Blink', 8, 3, 5, lid=74); clip('Happy', 30, 6, 24, low=56, jaw=19, brow=-20, tilt=10); clip('Focus', 30, 5, 25, lid=26, low=30, brow=9, tilt=-10); clip('Shout', 24, 5, 17, lid=16, jaw=30, brow=9, tilt=-12)
     sad = {**pose(lid=27, brow=-26, tilt=24), 'head': ('w', 0, 10, 0), **tail(6, 0)}; action(arm, 'Sad', 40, {0: pose(), 12: sad, 32: sad, 40: pose()}, loop=False)
 
 if __name__ == '__main__':
