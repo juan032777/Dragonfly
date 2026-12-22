@@ -163,11 +163,21 @@ namespace FlexNyx.Gameplay.Realm
             bool last = b.nest != null; foreach (var q in beasts) if (q != b && q.nest == b.nest) last = false; if (last) { b.nest.here = false; b.nest.away = 150f; } Forget(b);
         }
 
+        /// <summary>Is something standing between the camera and Flex on foot? Then it isn't drawn, so Flex is never hidden.</summary>
+        bool InTheWay(Vector3 at, float r)
+        {
+            if (mode != Mode.Walk || walk == null) return false; Vector3 a = cam.transform.position, d = walk.Position + Vector3.up - a; float n = d.magnitude; if (n < 0.5f) return false; d /= n; float k = Vector3.Dot(at + Vector3.up * 0.6f - a, d); return k > -1f && k < n - 0.45f && (at + Vector3.up * 0.6f - a - d * k).magnitude < r + 0.4f;
+        }
+
         void Show(Beast b, float dt)
         {
             var so = Sorts[(int)b.kind]; var v = b.view; float warn = b.doing == Doing.Warn ? Mathf.Clamp01(b.t / WarnTime) : 0f, pop = b.hurtT > 0f ? 1.18f : 1f; bool air = so.way == Way.Air, moving = b.doing == Doing.Attack;
             if (v.owl != null) { float flap = air ? Mathf.Sin(b.age * (moving ? 9f : 17f)) * 38f + (moving ? 24f : 0f) : b.grounded ? 0f : 45f * Mathf.Sin(b.age * 30f); v.owl.Pose(b.pos, so.size * pop, 0f, 0f, flap, b.doing == Doing.Warn && !air ? 0.8f : 1f, warn); v.root.rotation = Quaternion.Euler(moving && air ? 25f : 0f, b.yaw, 0f) * Quaternion.Euler(0f, 180f, 0f); return; }
             v.root.position = b.pos; float lean = b.kind == Critter.Drone ? 0f : air ? moving ? 24f : 6f + 4f * Mathf.Sin(b.age * 5f) : 0f, shake = b.doing == Doing.Warn ? Mathf.Sin(b.age * 60f) * 5f : so.way == Way.Walk ? Mathf.Sin(b.age * (moving ? 34f : 12f)) * (moving ? 6f : 2.5f) : air ? Mathf.Sin(b.age * 38f) * 5f : 0f;
+            // Never on top of Flex: while he can't be hurt, or once it has had its go, it slides off to 1.5 m.
+            if (mode == Mode.Walk && !air && (safeT > 0f || noHurt || b.doing == Doing.Calm)) { Vector3 o = b.pos - walk.Position; float up = o.y; o.y = 0f; if (o.sqrMagnitude < 2.25f && Mathf.Abs(up) < 1.6f && walk.OnGround) { Vector3 way = o.sqrMagnitude > 0.02f ? o.normalized : cam.transform.right; b.pos += way * Mathf.Min(9f * dt, 1.5f - o.magnitude); v.root.position = b.pos; } }
+            if (InTheWay(b.pos, 1.0f)) { Vector3 side = cam.transform.right, off = b.pos - walk.Position; b.pos += side * (Vector3.Dot(off, side) < 0f ? -5f : 5f) * dt; v.root.position = b.pos; }      // steps out of the picture's way
+            bool see = !InTheWay(b.pos, 0.35f); if (v.body.gameObject.activeSelf != see) v.body.gameObject.SetActive(see);
             v.root.rotation = Quaternion.Euler(lean, b.yaw, shake); float squash = so.way == Way.Hop ? b.grounded ? b.doing == Doing.Warn ? 0.72f : 1f : 1.15f : b.doing == Doing.Warn ? 0.86f : 1f; v.body.localScale = new Vector3(2f - squash, squash, 2f - squash) * pop; if (b.kind == Critter.Drone) v.body.localRotation = Quaternion.Euler(0f, b.age * 200f, 0f);
             bool lit = air && b.doing == Doing.Warn; v.glow.enabled = lit; if (lit) { v.glow.transform.SetPositionAndRotation(b.pos, cam.transform.rotation); v.glow.transform.localScale = Vector3.one * Mathf.Lerp(0.5f, 2.6f, warn); LevelFx.SetGlow(v.glow, (b.kind == Critter.Drone ? Pink : new Color(1f, 0.6f, 0.15f)) * Mathf.Lerp(0.3f, 1.1f, warn)); }
         }

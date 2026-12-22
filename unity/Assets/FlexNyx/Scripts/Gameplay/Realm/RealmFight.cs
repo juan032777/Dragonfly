@@ -45,6 +45,21 @@ namespace FlexNyx.Gameplay.Realm
             }
             v.glow = fx.Glow(v.root, Pink, 0.2f); Beam("Up", 0.8f, 14f, BeamGreen, out v.beam); v.beam.transform.SetParent(v.root, false); return v;
         }
+        // Test key Y: the three soldiers side by side, close up. Again = the next pose: standing, aiming, hit, beamed away, a pair of close-ups, gone.
+        readonly List<GreyView> line = new List<GreyView>(); int pose; Vector3 lineAt; float lineYaw;
+        void LineUp()
+        {
+            if (line.Count == 0) { pose = 0; lineYaw = camYaw; lineAt = Me + Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward * 4f; foreach (var k in new[] { GreyKind.Scout, GreyKind.Shield, GreyKind.Trooper }) { var v = NewView(k); v.glow.enabled = v.beam.enabled = false; line.Add(v); } } else pose++;
+            if (pose > 5) { foreach (var v in line) Destroy(v.root.gameObject); line.Clear(); if (mode == Mode.Walk) flexView.gameObject.SetActive(true); return; }
+            string clip = new[] { "Idle", "Aim", "Hit", "Beamed", "Aim", "Hit" }[pose]; float at = clip == "Hit" ? 0.12f : clip == "Beamed" ? 0.3f : 0.02f; var turn = Quaternion.Euler(0f, lineYaw, 0f);
+            for (int i = 0; i < line.Count; i++) { var v = line[i]; Vector3 p = lineAt + turn * new Vector3((i - 1) * 1.25f, 0f, i == 1 ? 0.3f : 0f); p.y = solids.Floor(p.x, p.z, p.y + 2f); v.root.SetPositionAndRotation(p, Quaternion.Euler(0f, lineYaw + 180f + (i - 1) * 12f, 0f)); v.rig.Pose(clip, at); }
+        }
+        void LineUpCamera()
+        {
+            if (line.Count == 0) return; bool near = pose > 3; var turn = Quaternion.Euler(0f, lineYaw + (near ? 28f : 0f), 0f); Vector3 at = line[1].root.position + Vector3.up * (near ? 1.35f : 1.0f); if (near) at = Vector3.Lerp(at, line[2].root.position + Vector3.up * 1.35f, 0.9f);
+            cam.transform.position = at - turn * Vector3.forward * (near ? 2.3f : 5.6f) + Vector3.up * 0.25f; cam.transform.LookAt(at); if (flexView != null) flexView.gameObject.SetActive(false);
+        }
+
         void Dress(Grey g) { var v = NewView(g.kind); views[g] = v; g.view = v; v.lift = 0f; v.fired = 0f; v.beam.enabled = false; if (v.gun != null) v.gun.gameObject.SetActive(true); if (v.shield != null) v.shield.gameObject.SetActive(true); v.root.localScale = Vector3.one; }
         void Undress(Grey g) { if (!views.TryGetValue(g, out var v)) return; views.Remove(g); v.root.gameObject.SetActive(false); if (!spare.TryGetValue(v.kind, out var s)) spare[v.kind] = s = new Stack<GreyView>(); s.Push(v); }
         Grey AddGrey(GreyKind k, Vector3 at, int group, float leash, bool sky) { var g = greys.Add(k, at, group, leash, sky); Dress(g); return g; }
@@ -99,7 +114,8 @@ namespace FlexNyx.Gameplay.Realm
                 if (!(v.fired > 0f && g.state == Grey.State.Fire)) v.rig.Play(clip, 0.12f, clip == "Run" ? Mathf.Clamp(RealmGreys.Of(g).speed / 3.6f * (g.state == Grey.State.Patrol ? 0.55f : 1f), 0.5f, 1.6f) : 1f);
                 flash.SetFloat("_Flash", g.hurtT > 0f ? 0.75f : 0f); foreach (var r in v.body) r.SetPropertyBlock(flash, 0);
             }
-            if (v.gun != null) v.gun.gameObject.SetActive(g.armed); if (v.shield != null) v.shield.gameObject.SetActive(g.HasShield);
+            bool see = !InTheWay(g.pos, 0.7f); if (v.body != null) foreach (var r in v.body) r.enabled = see;
+            if (v.gun != null) v.gun.gameObject.SetActive(g.armed && see); if (v.shield != null) v.shield.gameObject.SetActive(g.HasShield && see);
             // The warning: the muzzle glows, bigger and bigger.
             bool aim = g.state == Grey.State.Aim; v.glow.enabled = aim; if (aim) { float k = Mathf.Clamp01(g.t / RealmGreys.Of(g).aim); v.glow.transform.position = Muzzle(g); v.glow.transform.rotation = cam.transform.rotation; v.glow.transform.localScale = Vector3.one * Mathf.Lerp(0.25f, 1.5f, k * k); LevelFx.SetGlow(v.glow, Pink * Mathf.Lerp(0.4f, 1.3f, k)); }
         }

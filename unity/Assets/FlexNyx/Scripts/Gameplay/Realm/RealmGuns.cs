@@ -141,6 +141,7 @@ namespace FlexNyx.Gameplay.Realm
             bool foot = mode != Mode.Fly && mode != Mode.Landing; float yaw = foot ? bodyYaw : sim.Yaw, want = Aiming ? Mathf.Clamp(Mathf.DeltaAngle(yaw, Mathf.Atan2(aimDir.x, aimDir.z) * Mathf.Rad2Deg), -85f, 85f) : 0f; twistNow = Mathf.MoveTowards(twistNow, want, 700f * dt);
             Vector3 body = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward, aim = Vector3.Slerp(body, aimDir, 0.999f); float w = Mathf.SmoothStep(0f, 1f, aimBlend); armWalk.Visible(foot && flexShown && flexView.gameObject.activeSelf); armRide.Visible(!foot);
             (foot ? armWalk : armRide).Pose(body, aim, w, twistNow, kick, flip);
+            LineUpCamera();
         }
     }
 }

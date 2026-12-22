@@ -340,7 +340,7 @@ namespace FlexNyx.Gameplay.Realm
 
         bool testKeys;
         int tour = -1, spot = -1;
-        /// <summary>In the editor, or on a web page opened with ?dev: T flies to the next area, H loses a heart, G try-out spots (shift+G back), 1 pistol, 2 rifle, 3 no guns, K beats a wave, I can't be hurt, O saves a picture in Builds/shots.</summary>
+        /// <summary>In the editor, or on a web page opened with ?dev: T flies to the next area, H loses a heart, G try-out spots (shift+G back), 1 pistol, 2 rifle, 3 no guns, K beats a wave, Y lines up the soldiers (again = next pose), I can't be hurt, O saves a picture in Builds/shots.</summary>
         void TestKeys()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current; if (kb == null) return;
@@ -358,6 +358,7 @@ namespace FlexNyx.Gameplay.Realm
                 if (spot == 1) { flexView.gameObject.SetActive(false); rider?.SetVisible(true); Set(Mode.Fly); camPos = sim.Position - sim.Forward * 7f; }
                 else { var q = spot == 0 ? new Vector3(173f, 23f, 304f) : spot == 2 ? new Vector3(330f, 26f, 280f) : spot == 3 ? near.item.pos + new Vector3(2f, 1.5f, -9f) : spot == 4 ? new Vector3(-98f, 60f, -450f) : spot == 6 ? new Vector3(60f, 9f, -380f) : new Vector3(-180f, 6f, 60f); if (spot < 4) q.y = solids.Floor(q.x, q.z, q.y); StandAt(q, spot == 0 ? 162f : spot == 3 ? Bearing(q, near.mid) : 0f); if (spot == 4) walk.Position.y = 45f; }
             }
+            if (kb.yKey.wasPressedThisFrame) LineUp();
             if (kb.iKey.wasPressedThisFrame) noHurt = !noHurt;
             if (kb.digit1Key.wasPressedThisFrame) { arms.Take(Gun.Spark, 24, true); GunChanged(); }
             if (kb.digit2Key.wasPressedThisFrame) { arms.Take(Gun.Comet, 60, true); GunChanged(); }

@@ -50,6 +50,9 @@ namespace FlexNyx.Gameplay
         /// <summary>Puts the model in the first frame of a clip right now (for fitting things into hands).</summary>
         public void Hold(string clip) { if (Anim == null || Anim[clip] == null) return; Anim.Play(clip); Anim[clip].time = 0f; Anim.Sample(); current = clip; }
 
+        /// <summary>Freezes the model at one moment of a clip (for looking at a pose).</summary>
+        public void Pose(string clip, float time) { if (Anim == null || Anim[clip] == null) return; Anim.Stop(); Anim.Play(clip); Anim[clip].time = time; Anim[clip].speed = 0f; Anim.Sample(); current = clip; }
+
         static CharacterRig Spawn(GameObject prefab, Transform parent, Vector3 modelForward, Vector3 viewForward,
                                   float size, float blenderSize, System.Func<Bounds, float> measure)
         {
