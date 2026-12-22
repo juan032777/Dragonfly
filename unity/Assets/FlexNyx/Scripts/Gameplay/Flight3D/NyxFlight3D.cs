@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace FlexNyx.Gameplay.Flight3D
 {
-    public enum Obj3DKind { Root, Ring, Moth, Target, Fork, Chest, Thorn, Rock, Log, Branch, Fish, Gate, Spire, Birds, Pod, RaceGate, Web, Acorn }
+    public enum Obj3DKind { Root, Ring, Moth, Target, Fork, Chest, Thorn, Rock, Log, Branch, Fish, Gate, Spire, Birds, Pod, RaceGate, Web, Acorn, Orb, Lantern }
 
     public class Obj3D
     {
@@ -40,6 +40,12 @@ namespace FlexNyx.Gameplay.Flight3D
         /// <summary>Hollow Tree Run's 'fork' style (index8.html F3 mode 'fork'): every third ring the tree splits.</summary>
         public bool ForkMode;
         int forkCount;
+        /// <summary>Lava Tube Run's 'deliver' style (index8.html F3 mode 'deliver'): of every three rings, the first becomes an
+        /// ember to pick up and the third a lantern to fly it through. Getting hit drops the ember.</summary>
+        public bool DeliverMode;
+        public bool Carry;
+        public int Lit;
+        int deliverCount;
         public System.Action ForkAhead;
         public readonly List<Obj3D> Objects = new List<Obj3D>();
 
@@ -337,7 +343,7 @@ namespace FlexNyx.Gameplay.Flight3D
             Objects.Clear();
             foreach (var sh in Shots) ShotRemoved?.Invoke(sh);
             Shots.Clear();
-            Built = t.firstObjectZ; forkCount = 0; skipRootsUntil = 0f;
+            Built = t.firstObjectZ; forkCount = 0; skipRootsUntil = 0f; deliverCount = 0; Carry = false; Lit = 0;
             if (Climb) { ClimbAng = 0f; ClimbY = 0f; ClimbNextA = 1.4f; ClimbW = 0.5f; ClimbVY = 55f; ClimbEndY = null; OX = 0f; OY = 0f; }
             if (Sky)
             {
@@ -370,7 +376,9 @@ namespace FlexNyx.Gameplay.Flight3D
                     Add(new Obj3D { kind = Obj3DKind.Root, z = z + t.gap * 0.25f, angle = a2, nx = Mathf.Cos(a2 + 1.5708f), ny = Mathf.Sin(a2 + 1.5708f), offset = d2 });
                 }
                 float rz = z + t.gap * 0.5f;
-                Add(new Obj3D { kind = Obj3DKind.Ring, z = rz, x = TunnelPath.X(rz) - nx * t.ringOffset, y = TunnelPath.Y(rz) - ny * t.ringOffset });
+                var ringKind = Obj3DKind.Ring;
+                if (DeliverMode) { int q = ++deliverCount % 3; ringKind = q == 1 ? Obj3DKind.Orb : q == 0 ? Obj3DKind.Lantern : Obj3DKind.Ring; }
+                Add(new Obj3D { kind = ringKind, z = rz, x = TunnelPath.X(rz) - nx * t.ringOffset, y = TunnelPath.Y(rz) - ny * t.ringOffset });
                 if (ForkMode && ++forkCount % 3 == 0 && rz > 600f) AddFork(rz);
                 if (Rnd() < 0.6f)
                 {
@@ -465,6 +473,15 @@ namespace FlexNyx.Gameplay.Flight3D
                 else if (o.kind == Obj3DKind.Chest)
                 {
                     if (Dist(PX - o.x, PY - o.y) < 20f) { o.collected = true; collected.Add(o); }
+                }
+                else if (o.kind == Obj3DKind.Orb)
+                {
+                    if (!Carry && Dist(PX - o.x, PY - o.y) < 16f) { Carry = true; o.collected = true; collected.Add(o); }
+                }
+                else if (o.kind == Obj3DKind.Lantern)
+                {
+                    // Reported either way: lit (collected) if Nyx brought an ember, otherwise a reminder.
+                    if (Dist(PX - o.x, PY - o.y) < 18f) { if (Carry) { Carry = false; Lit++; o.collected = true; } collected.Add(o); }
                 }
                 else if (o.kind == Obj3DKind.Thorn)
                 {
