@@ -50,11 +50,12 @@ namespace FlexNyx.Gameplay
             // Browsers have no system fonts for Unity to fall back on, so the page brings one with stars, hearts and arrows.
             if (font != null && GUI.skin.font != font) GUI.skin.font = font;
             if (!OnMenu) return;
-            const float H = 932f;
-            float s = Screen.height / H;
+            bool wide = Screen.width > Screen.height;                       // phone held sideways: cards side by side
+            float s = Screen.height / (wide ? 430f : 932f);
+            if (wide && Screen.width / s < 760f) s = Screen.width / 760f;
             if (Screen.width / s < 400f) s = Screen.width / 400f;
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
-            float w = Screen.width / s, h = Screen.height / s, cw = Mathf.Min(360f, w - 40f), x = (w - cw) / 2f, y = h * 0.16f;
+            float w = Screen.width / s, h = Screen.height / s, cw = Mathf.Min(360f, w - 40f), x = (w - cw) / 2f, y = h * (wide ? 0.12f : 0.16f);
             if (white == null)
             {
                 white = Texture2D.whiteTexture;
@@ -68,17 +69,18 @@ namespace FlexNyx.Gameplay
             GUI.Label(new Rect(0, y, w, 46), "FLEX & NYX", title);
             GUI.Label(new Rect(0, y + 44, w, 24), "Wings of the Wild  ·  test build " + version, small);
             y += 100f;
-            for (int i = 0; levels != null && i < levels.Length; i++, y += 146f)
+            for (int i = 0; levels != null && i < levels.Length; i++)
             {
-                var r = new Rect(x, y, cw, 130f);
+                var r = wide ? new Rect(w / 2f + (i - levels.Length / 2f) * (cw + 16f) + 8f, y, cw, 130f) : new Rect(x, y + i * 146f, cw, 130f);
                 var c = GUI.color;
                 GUI.color = i == 0 ? new Color(0.13f, 0.32f, 0.24f, 0.95f) : new Color(0.12f, 0.25f, 0.36f, 0.95f); GUI.DrawTexture(r, white);
                 GUI.color = new Color(1f, 0.86f, 0.5f, 0.9f); GUI.DrawTexture(new Rect(r.x, r.y, 5f, r.height), white);
                 GUI.color = c;
-                GUI.Label(new Rect(r.x + 20, r.y + 14, cw - 40, 30), levels[i].displayName, name_);
+                GUI.Label(new Rect(r.x + 20, r.y + 10, cw - 40, 40), levels[i].displayName, name_);
                 GUI.Label(new Rect(r.x + 20, r.y + 48, cw - 40, 76), blurbs != null && i < blurbs.Length ? blurbs[i] : "", blurb);
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none)) HubSession.EnterFromWebPilot(levels[i]);
             }
+            y += 146f * (wide || levels == null ? 1 : levels.Length);
             GUI.Label(new Rect(x, y + 8, cw, 48), "Turn your sound on. Works upright or sideways.", small);
         }
     }

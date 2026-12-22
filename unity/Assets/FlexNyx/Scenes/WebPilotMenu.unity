@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1258400448
+--- !u!1 &2020614161
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,9 +127,63 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1258400451}
-  - component: {fileID: 1258400450}
-  - component: {fileID: 1258400449}
+  - component: {fileID: 2020614163}
+  - component: {fileID: 2020614162}
+  m_Layer: 0
+  m_Name: Web test menu
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2020614162
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2020614161}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74e67a8109f893eff08f52b538c576fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FlexNyx.Gameplay::FlexNyx.Gameplay.WebPilot
+  levels:
+  - {fileID: 11400000, guid: 766a421b4160d4f149a412b1a7b5f342, type: 2}
+  - {fileID: 11400000, guid: a1a4b60ef65ff4e2ea35b19fa20f0e8e, type: 2}
+  blurbs:
+  - 'Flying. Tap to flap, hold to dive, FIRE to shoot.
+
+    3 lives, 2 lanterns, 3 hidden pages.'
+  - On foot. Joystick on the left. Tap the right side to hop, hold to jump high, tap again in the air.
+  font: {fileID: 12800000, guid: d0fc5fb5ae68d848881bd59326f9e40f, type: 3}
+  version: Dec 22
+--- !u!4 &2020614163
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2020614161}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2141484822
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2141484825}
+  - component: {fileID: 2141484824}
+  - component: {fileID: 2141484823}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -137,21 +191,21 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!81 &1258400449
+--- !u!81 &2141484823
 AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1258400448}
+  m_GameObject: {fileID: 2141484822}
   m_Enabled: 1
---- !u!20 &1258400450
+--- !u!20 &2141484824
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1258400448}
+  m_GameObject: {fileID: 2141484822}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -196,67 +250,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &1258400451
+--- !u!4 &2141484825
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1258400448}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1480492192
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1480492194}
-  - component: {fileID: 1480492193}
-  m_Layer: 0
-  m_Name: Web test menu
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1480492193
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1480492192}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 74e67a8109f893eff08f52b538c576fb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: FlexNyx.Gameplay::FlexNyx.Gameplay.WebPilot
-  levels:
-  - {fileID: 11400000, guid: 766a421b4160d4f149a412b1a7b5f342, type: 2}
-  - {fileID: 11400000, guid: a1a4b60ef65ff4e2ea35b19fa20f0e8e, type: 2}
-  blurbs:
-  - 'Flying. Tap to flap, hold to dive, FIRE to shoot.
-
-    3 lives, 2 lanterns, 3 hidden pages.'
-  - On foot. Joystick on the left. Tap the right side to hop, hold to jump high, tap again in the air.
-  font: {fileID: 12800000, guid: d0fc5fb5ae68d848881bd59326f9e40f, type: 3}
-  version: Dec 22
---- !u!4 &1480492194
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1480492192}
+  m_GameObject: {fileID: 2141484822}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -269,5 +269,5 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1258400451}
-  - {fileID: 1480492194}
+  - {fileID: 2141484825}
+  - {fileID: 2020614163}

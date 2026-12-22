@@ -18,6 +18,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 <body>
 <canvas id="unity-canvas" tabindex="-1"></canvas>
 <div id="load"><h1>Flex &amp; Nyx</h1><div id="bar"><div id="fill"></div></div><div id="msg">Loading. The first time takes a little longer.</div></div>
+<script>
+// Unity's touch code can stop with "trying to suspend without WebAssembly.promising" in browsers
+// that have this newer feature. Hiding it makes Unity use its own older, safe way.
+try { delete WebAssembly.promising; delete WebAssembly.Suspending; } catch (e) {}
+</script>
 <script src="Build/{{{ LOADER_FILENAME }}}"></script>
 <script>
 var msg = document.getElementById('msg');
