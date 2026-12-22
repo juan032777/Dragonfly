@@ -18,6 +18,8 @@ namespace FlexNyx.Gameplay
 
         public LevelData[] levels;
         public string[] blurbs;
+        [Tooltip("Words for the Earth realm's card; empty = no card.")]
+        public string realm = "";
         public Font font;
         public string version = "";
 
@@ -52,10 +54,10 @@ namespace FlexNyx.Gameplay
             if (!OnMenu) return;
             bool wide = Screen.width > Screen.height;                       // phone held sideways: cards side by side
             float s = Screen.height / (wide ? 430f : 932f);
-            if (wide && Screen.width / s < 760f) s = Screen.width / 760f;
+            int cards = levels.Length + (realm != "" ? 1 : 0); if (wide && Screen.width / s < cards * 316f) s = Screen.width / (cards * 316f);
             if (Screen.width / s < 400f) s = Screen.width / 400f;
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
-            float w = Screen.width / s, h = Screen.height / s, cw = Mathf.Min(360f, w - 40f), x = (w - cw) / 2f, y = h * (wide ? 0.12f : 0.16f);
+            float w = Screen.width / s, h = Screen.height / s, cw = Mathf.Min(wide ? 300f : 360f, w - 40f), x = (w - cw) / 2f, y = h * (wide ? 0.12f : 0.16f);
             if (white == null)
             {
                 white = Texture2D.whiteTexture;
@@ -69,18 +71,19 @@ namespace FlexNyx.Gameplay
             GUI.Label(new Rect(0, y, w, 46), "FLEX & NYX", title);
             GUI.Label(new Rect(0, y + 44, w, 24), "Wings of the Wild  ·  test build " + version, small);
             y += 100f;
-            for (int i = 0; levels != null && i < levels.Length; i++)
+            for (int i = 0; i < cards; i++)
             {
-                var r = wide ? new Rect(w / 2f + (i - levels.Length / 2f) * (cw + 16f) + 8f, y, cw, 130f) : new Rect(x, y + i * 146f, cw, 130f);
+                var r = wide ? new Rect(w / 2f + (i - cards / 2f) * (cw + 16f) + 8f, y, cw, 130f) : new Rect(x, y + i * 146f, cw, 130f);
                 var c = GUI.color;
-                GUI.color = i == 0 ? new Color(0.13f, 0.32f, 0.24f, 0.95f) : new Color(0.12f, 0.25f, 0.36f, 0.95f); GUI.DrawTexture(r, white);
+                bool open = realm != "" && i == 0; int q = realm != "" ? i - 1 : i;      // the realm comes first
+                GUI.color = open ? new Color(0.36f, 0.24f, 0.52f, 0.97f) : q == 0 ? new Color(0.13f, 0.32f, 0.24f, 0.95f) : new Color(0.12f, 0.25f, 0.36f, 0.95f); GUI.DrawTexture(r, white);
                 GUI.color = new Color(1f, 0.86f, 0.5f, 0.9f); GUI.DrawTexture(new Rect(r.x, r.y, 5f, r.height), white);
                 GUI.color = c;
-                GUI.Label(new Rect(r.x + 20, r.y + 10, cw - 40, 40), levels[i].displayName, name_);
-                GUI.Label(new Rect(r.x + 20, r.y + 48, cw - 40, 76), blurbs != null && i < blurbs.Length ? blurbs[i] : "", blurb);
-                if (GUI.Button(r, GUIContent.none, GUIStyle.none)) HubSession.EnterFromWebPilot(levels[i]);
+                GUI.Label(new Rect(r.x + 20, r.y + 10, cw - 40, 40), open ? "Earth Realm  (new)" : levels[q].displayName, name_);
+                GUI.Label(new Rect(r.x + 20, r.y + 48, cw - 40, 76), open ? realm : blurbs != null && q < blurbs.Length ? blurbs[q] : "", blurb);
+                if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { if (open) UnityEngine.SceneManagement.SceneManager.LoadScene("Test_Realm"); else HubSession.EnterFromWebPilot(levels[q]); }
             }
-            y += 146f * (wide || levels == null ? 1 : levels.Length);
+            y += 146f * (wide ? 1 : cards);
             GUI.Label(new Rect(x, y + 8, cw, 48), "Turn your sound on. Works upright or sideways.", small);
         }
     }

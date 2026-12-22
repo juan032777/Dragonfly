@@ -27,6 +27,22 @@ namespace FlexNyx.Save
         public Stats stats = new Stats();
         public Lives lives = new Lives();
         public HubSave hub = new HubSave();   // Unity hub islands (new; no HTML equivalent)
+        public List<RealmSave> realms = new List<RealmSave>();   // open-world realms (new; no HTML equivalent)
+
+        /// <summary>This realm's save, made the first time it is asked for.</summary>
+        public RealmSave Realm(string id) { foreach (var r in realms) if (r.id == id) return r; var n = new RealmSave { id = id }; realms.Add(n); return n; }
+    }
+
+    /// <summary>What has been found in one open-world realm.</summary>
+    [Serializable]
+    public class RealmSave
+    {
+        public string id;
+        public int lantern = -1;                             // the last lantern touched: where you come back to
+        public List<string> lit = new List<string>();        // lanterns lit, by area name
+        public List<string> seen = new List<string>();       // areas visited
+        public List<int> moths = new List<int>();            // placed moths taken
+        public int flySpeed = 1, runSpeed = 1;               // the speeds being tried out (pause card)
     }
 
     /// <summary>Where you were on a hub island, so the game puts you back there. Older saves load with this empty.</summary>

@@ -1,0 +1,89 @@
+using FlexNyx.Save;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace FlexNyx.Gameplay.Realm
+{
+    /// <summary>The realm's screen, laid out like the concept picture phone_screen.jpg: hearts and five seed slots top left, pause top right, joystick left, FIRE with LAND and BOOST beside it.</summary>
+    public partial class RealmLevel
+    {
+        const float RefH = 932f;
+        float UiScale => Screen.width > Screen.height ? Screen.height / 560f : Mathf.Max(Screen.height / RefH, Screen.width / 470f);
+        float W => Screen.width / UiScale; float H => Screen.height / UiScale;
+        float Top => Screen.width > Screen.height ? 18f : 52f;
+        Vector2 FireAt => new Vector2(W - 80f, H - 118f); Vector2 MainAt => new Vector2(W - 172f, H - 84f); Vector2 ActionAt => new Vector2(W - 162f, H - 164f); Vector2 StickHome => new Vector2(92f, H - 122f); Vector2 PauseAt => new Vector2(W - 40f, Top + 22f);
+        const float FireR = 46f, SmallR = 32f;
+        bool ActionShown => mode == Mode.Walk || mode == Mode.Fly && CanLand;
+
+        string toast, areaName, areaLine; float toastT, nameT, heartShake, mothFlash; int mothCount; bool nameBig;
+        Texture2D heart, disc; GUIStyle big, mid, small, button; Rect card;
+
+        static readonly string[,] Lines = { { "Mossy Trail", "the frog village" }, { "Frog Bog", "ponds and diving" }, { "Glowshroom Caves", "dark and glowing" }, { "Enchanted Forest", "moonlight ruins" }, { "Jungle Canopy", "castle in the vines" }, { "Giant Tree Climb", "the Great Owl" }, { "Ancient Forest", "wind and old trees" }, { "Tropical Beach", "waves and palms" }, { "Crab Cove", "tides and crabs" }, { "Old Mossback", "the hill in the lake" }, { "Treetop Sky Race", "up in the clouds" } };
+        void ShowName(string n, bool first) { areaName = n; nameBig = first; nameT = first ? 4.2f : 2.4f; areaLine = ""; for (int i = 0; i < Lines.GetLength(0); i++) if (Lines[i, 0] == n) areaLine = Lines[i, 1]; if (first) fx.Play("Chime", 0.6f, 0f); }
+        void Toast(string s) { toast = s; toastT = 2.8f; }
+        void StepHud(float dt) { if (toastT > 0f) toastT -= dt; if (nameT > 0f) nameT -= dt; if (heartShake > 0f) heartShake -= dt; if (mothFlash > 0f) mothFlash -= dt; }
+
+        RealmInput.Role RoleAt(Vector2 screen)
+        {
+            var g = new Vector2(screen.x / UiScale, (Screen.height - screen.y) / UiScale); if (paused) return RealmInput.Role.Ui;
+            if (Vector2.Distance(g, PauseAt) < 32f) return RealmInput.Role.Ui; if (Vector2.Distance(g, FireAt) < FireR + 9f) return RealmInput.Role.Fire; if (Vector2.Distance(g, MainAt) < SmallR + 10f) return RealmInput.Role.Main;
+            if (Vector2.Distance(g, ActionAt) < SmallR + 9f) return ActionShown ? RealmInput.Role.Action : RealmInput.Role.Ui;
+            return g.x < W * 0.48f && g.y > H * 0.32f ? RealmInput.Role.Stick : RealmInput.Role.Look;
+        }
+
+        void BuildHud()
+        {
+            const int N = 48; heart = new Texture2D(N, N, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave }; disc = new Texture2D(64, 64, TextureFormat.RGBA32, true) { hideFlags = HideFlags.DontSave };
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+            {
+                float u = (x + 0.5f - N / 2f) / (N * 0.37f), v = (y + 0.5f - N * 0.46f) / (N * 0.37f), q = u * u + v * v - 1f, f = q * q * q - u * u * v * v * v; float inn = Mathf.Clamp01(-f * 14f + 0.5f), u2 = u * 0.84f, v2 = v * 0.84f; q = u2 * u2 + v2 * v2 - 1f; float outer = Mathf.Clamp01(-(q * q * q - u2 * u2 * v2 * v2 * v2) * 14f + 0.5f);
+                heart.SetPixel(x, y, new Color(inn, inn, inn, outer));     // white inside, dark rim; tinted when drawn
+            }
+            heart.Apply();
+            for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) disc.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(31f - Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), Vector2.one * 32f)))); disc.Apply(true);
+        }
+
+        void Label(Rect r, string s, GUIStyle st, Color c, float a = 1f) { st.normal.textColor = new Color(0f, 0.04f, 0.1f, 0.75f * a); for (int i = 0; i < 4; i++) GUI.Label(new Rect(r.x + (i < 2 ? -1.3f : 1.3f), r.y + (i % 2 == 0 ? -1.3f : 1.6f), r.width, r.height), s, st); c.a = a; st.normal.textColor = c; GUI.Label(r, s, st); }
+
+        void OnGUI()
+        {
+            if (heart == null) return; float s = UiScale; GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f)); float w = W, h = H;
+            if (big == null) { big = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }; mid = new GUIStyle(big) { fontSize = 17, wordWrap = true }; small = new GUIStyle(big) { fontSize = 13, alignment = TextAnchor.MiddleLeft }; button = new GUIStyle(big) { fontSize = 14 }; }
+            // Hearts, moon seed slots, moths.
+            for (int i = 0; i < maxHearts; i++) { bool full = i < hearts; float k = heartShake > 0f ? Mathf.Sin(heartShake * 60f) * 2.5f : 0f; GUI.color = full ? new Color(1f, 0.27f, 0.38f) : new Color(0.18f, 0.27f, 0.42f, 0.85f); GUI.DrawTexture(new Rect(14f + i * 33f + k, Top, 34f, 34f), heart); }
+            for (int i = 0; i < 5; i++) TouchHud.Disc(25f + i * 23f, Top + 47f, 8.5f, new Color(0.2f, 0.27f, 0.36f, 0.7f), new Color(1f, 1f, 1f, 0.85f));
+            GUI.color = Color.white; if (mothFlash > 0f) Label(new Rect(16f, Top + 60f, 200f, 24f), "+ moths   " + GameState.Data.wallet.moths, small, new Color(0.9f, 0.84f, 1f), Mathf.Clamp01(mothFlash * 2f));
+            // Pause.
+            TouchHud.Disc(PauseAt.x, PauseAt.y, 21f, new Color(0.10f, 0.16f, 0.30f, 0.85f), new Color(1f, 1f, 1f, 0.9f)); GUI.color = Color.white; GUI.DrawTexture(new Rect(PauseAt.x - 7f, PauseAt.y - 8f, 5f, 16f), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(PauseAt.x + 2f, PauseAt.y - 8f, 5f, 16f), Texture2D.whiteTexture);
+            if (WebPilot.Active || Application.isEditor) Label(new Rect(w - 150f, Top + 46f, 134f, 18f), $"{fps:0} fps", new GUIStyle(small) { fontSize = 11, alignment = TextAnchor.MiddleRight }, Color.white, 0.75f);
+            if (!paused)
+            {
+                if (input.StickOn) TouchHud.Stick(new Vector2(input.StickFrom.x / s, h - input.StickFrom.y / s), new Vector2(input.StickNow.x / s, h - input.StickNow.y / s), input.stickRadius, true); else TouchHud.Stick(StickHome, StickHome, input.stickRadius, false);
+                Round(FireAt, FireR, "FIRE", new Color(0.93f, 0.38f, 0.17f), input.Fire, 20); bool foot = mode == Mode.Walk || mode == Mode.Rescue; Round(MainAt, SmallR, foot ? "JUMP" : "BOOST", foot ? new Color(0.25f, 0.55f, 0.92f) : new Color(0.88f, 0.65f, 0.2f), input.Main, 14); if (ActionShown) Round(ActionAt, SmallR, foot ? "FLY" : "LAND", foot ? new Color(0.62f, 0.4f, 0.92f) : new Color(0.27f, 0.7f, 0.4f), false, 14);
+            }
+            if (nameT > 0f && !paused) { float a = Mathf.Clamp01(nameT * 1.5f) * Mathf.Clamp01(((nameBig ? 4.2f : 2.4f) - nameT) * 3f); big.fontSize = nameBig ? 34 : 23; Label(new Rect(0f, h * 0.19f, w, 44f), areaName, big, new Color(1f, 0.95f, 0.8f), a); Label(new Rect(0f, h * 0.19f + (nameBig ? 40f : 31f), w, 26f), areaLine, mid, new Color(0.85f, 0.95f, 1f), a); }
+            if (toastT > 0f && !paused) Label(new Rect(20f, h * 0.31f, w - 40f, 44f), toast, mid, Color.white, Mathf.Clamp01(toastT * 2f));
+            if (Time.timeSinceLevelLoad < 9f && !paused) Label(new Rect(20f, h * 0.60f, w - 40f, 60f), "Left thumb moves · drag on the right to look\nFLY calls Nyx, any time, even in mid-air", mid, new Color(1f, 1f, 0.9f), Mathf.Clamp01(9f - Time.timeSinceLevelLoad));
+            if (sim.Wind > 0.05f && mode == Mode.Fly) Label(new Rect(0f, h * 0.36f, w, 26f), "The wind turns you back", mid, Color.white);
+            if (paused) PauseCard(w, h); else { var e = Event.current; if (e.type == EventType.MouseDown && Vector2.Distance(e.mousePosition, PauseAt) < 32f) { paused = true; e.Use(); } }
+        }
+
+        void Round(Vector2 at, float r, string words, Color c, bool held, int size) { c.a = held ? 1f : 0.86f; TouchHud.Disc(at.x, at.y, r * (held ? 0.94f : 1f), c, new Color(1f, 1f, 1f, 0.95f)); button.fontSize = size; Label(new Rect(at.x - r, at.y - 14f, r * 2f, 28f), words, button, Color.white); }
+
+        // ---------------------------------------------------------------- pause, with the two speeds to try out
+
+        static readonly float[] FlySpeeds = { 13.25f, 15.5f, 18f, 21f }, RunSpeeds = { 7f, 8.5f, 10f, 12f };
+        void ApplySpeed() { save.flySpeed = Mathf.Clamp(save.flySpeed, 0, 3); save.runSpeed = Mathf.Clamp(save.runSpeed, 0, 3); tuning.cruiseSpeed = FlySpeeds[save.flySpeed]; walk.runSpeed = RunSpeeds[save.runSpeed]; }
+
+        void PauseCard(float w, float h)
+        {
+            GUI.color = new Color(0f, 0.03f, 0.08f, 0.6f); GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture); GUI.color = Color.white; float x = w / 2f, y = h / 2f - 190f; big.fontSize = 30; Label(new Rect(0, y, w, 40f), "Paused", big, new Color(1f, 0.95f, 0.8f)); y += 58f;
+            if (Btn(x, y, "Keep playing", new Color(0.27f, 0.7f, 0.4f))) paused = false; y += 58f;
+            if (Btn(x, y, "Back to the village", new Color(0.25f, 0.5f, 0.9f))) { paused = false; StandAt(new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z), map.start.yaw); land.Update(walk.Position, true); } y += 58f;
+            if (Btn(x, y, $"Nyx's speed: {save.flySpeed + 1} of 4", new Color(0.55f, 0.38f, 0.88f))) { save.flySpeed = (save.flySpeed + 1) % 4; ApplySpeed(); GameState.MarkDirty(); } y += 58f;
+            if (Btn(x, y, $"Flex's speed: {save.runSpeed + 1} of 4", new Color(0.55f, 0.38f, 0.88f))) { save.runSpeed = (save.runSpeed + 1) % 4; ApplySpeed(); GameState.MarkDirty(); } y += 58f;
+            if (WebPilot.Active && Btn(x, y, "Start page", new Color(0.4f, 0.45f, 0.55f))) { GameState.Save(); SceneManager.LoadScene(WebPilot.MenuScene); }
+        }
+        bool Btn(float x, float y, string words, Color c) { var r = new Rect(x - 130f, y, 260f, 48f); GUI.color = c; GUI.DrawTexture(new Rect(r.x + 24f, r.y, r.width - 48f, r.height), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(r.x, r.y, 48f, 48f), disc); GUI.DrawTexture(new Rect(r.xMax - 48f, r.y, 48f, 48f), disc); GUI.color = Color.white; button.fontSize = 17; Label(r, words, button, Color.white); return GUI.Button(r, GUIContent.none, GUIStyle.none); }
+    }
+}

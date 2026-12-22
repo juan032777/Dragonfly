@@ -1,5 +1,5 @@
-// The small web build P plays in his iPhone's browser: a start page plus Ancient Forest and Frog Bog, nothing else.
-// Menu: Flex and Nyx > Build Web Test (2 levels). Output goes to unity/Builds/Web (ignored by Git, never committed).
+// The small web build P plays in his iPhone's browser: a start page plus the Earth realm, Ancient Forest and Frog Bog.
+// Menu: Flex and Nyx > Build Web Test. Output goes to unity/Builds/Web (ignored by Git, never committed).
 // Needs Unity's Web Build Support module. The live HTML game is not touched by any of this.
 using System.IO;
 using FlexNyx.Data;
@@ -18,7 +18,7 @@ namespace FlexNyx.EditorTools
         const string KeepDir = "Assets/FlexNyx/Resources/ShaderKeep";
         const string Output = "Builds/Web";
 
-        [MenuItem("Flex and Nyx/Build Web Test (2 levels)")]
+        [MenuItem("Flex and Nyx/Build Web Test")]
         static void Build()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -35,9 +35,10 @@ namespace FlexNyx.EditorTools
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;                       // works on any plain web host
             PlayerSettings.WebGL.dataCaching = true;
+            EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.ASTC;   // what iPhones and Android phones read directly
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { MenuPath, "Assets/FlexNyx/Scenes/Test_Flying.unity", "Assets/FlexNyx/Scenes/Test_OnFoot.unity" },
+                scenes = new[] { MenuPath, "Assets/FlexNyx/Scenes/Test_Realm.unity", "Assets/FlexNyx/Scenes/Test_Flying.unity", "Assets/FlexNyx/Scenes/Test_OnFoot.unity" },
                 locationPathName = Output, target = BuildTarget.WebGL, targetGroup = BuildTargetGroup.WebGL, options = BuildOptions.None,
             });
             PlayerSettings.stripEngineCode = strip;
@@ -57,6 +58,7 @@ namespace FlexNyx.EditorTools
             p.levels = new[] { db.FindLevel("e1"), db.FindLevel("e3") };
             p.blurbs = new[] { "Flying. Tap to flap, hold to dive, FIRE to shoot.\n3 lives, 2 lanterns, 3 hidden pages.", "On foot. Joystick on the left. Tap the right side to hop, hold to jump high, tap again in the air." };
             p.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/FlexNyx/Art/Fonts/DejaVuSansCondensed-Bold.ttf");
+            p.realm = "Fly or walk anywhere: 11 places, lanterns that save, things to shoot open. FLY and LAND swap Nyx and Flex.";
             p.version = System.DateTime.Now.ToString("MMM d");
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), MenuPath);
         }

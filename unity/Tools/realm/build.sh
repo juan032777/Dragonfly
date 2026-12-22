@@ -1,0 +1,4 @@
+#!/bin/sh
+# Rebuilds the Earth realm's land, layout and ground picture. Run after changing land.py, layout.py or paint.py.
+cd "$(dirname "$0")" && python3 land.py && python3 layout.py && python3 paint.py
+# Models: python3 ../art/props_realm.py ../../Assets/FlexNyx/Art/Environments/Realm ../../Assets/FlexNyx/Resources/Realm

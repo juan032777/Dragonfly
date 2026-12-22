@@ -1,0 +1,352 @@
+using System.Collections.Generic;
+using FlexNyx.Data;
+using FlexNyx.Gameplay.Hub;
+using FlexNyx.Save;
+using UnityEngine;
+
+namespace FlexNyx.Gameplay.Realm
+{
+    /// <summary>
+    /// The Earth realm, build step 1: 1,300 m of open world. Fly as Nyx or walk as Flex whenever you like, shoot things open, light lanterns.
+    /// Land, layout and models are made by Tools/realm and Tools/art/props_realm.py; this puts them together and runs the player.
+    /// Parts: RealmShots.cs (FIRE and what it breaks), RealmHud.cs (screen).
+    /// </summary>
+    public partial class RealmLevel : MonoBehaviour
+    {
+        public const string SceneName = "Test_Realm", SaveId = "earth";
+        enum Mode { Fly, Landing, Walk, Mounting, Rescue }
+
+        [System.NonSerialized] public HubTuning tuning = new HubTuning();
+        RealmLayout map; RealmLand land; RealmSolids solids; RealmPlants plants; PropSet props;
+        HubFlight sim; RealmWalk walk; RealmInput input; RealmSave save; LevelFx fx;
+        Camera cam; Material still, sway, bob, glowMat;
+        Transform nyxView, flexView, sky, shadow; CharacterRig nyxRig, rider, flexRig;
+        Mode mode; float modeT; Vector3 from, to, camPos; float camYaw, camPitch, flyLook;
+        int hearts, maxHearts = 3; float safeT, paintT; bool paused;
+        RealmLayout.Area here;
+        class Lantern { public RealmLayout.Area area; public GameObject light; public bool lit; }
+        readonly List<Lantern> lanterns = new List<Lantern>();
+        List<RealmPlants.Item> moths;
+
+        void Awake()
+        {
+            Application.targetFrameRate = 60;
+            tuning.cruiseSpeed = 15.5f; tuning.ceiling = 222f; tuning.islandRadius = 650f; tuning.windStartRadius = 640f; tuning.windBand = 45f; tuning.hardRadius = 708f; tuning.camBack = 7.6f; tuning.camUp = 2.9f; tuning.speedChange = 11f; tuning.landMaxAltitude = 16f;
+            map = RealmLayout.Load(); land = new RealmLand(); solids = new RealmSolids(land, map); props = PropSet.Load("realm"); save = GameState.Data.Realm(SaveId);
+            fx = gameObject.AddComponent<LevelFx>();
+            cam = Camera.main; if (cam == null) cam = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
+            var sun = new GameObject("Sun").AddComponent<Light>(); sun.transform.SetParent(transform, false); RealmLight.Day(cam, sun);
+            MakeMaterials(); land.Build(transform, ground); BuildWaterAndSky(); BuildLandmarks();
+            plants = new RealmPlants(); var single = new HashSet<string>(map.breaks) { "Moth" }; plants.Load(props, still, sway, bob, single);
+            SetUpBreakables(); SetUpMoths(); BuildLanterns(); BuildPlayer();
+
+            sim = new HubFlight(tuning) { GroundHeight = (x, z) => solids.Floor(x, z, sim.Position.y + 0.6f) };
+            walk = new RealmWalk(solids, land); input = new RealmInput { UiScale = () => UiScale, RoleAt = RoleAt };
+            hearts = maxHearts; ApplySpeed();
+            var l = save.lantern >= 0 && save.lantern < lanterns.Count ? lanterns[save.lantern] : null;
+            if (l != null) StandAt(LanternSpot(l), Bearing(LanternSpot(l), Vector3.zero)); else StandAt(new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z), map.start.yaw);
+            land.Update(camPos, true); fx.PlayMusic("AncientForest"); BuildHud();
+        }
+
+        // ---------------------------------------------------------------- building
+
+        Material ground;
+        static Texture2D Raw(string name, int size, TextureFormat f, bool linear, FilterMode filter, TextureWrapMode wrap, bool mips)
+        {
+            var t = new Texture2D(size, size, f, false, linear) { filterMode = filter, wrapMode = wrap, name = name }; var b = Resources.Load<TextAsset>("Realm/" + name).bytes;
+            t.LoadRawTextureData(b); t.Apply(false);
+            if (!mips) return t;
+            var m = new Texture2D(size, size, TextureFormat.RGBA32, true, linear) { filterMode = FilterMode.Trilinear, wrapMode = wrap, name = name }; var px = new Color32[size * size]; for (int i = 0; i < px.Length; i++) px[i] = new Color32(b[i], b[i], b[i], 255); m.SetPixels32(px); m.Apply(true, true); Destroy(t); return m;
+        }
+
+        void MakeMaterials()
+        {
+            var pal = Raw("Palette", 32, TextureFormat.RGBA32, false, FilterMode.Point, TextureWrapMode.Clamp, false); var glow = Raw("PaletteGlow", 32, TextureFormat.RGBA32, false, FilterMode.Point, TextureWrapMode.Clamp, false);
+            Material Lit(float sway_, float bob_) { var m = new Material(Resources.Load<Material>("Realm/RealmLit")) { enableInstancing = true }; m.SetTexture("_BaseMap", pal); m.SetTexture("_GlowMap", glow); m.SetFloat("_Sway", sway_); m.SetFloat("_Bob", bob_); return m; }
+            still = Lit(0f, 0f); sway = Lit(1f, 0f); bob = Lit(0f, 1f); glowMat = Lit(0f, 0f); glowMat.SetFloat("_Glow", 1.15f);
+            noise = Raw("Noise", 256, TextureFormat.R8, true, FilterMode.Bilinear, TextureWrapMode.Repeat, true);
+            var pic = Resources.Load<Texture2D>("Realm/Ground"); pic.wrapMode = TextureWrapMode.Clamp; pic.anisoLevel = 4;
+            ground = new Material(Resources.Load<Shader>("Realm/RealmGround")); ground.SetTexture("_BaseMap", pic); ground.SetTexture("_Noise", noise);
+        }
+        Texture2D noise; Material water;
+
+        void BuildWaterAndSky()
+        {
+            var wm = water = new Material(Resources.Load<Shader>("Realm/RealmWater")); wm.SetTexture("_Depth", Raw("EarthDepth", 512, TextureFormat.R8, true, FilterMode.Bilinear, TextureWrapMode.Clamp, false)); wm.SetTexture("_Noise", noise);
+            var sea = Quad("Water", 4000f, wm);
+            var sm = new Material(Resources.Load<Shader>("Realm/RealmSky")); sm.SetTexture("_Noise", noise);
+            sky = Piece("Sky", HubArt.LowSphere(20, 12), sm); sky.localScale = Vector3.one * 2600f;
+            var fm = new Material(Resources.Load<Shader>("Realm/RealmFall")); fm.SetTexture("_Noise", noise);
+            foreach (var f in map.falls) Piece("Waterfall", Ribbon(f), fm);
+        }
+
+        Transform Piece(string name, Mesh mesh, Material m)
+        {
+            var go = new GameObject(name); go.transform.SetParent(transform, false); go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; return go.transform;
+        }
+        Transform Quad(string name, float size, Material m)
+        {
+            float h = size / 2f; var mesh = new Mesh { name = name, vertices = new[] { new Vector3(-h, 0, -h), new Vector3(-h, 0, h), new Vector3(h, 0, h), new Vector3(h, 0, -h) }, uv = new[] { Vector2.zero, Vector2.up, Vector2.one, Vector2.right }, normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up }, triangles = new[] { 0, 1, 2, 0, 2, 3 } };
+            mesh.RecalculateBounds(); return Piece(name, mesh, m);
+        }
+
+        /// <summary>A strip of falling water through the given points.</summary>
+        static Mesh Ribbon(RealmLayout.Fall f)
+        {
+            int n = f.p.Length / 3; var v = new Vector3[n * 2]; var uv = new Vector2[n * 2]; var c = new Color[n * 2]; var t = new int[(n - 1) * 6]; float run = 0f; Vector3 P(int i) => new Vector3(f.p[3 * i], f.p[3 * i + 1], f.p[3 * i + 2]);
+            Vector3 flat = P(n - 1) - P(0); flat.y = 0f; Vector3 side = Vector3.Cross(Vector3.up, flat.normalized);
+            for (int i = 0; i < n; i++)
+            {
+                if (i > 0) run += Vector3.Distance(P(i), P(i - 1)); float w = f.w * (0.5f + 0.28f * i / (n - 1)); v[2 * i] = P(i) - side * w; v[2 * i + 1] = P(i) + side * w; uv[2 * i] = new Vector2(0f, run); uv[2 * i + 1] = new Vector2(1f, run);
+                float a = Mathf.Clamp01(i / 1.5f) * (n < 12 ? Mathf.Clamp01((n - 1 - i) / 2.5f) : 1f); c[2 * i] = c[2 * i + 1] = new Color(1, 1, 1, a);
+                if (i < n - 1) { int k = i * 6, q = i * 2; t[k] = q; t[k + 1] = q + 1; t[k + 2] = q + 2; t[k + 3] = q + 1; t[k + 4] = q + 3; t[k + 5] = q + 2; }
+            }
+            var m = new Mesh { name = "Fall", vertices = v, uv = uv, colors = c, triangles = t }; m.RecalculateBounds(); return m;
+        }
+
+        GameObject Spawn(string name, Vector3 at, Quaternion turn, float scale, Material m = null)
+        {
+            var p = props != null ? props.Get(name) : null; if (p == null) { Debug.LogWarning("[Realm] model missing: " + name); return null; }
+            var go = Instantiate(p, at, turn * p.transform.localRotation, transform); go.name = name; go.transform.localScale = p.transform.localScale * scale;
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) { r.sharedMaterial = m != null ? m : still; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; }
+            return go;
+        }
+
+        void BuildLandmarks() { foreach (var p in map.props) if (p.name == "Pond") { var m = new Material(water); m.SetFloat("_Pond", 0.3f); var d = Quad("Pond", 26f, m); d.position = new Vector3(p.x, p.y, p.z); } else Spawn(p.name, new Vector3(p.x, p.y, p.z), Quaternion.Euler(p.pitch, p.yaw, 0f), p.scale); }
+
+        void BuildLanterns()
+        {
+            for (int i = 0; i < map.areas.Length; i++)
+            {
+                var a = map.areas[i]; var at = new Vector3(a.lx, a.ly, a.lz); var turn = Quaternion.Euler(0f, i * 47f, 0f); Spawn("Lantern", at, turn, 1f);
+                var l = new Lantern { area = a, light = Spawn("LanternLight", at, turn, 1f, glowMat), lit = save.lit.Contains(a.name) };
+                if (l.light != null) { var g = fx.Glow(transform, new Color(1f, 0.72f, 0.3f) * 0.7f, 3.4f); g.transform.position = at + turn * new Vector3(-0.62f, 1.95f, 0f); g.transform.SetParent(l.light.transform, true); l.light.SetActive(l.lit); }
+                lanterns.Add(l);
+            }
+        }
+
+        void BuildPlayer()
+        {
+            nyxView = new GameObject("Nyx").transform; nyxView.SetParent(transform, false); flexView = new GameObject("Flex (on foot)").transform; flexView.SetParent(transform, false);
+            nyxRig = CharacterRig.SpawnNyx(nyxView, tuning.nyxLength, Vector3.forward); flexRig = CharacterRig.SpawnFlex(flexView, tuning.flexHeight, Vector3.forward);
+            if (nyxRig != null) { rider = CharacterRig.SeatRider(nyxRig); nyxRig.Play("Hover", 0f); }
+            // A soft round shadow under whoever you are, so heights are easy to judge.
+            var sm = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.02f, 0.05f, 0.04f, 0.5f), renderQueue = 2990 }; sm.mainTexture = SoftDisc(); shadow = Quad("Shadow", 1f, sm);
+        }
+        static Texture2D SoftDisc()
+        {
+            const int N = 64; var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp }; var px = new Color32[N * N];
+            for (int i = 0; i < px.Length; i++) { float d = Vector2.Distance(new Vector2(i % N + 0.5f, i / N + 0.5f), Vector2.one * N / 2f) / (N / 2f); px[i] = new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - d) * 1.6f))); }
+            t.SetPixels32(px); t.Apply(); return t;
+        }
+
+        // ---------------------------------------------------------------- the loop
+
+        void Update()
+        {
+            float dt = Mathf.Min(Time.deltaTime, 0.05f); input.Poll(dt); if (input.PausePressed) paused = !paused;
+#if UNITY_EDITOR
+            EditorKeys();
+#endif
+            if (!paused)
+            {
+                modeT += dt; if (safeT > 0f) safeT -= dt;
+                switch (mode) { case Mode.Fly: Fly(dt); break; case Mode.Landing: Landing(dt); break; case Mode.Walk: Walk(dt); break; case Mode.Mounting: Mounting(dt); break; case Mode.Rescue: Rescue(dt); break; }
+                StepShots(dt); StepWorld(dt); StepHud(dt);
+            }
+            sky.position = cam.transform.position; land.Update(cam.transform.position); plants.Draw(cam, Me + Vector3.up);
+            fps = Mathf.Lerp(fps, 1f / Mathf.Max(0.001f, Time.unscaledDeltaTime), 0.04f);
+        }
+        float fps = 60f;
+
+        Vector3 Me => mode == Mode.Walk || mode == Mode.Mounting || mode == Mode.Rescue ? walk.Position : sim.Position;
+        void Set(Mode m) { mode = m; modeT = 0f; }
+        static float Bearing(Vector3 a, Vector3 b) => Mathf.Atan2(b.x - a.x, b.z - a.z) * Mathf.Rad2Deg;
+
+        bool CanLand
+        {
+            get
+            {
+                Vector3 p = sim.Position; float y = solids.Floor(p.x, p.z, p.y); if (y < 0.12f || p.y - y > tuning.landMaxAltitude) return false;
+                return y > land.Height(p.x, p.z) + 0.05f || land.Slope(p.x, p.z, out _) < 0.62f;
+            }
+        }
+
+        void Fly(float dt)
+        {
+            sim.Step(input.Steer, input.Main, dt);
+            Vector3 body = sim.Position - Vector3.up * 0.6f; if (solids.Push(ref body, 1.15f, 1.5f)) { sim.Position.x = body.x; sim.Position.z = body.z; }
+            float roof = solids.Ceiling(sim.Position); if (sim.Position.y > roof - 0.9f) sim.Position.y = roof - 0.9f;
+            nyxView.SetPositionAndRotation(sim.Position, Quaternion.Euler(-sim.Pitch, sim.Yaw, sim.Bank));
+            if (nyxRig != null) { if (sim.Pitch < -14f) nyxRig.Play("Dive", 0.15f); else if (sim.Pitch > 8f || sim.Boosting) nyxRig.Play("Fly", 0.1f, sim.Boosting ? 1.7f : 1.3f); else nyxRig.Play("Glide", 0.3f); }
+            if (rider != null) rider.Play(fireHeldT > 0f ? "Fire" : "Ride", 0.12f);
+            FlyCamera(dt); PutShadow(sim.Position, 2.6f);
+            if (input.ActionPressed && CanLand) { from = sim.Position; to = sim.Position; to.y = solids.Floor(to.x, to.z, to.y) + tuning.nyxParkHover; Set(Mode.Landing); fx.Play("Flap", 0.7f); }
+        }
+
+        void Landing(float dt)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(modeT / 0.6f)); sim.Position = Vector3.Lerp(from, to, k);
+            nyxView.SetPositionAndRotation(sim.Position, Quaternion.Euler(Mathf.Lerp(-sim.Pitch, 0f, k), sim.Yaw, Mathf.Lerp(sim.Bank, 0f, k))); nyxRig?.Play("Hover", 0.2f); FlyCamera(dt); PutShadow(sim.Position, 2.6f);
+            if (modeT < 0.6f) return;
+            var spot = to + Quaternion.Euler(0f, sim.Yaw, 0f) * Vector3.right * 1.4f; float y = solids.Floor(spot.x, spot.z, to.y); if (y < 0.1f || Mathf.Abs(y - (to.y - tuning.nyxParkHover)) > 1.2f) spot = to;
+            spot.y = to.y - tuning.nyxParkHover; StandAt(spot, sim.Yaw, true); fx.Play("Pop", 0.4f);
+        }
+
+        /// <summary>Put Flex on his feet here, Nyx hovering beside him.</summary>
+        void StandAt(Vector3 at, float yaw, bool keepCamera = false)
+        {
+            walk.Reset(at, yaw); camYaw = yaw; camPitch = 0f; rider?.SetVisible(false); flexView.gameObject.SetActive(true); flexRig?.Play("Idle", 0f); Set(Mode.Walk);
+            if (!keepCamera) { nyxView.position = NyxSpot(); nyxView.rotation = Quaternion.Euler(0f, yaw, 0f); camPos = WalkCameraWant(); cam.transform.SetPositionAndRotation(camPos, Quaternion.LookRotation(walk.Position + Vector3.up * 1.3f - camPos)); }
+            SyncFlex();
+        }
+
+        Vector3 NyxSpot() => walk.Position + Quaternion.Euler(0f, walk.Yaw, 0f) * new Vector3(2.3f, 2.9f + Mathf.Sin(Time.time * 2.1f) * 0.16f, 3.6f);
+
+        void Walk(float dt)
+        {
+            Vector2 s = input.Steer; float c = Mathf.Cos(camYaw * Mathf.Deg2Rad), n = Mathf.Sin(camYaw * Mathf.Deg2Rad); var move = new Vector2(s.x * c + s.y * n, -s.x * n + s.y * c);
+            walk.Step(move, input.MainPressed, input.Main, dt); if (aimYaw.HasValue) walk.Yaw = Mathf.MoveTowardsAngle(walk.Yaw, aimYaw.Value, 900f * dt);
+            SyncFlex(); float v = walk.Velocity.magnitude;
+            if (walk.JustJumped) fx.Play("Flap", 0.6f, 0.06f); if (walk.JustDoubled) fx.Play("Flap", 0.8f, 0.06f); if (walk.JustBounced) { fx.Play("Pop", 0.8f, 0.1f); fx.Burst(walk.Position, new Color(0.9f, 0.7f, 1f), 10, 2.5f, 0.25f, 0.5f); }
+            if (walk.JustLanded) fx.Burst(walk.Position + Vector3.up * 0.1f, new Color(0.8f, 0.75f, 0.55f) * 0.5f, 6, 1.6f, 0.2f, 0.35f);
+            if (flexRig != null)
+            {
+                if (walk.JustJumped) flexRig.Restart("Jump"); else if (walk.JustDoubled || walk.JustBounced) flexRig.Restart("DoubleJump");
+                else if (!walk.OnGround) { if (walk.VY < -3f) flexRig.Play("Fall", 0.2f); }
+                else if (v > 0.5f) flexRig.Play("Run", 0.1f, Mathf.Clamp(v / 6.2f, 0.5f, 1.6f)); else flexRig.Play(fireHeldT > 0f ? "Fire" : "Idle", 0.12f);
+            }
+            // Nyx flies along beside him.
+            Vector3 want = NyxSpot(), was = nyxView.position; nyxView.position = Vector3.Lerp(was, want, 1f - Mathf.Exp(-3.6f * dt)); Vector3 go = nyxView.position - was; float sp = go.magnitude / Mathf.Max(dt, 1e-4f); go.y *= 0.3f;
+            var face = sp > 1.5f && go.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(go) : Quaternion.Euler(0f, walk.Yaw, 0f); nyxView.rotation = Quaternion.Slerp(nyxView.rotation, face, 1f - Mathf.Exp(-6f * dt)); nyxRig?.Play(sp > 2f ? "Fly" : "Hover", 0.2f);
+            WalkCamera(dt); PutShadow(walk.Position + Vector3.up * 0.4f, 1.3f);
+
+            if (walk.LandedHard) { fx.Play("Hurt", 0.8f); Hurt("That was a long way down!"); }
+            if (walk.InDeepWater) { fx.Burst(new Vector3(walk.Position.x, 0.1f, walk.Position.z), new Color(0.7f, 0.95f, 1f), 22, 4f, 0.4f, 0.7f); fx.Play("Whoosh", 0.8f); Hurt("Splash! Nyx pulls you out"); if (mode == Mode.Walk) StartRescue(walk.Safe); return; }
+            if (input.ActionPressed) { from = nyxView.position; Set(Mode.Mounting); fx.Play("Whoosh", 0.5f); }
+        }
+
+        void Mounting(float dt)
+        {
+            // She swoops in and scoops him up, even out of the air.
+            if (!walk.OnGround) { walk.Position += new Vector3(walk.Velocity.x, Mathf.Max(walk.VY, -6f) * 0.5f, walk.Velocity.y) * dt; walk.Position.y = Mathf.Max(walk.Position.y, solids.Floor(walk.Position.x, walk.Position.z, walk.Position.y)); SyncFlex(); }
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(modeT / 0.42f)); Vector3 pick = walk.Position + Vector3.up * 1.2f;
+            nyxView.SetPositionAndRotation(Vector3.Lerp(from, pick, k), Quaternion.Slerp(nyxView.rotation, Quaternion.Euler(0f, camYaw, 0f), k)); nyxRig?.Play("Fly", 0.12f, 1.5f); WalkCamera(dt); if (modeT < 0.42f) return;
+            flexView.gameObject.SetActive(false); rider?.SetVisible(true); sim.Reset(pick + Vector3.up * 1.0f, camYaw); sim.Pitch = 26f; flyLook = 0f; Set(Mode.Fly); fx.Play("Flap", 0.9f);
+        }
+
+        /// <summary>Nyx carries Flex through the air to a safe place.</summary>
+        void StartRescue(Vector3 spot) { from = walk.Position; to = spot; Set(Mode.Rescue); }
+        void Rescue(float dt)
+        {
+            float time = Mathf.Clamp(Vector3.Distance(from, to) / 40f, 0.9f, 2.2f), u = Mathf.Clamp01(modeT / time), k = Mathf.SmoothStep(0f, 1f, u); var p = Vector3.Lerp(from, to, k); p.y += Mathf.Sin(u * Mathf.PI) * (3f + Vector3.Distance(from, to) * 0.12f); walk.Position = p; SyncFlex(); flexRig?.Play("Fall", 0.2f);
+            nyxView.position = p + Vector3.up * 1.9f; Vector3 d = to - from; d.y = 0f; if (d.sqrMagnitude > 0.5f) nyxView.rotation = Quaternion.Slerp(nyxView.rotation, Quaternion.LookRotation(d), 6f * dt); nyxRig?.Play("Fly", 0.1f, 1.5f); WalkCamera(dt); PutShadow(p, 1.3f);
+            if (u >= 1f) StandAt(to, walk.Yaw, true);
+        }
+
+        void SyncFlex()
+        {
+            flexView.SetPositionAndRotation(walk.Position, Quaternion.Euler(0f, walk.Yaw, 0f)); bool on = safeT <= 0f || Mathf.Repeat(safeT * 7f, 1f) < 0.6f; flexRig?.SetVisible(on);
+        }
+
+        void PutShadow(Vector3 p, float size)
+        {
+            float y = Mathf.Max(solids.Floor(p.x, p.z, p.y), 0.02f), up = p.y - y; shadow.gameObject.SetActive(up < 45f); shadow.position = new Vector3(p.x, y + 0.07f, p.z); shadow.localScale = Vector3.one * size * (1f + up * 0.03f);
+            Vector3 n = Vector3.up; if (y <= land.Height(p.x, p.z) + 0.03f) { float s = land.Slope(p.x, p.z, out var d); n = new Vector3(-d.x * s, 1f, -d.y * s).normalized; } shadow.rotation = Quaternion.FromToRotation(Vector3.up, n);
+        }
+
+        // ---------------------------------------------------------------- cameras
+
+        float Fov => cam.aspect < 1f ? 66f : 54f;
+
+        void FlyCamera(float dt)
+        {
+            if (input.Looking) flyLook = Mathf.Repeat(flyLook + input.Look.x + 180f, 360f) - 180f; else flyLook = Mathf.Lerp(flyLook, 0f, 1f - Mathf.Exp(-2.5f * dt));
+            float fast = Mathf.InverseLerp(tuning.cruiseSpeed, tuning.cruiseSpeed * tuning.boostMultiplier, sim.Speed), back = tuning.camBack + 3f * fast; Vector3 dir = HubFlight.Dir(sim.Yaw + flyLook, sim.Pitch * 0.45f);
+            Aim(sim.Position - dir * back + Vector3.up * tuning.camUp, sim.Position + HubFlight.Dir(sim.Yaw + flyLook, 0f) * 6f + Vector3.up * 0.6f, sim.Position + Vector3.up * 0.8f, 6.5f, dt); cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Fov + 7f * fast, 4f * dt); camYaw = sim.Yaw;
+        }
+
+        Vector3 WalkCameraWant() { Vector3 look = walk.Position + Vector3.up * 1.35f; return look - Quaternion.Euler(14f + camPitch, camYaw, 0f) * Vector3.forward * 6.0f + Vector3.up * 0.5f; }
+        void WalkCamera(float dt)
+        {
+            if (input.Looking) { camYaw += input.Look.x; camPitch = Mathf.Clamp(camPitch - input.Look.y, -28f, 42f); }
+            else if (walk.Velocity.magnitude > 1f && mode == Mode.Walk && !aimYaw.HasValue) { float turn = Mathf.DeltaAngle(camYaw, walk.Yaw); if (Mathf.Abs(turn) < 150f) camYaw += turn * (1f - Mathf.Exp(-1.5f * dt)); }
+            Vector3 look = walk.Position + Vector3.up * 1.35f; Aim(WalkCameraWant(), look + Vector3.up * 0.25f, look, 11f, dt); cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Fov, 4f * dt);
+        }
+
+        /// <summary>Moves the camera to where it wants to be, stopping short of walls and never below the ground.</summary>
+        void Aim(Vector3 want, Vector3 look, Vector3 head, float quick, float dt)
+        {
+            Vector3 d = want - head; float k = 1f; for (int i = 2; i <= 10; i++) if (solids.Inside(head + d * (i / 10f), 1.0f)) { k = Mathf.Max(0.16f, (i - 1.4f) / 10f); break; }
+            want = head + d * k;
+            for (int i = 1; i <= 6; i++) { float t = i / 6f; Vector3 p = head + (want - head) * t; float need = land.Height(p.x, p.z) + 0.5f - p.y; if (need > 0f) want.y += need / t; }     // look over a hillside, not through it
+            camPos = Vector3.Lerp(camPos, want, 1f - Mathf.Exp(-(k < 1f ? 18f : quick) * dt));
+            float floor = Mathf.Max(solids.Floor(camPos.x, camPos.z, camPos.y), 0f) + 0.55f; if (camPos.y < floor) camPos.y = floor;
+            if (look != camPos) cam.transform.SetPositionAndRotation(camPos, Quaternion.LookRotation(look - camPos));
+        }
+
+        // ---------------------------------------------------------------- hearts, lanterns, areas, moths
+
+        void Hurt(string why)
+        {
+            if (safeT > 0f) return; hearts--; safeT = 1.6f; heartShake = 0.5f; fx.Play("Hurt", 0.9f); Toast(why);
+            if (hearts > 0) return;
+            hearts = maxHearts; Toast("Nyx carries you back to your last lantern"); fx.Play("GameOver", 0.6f);
+            var l = save.lantern >= 0 && save.lantern < lanterns.Count ? lanterns[save.lantern] : null; StartRescue(l != null ? LanternSpot(l) : new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z));
+        }
+
+        Vector3 LanternSpot(Lantern l) { var a = l.area; for (int i = 0; i < 8; i++) { float x = a.lx + Mathf.Sin(i * 0.8f) * 2.4f, z = a.lz + Mathf.Cos(i * 0.8f) * 2.4f, y = solids.Floor(x, z, a.ly + 0.5f); if (Mathf.Abs(y - a.ly) < 0.8f && y > 0.2f) return new Vector3(x, y, z); } return new Vector3(a.lx, a.ly, a.lz); }
+
+        void SetUpMoths()
+        {
+            if (!plants.items.TryGetValue("Moth", out moths)) moths = new List<RealmPlants.Item>();
+            for (int i = 0; i < moths.Count; i++) if (save.moths.Contains(i)) plants.Show(moths[i], false);
+        }
+
+        void StepWorld(float dt)
+        {
+            Vector3 me = Me + Vector3.up * (mode == Mode.Fly ? 0f : 0.9f); float reach = mode == Mode.Fly ? 3.4f : 1.7f;
+            for (int i = 0; i < moths.Count; i++)
+            {
+                var m = moths[i]; if (m.gone || (m.pos - me).sqrMagnitude > reach * reach) continue;
+                plants.Show(m, false); save.moths.Add(i); GameState.AddMoths(1); mothCount++; mothFlash = 1.4f; fx.Play("Moth", 0.7f, 0.08f); fx.Burst(m.pos, new Color(0.8f, 0.7f, 1f), 8, 2f, 0.25f, 0.45f);
+            }
+            for (int i = 0; i < lanterns.Count; i++)
+            {
+                var l = lanterns[i]; float d = Vector3.Distance(me, new Vector3(l.area.lx, l.area.ly + 1.2f, l.area.lz)); bool foot = mode == Mode.Walk; if (d > (foot ? 3.6f : 9f)) continue;
+                bool news = !l.lit; if (news) { l.lit = true; l.light?.SetActive(true); save.lit.Add(l.area.name); fx.Play("Chime", 1f); fx.Burst(new Vector3(l.area.lx, l.area.ly + 1.9f, l.area.lz), new Color(1f, 0.75f, 0.3f), 24, 3f, 0.35f, 0.9f); Toast("Lantern lit. Your place is saved"); }
+                if (foot && hearts < maxHearts) { hearts = maxHearts; heartShake = 0.4f; fx.Play("Star", 0.7f); Toast("Hearts full"); }
+                if (news || save.lantern != i && foot) { save.lantern = i; GameState.Save(); }
+            }
+            // Which area is this?
+            RealmLayout.Area at = null; float best = 1f; foreach (var a in map.areas) { if (a.minY > 0f && me.y < a.minY) continue; float q = Vector2.Distance(new Vector2(a.x, a.z), new Vector2(me.x, me.z)) / (a.r * (a.minY > 0f ? 2.6f : 1f)); if (a.minY > 0f) q *= 0.6f; if (q < best) { best = q; at = a; } }
+            if (at != null && at != here) { here = at; bool first = !save.seen.Contains(at.name); if (first) { save.seen.Add(at.name); GameState.MarkDirty(); } ShowName(at.name, first); }
+        }
+
+        void OnApplicationPause(bool p) { if (p) GameState.SaveIfDirty(); }
+        void OnDestroy() => GameState.SaveIfDirty();
+
+#if UNITY_EDITOR
+        int tour = -1, spot = -1;
+        /// <summary>Editor only: T flies to the next area, H loses a heart, O saves a picture in Builds/shots.</summary>
+        void EditorKeys()
+        {
+            var kb = UnityEngine.InputSystem.Keyboard.current; if (kb == null) return;
+            if (kb.oKey.wasPressedThisFrame) { System.IO.Directory.CreateDirectory("Builds/shots"); ScreenCapture.CaptureScreenshot($"Builds/shots/{System.DateTime.Now:HHmmss}.png"); }
+            if (kb.gKey.wasPressedThisFrame)      // try-out spots: log on foot, flying into the log, castle gate, near a crate, high up, over deep water
+            {
+                spot = (spot + 1) % 6; sim.Reset(spot == 1 ? new Vector3(170f, 27f, 312f) : new Vector3(-150f, 60f, -380f), 162f); Break near = null; foreach (var b in breaks) if (b.item.kind == "Crate" && (near == null || Vector3.Distance(b.mid, new Vector3(-98f, 8f, -470f)) < Vector3.Distance(near.mid, new Vector3(-98f, 8f, -470f)))) near = b;
+                if (spot == 1) { flexView.gameObject.SetActive(false); rider?.SetVisible(true); Set(Mode.Fly); camPos = sim.Position - sim.Forward * 7f; }
+                else { var q = spot == 0 ? new Vector3(173f, 23f, 304f) : spot == 2 ? new Vector3(330f, 26f, 280f) : spot == 3 ? near.item.pos + new Vector3(2f, 1.5f, -9f) : spot == 4 ? new Vector3(-98f, 60f, -450f) : new Vector3(-180f, 6f, 60f); if (spot < 4) q.y = solids.Floor(q.x, q.z, q.y); StandAt(q, spot == 0 ? 162f : spot == 3 ? Bearing(q, near.mid) : 0f); if (spot == 4) walk.Position.y = 45f; }
+            }
+            if (kb.hKey.wasPressedThisFrame) Hurt("Test: a heart lost");
+            if (kb.tKey.wasPressedThisFrame)
+            {
+                tour = (tour + 1) % map.areas.Length; var a = map.areas[tour]; var c = new Vector3(a.x, Mathf.Max(solids.Ground(a.x, a.z), a.minY), a.z); Vector3 dir = new Vector3(a.x, 0f, a.z); dir = dir.magnitude < 5f ? Vector3.back : -dir.normalized; var p = c + dir * a.r * 1.05f; p.y = Mathf.Max(solids.Ground(p.x, p.z), c.y) + 16f;
+                flexView.gameObject.SetActive(false); rider?.SetVisible(true); sim.Reset(p, Bearing(p, c)); camPos = p - sim.Forward * 7f + Vector3.up * 3f; Set(Mode.Fly); land.Update(p, true); if (kb.shiftKey.isPressed) StandAt(new Vector3(a.lx, a.ly + 0.5f, a.lz) + dir * 3f, Bearing(p, c));
+            }
+        }
+#endif
+    }
+}

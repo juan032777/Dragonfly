@@ -1,0 +1,88 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace FlexNyx.Gameplay.Realm
+{
+    /// <summary>
+    /// Realm controls. Touch: joystick under the left thumb, FIRE, JUMP / BOOST and LAND / FLY on the right, drag anywhere else on the right
+    /// to look around. Controller: left stick, right stick looks, RT or X fires, A jumps / boosts, Y lands / takes off, Start pauses.
+    /// Keys: WASD, Q/E look, F fire, Space jump / boost, L or Enter land / fly, P pause.
+    /// </summary>
+    public class RealmInput
+    {
+        public enum Role { None, Stick, Look, Fire, Main, Action, Ui }
+        /// <summary>What a finger that lands here controls (screen pixels, from the bottom left).</summary>
+        public System.Func<Vector2, Role> RoleAt = _ => Role.None;
+        public System.Func<float> UiScale = () => 1f;
+        public float stickRadius = 58f, lookPerPx = 0.32f, lookSpeed = 150f;
+
+        class Finger { public Role role; public Vector2 from, now, last; public bool seen; }
+        readonly Dictionary<int, Finger> fingers = new Dictionary<int, Finger>();
+        readonly List<int> gone = new List<int>();
+        const int MouseId = -99999;
+
+        public Vector2 Steer { get; private set; }
+        public Vector2 Look { get; private set; }     // degrees this frame: x turns, y tilts
+        public bool Looking { get; private set; }
+        public bool Fire { get; private set; }
+        public bool FirePressed { get; private set; }
+        public bool Main { get; private set; }
+        public bool MainPressed { get; private set; }
+        public bool ActionPressed { get; private set; }
+        public bool PausePressed { get; private set; }
+        public bool StickOn { get; private set; }
+        public Vector2 StickFrom { get; private set; }
+        public Vector2 StickNow { get; private set; }
+
+        public void Poll(float dt)
+        {
+            float s = UiScale(); Steer = Look = Vector2.zero; Fire = FirePressed = Main = MainPressed = ActionPressed = PausePressed = Looking = StickOn = false;
+            foreach (var f in fingers.Values) f.seen = false;
+            var ts = Touchscreen.current;
+            if (ts != null) foreach (var t in ts.touches) { if (t.press.isPressed || t.press.wasPressedThisFrame) Touch(t.touchId.ReadValue(), t.position.ReadValue(), t.press.wasPressedThisFrame); }
+            var mouse = Mouse.current; if (mouse != null && ts == null && mouse.leftButton.isPressed) Touch(MouseId, mouse.position.ReadValue(), mouse.leftButton.wasPressedThisFrame);
+            gone.Clear(); foreach (var kv in fingers) if (!kv.Value.seen) gone.Add(kv.Key); foreach (var id in gone) fingers.Remove(id);
+            foreach (var f in fingers.Values)
+                switch (f.role)
+                {
+                    case Role.Stick:
+                        float max = stickRadius * s; var d = f.now - f.from; if (d.magnitude > max) f.from = f.now - d.normalized * max;    // the ring follows the thumb, so turning back is instant
+                        Steer = Vector2.ClampMagnitude((f.now - f.from) / max, 1f); StickOn = true; StickFrom = f.from; StickNow = f.now; break;
+                    case Role.Look: Look += (f.now - f.last) / s * lookPerPx; Looking = true; break;
+                    case Role.Fire: Fire = true; break;
+                    case Role.Main: Main = true; break;
+                }
+            foreach (var f in fingers.Values) f.last = f.now;
+
+            var pad = Gamepad.current;
+            if (pad != null)
+            {
+                var l = pad.leftStick.ReadValue(); if (l.sqrMagnitude > 0.02f) Steer = l;
+                var r = pad.rightStick.ReadValue(); if (r.sqrMagnitude > 0.03f) { Look += r * lookSpeed * dt; Looking = true; }
+                Fire |= pad.rightTrigger.isPressed || pad.buttonWest.isPressed; FirePressed |= pad.rightTrigger.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame;
+                Main |= pad.buttonSouth.isPressed; MainPressed |= pad.buttonSouth.wasPressedThisFrame; ActionPressed |= pad.buttonNorth.wasPressedThisFrame; PausePressed |= pad.startButton.wasPressedThisFrame;
+            }
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                var k = Vector2.zero; if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) k.x -= 1f; if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) k.x += 1f; if (kb.wKey.isPressed || kb.upArrowKey.isPressed) k.y += 1f; if (kb.sKey.isPressed || kb.downArrowKey.isPressed) k.y -= 1f;
+                if (k != Vector2.zero) Steer = Vector2.ClampMagnitude(k, 1f);
+                float q = (kb.eKey.isPressed ? 1f : 0f) - (kb.qKey.isPressed ? 1f : 0f); if (q != 0f) { Look += new Vector2(q * lookSpeed * dt, 0f); Looking = true; }
+                Fire |= kb.fKey.isPressed; FirePressed |= kb.fKey.wasPressedThisFrame; Main |= kb.spaceKey.isPressed; MainPressed |= kb.spaceKey.wasPressedThisFrame;
+                ActionPressed |= kb.lKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame; PausePressed |= kb.pKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame;
+            }
+        }
+
+        void Touch(int id, Vector2 at, bool began)
+        {
+            if (began || !fingers.TryGetValue(id, out var f))
+            {
+                if (!began) return;
+                fingers[id] = f = new Finger { role = RoleAt(at), from = at, now = at, last = at };
+                if (f.role == Role.Fire) FirePressed = true; else if (f.role == Role.Main) MainPressed = true; else if (f.role == Role.Action) ActionPressed = true;
+            }
+            f.now = at; f.seen = true;
+        }
+    }
+}

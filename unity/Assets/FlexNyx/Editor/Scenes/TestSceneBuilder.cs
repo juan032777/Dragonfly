@@ -9,6 +9,7 @@ using FlexNyx.Gameplay.Flight3D;
 using FlexNyx.Gameplay.Flying;
 using FlexNyx.Gameplay.Hub;
 using FlexNyx.Gameplay.OnFoot;
+using FlexNyx.Gameplay.Realm;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -22,6 +23,7 @@ namespace FlexNyx.EditorTools
         const string OnFootPath = "Assets/FlexNyx/Scenes/Test_OnFoot.unity";
         const string Flight3DPath = "Assets/FlexNyx/Scenes/Test_Flight3D.unity";
         const string HubPath = "Assets/FlexNyx/Scenes/Test_Hub.unity";
+        const string RealmPath = "Assets/FlexNyx/Scenes/Test_Realm.unity";
         const string CutscenePath = "Assets/FlexNyx/Scenes/Test_CutsceneLook.unity";
         const string DatabasePath = "Assets/FlexNyx/Data/GameDatabase.asset";
 
@@ -30,8 +32,8 @@ namespace FlexNyx.EditorTools
             EditorApplication.delayCall += () =>
             {
                 if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-                bool needOnFoot = !File.Exists(OnFootPath), needFlying = !File.Exists(FlyingPath), need3D = !File.Exists(Flight3DPath), needHub = !File.Exists(HubPath), needCut = !File.Exists(CutscenePath);
-                if (!needOnFoot && !needFlying && !need3D && !needHub && !needCut) return;
+                bool needOnFoot = !File.Exists(OnFootPath), needFlying = !File.Exists(FlyingPath), need3D = !File.Exists(Flight3DPath), needHub = !File.Exists(HubPath), needCut = !File.Exists(CutscenePath), needRealm = !File.Exists(RealmPath);
+                if (!needOnFoot && !needFlying && !need3D && !needHub && !needCut && !needRealm) return;
                 // Never close a scene with unsaved work: ask for the menu item instead.
                 for (int i = 0; i < EditorSceneManager.sceneCount; i++)
                 {
@@ -42,6 +44,7 @@ namespace FlexNyx.EditorTools
                     }
                 }
                 string previous = EditorSceneManager.GetActiveScene().path;
+                if (needRealm) BuildRealm();
                 if (needCut) BuildCutsceneLook();
                 if (needHub) BuildHub();
                 if (need3D) BuildFlight3D();
@@ -56,6 +59,7 @@ namespace FlexNyx.EditorTools
         static void BuildFromMenu()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            BuildRealm();
             BuildCutsceneLook();
             BuildHub();
             BuildFlight3D();
@@ -118,10 +122,21 @@ namespace FlexNyx.EditorTools
             Debug.Log("[Flex & Nyx] Built " + HubPath);
         }
 
+        /// <summary>The Earth realm: everything in it is built by RealmLevel when it starts.</summary>
+        [MenuItem("Flex and Nyx/Open Earth Realm")]
+        static void BuildRealm()
+        {
+            NewSceneWithCamera();
+            new GameObject("RealmLevel").AddComponent<RealmLevel>();
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), RealmPath);
+            Debug.Log("[Flex & Nyx] Built " + RealmPath);
+        }
+
         static void UpdateBuildList()
         {
             var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            scenes.RemoveAll(s => s.path == FlyingPath || s.path == OnFootPath || s.path == Flight3DPath || s.path == HubPath || s.path == CutscenePath);
+            scenes.RemoveAll(s => s.path == FlyingPath || s.path == OnFootPath || s.path == Flight3DPath || s.path == HubPath || s.path == RealmPath || s.path == CutscenePath);
+            scenes.Insert(0, new EditorBuildSettingsScene(RealmPath, true));
             scenes.Insert(0, new EditorBuildSettingsScene(CutscenePath, true));
             scenes.Insert(0, new EditorBuildSettingsScene(HubPath, true));
             scenes.Insert(0, new EditorBuildSettingsScene(Flight3DPath, true));

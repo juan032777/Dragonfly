@@ -1,0 +1,25 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FlexNyx.Gameplay.Realm
+{
+    /// <summary>What Tools/realm/layout.py writes to Resources/Realm/EarthLayout.json. Metres: x east, z north, y up.</summary>
+    [System.Serializable]
+    public class RealmLayout
+    {
+        [System.Serializable] public class Area { public string name; public float x, z, r, lx, ly, lz, minY; }
+        [System.Serializable] public class Prop { public string name; public float x, y, z, yaw, scale, pitch; }
+        /// <summary>An upright post or trunk you can't walk or fly through.</summary>
+        [System.Serializable] public class Solid { public float x, z, r, y0, y1; }
+        /// <summary>Something flat to stand on. a, b = half sizes; box: y at one end, y2 at the other (stairs). thick = solid that far down.</summary>
+        [System.Serializable] public class Deck { public string kind; public float x, z, y, a, b, yaw, y2, bounce, thick; }
+        [System.Serializable] public class Log { public float x0, y0, z0, x1, y1, z1, inner, outer; }
+        [System.Serializable] public class Moss { public float a, b, top, sink, headZ, headA, headB, headTop; }
+        [System.Serializable] public class Spot { public float x, z, yaw; }
+        [System.Serializable] public class Fall { public float w; public float[] p; }
+
+        public Area[] areas; public Prop[] props; public Solid[] solids; public Deck[] decks; public Log log; public Moss moss; public Spot start; public string[] breaks; public Fall[] falls;
+
+        public static RealmLayout Load() => JsonUtility.FromJson<RealmLayout>(Resources.Load<TextAsset>("Realm/EarthLayout").text);
+    }
+}
