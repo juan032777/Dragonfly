@@ -13,6 +13,16 @@ namespace FlexNyx.Gameplay.OnFoot
     }
 
     public class OneWay { public float x, y, w; }
+    /// <summary>Moonlight platform (HTML ench moons): a one-way that fades in and out on a 3.2 s rhythm; group 1 is half a cycle later.</summary>
+    public class MoonPlat { public OneWay o; public float y0, a, left; public int g; }
+    /// <summary>Forest wisp (HTML ench wisps): drifts after Flex when he is near. Stomp or shoot it for +2.</summary>
+    public class Wisp { public float x, y, hx, hy, ph; public int face = 1; public bool alive = true; }
+    /// <summary>Three fairy rings (HTML ench rings): stand in each to light it for 9 s; all three lit at once opens the spirit gate.</summary>
+    public class FairyRings
+    {
+        public float[] rx = new float[3], ry = new float[3], lit = new float[3];
+        public Solid gate; public float gateY0, open; public bool solved, hinted;
+    }
 
     /// <summary>Leaf platform that slides back and forth (HTML mover k:'leaf').</summary>
     public enum MoverKind { Slide, Lily, Sink }
@@ -144,6 +154,10 @@ namespace FlexNyx.Gameplay.OnFoot
         public readonly List<Stalactite> stalacs = new List<Stalactite>();
         public readonly List<Mush> mushes = new List<Mush>();
         public readonly List<ShroomPuzzle> shroomPuzzles = new List<ShroomPuzzle>();
+        public readonly List<MoonPlat> moons = new List<MoonPlat>();
+        public readonly List<Wisp> wisps = new List<Wisp>();
+        public readonly List<FairyRings> fairyRings = new List<FairyRings>();
+        public readonly List<float> arches = new List<float>();
         float cliffTop = float.NaN;
         float CliffTop => float.IsNaN(cliffTop) ? groundY - 470f : cliffTop;
         /// <summary>Bog levels: the gaps are water (Flex splashes in) and lily pads float at ground level.</summary>
@@ -152,6 +166,8 @@ namespace FlexNyx.Gameplay.OnFoot
         public bool beachLook;
         /// <summary>Cave levels (Glowshroom Caves): dark stone, glowing moss and crystals. Looks only.</summary>
         public bool caveLook;
+        /// <summary>Enchanted Forest: blue-violet moonlit grass, glowing trees. Looks only.</summary>
+        public bool enchLook;
         float bogHigh = float.NaN;
         float treeTop = float.NaN;
         float TreeTop => float.IsNaN(treeTop) ? groundY - 520f : treeTop;
@@ -164,9 +180,9 @@ namespace FlexNyx.Gameplay.OnFoot
 
         float Rnd() => (float)rng.NextDouble();
 
-        public static OnFootMap Build(IList<string> chunks, OnFootTuning t, bool practicePyramid, int seed = 1, bool bog = false, bool beach = false, bool cave = false)
+        public static OnFootMap Build(IList<string> chunks, OnFootTuning t, bool practicePyramid, int seed = 1, bool bog = false, bool beach = false, bool cave = false, bool ench = false)
         {
-            var m = new OnFootMap { rng = new System.Random(seed), lenForRamp = t.levelLengthForRamp, screenHeight = t.screenHeight, bog = bog, beachLook = beach, caveLook = cave };
+            var m = new OnFootMap { rng = new System.Random(seed), lenForRamp = t.levelLengthForRamp, screenHeight = t.screenHeight, bog = bog, beachLook = beach, caveLook = cave, enchLook = ench };
             m.groundY = Mathf.Round(t.screenHeight * t.groundFraction);
             m.x = -300f;
             m.Ground(1000f);
@@ -308,6 +324,8 @@ namespace FlexNyx.Gameplay.OnFoot
         }
         void Beetle(float bx, float by, float a = float.NaN, float b = float.NaN) => beetles.Add(new Beetle { x = bx, y = by, vx = -35f, minX = a, maxX = b });
         void WaspAt(float wx, float wy) => wasps.Add(new Wasp { x = wx, y = wy, hx = wx, hy = wy, ph = Rnd() * 6f });
+        void Moon(float mx, float my, float w, int g) { var o = new OneWay { x = mx, y = my, w = w }; oneWays.Add(o); moons.Add(new MoonPlat { o = o, y0 = my, g = g, a = 1f }); }
+        void WispAt(float wx, float wy) => wisps.Add(new Wisp { x = wx, y = wy, hx = wx, hy = wy, ph = Rnd() * 6f });
         void Stalac(float sx, float sy) => stalacs.Add(new Stalactite { x = sx, y = sy, y0 = sy });
         void Branch(float bx, float by, float w) => solids.Add(new Solid { x = bx, y = by, w = w, h = 22f, kind = SolidKind.Branch });
 
@@ -602,6 +620,50 @@ namespace FlexNyx.Gameplay.OnFoot
                     var pz = new ShroomPuzzle { order = order, gate = door, gateY0 = door.y };
                     for (int k = 0; k < 4; k++) pz.sh.Add(new ShroomPuzzle.Shroom { x = x0 + 90f + k * 180f, y = gy, col = k });
                     shroomPuzzles.Add(pz); AddMoths(x0 + 40f, gy - 250f, 8, true, 90f);
+                    return true;
+                }
+                // ---------- Enchanted Forest (W1_SEQ.e6) ----------
+                case "enchgrove":
+                    Ground(700f); arches.Add(x - 420f);
+                    AddMoths(x - 640f, gy - 60f, 5, false, 50f); AddMoths(x - 300f, gy - 150f, 4, true, 40f);
+                    return true;
+                case "moonsteps":
+                case "moonsteps2":
+                {
+                    Ground(100f); x0 = x;
+                    var L = type == "moonsteps2" ? new[] { (60f, 70f, 0), (210f, 120f, 1), (360f, 80f, 0), (500f, 140f, 1) } : new[] { (70f, 70f, 0), (230f, 100f, 1), (390f, 70f, 0) };
+                    foreach (var (dx, h, g) in L) { Moon(x0 + dx, gy - h, 92f, g); AddMoths(x0 + dx + 16f, gy - h - 44f, 2, false, 40f); }
+                    x = x0 + (type == "moonsteps2" ? 680f : 560f); Ground(260f);
+                    return true;
+                }
+                case "wisps":
+                case "wisps2":
+                    Ground(80f); x0 = x; Ground(type == "wisps2" ? 820f : 660f);
+                    WispAt(x0 + 300f, gy - 100f); WispAt(x0 + 520f, gy - 170f); if (type == "wisps2") WispAt(x0 + 720f, gy - 110f);
+                    AddMoths(x0 + 60f, gy - 60f, 6, false, 90f);
+                    return true;
+                case "fairyring":
+                {
+                    Ground(100f); x0 = x; Ground(1120f);
+                    solids.Add(new Solid { x = x0 + 360f, y = gy - 100f, w = 84f, h = 100f, kind = SolidKind.Stump });
+                    solids.Add(new Solid { x = x0 + 560f, y = gy - 110f, w = 64f, h = 110f, kind = SolidKind.Stump });
+                    solids.Add(new Solid { x = x0 + 660f, y = gy - 210f, w = 170f, h = screenHeight + 400f, kind = SolidKind.Ledge });
+                    var gate = new Solid { x = x0 + 960f, y = gy - 480f, w = 44f, h = 480f, kind = SolidKind.Gate };
+                    solids.Add(gate);
+                    var fr = new FairyRings { gate = gate, gateY0 = gate.y };
+                    fr.rx[0] = x0 + 150f; fr.ry[0] = gy; fr.rx[1] = x0 + 402f; fr.ry[1] = gy - 100f; fr.rx[2] = x0 + 745f; fr.ry[2] = gy - 210f;
+                    fairyRings.Add(fr);
+                    AddMoths(x0 + 150f, gy - 150f, 3, true, 40f); AddMoths(x0 + 690f, gy - 260f, 3, false, 40f);
+                    return true;
+                }
+                case "moonclimb":
+                {
+                    Ground(140f); x0 = x;
+                    foreach (var (dx, h, g) in new[] { (20f, 100f, 0), (160f, 190f, 1), (30f, 280f, 0), (170f, 370f, 1) }) { Moon(x0 + dx, gy - h, 100f, g); AddMoths(x0 + dx + 20f, gy - h - 44f, 2, false, 40f); }
+                    solids.Add(new Solid { x = x0 + 300f, y = gy - 440f, w = 340f, h = screenHeight + 500f, kind = SolidKind.Ledge });
+                    solids.Add(new Solid { x = x0 + 460f, y = gy - 440f - 125f, w = 40f, h = 40f, kind = SolidKind.Crate });
+                    AddMoths(x0 + 330f, gy - 490f, 6, false, 40f); WispAt(x0 + 560f, gy - 560f);
+                    x = x0 + 640f; Ground(320f);
                     return true;
                 }
                 // ---------- shared chunks (gBuild) ----------

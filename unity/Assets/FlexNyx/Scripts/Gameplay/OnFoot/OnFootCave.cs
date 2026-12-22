@@ -97,7 +97,7 @@ namespace FlexNyx.Gameplay.OnFoot
         // ---------------------------------------------------------------- views
 
         /// <summary>Re-colours the glowing cap of a GlowShroom (or a door) model; one shared material per colour.</summary>
-        void TintCap(Transform t, Color c, float glow)
+        void TintCap(Transform t, Color c, float glow, string match = "shroomcap")
         {
             if (t == null) return;
             foreach (var r in t.GetComponentsInChildren<Renderer>())
@@ -105,7 +105,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 var ms = r.sharedMaterials;
                 for (int i = 0; i < ms.Length; i++)
                 {
-                    if (ms[i] == null || !ms[i].name.Contains("shroomcap")) continue;
+                    if (ms[i] == null || !ms[i].name.Contains(match)) continue;
                     var key = (ms[i], c * glow);
                     if (!tintMats.TryGetValue(key, out var tm))
                     {

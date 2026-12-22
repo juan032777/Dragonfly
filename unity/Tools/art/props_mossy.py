@@ -16,6 +16,8 @@ P = {
     'spidereye': '#202030', 'perch': '#a04ce8', 'petal': '#d8a8ff', 'acorn': '#8a5a24', 'acorncap': '#5a3a18',
     'thorn': '#c03040', 'sand': '#c8a868', 'sandlt': '#e0c890', 'palm': '#8a6a3a', 'palmdk': '#5a4020', 'frond': '#3a8a30', 'coco': '#6a4020', 'crab': '#e05a3a', 'crabdk': '#a03020', 'sea': '#2a6a9a', 'foam': '#e8f4ff', 'shell': '#f0d8c8', 'star': '#ff8a50', 'weed': '#2a6a4a', 'lily': '#3c8a2c', 'lilylt': '#6cc04a', 'lotus': '#ff9ad0', 'reed': '#4a6a28', 'cattail': '#5a3418', 'skim': '#d07020', 'skimwing': '#d8f0ff', 'bramble': '#3a5a20', 'banner': '#a04ce8', 'pole': '#d8d0c0', 'glow': '#ffe08a',
     'cave': '#3e3850', 'cavedk': '#241f30', 'cavelt': '#5a5270', 'crystal': '#60e0ff', 'glowmoss': '#7dff9a', 'stem': '#d8d0c0', 'shroomcap': '#ffffff', 'shroomdot': '#ffffff', 'leaflift': '#3a9a30', 'leafvein': '#7ed05a',
+    'enchgrass': '#3a4a8a', 'enchgrasslt': '#6a7ad0', 'moonslab': '#e8e4ff', 'moonedge': '#8a90d8', 'wisp': '#e8fff8', 'wispglow': '#80ffe0', 'wispeye': '#204050',
+    'ringcap': '#ffffff', 'archstone': '#4a4470', 'archrune': '#78ffdc', 'spirit': '#b090ff', 'enchbark': '#2a2050', 'enchleaf': '#60e0c0', 'enchleaf2': '#c080f0', 'pinkglow': '#ffb0e8',
 }
 E.P.update(P)
 M = E.M
@@ -370,6 +372,73 @@ def cave_pillar(seed=40):
         if rnd.random() < 0.3:
             blob('moss', (r * 0.7, 0.2, t * 4.0), (0.05, 0.04, 0.05), M('glowmoss', emit=P['glowmoss'], emit_str=1.2), seed + 40 + k, rough=0.1, sub=1)
 
+# ---------- Enchanted Forest ----------
+def ench_cap(seed=41):
+    # Moonlit blue-violet turf (unit box), the Enchanted Forest's grass lip.
+    boxm('turf', (0, 0, 0.55), (1.0, 1.0, 0.5), M('enchgrass', rough=0.9))
+    rnd = random.Random(seed)
+    for k in range(18):
+        x = -0.5 + (k + 0.5) / 18
+        blob('lip', (x, 0.48, 0.32), (0.04, 0.05, 0.22), M('enchgrass'), seed + k, rough=0.2, sub=1)
+        if k % 3 == 0:
+            blob('tuft', (x, rnd.uniform(-0.3, 0.45), 0.85), (0.02, 0.02, 0.18), M('enchgrasslt', emit=P['enchgrasslt'], emit_str=0.25), seed + 30 + k, rough=0.0, sub=1)
+
+def moon_platform(seed=42):
+    # A slab of solid moonlight (unit box) with a soft glowing rim.
+    boxm('slab', (0, 0, 0.6), (1.0, 0.8, 0.5), M('moonslab', emit='#d8d4ff', emit_str=0.7, rough=0.3))
+    boxm('under', (0, 0, 0.3), (0.94, 0.7, 0.14), M('moonedge', emit=P['moonedge'], emit_str=0.5))
+    for k in range(5):
+        blob('star', (-0.4 + k * 0.2, 0.42, 0.62), (0.03, 0.02, 0.03), M('wispglow', emit='#ffffff', emit_str=2.0), seed + k, rough=0.0, sub=1)
+
+def wisp(seed=43):
+    # A forest wisp about 1 across: glowing orb, two eyes, a trailing tail toward +X (screen left; flipped in Unity).
+    blob('body', (0, 0, 0), (0.42, 0.42, 0.42), M('wisp', emit=P['wisp'], emit_str=1.2), seed, rough=0.03, sub=2)
+    for k in range(4):
+        r = 0.3 - k * 0.06
+        blob('tail', (0.35 + k * 0.22, -0.05, 0.05 * math.sin(k)), (r, r, r), M('wispglow', emit=P['wispglow'], emit_str=1.0, alpha=0.7), seed + 1 + k, rough=0.1, sub=1)
+    for sx in (-1, 1):
+        blob('eye', (-0.08 + sx * 0.12, 0.38, 0.06), (0.06, 0.04, 0.08), M('wispeye'), seed + 9, rough=0.0, sub=1)
+
+def fairy_ring(seed=44):
+    # Eight little mushrooms in a ring (about 1 wide, 0.25 deep); caps tinted per state in Unity.
+    for k in range(8):
+        a = k / 8 * 2 * math.pi
+        x, y = 0.46 * math.cos(a), 0.12 * math.sin(a)
+        cyl('stem', (x, y, 0), 0.025, 0.02, 0.07, M('stem'), segs=6)
+        blob('cap', (x, y, 0.08), (0.07, 0.07, 0.045), M('ringcap', emit='#ffffff', emit_str=0.8), seed + k, rough=0.05, sub=1)
+    torus_m('ring', Vector((0, 0, 0.01)), 0.46, 0.008, M('ringcap', emit='#ffffff', emit_str=0.8), maj=32, mnr=4)
+
+def stone_arch(seed=45):
+    # Old moonlit arch at the grove entrance: about 1.6 wide, 1.5 tall, three glowing runes on the lintel.
+    for sx in (-1, 1):
+        for k in range(5):
+            blob('stone', (0.62 * sx, 0, 0.15 + k * 0.27), (0.13, 0.14, 0.15), M('archstone', rough=0.85), seed + k + (10 if sx > 0 else 0), rough=0.1, sub=1)
+    boxm('lintel', (0, 0, 1.45), (1.6, 0.3, 0.22), M('archstone', rough=0.85))
+    for k in range(3):
+        blob('rune', (-0.45 + k * 0.45, 0.16, 1.45), (0.07, 0.03, 0.07), M('archrune', emit=P['archrune'], emit_str=1.6), seed + 20 + k, rough=0.0, sub=1)
+    blob('moss', (-0.3, 0.05, 1.58), (0.3, 0.15, 0.05), M('enchleaf'), seed + 30, rough=0.3, sub=1)
+
+def spirit_gate(seed=46):
+    # The spirit gate (unit box): a pane of violet light between two thin silver posts.
+    boxm('pane', (0, 0, 0.5), (0.7, 0.3, 1.0), M('spirit', emit=P['spirit'], emit_str=0.9, alpha=0.6))
+    for sx in (-1, 1):
+        boxm('post', (0.42 * sx, 0, 0.5), (0.14, 0.4, 1.0), M('moonedge', rough=0.3))
+    for k in range(6):
+        blob('rune', (0, 0.18, 0.1 + k * 0.16), (0.12, 0.03, 0.05), M('wispglow', emit='#ffffff', emit_str=1.5), seed + k, rough=0.0, sub=1)
+
+def ench_tree(seed=47):
+    # Backdrop tree, about 1.6 tall: dark violet trunk, glowing teal and purple leaf puffs.
+    cyl('trunk', (0, 0, 0), 0.1, 0.06, 1.2, M('enchbark', rough=0.9), segs=8)
+    rnd = random.Random(seed)
+    for k, (x, z, r) in enumerate([(0, 1.35, 0.35), (-0.3, 1.15, 0.26), (0.3, 1.18, 0.27), (-0.12, 1.55, 0.22), (0.18, 1.5, 0.2)]):
+        m = M('enchleaf', emit=P['enchleaf'], emit_str=0.5) if (k + seed) % 2 else M('enchleaf2', emit=P['enchleaf2'], emit_str=0.5)
+        blob('puff', (x, rnd.uniform(-0.1, 0.1), z), (r, r * 0.8, r * 0.8), m, seed + k, rough=0.2, sub=1)
+
+def glow_flower(seed=48):
+    # Small pink glowing mushroom for the ground's edge.
+    cyl('stem', (0, 0, 0), 0.06, 0.05, 0.25, M('stem'), segs=6)
+    blob('cap', (0, 0, 0.28), (0.2, 0.2, 0.1), M('pinkglow', emit=P['pinkglow'], emit_str=1.0), seed, rough=0.05, sub=1)
+
 PROPS = {'Stump': stump, 'TrunkWall': trunk, 'Branch': branch, 'GrassCap': grass_cap, 'Crate': crate, 'StoneBlock': stone_block,
          'Boulder': boulder, 'Gate': gate, 'Plate': plate, 'Spider': spider, 'Perch': perch, 'Anchor': anchor,
          'OakBough': oak_bough, 'Acorn': acorn, 'Thorns': thorns, 'GoalFlag': goal_flag,
@@ -378,7 +447,9 @@ PROPS = {'Stump': stump, 'TrunkWall': trunk, 'Branch': branch, 'GrassCap': grass
          'SandCap': sand_cap, 'PalmTree': palm_tree, 'Coconut': coconut, 'Crab': crab, 'WaveCrest': wave_crest,
          'Shell': shell, 'Starfish': starfish, 'Seaweed': seaweed,
          'Stalactite': stalactite, 'GlowShroom': glow_shroom, 'CaveCap': cave_cap, 'CaveFace': cave_face, 'LeafLift': leaf_lift,
-         'ShroomDoor': shroom_door, 'Crystal': crystal_cluster, 'Stalagmite': stalagmite, 'CavePillar': cave_pillar}
+         'ShroomDoor': shroom_door, 'Crystal': crystal_cluster, 'Stalagmite': stalagmite, 'CavePillar': cave_pillar,
+         'EnchCap': ench_cap, 'MoonPlatform': moon_platform, 'Wisp': wisp, 'FairyRing': fairy_ring, 'StoneArch': stone_arch,
+         'SpiritGate': spirit_gate, 'EnchTree': ench_tree, 'GlowFlower': glow_flower}
 
 if __name__ == '__main__':
     out = sys.argv[-1]

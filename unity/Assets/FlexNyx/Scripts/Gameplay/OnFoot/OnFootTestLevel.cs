@@ -23,12 +23,14 @@ namespace FlexNyx.Gameplay.OnFoot
         public string[] frogBogChunks = { "lily", "frog", "spider1", "skim", "sinkLong", "frogs3", "chute", "highbranches", "spider2", "tree", "lilyFrog", "skim2", "spider3", "crateBridge", "thorn" };
         public string[] crabCoveChunks = { "crab", "coconut", "wave", "cliffs", "clifftop", "perchcanyon", "cliffdown", "crab", "wave", "crates", "crab", "wave", "coconut", "step" };
         public string[] glowshroomChunks = { "stalac", "beetle", "crates", "mush", "shroomclimb", "liftpit", "crates", "shroomdoor", "stalac", "wasp", "liftpit2", "beetle", "crates", "step" };
-        int testLayout;   // 0 Mossy Trail, 1 Frog Bog, 2 Crab Cove, 3 Glowshroom Caves (when no level came from the hub)
+        public string[] enchantedChunks = { "enchgrove", "mush", "beetle", "moonsteps", "wisps", "crates", "fairyring", "shroomclimb", "wisps2", "moonclimb", "beetle", "moonsteps2", "staircase" };
+        int testLayout;   // 0 Mossy Trail, 1 Frog Bog, 2 Crab Cove, 3 Glowshroom Caves, 4 Enchanted Forest (when no level came from the hub)
+        bool Ench => FromLevel ? level.groundTheme == "enchanted" : testLayout == 4;
         bool Cave => FromLevel ? level.groundTheme == "cave" : testLayout == 3;
         bool Beach => FromLevel ? level.groundTheme == "beach" : testLayout == 2;
         bool FromLevel => level != null && level.chunks != null && level.chunks.Count > 0;
         bool Bog => FromLevel ? level.groundTheme == "bog" : testLayout == 1;
-        string DefaultName => testLayout == 1 ? "Frog Bog" : testLayout == 2 ? "Crab Cove" : testLayout == 3 ? "Glowshroom Caves" : "Mossy Trail";
+        string DefaultName => testLayout == 1 ? "Frog Bog" : testLayout == 2 ? "Crab Cove" : testLayout == 3 ? "Glowshroom Caves" : testLayout == 4 ? "Enchanted Forest" : "Mossy Trail";
 
         const float Dt = 1f / 60f;
         const string OtherTestScene = "Test_Flight3D";
@@ -155,12 +157,12 @@ namespace FlexNyx.Gameplay.OnFoot
         /// <summary>Moonlit forest by default; caves are darker and violet, lit mostly by the glowing shrooms and crystals.</summary>
         void ApplyLook()
         {
-            bool cave = map.caveLook;
-            if (moonLight != null) { moonLight.intensity = cave ? 0.95f : 1.25f; moonLight.color = cave ? new Color(0.7f, 0.65f, 1f) : new Color(0.82f, 1f, 0.8f); }
+            bool cave = map.caveLook, ench = map.enchLook;
+            if (moonLight != null) { moonLight.intensity = cave ? 0.95f : 1.25f; moonLight.color = cave ? new Color(0.7f, 0.65f, 1f) : ench ? new Color(0.85f, 0.85f, 1f) : new Color(0.82f, 1f, 0.8f); }
             if (rimLight != null) { rimLight.intensity = cave ? 0.6f : 0.45f; rimLight.color = cave ? new Color(0.4f, 0.9f, 1f) : new Color(0.55f, 0.7f, 1f); }
-            RenderSettings.ambientLight = cave ? new Color(0.27f, 0.23f, 0.38f) : new Color(0.2f, 0.3f, 0.24f);
-            RenderSettings.fogColor = cave ? new Color(0.04f, 0.03f, 0.07f) : new Color(0.04f, 0.08f, 0.1f);
-            mainCam.backgroundColor = cave ? new Color(0.025f, 0.02f, 0.045f) : new Color(0.035f, 0.07f, 0.1f);
+            RenderSettings.ambientLight = cave ? new Color(0.27f, 0.23f, 0.38f) : ench ? new Color(0.24f, 0.22f, 0.36f) : new Color(0.2f, 0.3f, 0.24f);
+            RenderSettings.fogColor = cave ? new Color(0.04f, 0.03f, 0.07f) : ench ? new Color(0.08f, 0.06f, 0.16f) : new Color(0.04f, 0.08f, 0.1f);
+            mainCam.backgroundColor = cave ? new Color(0.025f, 0.02f, 0.045f) : ench ? new Color(0.05f, 0.035f, 0.1f) : new Color(0.035f, 0.07f, 0.1f);
         }
 
         void SetUpCamera()
@@ -185,12 +187,12 @@ namespace FlexNyx.Gameplay.OnFoot
         {
             if (levelRoot != null) Destroy(levelRoot.gameObject);
             crateViews.Clear(); beetleViews.Clear(); mothViews.Clear(); moverViews.Clear(); waspViews.Clear(); acornViews.Clear();
-            ClearCaveViews();
+            ClearCaveViews(); ClearEnchViews();
             foreach (var b in bolts) Destroy(b.view.gameObject);
             foreach (var s in snacks) Destroy(s.view.gameObject);
             bolts.Clear(); snacks.Clear(); diving = null;
 
-            map = OnFootMap.Build(FromLevel ? (IList<string>)level.chunks : testLayout == 1 ? frogBogChunks : testLayout == 2 ? crabCoveChunks : testLayout == 3 ? glowshroomChunks : defaultChunks, tuning, practicePyramid: false, bog: Bog, beach: Beach, cave: Cave);
+            map = OnFootMap.Build(FromLevel ? (IList<string>)level.chunks : testLayout == 1 ? frogBogChunks : testLayout == 2 ? crabCoveChunks : testLayout == 3 ? glowshroomChunks : testLayout == 4 ? enchantedChunks : defaultChunks, tuning, practicePyramid: false, bog: Bog, beach: Beach, cave: Cave, ench: Ench);
             ApplyLook();
             frogViews.Clear(); skimViews.Clear(); splashed = false; cocoViews.Clear(); waveViews.Clear();
             if (map.skipped.Count > 0) Debug.LogWarning("[Flex & Nyx] On-foot test skipped unknown chunks: " + string.Join(", ", map.skipped));
@@ -245,9 +247,10 @@ namespace FlexNyx.Gameplay.OnFoot
         }
 
         /// <summary>A prop scaled evenly, centred on an HTML point.</summary>
-        readonly Dictionary<Material, Material> sandMats = new Dictionary<Material, Material>();
+        readonly Dictionary<(Material, Color), Material> sandMats = new Dictionary<(Material, Color), Material>();
         /// <summary>Beach cliffs: re-tint the mossy rock kit to warm sandstone (one shared copy per material).</summary>
-        void Sandstone(Transform t)
+        void Sandstone(Transform t) => Sandstone(t, new Color(0.62f, 0.5f, 0.34f));
+        void Sandstone(Transform t, Color tone)
         {
             if (t == null) return;
             foreach (var r in t.GetComponentsInChildren<Renderer>())
@@ -256,14 +259,14 @@ namespace FlexNyx.Gameplay.OnFoot
                 for (int i = 0; i < ms.Length; i++)
                 {
                     if (ms[i] == null) continue;
-                    if (!sandMats.TryGetValue(ms[i], out var sm))
+                    if (!sandMats.TryGetValue((ms[i], tone), out var sm))
                     {
                         sm = new Material(ms[i]);
                         Color c = ms[i].HasProperty("_BaseColor") ? ms[i].GetColor("_BaseColor") : Color.gray;
                         float l = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
-                        Color sand = new Color(0.62f, 0.5f, 0.34f) * (0.5f + l * 1.6f); sand.a = 1f;
+                        Color sand = tone * (0.5f + l * 1.6f); sand.a = 1f;
                         if (sm.HasProperty("_BaseColor")) sm.SetColor("_BaseColor", sand);
-                        sandMats[ms[i]] = sm;
+                        sandMats[(ms[i], tone)] = sm;
                     }
                     ms[i] = sm;
                 }
@@ -340,10 +343,11 @@ namespace FlexNyx.Gameplay.OnFoot
                 }
                 if (s.kind == SolidKind.Crate) crateViews[s] = v;
             }
-            foreach (var o in map.oneWays) Box(levelRoot, o.x, o.y, o.w, 14f, 0.6f, new Color(0.35f, 0.6f, 0.3f));
+            foreach (var o in map.oneWays) if (!map.moons.Exists(m => m.o == o)) Box(levelRoot, o.x, o.y, o.w, 14f, 0.6f, new Color(0.35f, 0.6f, 0.3f));
             BuildRideAndSwingViews();
             BuildPuzzleViews();
             BuildCaveViews();
+            BuildEnchViews();
             foreach (var mk in map.markers)
             {
                 Color mc = mk.kind == "perch" ? new Color(0.65f, 0.3f, 0.95f) : mk.kind == "spider" ? new Color(0.9f, 0.9f, 0.9f) : mk.kind == "anchor" ? new Color(0.8f, 0.8f, 0.6f) : new Color(0.5f, 0.5f, 0.5f);
@@ -659,8 +663,8 @@ namespace FlexNyx.Gameplay.OnFoot
                 case SolidKind.Wall:
                 {
                     var body = Box(levelRoot, s.x, s.y + 6f, s.w, h - 6f, s.kind == SolidKind.Ground ? 2f : 0.8f,
-                        s.kind == SolidKind.Ground ? (map.beachLook ? new Color(0.3f, 0.24f, 0.15f) : map.caveLook ? new Color(0.09f, 0.075f, 0.12f) : new Color(0.16f, 0.1f, 0.055f)) : new Color(0.11f, 0.12f, 0.1f));
-                    Stretch(map.beachLook ? "SandCap" : map.caveLook ? "CaveCap" : "GrassCap", levelRoot, s.x - 4f, s.y - 6f, s.w + 8f, 20f, s.kind == SolidKind.Ground ? 2.05f : 0.85f);
+                        s.kind == SolidKind.Ground ? (map.beachLook ? new Color(0.3f, 0.24f, 0.15f) : map.caveLook ? new Color(0.09f, 0.075f, 0.12f) : map.enchLook ? new Color(0.1f, 0.075f, 0.15f) : new Color(0.16f, 0.1f, 0.055f)) : new Color(0.11f, 0.12f, 0.1f));
+                    Stretch(map.beachLook ? "SandCap" : map.caveLook ? "CaveCap" : map.enchLook ? "EnchCap" : "GrassCap", levelRoot, s.x - 4f, s.y - 6f, s.w + 8f, 20f, s.kind == SolidKind.Ground ? 2.05f : 0.85f);
                     if (s.kind == SolidKind.Ground) DressGround(s);
                     // Front faces: pebbles and roots in the soil, stacked mossy stones on ledges and cliffs.
                     float front = s.kind == SolidKind.Ground ? -1.02f : -0.42f;
@@ -674,6 +678,7 @@ namespace FlexNyx.Gameplay.OnFoot
                             {
                                 var rf = Stretch(map.caveLook ? "CaveFace" : "RockFace", levelRoot, x, y, Mathf.Min(68f, s.x + s.w - x), 64f, 0.2f, front);
                                 if (map.beachLook) Sandstone(rf);
+                                else if (map.enchLook) Sandstone(rf, new Color(0.34f, 0.3f, 0.55f));
                             }
                     }
                     return true;
@@ -693,11 +698,11 @@ namespace FlexNyx.Gameplay.OnFoot
         void DressGround(Solid s)
         {
             var rnd = new System.Random((int)s.x * 31 + 7);
-            string[] kinds = map.caveLook ? new[] { "Crystal", "Stalagmite", "Rock", "Mushrooms", "Crystal", "Stalagmite" } : map.beachLook ? new[] { "Shell", "Starfish", "Seaweed", "Rock", "Shell" } : map.bog ? new[] { "Reeds", "GrassTuft", "Reeds", "Mushrooms", "Fern" } : new[] { "GrassTuft", "Fern", "GrassTuft", "Mushrooms", "GrassTuft", "Rock" };
+            string[] kinds = map.enchLook ? new[] { "GlowFlower", "Fern", "GrassTuft", "GlowFlower", "Mushrooms", "GrassTuft" } : map.caveLook ? new[] { "Crystal", "Stalagmite", "Rock", "Mushrooms", "Crystal", "Stalagmite" } : map.beachLook ? new[] { "Shell", "Starfish", "Seaweed", "Rock", "Shell" } : map.bog ? new[] { "Reeds", "GrassTuft", "Reeds", "Mushrooms", "Fern" } : new[] { "GrassTuft", "Fern", "GrassTuft", "Mushrooms", "GrassTuft", "Rock" };
             for (float x = s.x + 20f; x < s.x + s.w - 20f; x += 55f + (float)rnd.NextDouble() * 70f)
             {
                 string k = kinds[rnd.Next(kinds.Length)];
-                float size = k == "Rock" ? 0.35f : k == "Fern" ? 0.7f : k == "Reeds" ? 1.1f : k == "Shell" || k == "Starfish" ? 0.22f : k == "Seaweed" ? 0.5f : k == "Crystal" ? 0.4f : k == "Stalagmite" ? 0.45f : 0.55f;
+                float size = k == "Rock" ? 0.35f : k == "Fern" ? 0.7f : k == "Reeds" ? 1.1f : k == "Shell" || k == "Starfish" ? 0.22f : k == "Seaweed" ? 0.5f : k == "GlowFlower" ? 0.3f : k == "Crystal" ? 0.4f : k == "Stalagmite" ? 0.45f : 0.55f;
                 Place(k, levelRoot, x, s.y + 2f, size * (0.8f + (float)rnd.NextDouble() * 0.5f), -0.7f - (float)rnd.NextDouble() * 0.4f, (float)rnd.NextDouble() * 360f);
             }
         }
@@ -709,7 +714,7 @@ namespace FlexNyx.Gameplay.OnFoot
             var moon = map.caveLook ? null : Model("Moon", root);
             if (moon != null) { moon.localScale = Vector3.one * 5f; moon.position = new Vector3(14f, 9f, 45f); }
             var rnd = new System.Random(5);
-            string[] kinds = map.caveLook ? new[] { "CavePillar", "Stalagmite" } : map.beachLook ? new[] { "PalmTree", "PalmTree" } : new[] { "BgTree", "BgTreeTall" };
+            string[] kinds = map.caveLook ? new[] { "CavePillar", "Stalagmite" } : map.enchLook ? new[] { "EnchTree", "EnchTree" } : map.beachLook ? new[] { "PalmTree", "PalmTree" } : new[] { "BgTree", "BgTreeTall" };
             if (map.beachLook)
             {
                 // The night sea behind the beach, with a pale strip where the moon catches it.
@@ -730,9 +735,10 @@ namespace FlexNyx.Gameplay.OnFoot
                     var v = Model(kinds[rnd.Next(2)], root);
                     if (v == null) return;
                     float size = (map.beachLook ? 2.5f : 5f) + (float)rnd.NextDouble() * 3f + layer * 2.5f;
-                    v.localScale = Vector3.one * (map.beachLook ? size * 0.55f : map.caveLook ? size * 0.45f : size);
+                    v.localScale = Vector3.one * (map.beachLook ? size * 0.55f : map.caveLook ? size * 0.45f : map.enchLook ? size * 0.6f : size);
                     v.position = new Vector3(x, -1.2f, z);
                     v.rotation = Quaternion.Euler(0f, (float)rnd.NextDouble() * 360f, 0f);
+                    if (map.enchLook && layer == 0) continue;   // the nearest row keeps its glowing teal and violet leaves
                     foreach (var r in v.GetComponentsInChildren<Renderer>())
                     {
                         var mats = r.sharedMaterials;
@@ -741,7 +747,7 @@ namespace FlexNyx.Gameplay.OnFoot
                     }
                 }
             }
-            Color flyC = map.caveLook ? new Color(0.4f, 0.9f, 1f) : new Color(0.6f, 1f, 0.35f);   // cave: drifting glow spores
+            Color flyC = map.caveLook ? new Color(0.4f, 0.9f, 1f) : map.enchLook ? new Color(1f, 0.75f, 1f) : new Color(0.6f, 1f, 0.35f);   // cave: drifting glow spores
             var flyMat = new Material(shader) { color = flyC };
             flyMat.EnableKeyword("_EMISSION"); flyMat.SetColor("_EmissionColor", flyC * 2.2f);
             if (map.caveLook)
@@ -839,9 +845,9 @@ namespace FlexNyx.Gameplay.OnFoot
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
             if (kb != null && kb.rightBracketKey.wasPressedThisFrame && phase == Phase.Playing) SkipToNextChunk();
-            if (kb != null && !FromLevel && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame))
+            if (kb != null && !FromLevel && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame || kb.digit5Key.wasPressedThisFrame))
             {
-                testLayout = kb.digit2Key.wasPressedThisFrame ? 1 : kb.digit3Key.wasPressedThisFrame ? 2 : kb.digit4Key.wasPressedThisFrame ? 3 : 0;
+                testLayout = kb.digit2Key.wasPressedThisFrame ? 1 : kb.digit3Key.wasPressedThisFrame ? 2 : kb.digit4Key.wasPressedThisFrame ? 3 : kb.digit5Key.wasPressedThisFrame ? 4 : 0;
                 StartLevel(true); Toast(DefaultName);
             }
 #endif
@@ -981,6 +987,8 @@ namespace FlexNyx.Gameplay.OnFoot
             StepBeach(prevY, hy0, hy1);
             if (phase != Phase.Playing) return;
             StepCave(hx0, hx1, hy0, hy1);
+            if (phase != Phase.Playing) return;
+            StepEnch(hy0, hy1);
             if (phase != Phase.Playing) return;
             foreach (var t in map.thorns)
             {
@@ -1127,6 +1135,7 @@ namespace FlexNyx.Gameplay.OnFoot
                     // Placeholder hit area; the real per-weapon targeting (flexTargets) comes later.
                     if (Mathf.Abs(b.x - be.x) < 22f && Mathf.Abs(b.y - (be.y - 14f)) < 28f) { Defeat(be, "SPLASH +2"); hit = true; break; }
                 }
+                if (!hit) hit = BoltHitsWisp(b.x, b.y);
                 if (hit || b.life <= 0f) { Destroy(b.view.gameObject); bolts.RemoveAt(i); }
             }
         }
@@ -1235,6 +1244,7 @@ namespace FlexNyx.Gameplay.OnFoot
             }
             SyncPuzzleViews();
             SyncCaveViews();
+            SyncEnchViews();
             foreach (var kv in perchViews)
             {
                 kv.Value.gameObject.SetActive(!kv.Key.got);
