@@ -244,6 +244,7 @@ namespace FlexNyx.Gameplay.OnFoot
             }
             foreach (var z in map.fireZones)
             {
+                if (z.kind == FireZone.Kind.Fall) continue;   // drawn by BuildMagmaViews
                 var root = new GameObject(z.kind == FireZone.Kind.Wall ? "Fire wall" : "Flame vent").transform; root.SetParent(levelRoot, false);
                 var vent = Place("FlameVent", root, z.x, gy + 4f, z.kind == FireZone.Kind.Wall ? 0.9f : 0.6f, -0.2f);
                 if (vent == null) Box(root, z.x - 18f, gy - 10f, 36f, 14f, 0.6f, new Color(0.2f, 0.1f, 0.08f));

@@ -18,7 +18,7 @@ namespace FlexNyx.Gameplay.OnFoot
         readonly List<string> autoLines = new List<string>();
         Dictionary<string, int> autoHits, autoFalls, autoStuck;
         HashSet<string> autoSolved;
-        static readonly string[] AutoNames = { "Mossy Trail", "Frog Bog", "Crab Cove", "Glowshroom Caves", "Enchanted Forest", "Cinder Path", "Scorched Dunes", "Obsidian Bridges", "Ember Mines" };
+        static readonly string[] AutoNames = { "Mossy Trail", "Frog Bog", "Crab Cove", "Glowshroom Caves", "Enchanted Forest", "Cinder Path", "Scorched Dunes", "Obsidian Bridges", "Ember Mines", "Magma Falls" };
 
         void AutoKeys(UnityEngine.InputSystem.Keyboard kb)
         {
@@ -67,7 +67,7 @@ namespace FlexNyx.Gameplay.OnFoot
         /// <summary>Called from SimStep when the level ended (goal or game over).</summary>
         void AutoLevelEnded()
         {
-            string name = AutoNames[Mathf.Clamp(testLayout, 0, 8)];
+            string name = AutoNames[Mathf.Clamp(testLayout, 0, 9)];
             string line = $"{name}: {(phase == Phase.Goal ? "GOAL" : autoTimedOut ? "OUT OF TIME" : "GAME OVER")} in {autoRunT:0} s, moths {moths}, hits {Fmt(autoHits)}, falls {Fmt(autoFalls)}, " +
                           $"bot stuck {Fmt(autoStuck)}, puzzles skipped {(autoSolved.Count == 0 ? "none" : string.Join(", ", autoSolved))}";
             autoLines.Add(line); Debug.Log("[Autopilot] " + line);
@@ -106,7 +106,7 @@ namespace FlexNyx.Gameplay.OnFoot
             foreach (var f in map.frogs) if (f.alive && f.x - flex.X > 30f && f.x - flex.X < 120f && Mathf.Abs(f.baseY - flex.Y) < 60f) return true;
             foreach (var w in map.waves) if (w.state == 1 && w.wx - flex.X > 0f && w.wx - flex.X < 130f) return true;
             foreach (var f in map.fireFoes) if (f.alive && f.kind != FireFoe.Kind.Spark && f.kind != FireFoe.Kind.BabyDragon && f.x - flex.X > 30f && f.x - flex.X < 120f && Mathf.Abs(f.y - flex.Y) < 60f) return true;
-            foreach (var z in map.fireZones) if ((z.on || z.warn) && z.x - flex.X > 20f && z.x - flex.X < 110f) return true;
+            foreach (var z in map.fireZones) if (z.kind != FireZone.Kind.Fall && (z.on || z.warn) && z.x - flex.X > 20f && z.x - flex.X < 110f) return true;
             foreach (var c in map.coconuts) if (c.alive && c.x - flex.X > 0f && c.x - flex.X < 90f && Mathf.Abs(c.y - flex.Y) < 40f) return true;
             return false;
         }
@@ -149,6 +149,8 @@ namespace FlexNyx.Gameplay.OnFoot
                 if (want && !holdNow) { input.JumpEvents.Add(true); autoHold = 6; }
                 return new Vector2(1f, 0f);
             }
+            var magmaStick = AutoMagma(holdNow);
+            if (magmaStick.HasValue) return magmaStick.Value;
             if (!holdNow)
             {
                 if (flex.OnGround)

@@ -6,13 +6,13 @@ namespace FlexNyx.Gameplay.OnFoot
     /// <summary>A fire hazard on the ground (index8.html G.fz): flame vents and fire walls burn on a rhythm.</summary>
     public class FireZone
     {
-        public enum Kind { Vent, Wall }
+        public enum Kind { Vent, Wall, Fall }   // Fall: lava pouring from above (HTML k:'lfall')
         public Kind kind; public float x, ph;
         public bool on, warn;
-        public float Period => kind == Kind.Wall ? 3.2f : 3.0f;
-        public float OnTime => kind == Kind.Wall ? 2.0f : 1.0f;
-        public float HalfWidth => kind == Kind.Wall ? 22f : 14f;
-        public float Height => kind == Kind.Wall ? 160f : 130f;
+        public float Period => kind == Kind.Wall ? 3.2f : kind == Kind.Fall ? 2.8f : 3.0f;
+        public float OnTime => kind == Kind.Wall ? 2.0f : kind == Kind.Fall ? 1.5f : 1.0f;
+        public float HalfWidth => kind == Kind.Wall ? 22f : kind == Kind.Fall ? 20f : 14f;
+        public float Height => kind == Kind.Wall ? 160f : kind == Kind.Fall ? 1200f : 130f;
     }
 
     /// <summary>Fire Realm enemies (G.obs / G.flyers): salamanders, the big fireball-spitting salamander, lava slugs,
