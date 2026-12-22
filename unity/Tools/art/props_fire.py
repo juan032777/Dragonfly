@@ -11,6 +11,7 @@ P = {
     'ash': '#3a3030', 'batwing': '#3a1410', 'batbody': '#5a2016', 'ember': '#ffb030', 'wisp': '#ff8a20',
     'wispcore': '#fff0a0', 'crust': '#3a1a10', 'dragon': '#b8281a', 'dragondk': '#6a1008', 'dragonbelly': '#f0a040',
     'horn': '#f0e0c0', 'eye': '#ffe040', 'pupil': '#1a0804',
+    'cavebasalt': '#1e0a1a', 'cavebasaltlt': '#341428', 'charred': '#24140e',
 }
 E.P.update(P)
 M = E.M
@@ -110,7 +111,38 @@ def flame_vent(seed=7):
     cyl('cone', (0, 0, 0), 0.5, 0.22, 0.45, M('basalt', rough=0.95), segs=10, seed=seed, rough=0.05)
     blob('throat', (0, 0, 0.44), (0.18, 0.18, 0.04), lava_m(True, 4.0), seed, rough=0.1, sub=2)
 
-PROPS = {'LavaSpire': lava_spire, 'Volcano': volcano, 'EmberBat': ember_bat, 'FireWisp': fire_wisp,
+def cave_spike(seed=8):
+    # Lava Cavern stalagmite (z 0..1, about 1 wide at the base): angular purple-black rock narrowing to a point,
+    # glowing cracks and a hot tip (HTML 'dragonlair' obstacles).
+    rnd = random.Random(seed)
+    n = 8
+    for k in range(n):
+        t = (k + 0.5) / n
+        w = 0.5 * (1 - t) ** 0.8 + 0.05
+        o = blob('rock', (0, 0, 0), (w, w * 0.8, 0.09), M('cavebasalt' if k % 2 else 'cavebasaltlt', rough=0.95), seed + k, rough=0.25, sub=1)
+        o.location = ((rnd.random() - 0.5) * 0.06, 0, t); o.rotation_euler = (0, 0, rnd.random() * 3)
+    cyl('core', (0, 0, 0), 0.45, 0.04, 1.0, M('cavebasalt', rough=0.95), segs=7, seed=seed, rough=0.04)
+    for k in range(4):
+        z = 0.15 + k * 0.18
+        o = blob('crack', (0, 0, 0), (0.02, 0.02, 0.09), lava_m(), seed + 20 + k, rough=0.1, sub=1)
+        o.location = ((rnd.random() - 0.5) * 0.2, 0.45 * (1 - z) + 0.02, z); o.rotation_euler = (0, rnd.random() - 0.5, 0)
+    blob('tip', (0, 0, 0.98), (0.05, 0.05, 0.06), lava_m(True, 4.0), seed + 40, rough=0.05, sub=1)
+
+def burnt_tower(seed=9):
+    # Firestorm obstacle (z 0..1, about 1 wide): a charred, broken stone tower with glowing windows and a burning top
+    # (HTML 'burningcity' obstacles).
+    boxm('body', (0, 0, 0.47), (0.8, 0.7, 0.94), M('charred', rough=0.95))
+    for z in (0.18, 0.4, 0.62, 0.84):
+        boxm('band', (0, 0.355, z), (0.82, 0.02, 0.02), M('ash'))
+        for x in (-0.2, 0.2):
+            boxm('win', (x, 0.36, z + 0.09), (0.12, 0.02, 0.1), lava_m(True, 3.0))
+    rnd = random.Random(seed)
+    for k in range(5):
+        boxm('crenel', (-0.32 + k * 0.16, 0, 0.94 + rnd.random() * 0.05), (0.1, 0.7, 0.08 + rnd.random() * 0.06), M('charred'))
+    for k in range(3):
+        cyl('flame', (-0.2 + k * 0.2, 0.05, 0.94), 0.12, 0.0, 0.2 + (k % 2) * 0.08, M('lava', emit=P['lava'], emit_str=3.5), segs=6)
+
+PROPS = {'CaveSpike': cave_spike, 'BurntTower': burnt_tower, 'LavaSpire': lava_spire, 'Volcano': volcano, 'EmberBat': ember_bat, 'FireWisp': fire_wisp,
          'Magmite': magmite, 'BabyDragon': baby_dragon, 'FlameVent': flame_vent}
 
 if __name__ == '__main__':

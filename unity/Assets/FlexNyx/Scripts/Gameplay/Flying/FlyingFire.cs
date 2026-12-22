@@ -60,6 +60,8 @@ namespace FlexNyx.Gameplay.Flying
             const int n = 64;
             var tex = new Texture2D(1, n) { wrapMode = TextureWrapMode.Clamp };
             Color top = new Color(0.03f, 0f, 0.008f), mid = new Color(0.1f, 0.016f, 0.03f), bot = new Color(0.22f, 0.04f, 0.06f), glow = new Color(0.75f, 0.2f, 0.04f);
+            if (LevelId == "f4") { top = new Color(0.024f, 0f, 0.04f); mid = new Color(0.063f, 0.008f, 0.047f); bot = new Color(0.125f, 0.03f, 0.094f); glow = new Color(0.6f, 0.12f, 0.06f); }   // lavacave2 purple-maroon
+            if (LevelId == "f5") { top = new Color(0.02f, 0f, 0f); mid = new Color(0.07f, 0.008f, 0f); bot = new Color(0.16f, 0.016f, 0f); glow = new Color(1f, 0.3f, 0.02f); }      // Firestorm black-red
             for (int y = 0; y < n; y++)
             {
                 float v = y / (n - 1f);   // 0 bottom
@@ -86,6 +88,15 @@ namespace FlexNyx.Gameplay.Flying
             FireCameraAndLight();
             SkyCard(root);
             RenderSettings.fogEndDistance += 25f;   // let the volcanoes show through the smoke
+            if (LevelId == "f4") BuildCavernBackdrop(root, floorY);
+            else if (LevelId == "f5") BuildFirestormBackdrop(root, floorY);
+            else BuildVolcanoBackdrop(root, floorY);
+            BuildLavaFloor(root, floorY);
+        }
+
+        /// <summary>Volcanic Hellscape (f1): orange moon, volcano silhouettes, dark spires.</summary>
+        void BuildVolcanoBackdrop(Transform root, float floorY)
+        {
 
             var moon = Prim(PrimitiveType.Sphere, root, Mat(new Color(1f, 0.42f, 0.14f), 0.1f, new Color(1f, 0.35f, 0.08f) * 1.6f));
             moon.localScale = Vector3.one * 3.4f;
@@ -132,6 +143,10 @@ namespace FlexNyx.Gameplay.Flying
                 }
             }
 
+        }
+
+        void BuildLavaFloor(Transform root, float floorY)
+        {
             // Cooled-rock ground with a glowing lava channel along its front edge.
             var ground = Prim(PrimitiveType.Cube, root, Mat(new Color(0.1f, 0.025f, 0.02f), 0.1f));
             ground.position = new Vector3(0f, floorY - 0.3f, 2f);
@@ -165,6 +180,88 @@ namespace FlexNyx.Gameplay.Flying
             }
         }
 
+        /// <summary>Lava Cavern (f4, HTML lavacave2): a cave roof hung with stalactites, dark stalagmites, and a lava fall
+        /// pouring down the back of the cavern.</summary>
+        void BuildCavernBackdrop(Transform root, float floorY)
+        {
+            float top = -floorY;
+            var rock = Mat(new Color(0.07f, 0.02f, 0.05f), 0.05f);
+            var rockFar = Mat(new Color(0.05f, 0.012f, 0.035f), 0.05f);
+            var roof = Prim(PrimitiveType.Cube, root, rockFar);
+            roof.position = new Vector3(0f, top + 1.6f, 14f); roof.localScale = new Vector3(160f, 3.4f, 30f);
+            for (int layer = 0; layer < 2; layer++)
+            {
+                float z = 12f + layer * 9f, parallax = 0.4f - layer * 0.14f, span = 60f + layer * 20f;
+                int count = 14 + layer * 4;
+                for (int i = 0; i < count; i++)
+                    for (int hang = 0; hang < 2; hang++)
+                    {
+                        var v = FireModel("CaveSpike", root);
+                        if (v == null) break;
+                        float h = 1.5f + Random.value * 3.2f, w = 0.7f + Random.value * 0.8f;
+                        v.localScale = new Vector3(w * 1.4f, h, w);
+                        v.position = new Vector3(-span / 2f + (i + Random.value) * span / count, hang == 0 ? floorY - 0.2f : top + 0.2f, z + Random.value * 3f);
+                        if (hang == 1) v.rotation = Quaternion.Euler(0f, 0f, 180f);
+                        Recolor(v, layer == 0 ? rock : rockFar);
+                        scenery.Add((v, parallax, span));
+                    }
+            }
+            // The lava fall: a bright glowing column down the back wall, with a pool of glow at its foot.
+            var fall = new GameObject("Lava fall").transform; fall.SetParent(root, false);
+            var fallMat = Mat(new Color(0.9f, 0.3f, 0.06f), 0.2f, new Color(1f, 0.32f, 0.04f) * 1.25f);
+            var col = Prim(PrimitiveType.Cube, fall, fallMat);
+            col.localScale = new Vector3(1.3f, top - floorY + 2f, 0.3f);
+            var core = Prim(PrimitiveType.Cube, fall, Mat(new Color(1f, 0.7f, 0.3f), 0.2f, new Color(1f, 0.62f, 0.2f) * 1.6f));
+            core.localScale = new Vector3(0.35f, top - floorY + 2f, 0.3f); core.localPosition = new Vector3(0f, (top + floorY) / 2f, -0.05f); col.localPosition = new Vector3(0f, (top + floorY) / 2f, 0f);
+            for (int k = 0; k < 7; k++) { var g = fx.Glow(fall, new Color(1f, 0.45f, 0.1f, 0.4f), 5f); g.transform.localPosition = new Vector3(0f, floorY + k * (top - floorY) / 6f, -0.5f); }
+            fall.position = new Vector3(4f, 0f, 26f);
+            scenery.Add((fall, 0.12f, 70f));
+            lavaFallLight = new GameObject("Lava fall light").AddComponent<Light>();
+            lavaFallLight.type = LightType.Point; lavaFallLight.color = new Color(1f, 0.45f, 0.15f); lavaFallLight.range = 40f; lavaFallLight.intensity = 3f;
+            lavaFallLight.transform.SetParent(fall, false); lavaFallLight.transform.localPosition = new Vector3(0f, 0f, -6f);
+        }
+        Light lavaFallLight;
+
+        /// <summary>Firestorm (f5, HTML 'firestorm'): a burning city skyline under a black-red sky, walls of flame rising in front.</summary>
+        void BuildFirestormBackdrop(Transform root, float floorY)
+        {
+            var dark = Mat(new Color(0.06f, 0.015f, 0.005f), 0.05f);
+            var far = Mat(new Color(0.04f, 0.01f, 0.004f), 0.05f);
+            var dimWindow = Mat(new Color(0.3f, 0.08f, 0.02f), 0.05f, new Color(0.5f, 0.12f, 0.02f) * 0.6f);
+            for (int layer = 0; layer < 2; layer++)
+            {
+                float z = 16f + layer * 12f, parallax = 0.3f - layer * 0.12f, span = 70f + layer * 30f;
+                int count = 12 + layer * 4;
+                for (int i = 0; i < count; i++)
+                {
+                    var v = FireModel("BurntTower", root);
+                    if (v == null) break;
+                    float h = 2.5f + Random.value * 4f + layer * 2f, w = 1.4f + Random.value * 1.6f;
+                    v.localScale = new Vector3(w, h + 3f, w);
+                    v.position = new Vector3(-span / 2f + (i + Random.value * 0.5f) * span / count, floorY - 3f, z);   // bases sunk below the horizon line
+                    if (layer == 1) Recolor(v, far);
+                    else foreach (var r in v.GetComponentsInChildren<Renderer>())
+                        {
+                            // Dark stone with only a faint ember glow in the windows, so the real (obstacle) towers,
+                            // with their bright windows and flames, stand out from the skyline.
+                            var mats = r.sharedMaterials;
+                            for (int k = 0; k < mats.Length; k++) mats[k] = mats[k] != null && mats[k].IsKeywordEnabled("_EMISSION") ? dimWindow : dark;
+                            r.sharedMaterials = mats;
+                        }
+                    scenery.Add((v, parallax, span));
+                }
+            }
+            // Walls of flame: tall pulsing glows along the ground in front of the city.
+            for (int i = 0; i < 7; i++)
+            {
+                var wall = new GameObject("Flame wall").transform; wall.SetParent(root, false);
+                for (int k = 0; k < 4; k++) { var g = fx.Glow(wall, Color.Lerp(new Color(1f, 0.8f, 0.3f, 0.5f), new Color(1f, 0.25f, 0f, 0.35f), k / 3f), 3.5f - k * 0.4f); g.transform.localPosition = new Vector3(0f, k * 1.1f, 0f); flameWalls.Add(g); }
+                wall.position = new Vector3(-21f + i * 7f + Random.value * 2f, floorY + 0.6f, 8f);
+                scenery.Add((wall, 0.55f, 49f));
+            }
+        }
+        readonly List<Renderer> flameWalls = new List<Renderer>();
+
         void StepEmbers(float now)
         {
             float floorY = -gameH / tuning.pixelsPerUnit / 2f, top = -floorY;
@@ -177,6 +274,9 @@ namespace FlexNyx.Gameplay.Flying
                 embers[i].position = p;
                 embers[i].localScale = Vector3.one * (0.05f + 0.025f * Mathf.Sin(now * 5f + i * 1.3f));
             }
+            for (int i = 0; i < flameWalls.Count; i++)
+                flameWalls[i].transform.localScale = Vector3.one * ((3.5f - (i % 4) * 0.4f) * (0.8f + 0.25f * Mathf.Sin(now * (4f + i % 3) + i)));
+            if (lavaFallLight != null) lavaFallLight.intensity = 2.6f + 0.6f * Mathf.Sin(now * 3f);
         }
 
         // ---------------------------------------------------------------- views
@@ -187,7 +287,8 @@ namespace FlexNyx.Gameplay.Flying
             float ppu = tuning.pixelsPerUnit;
             var root = new GameObject(o.bottom ? "Lava spire" : "Hanging lava spire").transform;
             root.SetParent(dynamicRoot, false);
-            var v = FireModel("LavaSpire", root);
+            // f4: stalagmites / stalactites (HTML 'dragonlair'); f5: burning towers (HTML 'burningcity'); f1: lava spires.
+            var v = FireModel(LevelId == "f4" ? "CaveSpike" : LevelId == "f5" ? "BurntTower" : "LavaSpire", root) ?? FireModel("LavaSpire", root);
             if (v == null)
             {
                 // No model: a plain rock box, pivot moved to its base by a holder.
@@ -196,7 +297,7 @@ namespace FlexNyx.Gameplay.Flying
                 box.localPosition = new Vector3(0f, 0.5f, 0f);
                 v = holder;
             }
-            v.localScale = new Vector3(o.w * 1.25f / ppu, (o.h + 40f) / ppu, o.w / ppu);
+            v.localScale = new Vector3(o.w * (LevelId == "f4" ? 1.7f : 1.25f) / ppu, (o.h + 40f) / ppu, o.w / ppu);
             v.localRotation = Quaternion.Euler(0f, o.phase * 57f, 0f);
             if (!o.bottom) root.localRotation = Quaternion.Euler(0f, 0f, 180f);
             return root;

@@ -1,11 +1,11 @@
 {
  "materials": [
   {
-   "name": "Env_basalt",
+   "name": "Env_cavebasalt",
    "color": [
-    0.1647,
-    0.102,
-    0.0941
+    0.1176,
+    0.0392,
+    0.102
    ],
    "metallic": 0.0,
    "smoothness": 0.03,
@@ -18,11 +18,11 @@
    "alpha": 1.0
   },
   {
-   "name": "Env_basaltdk",
+   "name": "Env_cavebasaltlt",
    "color": [
+    0.2039,
     0.0784,
-    0.0392,
-    0.0392
+    0.1569
    ],
    "metallic": 0.0,
    "smoothness": 0.03,
@@ -66,6 +66,74 @@
     0.251
    ],
    "emissionStrength": 4.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_ash",
+   "color": [
+    0.2275,
+    0.1882,
+    0.1882
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_charred",
+   "color": [
+    0.1412,
+    0.0784,
+    0.0549
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.03,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_basalt",
+   "color": [
+    0.1647,
+    0.102,
+    0.0941
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.03,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_basaltdk",
+   "color": [
+    0.0784,
+    0.0392,
+    0.0392
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.03,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
    "alpha": 1.0
   },
   {
