@@ -200,7 +200,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 case "hidblock":
                     Ground(520f); hiddenBlocks.Add(new HiddenBlock { x = x - 320f, y = gy - 176f, page = 1 });
                     moths.Add(new Moth { x = x - 298f, y = gy - 110f, golden = true });
-                    FrogAt(x - 120f, gy, 0.8f);
+                    HopOwlAt(x - 120f, gy, 0.8f);
                     thorns.Add(new Thorn { x = x - 220f, w = 46f, y = gy });
                     return true;
 
@@ -209,7 +209,7 @@ namespace FlexNyx.Gameplay.OnFoot
                     Ground(110f); x0 = x;
                     for (int k = 0; k < 7; k++) if (k != 3) Lily(x0 + 30f + k * 122f, gy); else Sink(x0 + 24f + k * 122f, gy - 26f);
                     FrogAt(x0 + 30f + 2 * 122f + 31f, gy + 4f, 0.5f); FrogAt(x0 + 30f + 5 * 122f + 31f, gy + 4f, 0.9f);
-                    WaspAt(x0 + 470f, gy - 230f);
+                    BabyOwlAt(x0 + 470f, gy - 250f);
                     AddMoths(x0 + 56f, gy - 75f, 7, true, 122f); x += 880f; Ground(230f);
                     return true;
 
@@ -230,6 +230,7 @@ namespace FlexNyx.Gameplay.OnFoot
                     const float wide = 1230f; float[] hang = { 255f, 235f, 265f, 235f, 255f };
                     for (int k = 0; k < 5; k++) anchors.Add(new Anchor { x = x0 + 130f + k * 238f, y = gy - hang[k] });
                     for (int k = 0; k < 5; k++) AddMoths(x0 + 60f + k * 238f, gy - 60f, 4, false, 46f);
+                    BabyOwlAt(x0 + 487f, gy - 400f); BabyOwlAt(x0 + 963f, gy - 400f, 2f);   // two watching from above the swings
                     moonX = x0 + 1000f; x += wide; Ground(230f);
                     return true;
                 }

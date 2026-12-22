@@ -41,6 +41,14 @@ namespace FlexNyx.Gameplay.Flying
                 fx.Burst(ToWorld(x, y, -0.3f), new Color(1f, 0.96f, 0.85f), 22, 2.8f, 0.15f, 0.7f);
             };
             backFade = 0f; backAtLantern = false;
+            owletViews.Clear(); owletsMet = false;
+            rules.OwletStare += (x, y) =>
+            {
+                fx.Play("Hoot", 0.8f, 0.08f);
+                if (!owletsMet) { owletsMet = true; Toast("Owlets! The Great Owl's little ones"); }
+            };
+            rules.OwletSwooped += (x, y) => fx.Play("Whoosh", 0.4f, 0.12f);
+            rules.OwletHit += (x, y) => { fx.Play("Hoot", 0.6f, 0.3f); fx.Burst(ToWorld(x, y, -0.3f), new Color(1f, 0.95f, 0.85f), 16, 2.2f, 0.14f, 0.8f); };
             rules.TrunksStir += (x, crash) =>
             {
                 if (x > gameW + 260f) return;
@@ -60,6 +68,21 @@ namespace FlexNyx.Gameplay.Flying
                 nyx.Reset(gameH); fire.Reset(); accumulator = 0f; readyFrames = 100; phase = Phase.Ready;
             };
             rules.RearWarned += y => fx.Play("Magnet", 0.8f, 0f);
+        }
+
+        // ---------------------------------------------------------------- owlets
+
+        readonly Dictionary<FlyingRules.Foe, OwletView> owletViews = new Dictionary<FlyingRules.Foe, OwletView>();
+        bool owletsMet;
+
+        void SyncOwlet(FlyingRules.Foe e, float now)
+        {
+            if (e.view == null) { var made = new OwletView(dynamicRoot, false, fx); owletViews[e] = made; e.view = made.root; }
+            float size = e.r * 3.1f / tuning.pixelsPerUnit, stare = e.ty >= 1f && !e.diving ? 1f : 0f;
+            float flap = Mathf.Sin(now * 24f + e.ph) * 38f;
+            // Head on while it stares; wings swept up and leaning into it when it swoops.
+            float roll = e.diving ? Mathf.Clamp(-e.vy * 7f, -30f, 30f) : Mathf.Sin(now * 3f + e.ph) * 5f;
+            owletViews[e].Pose(ToWorld(e.x, e.y, -0.12f), size * (1f + 0.12f * stare), e.diving ? 46f : stare > 0f ? 18f : 34f, roll, e.diving ? 62f : flap, 1f, stare);
         }
 
         // ---------------------------------------------------------------- checkpoint lanterns

@@ -1,0 +1,242 @@
+{
+ "materials": [
+  {
+   "name": "Env_beak",
+   "color": [
+    0.9098,
+    0.5647,
+    0.1647
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.36,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_blush",
+   "color": [
+    0.9412,
+    0.6588,
+    0.5176
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.0,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_down",
+   "color": [
+    0.902,
+    0.8471,
+    0.7412
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.0,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_downdk",
+   "color": [
+    0.6588,
+    0.5843,
+    0.4784
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.0,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_downlt",
+   "color": [
+    1.0,
+    0.9725,
+    0.9098
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.0,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_foot",
+   "color": [
+    0.9098,
+    0.6275,
+    0.1882
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_glint",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.54,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 1.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_iris",
+   "color": [
+    1.0,
+    0.7216,
+    0.1098
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.51,
+   "emission": [
+    1.0,
+    0.7216,
+    0.1098
+   ],
+   "emissionStrength": 1.1,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_pupil",
+   "color": [
+    0.0706,
+    0.0314,
+    0.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.552,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_bar",
+   "color": [
+    0.6588,
+    0.5176,
+    0.3451
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_belly",
+   "color": [
+    0.9373,
+    0.8627,
+    0.7216
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.0,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_brown",
+   "color": [
+    0.5412,
+    0.3765,
+    0.2196
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.03,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_browndk",
+   "color": [
+    0.2902,
+    0.1647,
+    0.0627
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Env_face",
+   "color": [
+    1.0,
+    0.949,
+    0.8392
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.06,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  }
+ ]
+}

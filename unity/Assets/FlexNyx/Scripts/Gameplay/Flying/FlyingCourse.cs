@@ -163,13 +163,13 @@ namespace FlexNyx.Gameplay.Flying
             Down(1980f, 300f); Trail(1900f, 420f, 2120f, 430f, 4, -40f);
 
             // 2. Use it: over a tall tree on the wind, under a hanging one with the wind pushing down. The frog appears.
-            Up(2420f, 470f); WaspAt(2660f, 330f);
+            Up(2420f, 470f); OwletAt(2550f, 330f, 60);   // the first owlet, alone and in the open
             Blow(2860f, 3130f, UpWind); Trail(2880f, 560f, 3120f, 180f, 6); Up(3230f, 270f); MothAt(3230f, 150f, true);
             Blow(3400f, 3640f, DownWind); Down(3610f, 540f); Trail(3480f, 520f, 3760f, 700f, 5);
             FrogJoke(4020f, 0); Trail(3900f, 560f, 4120f, 480f, 4);
             // Hidden page 1: up in the notch between two hanging trees. Ride the wind up, dive out.
             Down(4330f, 410f); Blow(4440f, 4600f, UpWind); PageAt(4545f, 120f, 0); MothAt(4500f, 300f); Down(4830f, 395f);
-            Up(5180f, 510f); BeetleAt(5310f, 340f); Up(5450f, 420f); WaspAt(5560f, 250f);
+            Up(5180f, 510f); BeetleAt(5310f, 340f); Up(5450f, 420f); OwletAt(5560f, 280f);
 
             // 3. Set piece: the squeeze. Giant trunks closing in, ending in a corridor.
             Orb(5700f, 430f, PickupKind.Ghost);
@@ -200,8 +200,9 @@ namespace FlexNyx.Gameplay.Flying
             Rear(10420f, 560f, 640f); Trail(10520f, 300f, 10780f, 300f, 5);
             Rear(10880f, 180f, 720f, 270f); Trail(10980f, 500f, 11240f, 500f, 5);
             Rear(11340f, 170f, 290f, 410f, 780f); Trail(11440f, 610f, 11720f, 610f, 5);
-            for (int i = 0; i < 4; i++) { WaspAt(12100f + i * 90f, 330f + i * 40f); WaspAt(12100f + i * 90f, 620f - i * 40f); }
-            BeetleAt(12560f, 470f); MothAt(12640f, 470f, true);
+            for (int i = 0; i < 2; i++) { WaspAt(12100f + i * 90f, 330f + i * 40f); WaspAt(12100f + i * 90f, 620f - i * 40f); }
+            OwletAt(12320f, 280f, 45); OwletAt(12320f, 620f, 85);                               // a pair: one swoops, then the other
+            BeetleAt(12700f, 470f); MothAt(12780f, 470f, true);
 
             // 6. The twist: now the wind pushes the wrong way, and silk blocks the path.
             Blow(12900f, 13180f, UpWind); Down(13150f, 430f); Trail(12960f, 600f, 13220f, 600f, 5);
@@ -214,7 +215,8 @@ namespace FlexNyx.Gameplay.Flying
             Blow(15460f, 15640f, DownWind); Gap(15740f, 590f, 290f); Trail(15480f, 430f, 15760f, 590f, 5);
 
             // 7. Finale. A second lantern first, so a bump in here costs seconds, not the whole second half.
-            LanternAt(15950f);
+            LanternAt(15880f);
+            OwletAt(15830f, 250f, 28); OwletAt(15830f, 450f, 48); OwletAt(15830f, 650f, 68);      // the whole nest turns out before the big wind
             // The big gust. Fast, with a river of moths showing the way, then up through the canopy.
             dashFrom = 16000f; dashTo = 19300f; riseFrom = 18900f; riseTo = 20100f;
             // The gale bends the trees: each gap slides up or down before Nyx gets there, and the moths show where it will stop.

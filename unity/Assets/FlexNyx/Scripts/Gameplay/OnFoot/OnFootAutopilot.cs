@@ -104,6 +104,7 @@ namespace FlexNyx.Gameplay.OnFoot
         {
             foreach (var b in map.beetles) if (b.alive && b.x - flex.X > 30f && b.x - flex.X < 110f && Mathf.Abs(b.y - flex.Y) < 50f) return true;
             foreach (var f in map.frogs) if (f.alive && f.x - flex.X > 30f && f.x - flex.X < 120f && Mathf.Abs(f.baseY - flex.Y) < 60f) return true;
+            foreach (var o in map.owlets) if (o.alive && o.older && o.x - flex.X > 30f && o.x - flex.X < 120f && Mathf.Abs(o.hy - flex.Y) < 60f) return true;
             foreach (var w in map.waves) if (w.state == 1 && w.wx - flex.X > 0f && w.wx - flex.X < 130f) return true;
             foreach (var f in map.fireFoes) if (f.alive && f.kind != FireFoe.Kind.Spark && f.kind != FireFoe.Kind.BabyDragon && f.x - flex.X > 30f && f.x - flex.X < 120f && Mathf.Abs(f.y - flex.Y) < 60f) return true;
             foreach (var z in map.fireZones) if (z.kind != FireZone.Kind.Fall && (z.on || z.warn) && z.x - flex.X > 20f && z.x - flex.X < 110f) return true;

@@ -813,6 +813,7 @@ namespace FlexNyx.Gameplay.Flying
             }
             foreach (var e in rules.foes)
             {
+                if (e.kind == FlyingRules.FoeKind.Owlet) { SyncOwlet(e, now); continue; }
                 bool fireFoe = e.kind >= FlyingRules.FoeKind.EmberBat;
                 if (e.view == null) e.view = fireFoe ? MakeFireFoe(e) : MakeFoe(e);
                 if (fireFoe) { SyncFireFoe(e, now); continue; }

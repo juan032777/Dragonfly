@@ -300,7 +300,7 @@ namespace FlexNyx.Gameplay.OnFoot
                     break;
                 }
                 default:
-                    if (!WorldOneChunk(type) && !BogChunk(type) && !FireChunk(type) && !DunesChunk(type) && !MinesChunk(type) && !MagmaChunk(type) && !LairChunk(type)) skipped.Add(type);
+                    if (!WorldOneChunk(type) && !BogChunk(type) && !OwletChunk(type) && !FireChunk(type) && !DunesChunk(type) && !MinesChunk(type) && !MagmaChunk(type) && !LairChunk(type)) skipped.Add(type);
                     break;
             }
         }

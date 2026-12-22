@@ -94,6 +94,18 @@ def armor():  # beetle shrugs off the first shot
 def wind():  # wind power-up whoosh with a rising tone
     b = buf(0.9); N(b, 0, 0.8, 0.35, lowpass=700, seed=11); O(b, 300, 'sine', 0.05, 0.6, 0.15, 900); return b
 
+def hoot():
+    # An owlet: a small round "hoo-HOO", the second one higher and longer.
+    n = int(0.52 * SR); out = np.zeros(n); t0 = 0
+    for start, dur, f0, f1, vol in ((0.0, 0.13, 640, 600, 0.45), (0.18, 0.32, 720, 640, 0.65)):
+        m = int(dur * SR); t = np.arange(m) / SR
+        f = np.linspace(f0, f1, m) * (1 + 0.05 * np.sin(np.pi * t / dur)) * (1 + 0.012 * np.sin(2 * np.pi * 17 * t))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        env = np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 0.6
+        breath = np.convolve(np.random.default_rng(4).normal(0, 1, m), np.ones(18) / 18, 'same') * 0.12
+        a = int(start * SR); out[a:a + m] += vol * env * (np.sin(ph) + 0.18 * np.sin(2 * ph) + 0.06 * np.sin(3 * ph) + breath)
+    return out
+
 def croak():  # frog leaps
     b = buf(0.35)
     n = int(0.25 * SR); t = np.arange(n) / SR
@@ -160,7 +172,7 @@ def thunder():  # the lightning strike: a sharp crack, then a rolling rumble
     O(b, 55, 'sine', 0.0, 0.6, 0.5, 35); return b
 
 SOUNDS = {'Flap': flap, 'Moth': moth, 'MothGold': moth_gold, 'Hurt': lose_life, 'LevelStart': level_start, 'LevelClear': level_clear,
-          'Star': star, 'GameOver': game_over, 'Shot': shot, 'Pop': pop, 'Crack': crack, 'Armor': armor, 'Wind': wind, 'Croak': croak,
+          'Star': star, 'GameOver': game_over, 'Shot': shot, 'Pop': pop, 'Crack': crack, 'Armor': armor, 'Wind': wind, 'Croak': croak, 'Hoot': hoot,
           'Boom': boom, 'Whoosh': whoosh, 'Chime': chime,
           'SlowMo': slowmo, 'Ghost': ghost, 'GhostPass': ghost_pass, 'Magnet': magnet,
           'InfiniteOn': infinite_on, 'Shatter': shatter, 'Thunder': thunder}

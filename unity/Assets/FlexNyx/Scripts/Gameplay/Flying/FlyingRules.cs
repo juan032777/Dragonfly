@@ -31,10 +31,10 @@ namespace FlexNyx.Gameplay.Flying
             public float Cy => bottom ? Tip + Ry : Tip - Ry;
         }
 
-        public enum FoeKind { Wasp, Beetle, EmberBat, FireWisp, Magmite }
+        public enum FoeKind { Wasp, Beetle, Owlet, EmberBat, FireWisp, Magmite }
         public class Foe
         {
-            public FoeKind kind; public float x, y, y0, r, ph, vy, ty, cool; public int hp, hurt; public bool diving, dead, rear; public Transform view;
+            public FoeKind kind; public float x, y, y0, r, ph, vx, vy, ty, cool; public int hp, hurt; public bool diving, dead, rear; public Transform view;
             public bool beetle => kind == FoeKind.Beetle;
         }
         public enum FrogState { Idle, Alert, Leap }
@@ -480,6 +480,7 @@ namespace FlexNyx.Gameplay.Flying
                 if (e.rear) { e.x += 5.2f * (SlowMo ? 0.4f : 1f); e.y = e.y0 + Mathf.Sin(e.ph * 1.6f) * 7f; }
                 else if (e.kind == FoeKind.Beetle) { e.x -= s * 0.85f; e.y = e.y0 + Mathf.Sin(e.ph * 0.5f) * 10f; }
                 else if (e.kind == FoeKind.Wasp) { e.x -= s * 1.25f; e.y = e.y0 + Mathf.Sin(e.ph) * 34f; }
+                else if (e.kind == FoeKind.Owlet) StepOwlet(e, s, nx, ny);
                 else MoveFireFoe(e, s, nx, ny);
             }
 
@@ -499,7 +500,8 @@ namespace FlexNyx.Gameplay.Flying
                             foeCombo++; foeComboT = 100;
                             int earned = 2 + Mathf.Min(3, foeCombo / 4);   // f3Collect in ffReward
                             RunMoths += earned; MothsCaught++;
-                            Popup?.Invoke(e.x, e.y, (foeCombo > 2 ? foeCombo + "x " : "") + (e.beetle ? "CRACK" : "POP") + " +" + earned, false);
+                            Popup?.Invoke(e.x, e.y, (foeCombo > 2 ? foeCombo + "x " : "") + (e.beetle ? "CRACK" : e.kind == FoeKind.Owlet ? "HOOT" : "POP") + " +" + earned, false);
+                            if (e.kind == FoeKind.Owlet) OwletHit?.Invoke(e.x, e.y);
                             FoeKilled?.Invoke(e.x, e.y, e.beetle);
                             Removed?.Invoke(e.view); foes.RemoveAt(i);
                         }

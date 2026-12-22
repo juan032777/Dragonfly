@@ -22,8 +22,8 @@ namespace FlexNyx.Gameplay.OnFoot
         /// <summary>Frog Bog (index8.html W1_SEQ.e3). In the editor, keys 1 and 2 switch the test scene between the two.</summary>
         [System.NonSerialized] public string[] frogBogChunks =   // not saved in the scene, so this list is the only one
         {
-            "lilysafe", "lily", "frog", "sinksafe", "lilyFrog", "skim", "sinkLong", "smuglog", "checkpoint", "frogs3", "spider1", "tworoads", "sinkclimb", "frogpuzzle", "checkpoint",
-            "bigfrog1", "bigfrog2", "hidblock", "tree", "spider2", "lilygauntlet", "chute", "highpage", "highbranches", "skim2", "checkpoint",
+            "lilysafe", "lily", "frog", "sinksafe", "lilyFrog", "skim", "sinkLong", "smuglog", "checkpoint", "owlets1", "frogs3", "spider1", "tworoads", "sinkclimb", "frogpuzzle", "checkpoint",
+            "bigfrog1", "bigfrog2", "hidblock", "tree", "spider2", "lilygauntlet", "chute", "highpage", "highbranches", "skim2", "owlets2", "checkpoint",
             "swingfinale", "froglaunch", "treetoprun",
         };
         /// <summary>Levels redesigned for the remake (the density pass) use the layouts in this file, not the HTML game's chunk list.</summary>
@@ -272,6 +272,7 @@ namespace FlexNyx.Gameplay.OnFoot
             flex.CrateBroken = OnCrateBroken;
             flex.RideEnded = () => Toast("Thanks, Nyx!");
             flex.SwingStarted = () => { fx.Play("Shot", 0.6f, 0.1f); if (!swingHint) { swingHint = true; Toast("Push ◀ ▶ to swing · tap jump to let go"); } };
+            owletViews.Clear(); owletsMet = false;
             BuildLevelViews();
 
             if (resetLives) { lives = startingLives; moths = 0; }
@@ -1113,6 +1114,8 @@ namespace FlexNyx.Gameplay.OnFoot
                 }
             }
             StepBog(hy0, hy1);
+            StepOwlets(prevY, hy0, hy1);
+            if (phase != Phase.Playing) return;
             StepWaspsAndAcorns(prevY, hx0, hx1, hy0, hy1);
             if (phase != Phase.Playing) return;
             StepBeach(prevY, hy0, hy1);
@@ -1279,6 +1282,7 @@ namespace FlexNyx.Gameplay.OnFoot
                     if (Mathf.Abs(b.x - be.x) < 22f && Mathf.Abs(b.y - (be.y - 14f)) < 28f) { Defeat(be, "SPLASH +2"); hit = true; break; }
                 }
                 if (!hit) hit = BoltHitsWisp(b.x, b.y);
+                if (!hit) hit = BoltHitsOwlet(b.x, b.y);
                 if (!hit) hit = BoltHitsFire(b.x, b.y);
                 if (!hit) hit = BoltHitsDrake(b.x, b.y);
                 if (hit || b.life <= 0f) { Destroy(b.view.gameObject); bolts.RemoveAt(i); }
@@ -1476,6 +1480,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 sv.gameObject.SetActive(f.alive);
                 if (f.alive) sv.position = ToWorld(f.x, f.y, -0.1f);
             }
+            SyncOwlets();
             foreach (var b in bolts) b.view.position = ToWorld(b.x, b.y, -0.1f);
             foreach (var s in snacks) s.view.position = ToWorld(s.x, s.y, -0.1f);
         }
