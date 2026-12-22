@@ -50,7 +50,8 @@ namespace FlexNyx.Gameplay.Flight3D
         void Toast(string m) { toast = m; toastT = 1.6f; }
 
         float S => tuning.unitsPerUnity;
-        float LevelSeconds => Sky ? (level != null && level.theme == "sky" && level.durationSeconds > 0f ? level.durationSeconds : 72f)
+        float LevelSeconds => Climb ? (level != null && level.theme == "climb" && level.durationSeconds > 0f ? level.durationSeconds : 75f)
+                            : Sky ? (level != null && level.theme == "sky" && level.durationSeconds > 0f ? level.durationSeconds : 72f)
                             : River ? (level != null && level.theme == "river" && level.durationSeconds > 0f ? level.durationSeconds : 72f)
                                     : level != null && level.durationSeconds > 0f ? level.durationSeconds : tuning.levelSeconds;
         float UiScale => Screen.height / tuning.referenceScreenHeight;
@@ -67,8 +68,8 @@ namespace FlexNyx.Gameplay.Flight3D
                 Spawned = MakeView, Removed = o => { if (o.view != null) Destroy(o.view.gameObject); },
                 ShotSpawned = MakeShotView, ShotRemoved = sh => { if (sh.view != null) Destroy(sh.view.gameObject); },
                 ForkMode = !OpenAir,   // Hollow Tree Run: the tree splits every third ring (HTML mode 'fork')
-                River = River, Sky = Sky,
-                SpeedMultiplier = Sky && level != null && level.theme == "sky" && level.flightSpeedMultiplier > 0f ? level.flightSpeedMultiplier : 1f,
+                River = River, Sky = Sky, Climb = Climb,
+                SpeedMultiplier = level != null && ((Sky && level.theme == "sky") || (Climb && level.theme == "climb")) && level.flightSpeedMultiplier > 0f ? level.flightSpeedMultiplier : 1f,
                 ForkAhead = () => { Toast("↔ PICK A PATH!"); fx.Play("Whoosh", 0.5f, 0.05f); },
             };
             fire = new FlexFire(new FlyingTuning()); // same heat / overheat rules as side-scroll (ffTryFire)
@@ -100,7 +101,9 @@ namespace FlexNyx.Gameplay.Flight3D
             var tmp = GameObject.CreatePrimitive(PrimitiveType.Sphere); // borrow the pipeline's default material
             ringMaterial = new Material(tmp.GetComponent<Renderer>().sharedMaterial) { color = new Color(1f, 0.85f, 0.25f) };
             Destroy(tmp);
-            if (Sky) BuildSkyWorld();
+            sim.LevelDuration = LevelSeconds;
+            if (Climb) BuildClimbWorld();
+            else if (Sky) BuildSkyWorld();
             else if (River) BuildRiverWorld();
             else { BuildTunnel(); DressTunnel(); }
             BuildNyx();
@@ -114,7 +117,7 @@ namespace FlexNyx.Gameplay.Flight3D
             frames = 0; lives = startingLives; moths = 0; invincible = 0; flash = 0f; accumulator = 0f;
             phase = Phase.Playing;
             fx.PlayMusic("AncientForest"); fx.Play("LevelStart", 0.8f, 0f);
-            Toast(Sky ? "Race through the gates · dodge trees, birds and seed pods" : River ? "Fly over logs, under branches, through the waterfalls" : "↔ The tree splits ahead! One side hides a secret, the other has thorns.");
+            Toast(Climb ? "Climb to the Owl's nest · dodge branches & webs" : Sky ? "Race through the gates · dodge trees, birds and seed pods" : River ? "Fly over logs, under branches, through the waterfalls" : "↔ The tree splits ahead! One side hides a secret, the other has thorns.");
         }
 
         // ---------------------------------------------------------------- meshes
@@ -338,6 +341,7 @@ namespace FlexNyx.Gameplay.Flight3D
         {
             if (River && MakeRiverView(o)) return;
             if (Sky && MakeSkyView(o)) return;
+            if (Climb && MakeClimbView(o)) return;
             switch (o.kind)
             {
                 case Obj3DKind.Root:
@@ -469,6 +473,7 @@ namespace FlexNyx.Gameplay.Flight3D
         /// <summary>Editor test bot: steers for the next chest (good path) or ring, which the builder always puts on the safe side.</summary>
         void AutoSteer()
         {
+            if (Climb) { AutoClimb(); return; }
             float pz = sim.CamZ + tuning.nyxDistance;
             Obj3D best = null;
             foreach (var o in sim.Objects)
@@ -500,8 +505,8 @@ namespace FlexNyx.Gameplay.Flight3D
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
             if (kb != null && kb.bKey.wasPressedThisFrame) { autopilot = !autopilot; Toast(autopilot ? "Autopilot (B)" : "Autopilot off"); }
-            if (kb != null && !HubSession.FromHub && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame))
-            { testTheme = kb.digit3Key.wasPressedThisFrame ? 2 : kb.digit2Key.wasPressedThisFrame ? 1 : 0; SceneManager.LoadScene(SceneManager.GetActiveScene().name); return; }
+            if (kb != null && !HubSession.FromHub && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame))
+            { testTheme = kb.digit4Key.wasPressedThisFrame ? 3 : kb.digit3Key.wasPressedThisFrame ? 2 : kb.digit2Key.wasPressedThisFrame ? 1 : 0; SceneManager.LoadScene(SceneManager.GetActiveScene().name); return; }
 #endif
             input.Poll(Time.deltaTime);
             if (autopilot && phase == Phase.Playing) AutoSteer();
@@ -527,6 +532,7 @@ namespace FlexNyx.Gameplay.Flight3D
             hits.Clear(); got.Clear(); killed.Clear();
             if (River) StepRiverViews();
             if (Sky) StepSkyViews();
+            if (Climb) StepClimbViews();
             fire.Held = input.FireHeld && !OpenAir;
             if (input.FirePressed && !OpenAir) fire.TryFire(0f, 0f);
             input.ConsumeEvents();
@@ -597,6 +603,7 @@ namespace FlexNyx.Gameplay.Flight3D
             for (int i = 0; i < fireflies.Count; i += 3) fireflies[i].localScale = Vector3.one * (0.04f + 0.03f * Mathf.Abs(Mathf.Sin(tt * 3f + i)));
             nyxLight.intensity = flash > 0f ? 5f : 2f;
             nyxLight.color = flash > 0f ? new Color(1f, 0.3f, 0.2f) : new Color(190 / 255f, 120 / 255f, 1f);
+            if (Climb) SyncClimbViews();
         }
 
         // ---------------------------------------------------------------- HUD
@@ -627,7 +634,7 @@ namespace FlexNyx.Gameplay.Flight3D
             }
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             float w = Screen.width / s, h = tuning.referenceScreenHeight;
-            string name = Sky && (level == null || level.theme != "sky") ? "Treetop Sky Race" : River && (level == null || level.theme != "river") ? "River Rapids" : level != null ? level.displayName : "3D Flight Test";
+            string name = Climb && (level == null || level.theme != "climb") ? "Giant Tree Climb" : Sky && (level == null || level.theme != "sky") ? "Treetop Sky Race" : River && (level == null || level.theme != "river") ? "River Rapids" : level != null ? level.displayName : "3D Flight Test";
             int secs = Mathf.Max(0, Mathf.CeilToInt(LevelSeconds - frames / 60f));
             GUI.Label(new Rect(16, 40, 320, 24), name.ToUpperInvariant(), label);
             GUI.Label(new Rect(16, 62, 360, 24), $"{secs}s   Lives {lives}   Rings {sim.Rings}   Moths {moths}", label);

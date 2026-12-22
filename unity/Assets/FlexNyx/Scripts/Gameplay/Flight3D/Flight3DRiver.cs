@@ -16,7 +16,8 @@ namespace FlexNyx.Gameplay.Flight3D
         static int testTheme = -1;   // editor keys 1 / 2 / 3 pick Hollow Tree / River Rapids / Treetop Sky Race in the test scene
         bool River => testTheme >= 0 ? testTheme == 1 : level != null && level.theme == "river";
         bool Sky => testTheme >= 0 ? testTheme == 2 : level != null && level.theme == "sky";
-        bool OpenAir => River || Sky;
+        bool Climb => testTheme >= 0 ? testTheme == 3 : level != null && level.theme == "climb";
+        bool OpenAir => River || Sky || Climb;   // not the tunnel: no FIRE, no forks
 
         PropSet earth, riverSet;
         Transform nyxShadow;

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace FlexNyx.Gameplay.Flight3D
 {
-    public enum Obj3DKind { Root, Ring, Moth, Target, Fork, Chest, Thorn, Rock, Log, Branch, Fish, Gate, Spire, Birds, Pod, RaceGate }
+    public enum Obj3DKind { Root, Ring, Moth, Target, Fork, Chest, Thorn, Rock, Log, Branch, Fish, Gate, Spire, Birds, Pod, RaceGate, Web, Acorn }
 
     public class Obj3D
     {
@@ -19,6 +19,7 @@ namespace FlexNyx.Gameplay.Flight3D
         public float r, ph;         // river: rock radius; fish leap phase 0..1
         public int dir;             // river: fish leaps left (-1) or right (+1)
         public bool gateRing;       // river: the ring inside a waterfall's opening
+        public bool small;          // climb: a thin branch beside a web
         public Transform view;
     }
 
@@ -50,6 +51,84 @@ namespace FlexNyx.Gameplay.Flight3D
         public System.Action<Obj3D> Removed;
 
         public NyxFlight3D(Flight3DTuning tuning) { t = tuning; }
+
+        // ---------------------------------------------------------------- Giant Tree Climb (index8.html clInit / clSpawn / clUpdate)
+
+        /// <summary>
+        /// Giant Tree Climb: the camera orbits a giant trunk while climbing. Objects sit at an angle round the trunk (o.angle)
+        /// and a height (o.y, up is +). Nyx flies at radius ClimbRF; the stick moves her up/down and a little round the trunk.
+        /// </summary>
+        public bool Climb;
+        public const float ClimbRT = 80f, ClimbD = 260f, ClimbRF = 135f, ClimbAP = -0.2f;
+        public float ClimbAng, ClimbY, ClimbW = 0.5f, ClimbVY = 55f, ClimbNextA = 1.4f, LevelDuration = 75f;
+        public float? ClimbEndY;
+        public float ClimbPA => ClimbAng + ClimbAP + OX / 42f * 0.42f;
+        public float ClimbPY => ClimbY - OY / 42f * 125f;
+
+        void ClimbSpawn(float prog)
+        {
+            float A = ClimbNextA, dtA = (A - (ClimbAng + ClimbAP)) / ClimbW, bas = ClimbY + ClimbVY * dtA, r = Rnd();
+            void Moths(float off) { for (int k = 1; k <= 2; k++) Add(new Obj3D { kind = Obj3DKind.Moth, angle = A + k * 0.13f, y = bas + off, golden = k == 2 && Rnd() < 0.12f }); }
+            if (r < 0.38f)
+            {
+                // A pair of branches with a gap to fly through.
+                float g = (Rnd() * 2f - 1f) * 75f, half = 78f - prog * 18f;
+                Add(new Obj3D { kind = Obj3DKind.Branch, angle = A, y = bas + g + half + 10f });
+                Add(new Obj3D { kind = Obj3DKind.Branch, angle = A, y = bas + g - half - 10f });
+                if (Rnd() < 0.5f) Add(new Obj3D { kind = Obj3DKind.Branch, angle = A, y = bas + g + half + 130f });
+                Add(new Obj3D { kind = Obj3DKind.Ring, angle = A, y = bas + g });
+                if (Rnd() < 0.6f) Moths(g);
+            }
+            else if (r < 0.62f)
+            {
+                float off = (Rnd() * 2f - 1f) * 85f, ro = off > 0f ? off - 95f : off + 95f;
+                Add(new Obj3D { kind = Obj3DKind.Branch, angle = A, y = bas + off });
+                Add(new Obj3D { kind = Obj3DKind.Ring, angle = A, y = bas + ro });
+                if (Rnd() < 0.6f) Moths(ro);
+            }
+            else if (r < 0.84f)
+            {
+                float wo = (Rnd() * 2f - 1f) * 60f, wro = wo > 0f ? wo - 110f : wo + 110f;
+                Add(new Obj3D { kind = Obj3DKind.Web, angle = A, y = bas + wo });
+                Add(new Obj3D { kind = Obj3DKind.Branch, angle = A, y = bas + wo + 52f, small = true });
+                Add(new Obj3D { kind = Obj3DKind.Branch, angle = A, y = bas + wo - 52f, small = true });
+                Add(new Obj3D { kind = Obj3DKind.Ring, angle = A, y = bas + wro });
+                if (Rnd() < 0.6f) Moths(wro);
+            }
+            else
+            {
+                // Falling acorns: aimed to cross Nyx's height when she gets there.
+                for (int k = 0; k < 3; k++)
+                {
+                    float aA = A + k * 0.24f, adt = (aA - (ClimbAng + ClimbAP)) / ClimbW, tgt = ClimbY + ClimbVY * adt + (Rnd() * 2f - 1f) * 90f;
+                    Add(new Obj3D { kind = Obj3DKind.Acorn, angle = aA, y = tgt + 120f * adt, ph = 120f });
+                }
+                Add(new Obj3D { kind = Obj3DKind.Ring, angle = A + 0.36f, y = bas + (Rnd() * 2f - 1f) * 60f });
+            }
+            ClimbNextA += 0.9f - prog * 0.22f;
+        }
+
+        void StepClimb(List<Obj3D> hits, List<Obj3D> collected)
+        {
+            float prog = Mathf.Min(1f, Progress);
+            ClimbW = 0.5f * (1f + prog * 0.25f) * SpeedMultiplier; ClimbVY = 55f * (1f + prog * 0.25f) * SpeedMultiplier;
+            ClimbAng += ClimbW * Dt; ClimbY += ClimbVY * Dt;
+            if (prog < 0.9f) while (ClimbNextA < ClimbAng + 2.3f) ClimbSpawn(prog);
+            if (ClimbEndY == null && prog > 0.78f) ClimbEndY = ClimbY + ClimbVY * (1f - prog) * LevelDuration - 110f;
+            float PA = ClimbPA, PYc = ClimbPY;
+            foreach (var o in Objects)
+            {
+                if (o.kind == Obj3DKind.Acorn) o.y -= o.ph * Dt;
+                if (o.done || o.angle > PA) continue;
+                o.done = true;
+                float dh = Mathf.Abs(o.y - PYc);
+                if (o.kind == Obj3DKind.Ring) { if (dh < 22f) { Rings++; o.collected = true; collected.Add(o); } }
+                else if (o.kind == Obj3DKind.Moth) { if (dh < 18f) { o.collected = true; collected.Add(o); } }
+                else if ((o.kind == Obj3DKind.Branch && dh < (o.small ? 13f : 17f)) || (o.kind == Obj3DKind.Web && dh < 40f) || (o.kind == Obj3DKind.Acorn && dh < 17f)) hits.Add(o);
+            }
+            for (int i = Objects.Count - 1; i >= 0; i--)
+                if (Objects[i].angle < ClimbAng - 1.6f) { Removed?.Invoke(Objects[i]); Objects.RemoveAt(i); }
+        }
 
         // ---------------------------------------------------------------- Treetop Sky Race (index8.html skInit / skBuild / skUpdate)
 
@@ -259,6 +338,7 @@ namespace FlexNyx.Gameplay.Flight3D
             foreach (var sh in Shots) ShotRemoved?.Invoke(sh);
             Shots.Clear();
             Built = t.firstObjectZ; forkCount = 0; skipRootsUntil = 0f;
+            if (Climb) { ClimbAng = 0f; ClimbY = 0f; ClimbNextA = 1.4f; ClimbW = 0.5f; ClimbVY = 55f; ClimbEndY = null; OX = 0f; OY = 0f; }
             if (Sky)
             {
                 Built = 420f;
@@ -341,6 +421,7 @@ namespace FlexNyx.Gameplay.Flight3D
         {
             if (River) { StepRiver(hitRoots, collected); return; }
             if (Sky) { StepSky(hitRoots, collected); return; }
+            if (Climb) { StepClimb(hitRoots, collected); return; }
             float spd = Speed;
             CamZ += spd * Dt;
             Build();
