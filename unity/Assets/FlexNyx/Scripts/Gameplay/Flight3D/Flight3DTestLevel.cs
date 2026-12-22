@@ -44,6 +44,11 @@ namespace FlexNyx.Gameplay.Flight3D
         Material ringMaterial;
         readonly List<Obj3D> hits = new List<Obj3D>(), got = new List<Obj3D>();
 
+        PropSet hollow, forest;
+        FlexNyx.Gameplay.LevelFx fx;
+        string toast; float toastT;
+        void Toast(string m) { toast = m; toastT = 1.6f; }
+
         float S => tuning.unitsPerUnity;
         float LevelSeconds => level != null && level.durationSeconds > 0f ? level.durationSeconds : tuning.levelSeconds;
         float UiScale => Screen.height / tuning.referenceScreenHeight;
@@ -53,10 +58,14 @@ namespace FlexNyx.Gameplay.Flight3D
         {
             level = HubSession.LevelOr(level); // the level picked in the hub, if we came from there
             Application.targetFrameRate = 60;
+            hollow = PropSet.Load("hollowtree"); forest = PropSet.Load("ancientforest");
+            fx = gameObject.AddComponent<FlexNyx.Gameplay.LevelFx>();
             sim = new NyxFlight3D(tuning)
             {
                 Spawned = MakeView, Removed = o => { if (o.view != null) Destroy(o.view.gameObject); },
                 ShotSpawned = MakeShotView, ShotRemoved = sh => { if (sh.view != null) Destroy(sh.view.gameObject); },
+                ForkMode = true,   // Hollow Tree Run: the tree splits every third ring (HTML mode 'fork')
+                ForkAhead = () => { Toast("↔ PICK A PATH!"); fx.Play("Whoosh", 0.5f, 0.05f); },
             };
             fire = new FlexFire(new FlyingTuning()); // same heat / overheat rules as side-scroll (ffTryFire)
             input = new Flight3DInput { tuning = tuning, sim = sim, UiScale = () => UiScale, IsOnButton = OnHudButton, IsOnFireButton = OnFireButton };
@@ -74,7 +83,8 @@ namespace FlexNyx.Gameplay.Flight3D
             RenderSettings.fogColor = cam.backgroundColor;
             RenderSettings.fogStartDistance = 10f;
             RenderSettings.fogEndDistance = tuning.buildAhead / S;
-            RenderSettings.ambientLight = new Color(0.35f, 0.3f, 0.25f);
+            RenderSettings.ambientLight = new Color(0.16f, 0.17f, 0.11f);
+            RenderSettings.fogStartDistance = 6f;
 
             ringMesh = TorusMesh(tuning.ringRadius / S, 0.07f, 28, 8);
             var glowSrc = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -87,6 +97,7 @@ namespace FlexNyx.Gameplay.Flight3D
             ringMaterial = new Material(tmp.GetComponent<Renderer>().sharedMaterial) { color = new Color(1f, 0.85f, 0.25f) };
             Destroy(tmp);
             BuildTunnel();
+            DressTunnel();
             BuildNyx();
             Restart();
         }
@@ -97,6 +108,8 @@ namespace FlexNyx.Gameplay.Flight3D
             fire.Reset(); targetsHit = 0;
             frames = 0; lives = startingLives; moths = 0; invincible = 0; flash = 0f; accumulator = 0f;
             phase = Phase.Playing;
+            fx.PlayMusic("AncientForest"); fx.Play("LevelStart", 0.8f, 0f);
+            Toast("↔ The tree splits ahead! One side hides a secret, the other has thorns.");
         }
 
         // ---------------------------------------------------------------- meshes
@@ -143,10 +156,100 @@ namespace FlexNyx.Gameplay.Flight3D
             var col = go.GetComponent<Collider>(); if (col != null) Destroy(col);
             go.name = "Tunnel";
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
-            go.GetComponent<Renderer>().material.color = new Color(0x6c / 255f, 0x46 / 255f, 0x28 / 255f);
+            var tm = go.GetComponent<Renderer>().material;
+            tm.color = Color.white;
+            tm.mainTexture = BarkTexture();
+            tm.mainTextureScale = new Vector2(4f, 1f);
+            if (tm.HasProperty("_Smoothness")) tm.SetFloat("_Smoothness", 0.15f);
             go.transform.SetParent(transform, false);
             tunnelView = go.transform;
         }
+
+        /// <summary>Bark inside the hollow tree: brown streaks running along the tunnel with moss patches (HTML wall/moss colours).</summary>
+        static Texture2D BarkTexture()
+        {
+            const int W = 256, Hh = 256;
+            var tex = new Texture2D(W, Hh, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear, name = "HollowBark" };
+            var px = new Color32[W * Hh];
+            Color bark = new Color(0x6c / 255f, 0x46 / 255f, 0x28 / 255f), dark = new Color(0.2f, 0.12f, 0.06f), moss = new Color(0x46 / 255f, 0x74 / 255f, 0x2e / 255f);
+            for (int y = 0; y < Hh; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    // Streaks along the tunnel (v runs along the length), wavy grain, then moss where low-frequency noise is high.
+                    float u = x / (float)W, v = y / (float)Hh;
+                    float grain = Mathf.PerlinNoise(u * 40f + Mathf.Sin(v * 12f) * 0.8f, v * 3f);
+                    float crack = Mathf.PerlinNoise(u * 18f, v * 1.5f + 7f);
+                    var c = Color.Lerp(dark, bark, 0.2f + grain * 0.6f);
+                    if (crack < 0.28f) c = Color.Lerp(c, dark * 0.6f, (0.28f - crack) * 3f);
+                    float m = Mathf.PerlinNoise(u * 6f + 11f, v * 6f + 3f) * 0.7f + Mathf.PerlinNoise(u * 22f, v * 22f) * 0.3f;
+                    if (m > 0.6f) c = Color.Lerp(c, moss * (0.8f + grain * 0.4f), Mathf.Clamp01((m - 0.6f) * 6f));
+                    px[y * W + x] = c;
+                }
+            // Seamless across u (around the tunnel): blend the last columns into the first.
+            for (int y = 0; y < Hh; y++)
+                for (int x = 0; x < 16; x++)
+                {
+                    float k = x / 16f; int a = y * W + (W - 16 + x), b = y * W + x;
+                    px[a] = Color32.Lerp(px[a], px[b], k);
+                }
+            tex.SetPixels32(px); tex.Apply(true);
+            return tex;
+        }
+
+        Transform Model(PropSet set, string name, Transform parent)
+        {
+            var prefab = set != null ? set.Get(name) : null;
+            if (prefab == null) return null;
+            var holder = new GameObject(name).transform; holder.SetParent(parent, false);
+            var go = Instantiate(prefab, holder);
+            go.transform.localPosition = Vector3.zero;
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return holder;
+        }
+
+        float EndZ => tuning.speed * LevelSeconds * (1f + tuning.speedRamp * 0.5f) + tuning.nyxDistance;
+
+        /// <summary>Glowing mushrooms on the walls, drifting fireflies and the light at the end of the tree.</summary>
+        void DressTunnel()
+        {
+            var rnd = new System.Random(8);
+            var root = new GameObject("Tunnel dressing").transform; root.SetParent(transform, false);
+            for (float z = 200f; z < EndZ + 400f; z += 70f + (float)rnd.NextDouble() * 90f)
+            {
+                float a = (float)rnd.NextDouble() * 6.2832f, r = tuning.radius * 0.97f;
+                var v = Model(hollow, rnd.NextDouble() < 0.6 ? "WallShroom" : "WallShroomGreen", root);
+                if (v == null) break;
+                var wall = U(TunnelPath.X(z) + Mathf.Cos(a) * r, TunnelPath.Y(z) + Mathf.Sin(a) * r, z);
+                var centre = U(TunnelPath.X(z), TunnelPath.Y(z), z);
+                v.position = wall;
+                v.rotation = Quaternion.FromToRotation(Vector3.up, (centre - wall).normalized);
+                v.localScale = Vector3.one * (0.7f + (float)rnd.NextDouble() * 0.6f);
+            }
+            var flyMat = new Material(ringMaterial) { color = new Color(0.8f, 1f, 0.5f) };
+            flyMat.EnableKeyword("_EMISSION"); flyMat.SetColor("_EmissionColor", new Color(0.78f, 1f, 0.5f) * 2.5f);
+            for (int i = 0; i < 220; i++)
+            {
+                float z = (float)rnd.NextDouble() * (EndZ + 300f), a = (float)rnd.NextDouble() * 6.2832f, rr = tuning.radius * (0.55f + (float)rnd.NextDouble() * 0.4f);
+                var f = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(f.GetComponent<Collider>());
+                f.transform.SetParent(root, false); f.GetComponent<Renderer>().sharedMaterial = flyMat;
+                f.transform.localScale = Vector3.one * 0.06f;
+                f.transform.position = U(TunnelPath.X(z) + Mathf.Cos(a) * rr, TunnelPath.Y(z) + Mathf.Sin(a) * rr, z);
+                fireflies.Add(f.transform);
+            }
+            // The way out: a bright disc of daylight (HTML endIn/endMid) with a warm light pouring in.
+            float ez = EndZ + 80f;
+            var exit = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(exit.GetComponent<Collider>());
+            exit.transform.SetParent(root, false);
+            exit.transform.position = U(TunnelPath.X(ez), TunnelPath.Y(ez), ez);
+            exit.transform.localScale = new Vector3(tuning.radius * 1.9f / S, tuning.radius * 1.9f / S, 0.2f);
+            var em = new Material(ringMaterial) { color = new Color(1f, 0.98f, 0.88f) };
+            em.EnableKeyword("_EMISSION"); em.SetColor("_EmissionColor", new Color(1f, 0.95f, 0.75f) * 4f);
+            exit.GetComponent<Renderer>().sharedMaterial = em;
+            var sun = new GameObject("Daylight").AddComponent<Light>();
+            sun.type = LightType.Point; sun.range = 40f; sun.intensity = 6f; sun.color = new Color(0.85f, 0.95f, 0.6f);
+            sun.transform.SetParent(root, false); sun.transform.position = exit.transform.position - new Vector3(0f, 0f, 2f);
+        }
+        readonly List<Transform> fireflies = new List<Transform>();
 
         static Mesh TorusMesh(float R, float r, int seg, int tube)
         {
@@ -221,8 +324,8 @@ namespace FlexNyx.Gameplay.Flight3D
             nyxLight = new GameObject("Nyx glow").AddComponent<Light>();
             nyxLight.type = LightType.Point;
             nyxLight.color = new Color(190 / 255f, 120 / 255f, 255 / 255f);
-            nyxLight.range = 9f;
-            nyxLight.intensity = 3f;
+            nyxLight.range = 7f;
+            nyxLight.intensity = 2f;
             nyxLight.transform.SetParent(nyxView, false);
         }
 
@@ -232,13 +335,63 @@ namespace FlexNyx.Gameplay.Flight3D
             {
                 case Obj3DKind.Root:
                 {
-                    var t = Prim(PrimitiveType.Cylinder, transform, new Color(0.35f, 0.24f, 0.14f));
                     float cx = TunnelPath.X(o.z) + o.nx * o.offset, cy = TunnelPath.Y(o.z) + o.ny * o.offset;
-                    t.position = U(cx, cy, o.z);
                     var dir = new Vector3(Mathf.Cos(o.angle), -Mathf.Sin(o.angle), 0f);
-                    t.rotation = Quaternion.FromToRotation(Vector3.up, dir);
                     float thick = tuning.rootHalfWidth * 2f / S;
-                    t.localScale = new Vector3(thick, tuning.radius * 1.1f / S, thick);
+                    var t = Model(hollow, "Root", transform);
+                    if (t != null)
+                    {
+                        t.rotation = Quaternion.FromToRotation(Vector3.right, dir);
+                        t.localScale = new Vector3(tuning.radius * 2.3f / S, thick * 1.1f, thick * 1.1f);
+                    }
+                    else
+                    {
+                        t = Prim(PrimitiveType.Cylinder, transform, new Color(0.35f, 0.24f, 0.14f));
+                        t.rotation = Quaternion.FromToRotation(Vector3.up, dir);
+                        t.localScale = new Vector3(thick, tuning.radius * 1.1f / S, thick);
+                    }
+                    t.position = U(cx, cy, o.z);
+                    o.view = t;
+                    break;
+                }
+                case Obj3DKind.Fork:
+                {
+                    // The divider follows the tunnel's curve in short slabs.
+                    var holder = new GameObject("Fork").transform; holder.SetParent(transform, false);
+                    float R = tuning.radius * 1.05f;
+                    for (float z = o.z; z < o.z1; z += 40f)
+                    {
+                        float zm = Mathf.Min(z + 20f, o.z1), depth = Mathf.Min(40f, o.z1 - z);
+                        var w = Model(hollow, "ForkWall", holder) ?? Prim(PrimitiveType.Cube, holder, new Color(0.42f, 0.27f, 0.15f));
+                        w.position = U(TunnelPath.X(zm), TunnelPath.Y(zm), zm) + (w.childCount > 0 ? new Vector3(0f, -R / S, 0f) : Vector3.zero);
+                        w.localScale = new Vector3(20f / S, R * 2f / S, depth / S + 0.02f);
+                        if (!o.axisX) w.RotateAround(U(TunnelPath.X(zm), TunnelPath.Y(zm), zm), Vector3.forward, 90f);
+                    }
+                    o.view = holder;
+                    break;
+                }
+                case Obj3DKind.Chest:
+                {
+                    var t = Model(hollow, "Chest", transform) ?? Prim(PrimitiveType.Cube, transform, new Color(0.8f, 0.55f, 0.2f));
+                    t.localScale = Vector3.one * 0.45f;
+                    t.position = U(o.x, o.y + 4f, o.z);
+                    fx.Glow(t, new Color(1f, 0.85f, 0.45f) * 0.6f, 2.2f).transform.localPosition = new Vector3(0f, 0.4f, -0.3f);
+                    o.view = t;
+                    break;
+                }
+                case Obj3DKind.Thorn:
+                {
+                    var t = Model(hollow, "ThornBall", transform) ?? Prim(PrimitiveType.Sphere, transform, new Color(0.25f, 0.18f, 0.25f));
+                    t.localScale = Vector3.one * 0.85f;
+                    t.position = U(o.x, o.y, o.z);
+                    o.view = t;
+                    break;
+                }
+                case Obj3DKind.Ring when hollow != null && hollow.Get("GoldRing") != null:
+                {
+                    var t = Model(hollow, "GoldRing", transform);
+                    t.localScale = Vector3.one * (tuning.ringRadius / S);
+                    t.position = U(o.x, o.y, o.z);
                     o.view = t;
                     break;
                 }
@@ -250,6 +403,15 @@ namespace FlexNyx.Gameplay.Flight3D
                     go.transform.SetParent(transform, false);
                     go.transform.position = U(o.x, o.y, o.z);
                     o.view = go.transform;
+                    break;
+                }
+                case Obj3DKind.Target when forest != null && forest.Get("Wasp") != null:
+                {
+                    var t = Model(forest, "Wasp", transform);
+                    t.localScale = Vector3.one * 0.9f;
+                    t.rotation = Quaternion.Euler(0f, 90f, 0f);   // facing Nyx, back up the tunnel
+                    t.position = U(o.x, o.y, o.z);
+                    o.view = t;
                     break;
                 }
                 case Obj3DKind.Target:
@@ -270,6 +432,8 @@ namespace FlexNyx.Gameplay.Flight3D
                 }
                 default:
                 {
+                    var mt = Model(forest, o.golden ? "MothGold" : "Moth", transform);
+                    if (mt != null) { mt.localScale = Vector3.one * 0.55f; mt.position = U(o.x, o.y, o.z); o.view = mt; break; }
                     var t = Prim(PrimitiveType.Sphere, transform, o.golden ? new Color(1f, 0.85f, 0.2f) : new Color(0.6f, 0.8f, 1f));
                     t.localScale = Vector3.one * 0.25f;
                     t.position = U(o.x, o.y, o.z);
@@ -293,9 +457,33 @@ namespace FlexNyx.Gameplay.Flight3D
 
         // ---------------------------------------------------------------- loop
 
+        bool god, autopilot;
+
+        /// <summary>Editor test bot: steers for the next chest (good path) or ring, which the builder always puts on the safe side.</summary>
+        void AutoSteer()
+        {
+            float pz = sim.CamZ + tuning.nyxDistance;
+            Obj3D best = null;
+            foreach (var o in sim.Objects)
+            {
+                if (o.done || o.z < pz) continue;
+                bool ok = o.kind == Obj3DKind.Ring || (o.kind == Obj3DKind.Chest && o.z - pz < 700f);
+                if (!ok) continue;
+                if (best == null || (o.kind == Obj3DKind.Chest && best.kind != Obj3DKind.Chest) || (o.kind == best.kind && o.z < best.z)) best = o;
+            }
+            if (best == null) return;
+            sim.SetOffset(best.x - TunnelPath.X(best.z), best.y - TunnelPath.Y(best.z));
+        }
+
         void Update()
         {
+#if UNITY_EDITOR
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
+            if (kb != null && kb.bKey.wasPressedThisFrame) { autopilot = !autopilot; Toast(autopilot ? "Autopilot (B)" : "Autopilot off"); }
+#endif
             input.Poll(Time.deltaTime);
+            if (autopilot && phase == Phase.Playing) AutoSteer();
             if (phase != Phase.Playing)
             {
                 if (input.AnyPress) Restart();
@@ -327,25 +515,30 @@ namespace FlexNyx.Gameplay.Flight3D
             foreach (var o in killed)
             {
                 targetsHit++; moths += 2;
+                fx.Play("Pop", 0.7f, 0.1f); if (o.view != null) fx.Burst(o.view.position, new Color(1f, 0.85f, 0.3f), 14, 3f, 0.12f, 0.5f);
                 if (o.view != null) o.view.gameObject.SetActive(false);
             }
             foreach (var o in got)
             {
-                moths += o.kind == Obj3DKind.Ring ? 1 : (o.golden ? 3 : 1);
+                if (o.kind == Obj3DKind.Chest) { moths += 12; Toast("💎 SECRET PATH! +12"); fx.Play("Chime", 0.9f, 0f); }
+                else moths += o.kind == Obj3DKind.Ring ? 1 : (o.golden ? 3 : 1);
+                if (o.kind == Obj3DKind.Ring) fx.Play("Star", 0.6f, 0.05f); else if (o.kind == Obj3DKind.Moth) fx.Play(o.golden ? "MothGold" : "Moth", 0.6f, 0.05f);
+                if (o.view != null) fx.Burst(o.view.position, o.kind == Obj3DKind.Ring ? new Color(1f, 0.85f, 0.3f) : new Color(0.7f, 0.85f, 1f), o.kind == Obj3DKind.Chest ? 30 : 10, 2.5f, 0.1f, 0.5f);
                 if (o.view != null) o.view.gameObject.SetActive(false);
             }
+            if (hits.Count > 0 && invincible <= 0 && god) invincible = tuning.invincibleFrames;
             if (hits.Count > 0 && invincible <= 0)
             {
-                flash = 0.45f;
+                flash = 0.45f; fx.Play("Hurt", 0.85f, 0.02f);
                 lives--;
                 invincible = tuning.invincibleFrames;
-                if (lives <= 0) { phase = Phase.GameOver; return; }
+                if (lives <= 0) { phase = Phase.GameOver; fx.Play("GameOver", 0.9f, 0f); fx.StopMusic(0.8f); return; }
             }
             frames++;
             sim.Progress = Mathf.Min(1f, frames / (LevelSeconds * 60f));
             if (sim.Progress >= 1f)
             {
-                phase = Phase.Cleared;
+                phase = Phase.Cleared; fx.Play("LevelClear", 0.9f, 0f); fx.StopMusic(1.2f);
                 GameState.AddMoths(moths);
                 GameState.RecordLevel(level != null ? level.id : "test_3d", sim.Rings * 100, 0, moths);
                 GameState.Save();
@@ -367,7 +560,17 @@ namespace FlexNyx.Gameplay.Flight3D
             bool visible = invincible == 0 || (invincible / 4) % 2 == 0;
             foreach (var r in nyxRenderers) r.enabled = visible;
             foreach (var sh in sim.Shots) if (sh.view != null) sh.view.position = U(sh.x, sh.y, sh.z);
-            nyxLight.intensity = flash > 0f ? 6f : 3f;
+            float tt = Time.time;
+            foreach (var o in sim.Objects)
+            {
+                if (o.view == null) continue;
+                if (o.kind == Obj3DKind.Ring) o.view.localRotation = Quaternion.Euler(0f, 0f, tt * 40f);
+                else if (o.kind == Obj3DKind.Moth) o.view.localRotation = Quaternion.Euler(0f, Mathf.Sin(tt * 3f + o.z) * 25f, 0f);
+                else if (o.kind == Obj3DKind.Thorn) o.view.localRotation = Quaternion.Euler(tt * 30f, tt * 50f, 0f);
+                else if (o.kind == Obj3DKind.Chest) o.view.localRotation = Quaternion.Euler(0f, Mathf.Sin(tt * 2f) * 20f, 0f);
+            }
+            for (int i = 0; i < fireflies.Count; i += 3) fireflies[i].localScale = Vector3.one * (0.04f + 0.03f * Mathf.Abs(Mathf.Sin(tt * 3f + i)));
+            nyxLight.intensity = flash > 0f ? 5f : 2f;
             nyxLight.color = flash > 0f ? new Color(1f, 0.3f, 0.2f) : new Color(190 / 255f, 120 / 255f, 1f);
         }
 
@@ -423,6 +626,8 @@ namespace FlexNyx.Gameplay.Flight3D
                 GUI.Box(new Rect(k.x - 16, k.y - 16, 32, 32), GUIContent.none);
             }
             if (phase == Phase.Playing && frames < 240) GUI.Label(new Rect(0, h * 0.7f, w, 30), "Drag to steer · fly through rings · FIRE at the bugs", center);
+            if (toastT > 0f) { if (Event.current.type == EventType.Repaint) toastT -= Time.deltaTime; GUI.Label(new Rect(0, h * 0.2f, w, 30), toast, center); }
+            if (phase != Phase.Playing) { var pc = GUI.color; GUI.color = new Color(0f, 0f, 0f, 0.55f); GUI.DrawTexture(new Rect(0, h * 0.4f - 10, w, 100), Texture2D.whiteTexture); GUI.color = pc; }
             if (phase == Phase.Cleared) GUI.Label(new Rect(0, h * 0.4f, w, 80), "LEVEL CLEAR\n<size=16>tap to fly again</size>", big);
             if (phase == Phase.GameOver) GUI.Label(new Rect(0, h * 0.4f, w, 80), "GAME OVER\n<size=16>tap to try again</size>", big);
         }

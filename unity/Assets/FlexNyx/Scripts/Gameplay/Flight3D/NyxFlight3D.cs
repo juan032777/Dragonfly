@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace FlexNyx.Gameplay.Flight3D
 {
-    public enum Obj3DKind { Root, Ring, Moth, Target }
+    public enum Obj3DKind { Root, Ring, Moth, Target, Fork, Chest, Thorn }
 
     public class Obj3D
     {
@@ -12,6 +12,10 @@ namespace FlexNyx.Gameplay.Flight3D
         public float angle, nx, ny, offset; // root: crossing bar along angle, at offset along its normal
         public bool golden, done, collected;
         public bool alive = true; // targets
+        public float z1;            // fork: the split runs from z to z1
+        public bool axisX;          // fork: the divider splits left/right (true) or up/down (false)
+        public int good;            // fork: which side (+1 / -1) holds the chest
+        public bool bumped, told;
         public Transform view;
     }
 
@@ -29,6 +33,10 @@ namespace FlexNyx.Gameplay.Flight3D
         public float Progress; // 0..1 over the level (HTML colorP)
         public float Built;
         public int Rings;
+        /// <summary>Hollow Tree Run's 'fork' style (index8.html F3 mode 'fork'): every third ring the tree splits.</summary>
+        public bool ForkMode;
+        int forkCount;
+        public System.Action ForkAhead;
         public readonly List<Obj3D> Objects = new List<Obj3D>();
 
         public class Shot { public float x, y, z; public Transform view; }
@@ -52,7 +60,7 @@ namespace FlexNyx.Gameplay.Flight3D
             Objects.Clear();
             foreach (var sh in Shots) ShotRemoved?.Invoke(sh);
             Shots.Clear();
-            Built = t.firstObjectZ;
+            Built = t.firstObjectZ; forkCount = 0; skipRootsUntil = 0f;
         }
 
         public float Speed => t.speed * (1f + Mathf.Min(1f, Progress) * t.speedRamp);
@@ -64,7 +72,7 @@ namespace FlexNyx.Gameplay.Flight3D
             {
                 float z = Built, a = Rnd() * 3.1416f;
                 float nx = Mathf.Cos(a + 1.5708f), ny = Mathf.Sin(a + 1.5708f), d = 10f + Rnd() * 12f;
-                Add(new Obj3D { kind = Obj3DKind.Root, z = z, angle = a, nx = nx, ny = ny, offset = d });
+                if (z > skipRootsUntil) Add(new Obj3D { kind = Obj3DKind.Root, z = z, angle = a, nx = nx, ny = ny, offset = d });
                 if (prog > 0.45f && Rnd() < 0.35f + prog * 0.3f)
                 {
                     float a2 = a + 1.2f + Rnd() * 0.7f;
@@ -73,6 +81,7 @@ namespace FlexNyx.Gameplay.Flight3D
                 }
                 float rz = z + t.gap * 0.5f;
                 Add(new Obj3D { kind = Obj3DKind.Ring, z = rz, x = TunnelPath.X(rz) - nx * t.ringOffset, y = TunnelPath.Y(rz) - ny * t.ringOffset });
+                if (ForkMode && ++forkCount % 3 == 0 && rz > 600f) AddFork(rz);
                 if (Rnd() < 0.6f)
                 {
                     for (int k = 1; k <= 2; k++)
@@ -92,6 +101,31 @@ namespace FlexNyx.Gameplay.Flight3D
 
         void Add(Obj3D o) { Objects.Add(o); Spawned?.Invoke(o); }
 
+        /// <summary>The tree splits: a divider wall, a chest down the good side, three thorn pods down the other (HTML f3Build 'fork').</summary>
+        void AddFork(float rz)
+        {
+            float z0 = rz + t.gap * 0.35f, z1 = z0 + t.gap * 1.1f;
+            bool ax = Rnd() < 0.6f; int good = Rnd() < 0.5f ? 1 : -1;
+            float zm = (z0 + z1) / 2f, off = 28f;
+            // Roots inside the split would block a side completely: clear them (HTML filters them out).
+            for (int i = Objects.Count - 1; i >= 0; i--)
+            {
+                var o = Objects[i];
+                if (o.kind == Obj3DKind.Root && o.z > z0 - 60f && o.z < z1 + 60f) { Removed?.Invoke(o); Objects.RemoveAt(i); }
+            }
+            Add(new Obj3D { kind = Obj3DKind.Fork, z = z0, z1 = z1, axisX = ax, good = good });
+            Add(new Obj3D { kind = Obj3DKind.Chest, z = zm, x = TunnelPath.X(zm) + (ax ? good * off : 0f), y = TunnelPath.Y(zm) + (ax ? 0f : good * off) });
+            for (int k = 0; k < 3; k++)
+            {
+                float tz = z0 + (z1 - z0) * (0.2f + k * 0.3f);
+                Add(new Obj3D { kind = Obj3DKind.Thorn, z = tz,
+                    x = TunnelPath.X(tz) + (ax ? -good * off : (k - 1) * 16f),
+                    y = TunnelPath.Y(tz) + (ax ? (k - 1) * 16f : -good * off) });
+            }
+            skipRootsUntil = Mathf.Max(skipRootsUntil, z1 + 60f);
+        }
+        float skipRootsUntil;
+
         /// <summary>One step. Returns objects Nyx passed this step that hit her or were collected.</summary>
         public void Step(List<Obj3D> hitRoots, List<Obj3D> collected)
         {
@@ -104,12 +138,27 @@ namespace FlexNyx.Gameplay.Flight3D
             PY += (ccy + OY - PY) * k;
             VX = (PX - opx) / Dt;
             float kc = Mathf.Min(1f, Dt * t.cameraFollowRate), w = t.cameraNyxWeight;
+            // Inside a split the camera stays on Nyx's side, so the divider isn't filling the view.
+            foreach (var o in Objects) if (o.kind == Obj3DKind.Fork && pz > o.z - 120f && pz < o.z1 + 60f) { w = 0.95f; kc = Mathf.Min(1f, Dt * t.cameraFollowRate * 2f); break; }
             CamX += ((PX * w + ccx * (1f - w)) - CamX) * kc;
             CamY += ((PY * w + ccy * (1f - w) - t.cameraLift) - CamY) * kc;
 
             foreach (var o in Objects)
             {
-                if (o.kind == Obj3DKind.Target) continue; // targets are shot, not flown into
+                if (o.kind != Obj3DKind.Fork || pz < o.z || pz > o.z1) continue;
+                float dv = o.axisX ? PX - ccx : PY - ccy;
+                if (!o.told) { o.told = true; ForkAhead?.Invoke(); }
+                if (Mathf.Abs(dv) < 10f)
+                {
+                    if (!o.bumped) { o.bumped = true; hitRoots.Add(o); }
+                    // Bounce off the divider toward the nearer side.
+                    if (o.axisX) OX += (dv >= 0f ? 1f : -1f) * 10f; else OY += (dv >= 0f ? 1f : -1f) * 10f;
+                    SetOffset(OX, OY);
+                }
+            }
+            foreach (var o in Objects)
+            {
+                if (o.kind == Obj3DKind.Target || o.kind == Obj3DKind.Fork) continue; // targets are shot, not flown into
                 if (o.done || o.z > pz || o.z < pz - spd * Dt * 1.6f) continue;
                 o.done = true;
                 if (o.kind == Obj3DKind.Ring)
@@ -120,6 +169,14 @@ namespace FlexNyx.Gameplay.Flight3D
                 {
                     if (Dist(PX - o.x, PY - o.y) < t.mothRadius) { o.collected = true; collected.Add(o); }
                 }
+                else if (o.kind == Obj3DKind.Chest)
+                {
+                    if (Dist(PX - o.x, PY - o.y) < 20f) { o.collected = true; collected.Add(o); }
+                }
+                else if (o.kind == Obj3DKind.Thorn)
+                {
+                    if (Dist(PX - o.x, PY - o.y) < 13f) hitRoots.Add(o);
+                }
                 else
                 {
                     float cx = TunnelPath.X(o.z), cy = TunnelPath.Y(o.z);
@@ -129,7 +186,7 @@ namespace FlexNyx.Gameplay.Flight3D
             }
             for (int i = Objects.Count - 1; i >= 0; i--)
             {
-                if (Objects[i].z <= CamZ - 20f) { Removed?.Invoke(Objects[i]); Objects.RemoveAt(i); }
+                if ((Objects[i].kind == Obj3DKind.Fork ? Objects[i].z1 : Objects[i].z) <= CamZ - 20f) { Removed?.Invoke(Objects[i]); Objects.RemoveAt(i); }
             }
         }
 
