@@ -46,6 +46,10 @@ namespace FlexNyx.Save
         public int dropsWon;                                 // Light Drops beaten
         public int build;                                    // which test version this save was made in; a new version starts a fresh run
         public float runTime;                                // seconds played in this run
+        public int seedsFound, seedsPlaced;                  // moon seeds picked up and set in their sockets, one bit each (0-3 the camps, 4 the Light Drop)
+        public int campsBeaten;                              // one bit for each alien camp
+        public int aliens, creatures, heartsLost, runMoths;  // for the results page
+        public bool awake;                                   // Old Mossback has woken: the test version is won
         public bool welcomed;                                // the first Greys, by the village, are beaten
         public bool glow = true;                             // bloom on or off (pause card)
         public int flySpeed = 1, runSpeed = 1;               // the speeds being tried out (pause card)

@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1473318613
+--- !u!1 &1140533012
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,9 +127,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1473318616}
-  - component: {fileID: 1473318615}
-  - component: {fileID: 1473318614}
+  - component: {fileID: 1140533015}
+  - component: {fileID: 1140533014}
+  - component: {fileID: 1140533013}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -137,21 +137,21 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!81 &1473318614
+--- !u!81 &1140533013
 AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1473318613}
+  m_GameObject: {fileID: 1140533012}
   m_Enabled: 1
---- !u!20 &1473318615
+--- !u!20 &1140533014
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1473318613}
+  m_GameObject: {fileID: 1140533012}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -196,13 +196,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &1473318616
+--- !u!4 &1140533015
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1473318613}
+  m_GameObject: {fileID: 1140533012}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -211,7 +211,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1991179040
+--- !u!1 &2008388539
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -219,8 +219,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1991179042}
-  - component: {fileID: 1991179041}
+  - component: {fileID: 2008388541}
+  - component: {fileID: 2008388540}
   m_Layer: 0
   m_Name: Web test menu
   m_TagString: Untagged
@@ -228,13 +228,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1991179041
+--- !u!114 &2008388540
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1991179040}
+  m_GameObject: {fileID: 2008388539}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 74e67a8109f893eff08f52b538c576fb, type: 3}
@@ -248,16 +248,16 @@ MonoBehaviour:
 
     3 lives, 2 lanterns, 3 hidden pages.'
   - On foot. Joystick on the left. Tap the right side to hop, hold to jump high, tap again in the air.
-  realm: 'New: two guns, the Greys, and Nyx fights with you. The first gun glows blue, north of the village. A Light Drop waits past it.'
+  realm: 'New: you can win it! Beat the 4 alien camps and the Light Drop, find 5 moon seeds, and take them to the Moon Tree.'
   font: {fileID: 12800000, guid: d0fc5fb5ae68d848881bd59326f9e40f, type: 3}
   version: Dec 22
---- !u!4 &1991179042
+--- !u!4 &2008388541
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1991179040}
+  m_GameObject: {fileID: 2008388539}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -270,5 +270,5 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1473318616}
-  - {fileID: 1991179042}
+  - {fileID: 1140533015}
+  - {fileID: 2008388541}

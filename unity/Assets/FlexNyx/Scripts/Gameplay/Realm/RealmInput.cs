@@ -86,6 +86,9 @@ namespace FlexNyx.Gameplay.Realm
             if (gun) { GunHeld = gunDown ? GunHeld + real : 0.0001f; } else if (gunDown) GunReleased = true; else GunHeld = 0f; gunDown = gun;
         }
 
+        /// <summary>The test bot plays with the same controls as a person.</summary>
+        public void Drive(Vector2 steer, Vector2 look, bool fire, bool main, bool mainPress, bool action, bool nyx) { Steer = Vector2.ClampMagnitude(steer, 1f); Look = look; Looking = look != Vector2.zero; Fire = fire; FirePressed = fire; Main = main || mainPress; MainPressed = mainPress; ActionPressed = action; NyxPressed = nyx; }
+
         void Touch(int id, Vector2 at, bool began)
         {
             if (began || !fingers.TryGetValue(id, out var f))

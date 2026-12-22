@@ -72,7 +72,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void Win()
         {
-            drop = DropState.Win; dropT = 0f; dropWait = 360f; save.dropsWon++; GameState.Save(); fx.PlayMusic("AncientForest", 3f); fx.Play("LevelClear", 0.9f); Big("The ship is running!"); fx.Burst(dropAt + Vector3.up * 8f, BeamGreen, 70, 9f, 0.6f, 1.3f);
+            drop = DropState.Win; dropT = 0f; dropWait = 360f; save.dropsWon++; if (!Has(4)) ShowSeed(4, dropAt + new Vector3(-4.5f, 1.2f, -3f)); GameState.Save(); fx.PlayMusic("AncientForest", 3f); fx.Play("LevelClear", 0.9f); Big("The ship is running!"); fx.Burst(dropAt + Vector3.up * 8f, BeamGreen, 70, 9f, 0.6f, 1.3f);
             var c = Spawn("SupplyCrate", dropAt + Vector3.up * 46f, Quaternion.Euler(0f, 25f, 0f), 1.15f); crate = c != null ? c.transform : null; crateV = 0f; crateDown = false; if (crate != null) { var b = Beam("Crate light", 0.9f, 22f, new Color(1f, 0.62f, 0.2f), out _); b.SetParent(crate, true); b.position = crate.position + Vector3.up; }
         }
         void StepCrate(float dt, Vector3 me)

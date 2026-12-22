@@ -17,14 +17,14 @@ namespace FlexNyx.Gameplay.Realm
         class Sort { public string set, model; public Way way; public float size, hp, speed, turn, tall; }
         static readonly Sort[] Sorts =
         {
-            new Sort { set = "ancientforest", model = "Beetle", way = Way.Walk, size = 1.25f, hp = 1f, speed = 7f, turn = 90f, tall = 0.7f },
-            new Sort { set = "ancientforest", model = "Wasp", way = Way.Air, size = 1.1f, hp = 0.5f, speed = 15f, turn = 90f, tall = 0.8f },
-            new Sort { set = "ancientforest", model = "Frog", way = Way.Hop, size = 1.25f, hp = 1f, speed = 7.5f, turn = 90f, tall = 0.9f },
-            new Sort { way = Way.Hop, size = 1.2f, hp = 1f, speed = 6.5f, turn = 180f, tall = 1.2f },
-            new Sort { way = Way.Air, size = 1.2f, hp = 0.5f, speed = 14f, turn = 180f, tall = 0.9f },
-            new Sort { set = "mossytrail", model = "Crab", way = Way.Walk, size = 1.15f, hp = 1.5f, speed = 6f, turn = 90f, tall = 0.7f },
-            new Sort { set = "mossytrail", model = "Spider", way = Way.Walk, size = 1.1f, hp = 1f, speed = 6.5f, turn = 90f, tall = 0.8f },
-            new Sort { set = "mossytrail", model = "Wisp", way = Way.Air, size = 1.1f, hp = 0.5f, speed = 11f, turn = 90f, tall = 0.8f },
+            new Sort { set = "ancientforest", model = "Beetle", way = Way.Walk, size = 1.8f, hp = 1f, speed = 7f, turn = 90f, tall = 0.7f },
+            new Sort { set = "ancientforest", model = "Wasp", way = Way.Air, size = 1.5f, hp = 0.5f, speed = 15f, turn = 90f, tall = 0.8f },
+            new Sort { set = "ancientforest", model = "Frog", way = Way.Hop, size = 1.8f, hp = 1f, speed = 7.5f, turn = 90f, tall = 0.9f },
+            new Sort { way = Way.Hop, size = 1.5f, hp = 1f, speed = 6.5f, turn = 180f, tall = 1.2f },
+            new Sort { way = Way.Air, size = 1.5f, hp = 0.5f, speed = 14f, turn = 180f, tall = 0.9f },
+            new Sort { set = "mossytrail", model = "Crab", way = Way.Walk, size = 1.7f, hp = 1.5f, speed = 6f, turn = 90f, tall = 0.7f },
+            new Sort { set = "mossytrail", model = "Spider", way = Way.Walk, size = 1.5f, hp = 1f, speed = 6.5f, turn = 90f, tall = 0.8f },
+            new Sort { set = "mossytrail", model = "Wisp", way = Way.Air, size = 1.4f, hp = 0.5f, speed = 11f, turn = 90f, tall = 0.8f },
             new Sort { way = Way.Air, size = 0.075f, hp = 1.5f, speed = 15f, turn = 0f, tall = 0.8f },
         };
         /// <summary>Who lives where: the same creatures as in the finished level with that name.</summary>
@@ -79,15 +79,15 @@ namespace FlexNyx.Gameplay.Realm
         {
             bool foot = mode == Mode.Walk, fly = mode == Mode.Fly, there = foot || fly; Vector3 me = foot ? walk.Position + Vector3.up * 0.9f : Me, go = fly ? sim.Forward * sim.Speed : foot ? new Vector3(walk.Velocity.x, 0f, walk.Velocity.y) : Vector3.zero; int room = MostAlive - AliveGreys - beasts.Count;
             // The nearest sleeping nest wakes up; far ones go back to sleep.
-            Nest pick = null; float near = fly ? 80f : 58f; bool busy = drop == DropState.Warn || drop == DropState.Fight;
-            foreach (var n in nests) { if (n.away > 0f) n.away -= dt; if (n.here || n.away > 0f || busy) continue; float d = Vector3.Distance(n.at, me); if (d < near) { near = d; pick = n; } }
+            Nest pick = null; float near = 999f, most = fly ? 85f : 60f; Vector3 ahead = fly ? sim.Forward : Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward; bool busy = drop == DropState.Warn || drop == DropState.Fight;
+            foreach (var n in nests) { if (n.away > 0f) n.away -= dt; if (n.here || n.away > 0f || busy) continue; float d = Vector3.Distance(n.at, me); if (d > most) continue; d *= 1.35f - 0.35f * Vector3.Dot((n.at - me).normalized, ahead); if (d < near) { near = d; pick = n; } }
             if (pick != null && room >= pick.count) { pick.here = true; for (int i = 0; i < pick.count; i++) { float a = i * 2.4f; Vector3 at = pick.at + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * (i == 0 ? 0f : 3f); at.y = solids.Floor(at.x, at.z, at.y + 2f); if (at.y < 0.2f) at = pick.at; if (Sorts[(int)pick.kind].way == Way.Air) at.y += 2.4f + i * 0.6f; AddBeast(pick.kind, at, pick); } }
             // Up in the air something comes to meet you.
             bool pack = false; foreach (var b in beasts) if (b.air) pack = true; if (fly && !busy && !pack) { airWait -= dt; if (airWait <= 0f && room >= 2 && sim.Position.y - Mathf.Max(0f, land.Height(sim.Position.x, sim.Position.z)) > 5f) SendPack(); }
             for (int i = beasts.Count - 1; i >= 0; i--)
             {
                 var b = beasts[i]; b.t += dt; b.age += dt; if (b.hurtT > 0f) b.hurtT -= dt; float d = Vector3.Distance(b.pos, me);
-                if (b.air ? d > 95f || b.doing == Doing.Leave && b.t > 2.5f : d > 105f) { if (b.nest != null) b.nest.here = false; bool last = true; foreach (var q in beasts) if (q != b && q.nest == b.nest && b.nest != null) last = false; if (!last && b.nest != null) b.nest.here = true; Forget(b); continue; }
+                if (b.air ? d > 95f || b.doing == Doing.Leave && b.t > 2.5f : d > 105f || d > 34f && b.doing == Doing.Calm && Vector3.Dot((b.pos - me).normalized, ahead) < -0.2f) { if (b.nest != null) b.nest.here = false; bool last = true; foreach (var q in beasts) if (q != b && q.nest == b.nest && b.nest != null) last = false; if (!last && b.nest != null) b.nest.here = true; Forget(b); continue; }
                 if (Sorts[(int)b.kind].way == Way.Air) StepFlyer(b, dt, me, go, there, fly); else StepWalker(b, dt, me, there && foot);
                 Touch(b, me, foot, fly); if (beasts.Contains(b)) Show(b, dt);
             }
@@ -127,7 +127,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>Walkers crouch, then run at you; hoppers come closer in hops.</summary>
         void StepWalker(Beast b, float dt, Vector3 me, bool there)
         {
-            var so = Sorts[(int)b.kind]; Vector3 to = me - b.pos; to.y = 0f; float d = to.magnitude; bool see = there && d < 13f && Mathf.Abs(me.y - b.pos.y) < 5f;
+            var so = Sorts[(int)b.kind]; Vector3 to = me - b.pos; to.y = 0f; float d = to.magnitude; bool see = there && d < 16f && Mathf.Abs(me.y - b.pos.y) < 5f;
             if (so.way == Way.Hop)
             {
                 if (b.hop > 0f || !b.grounded) { b.hop -= dt; b.vel.y -= 19f * dt; MoveBeast(b, new Vector3(b.vel.x, 0f, b.vel.z) * dt); b.pos.y += b.vel.y * dt; float y = solids.Floor(b.pos.x, b.pos.z, b.pos.y + 0.3f); if (b.pos.y <= y && b.vel.y < 0f) { b.pos.y = y; b.grounded = true; b.hop = 0f; b.vel = Vector3.zero; b.wait = see ? Random.Range(0.55f, 1.0f) : Random.Range(1.5f, 3.5f); b.doing = Doing.Calm; b.t = 0f; } return; }
@@ -153,13 +153,13 @@ namespace FlexNyx.Gameplay.Realm
         {
             if (!foot && !fly || b.doing == Doing.Leave) return; Vector3 d = b.Mid - me; float reach = foot ? 0.95f : 1.7f; if (new Vector2(d.x, d.z).sqrMagnitude > reach * reach || Mathf.Abs(d.y) > (foot ? 1.35f : 1.5f)) return;
             if (foot && !walk.OnGround && walk.VY < -1f && walk.Position.y > b.Mid.y - 0.1f) { walk.Launch(9.5f); fx.Play("Pop", 0.8f, 0.1f); HitBeast(b, 99f, Vector3.down); return; }
-            if (safeT > 0f || noHurt) return; fightT = 6f; Vector3 off = d; off.y = 0f; b.vel = (off.sqrMagnitude > 0.01f ? off.normalized : Vector3.forward) * 6f + Vector3.up * 2f; if (Sorts[(int)b.kind].way == Way.Air) { b.doing = Doing.Back; b.t = 0f; } else { b.doing = Doing.Calm; b.wait = 1.4f; } if (fly) sim.Speed *= 0.65f; fx.Burst(me, new Color(1f, 0.8f, 0.4f), 14, 3f, 0.25f, 0.35f); Hurt(null);
+            if (safeT > 0f || noHurt) return; fightT = 6f; Vector3 off = d; off.y = 0f; b.vel = (off.sqrMagnitude > 0.01f ? off.normalized : Vector3.forward) * 6f + Vector3.up * 2f; if (Sorts[(int)b.kind].way == Way.Air) { b.doing = Doing.Back; b.t = 0f; } else { b.doing = Doing.Calm; b.wait = 1.4f; } if (fly) sim.Speed *= 0.65f; fx.Burst(me, new Color(1f, 0.8f, 0.4f), 14, 3f, 0.25f, 0.35f); Hurt(null); if (fly) { safeT = Mathf.Max(safeT, 2.6f); foreach (var q in beasts) if (q.air) { q.wait = Mathf.Max(q.wait, 2.4f); if (q == b && q.kind != Critter.Drone) { q.doing = Doing.Leave; q.t = 0f; } } }     // one bump, then room to breathe
         }
 
         void HitBeast(Beast b, float power, Vector3 dir)
         {
             fightT = 6f; b.hp -= power; b.hurtT = 0.14f; if (b.hp > 0.001f) { fx.Play("Armor", 0.4f, 0.12f, 0.05f); fx.Burst(b.Mid, new Color(1f, 0.95f, 0.7f), 6, 2.2f, 0.2f, 0.25f); if (b.doing == Doing.Warn) { b.doing = Doing.Calm; b.wait = 0.9f; } return; }
-            bool drone = b.kind == Critter.Drone; fx.Play(drone ? "Boom" : "Pop", drone ? 0.5f : 0.7f, 0.12f); fx.Burst(b.Mid, drone ? BeamGreen : new Color(1f, 0.85f, 0.45f), 20, 3.4f, 0.3f, 0.55f); Moths(2, b.Mid); sinceHeart++; if (hearts < maxHearts && (sinceHeart >= 6 || Random.value < 0.08f)) { sinceHeart = 0; if (b.air) Heal("A heart!"); else Drop(PickKind.Heart, Gun.None, 0, b.Mid + Vector3.up * 0.5f); }
+            save.creatures++; bool drone = b.kind == Critter.Drone; fx.Play(drone ? "Boom" : "Pop", drone ? 0.5f : 0.7f, 0.12f); fx.Burst(b.Mid, drone ? BeamGreen : new Color(1f, 0.85f, 0.45f), 20, 3.4f, 0.3f, 0.55f); Moths(2, b.Mid); sinceHeart++; if (hearts < maxHearts && (sinceHeart >= 6 || Random.value < 0.08f)) { sinceHeart = 0; if (b.air) Heal("A heart!"); else Drop(PickKind.Heart, Gun.None, 0, b.Mid + Vector3.up * 0.5f); }
             bool last = b.nest != null; foreach (var q in beasts) if (q != b && q.nest == b.nest) last = false; if (last) { b.nest.here = false; b.nest.away = 150f; } Forget(b);
         }
 

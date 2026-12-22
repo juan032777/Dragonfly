@@ -59,7 +59,7 @@ namespace FlexNyx.Gameplay.Realm
                 StepCamp(p, dt);
                 float d = Vector3.Distance(p.at, me); if (p.away > 0f) p.away -= dt;
                 if (!p.here && d < 140f && p.away <= 0f) { p.here = true; for (int i = 0; i < p.who.Length; i++) { float a = i * 2.4f, r = i == 0 ? 0f : 4f + i; Vector3 at = p.at + new Vector3(Mathf.Sin(a) * r, 1f, Mathf.Cos(a) * r); AddGrey(p.who[i], at, p.group, p.roam, false); } }
-                else if (p.here && greys.Alive(p.group) == 0) { p.here = false; p.away = 240f; if (there && d < 60f) { Toast("All clear"); fx.Play("Star", 0.6f); Drop(PickKind.Ammo, Gun.None, 0, p.at + Vector3.up); if (p.who.Length > 2) Drop(PickKind.Heart, Gun.None, 0, p.at + new Vector3(1.5f, 1f, 0.5f)); } }
+                else if (p.here && greys.Alive(p.group) == 0) { p.here = false; p.away = 240f; CampBeaten(posts.IndexOf(p)); if (there && d < 90f) { fx.Play("Star", 0.6f); Drop(PickKind.Ammo, Gun.None, 0, p.at + Vector3.up); if (p.who.Length > 2) Drop(PickKind.Heart, Gun.None, 0, p.at + new Vector3(1.5f, 1f, 0.5f)); } }
                 else if (p.here && d > 185f) { p.here = false; for (int i = greys.all.Count - 1; i >= 0; i--) if (greys.all[i].group == p.group) { Undress(greys.all[i]); greys.all.RemoveAt(i); } }
             }
             bool hit = greys.Step(dt, me, foot ? 0.5f : 1.25f, there && safeT <= 0f && !noHurt, there);
@@ -113,7 +113,7 @@ namespace FlexNyx.Gameplay.Realm
                 case RealmGreys.Result.Blocked: fx.Play("Ting", 0.6f, 0.08f, 0.06f); fx.Burst(at, new Color(1f, 0.6f, 0.9f), 6, 2.5f, 0.2f, 0.25f); if (!toldShield) { toldShield = true; tip = "His shield stops shots. Go round him, or send Nyx"; tipT = 4.5f; } break;
                 case RealmGreys.Result.ShieldBroken: fx.Play("Shatter", 0.9f); fx.Burst(at, new Color(1f, 0.5f, 0.85f), 30, 4f, 0.35f, 0.7f); break;
                 case RealmGreys.Result.Hurt: fx.Play("Armor", 0.45f, 0.1f, 0.05f); fx.Burst(at, new Color(0.8f, 1f, 1f), 6, 2.4f, 0.22f, 0.25f); break;
-                case RealmGreys.Result.Beaten: fx.Play("Beamed", 0.8f, 0.06f); fx.Burst(g.Chest, BeamGreen, 26, 3f, 0.35f, 0.8f); Loot(g); break;
+                case RealmGreys.Result.Beaten: save.aliens++; fx.Play("Beamed", 0.8f, 0.06f); fx.Burst(g.Chest, BeamGreen, 26, 3f, 0.35f, 0.8f); Loot(g); break;
             }
         }
         bool toldShield; int sinceAmmo, sinceHeart;
