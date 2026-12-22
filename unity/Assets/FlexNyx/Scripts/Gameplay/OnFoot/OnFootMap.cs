@@ -180,9 +180,9 @@ namespace FlexNyx.Gameplay.OnFoot
 
         float Rnd() => (float)rng.NextDouble();
 
-        public static OnFootMap Build(IList<string> chunks, OnFootTuning t, bool practicePyramid, int seed = 1, bool bog = false, bool beach = false, bool cave = false, bool ench = false, bool fire = false)
+        public static OnFootMap Build(IList<string> chunks, OnFootTuning t, bool practicePyramid, int seed = 1, bool bog = false, bool beach = false, bool cave = false, bool ench = false, bool fire = false, bool dunes = false)
         {
-            var m = new OnFootMap { rng = new System.Random(seed), lenForRamp = t.levelLengthForRamp, screenHeight = t.screenHeight, bog = bog, beachLook = beach, caveLook = cave, enchLook = ench, fireLook = fire };
+            var m = new OnFootMap { rng = new System.Random(seed), lenForRamp = t.levelLengthForRamp, screenHeight = t.screenHeight, bog = bog, beachLook = beach, caveLook = cave, enchLook = ench, fireLook = fire, dunesLook = dunes };
             m.groundY = Mathf.Round(t.screenHeight * t.groundFraction);
             m.x = -300f;
             m.Ground(1000f);
@@ -298,7 +298,7 @@ namespace FlexNyx.Gameplay.OnFoot
                     break;
                 }
                 default:
-                    if (!WorldOneChunk(type) && !FireChunk(type)) skipped.Add(type);
+                    if (!WorldOneChunk(type) && !FireChunk(type) && !DunesChunk(type)) skipped.Add(type);
                     break;
             }
         }

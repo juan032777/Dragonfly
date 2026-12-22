@@ -18,7 +18,7 @@ namespace FlexNyx.Gameplay.OnFoot
         readonly List<string> autoLines = new List<string>();
         Dictionary<string, int> autoHits, autoFalls, autoStuck;
         HashSet<string> autoSolved;
-        static readonly string[] AutoNames = { "Mossy Trail", "Frog Bog", "Crab Cove", "Glowshroom Caves", "Enchanted Forest", "Cinder Path" };
+        static readonly string[] AutoNames = { "Mossy Trail", "Frog Bog", "Crab Cove", "Glowshroom Caves", "Enchanted Forest", "Cinder Path", "Scorched Dunes" };
 
         void AutoKeys(UnityEngine.InputSystem.Keyboard kb)
         {
@@ -67,7 +67,7 @@ namespace FlexNyx.Gameplay.OnFoot
         /// <summary>Called from SimStep when the level ended (goal or game over).</summary>
         void AutoLevelEnded()
         {
-            string name = AutoNames[Mathf.Clamp(testLayout, 0, 5)];
+            string name = AutoNames[Mathf.Clamp(testLayout, 0, 6)];
             string line = $"{name}: {(phase == Phase.Goal ? "GOAL" : autoTimedOut ? "OUT OF TIME" : "GAME OVER")} in {autoRunT:0} s, moths {moths}, hits {Fmt(autoHits)}, falls {Fmt(autoFalls)}, " +
                           $"bot stuck {Fmt(autoStuck)}, puzzles skipped {(autoSolved.Count == 0 ? "none" : string.Join(", ", autoSolved))}";
             autoLines.Add(line); Debug.Log("[Autopilot] " + line);

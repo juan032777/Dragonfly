@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3d6428cc4bbbbee5cba8bc61096281a, type: 3}
+  m_Name: HubProps_dunes
+  m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.PropSet
+  props:
+  - {fileID: 919132149155446097, guid: 7486f9277f6353288cbfe63d6196811f, type: 3}
+  - {fileID: 919132149155446097, guid: 07c078639f55252cc05f89c49024eea4, type: 3}
+  - {fileID: 919132149155446097, guid: 5324e11ac4e49468bf3fef8f3113cb05, type: 3}
+  - {fileID: 919132149155446097, guid: 1c80e86721e48f4a2e77f65801d0a88d, type: 3}
+  - {fileID: 919132149155446097, guid: d428836ffa1d457cebbc5e0decfc2d54, type: 3}
+  - {fileID: 919132149155446097, guid: 2e1ac577569cad89f0d6936e76ae19a1, type: 3}
+  - {fileID: 919132149155446097, guid: 2f3813f2070fc11f9ab8ab40a6d98a29, type: 3}
+  - {fileID: 919132149155446097, guid: 80739d12aac971b25842a5d03138636d, type: 3}

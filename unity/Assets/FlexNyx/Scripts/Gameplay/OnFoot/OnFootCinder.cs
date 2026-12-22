@@ -33,7 +33,7 @@ namespace FlexNyx.Gameplay.OnFoot
 
         void StepCinder(float prevY, float hx0, float hx1, float hy0, float hy1)
         {
-            if (!map.fireLook) return;
+            if (map.fireFoes.Count == 0 && map.fireZones.Count == 0) return;   // Cinder Path, and Scorched Dunes' dragons
             fireT += Dt;
             float gy = map.groundY;
             foreach (var z in map.fireZones)
@@ -143,7 +143,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 }
             }
             // Falling into the lava between the rocks.
-            if (!splashed && flex.Y > gy + 40f) { splashed = true; fx.Play("Boom", 0.5f, 0f); fx.Burst(W(flex.X, gy + 30f), FireCol, 24, 3f, 0.14f, 0.6f); }
+            if (map.fireLook && !splashed && flex.Y > gy + 40f) { splashed = true; fx.Play("Boom", 0.5f, 0f); fx.Burst(W(flex.X, gy + 30f), FireCol, 24, 3f, 0.14f, 0.6f); }
         }
 
         void Patrol(FireFoe f)
@@ -177,7 +177,6 @@ namespace FlexNyx.Gameplay.OnFoot
         /// <summary>Flex's shots: kill fire creatures (the old dragon takes two) and put vents and walls out for 4 s.</summary>
         bool BoltHitsFire(float bx, float by)
         {
-            if (!map.fireLook) return false;
             foreach (var f in map.fireFoes)
             {
                 if (!f.alive) continue;
@@ -222,13 +221,14 @@ namespace FlexNyx.Gameplay.OnFoot
 
         void BuildCinderViews()
         {
-            if (!map.fireLook) return;
             float gy = map.groundY;
             // Lava under the whole level: it shows wherever the ground has a gap.
             // Set back behind the ledges' bodies, so it only shows through the gaps.
+            if (map.fireLook) {
             var lava = Stretch("LavaPool", levelRoot, -400f, gy + 34f, map.length + 1200f, 6f, 1.6f, 1.3f);
             if (lava == null) Box(levelRoot, -400f, gy + 34f, map.length + 1200f, 8f, 1.6f, new Color(1f, 0.4f, 0.1f)).position += new Vector3(0f, 0f, 1.3f);
             Box(levelRoot, -400f, gy + 40f, map.length + 1200f, 420f, 1.6f, new Color(0.35f, 0.08f, 0.02f)).position += new Vector3(0f, 0f, 1.35f);
+            }
             foreach (var z in map.fireZones)
             {
                 var root = new GameObject(z.kind == FireZone.Kind.Wall ? "Fire wall" : "Flame vent").transform; root.SetParent(levelRoot, false);
@@ -270,7 +270,6 @@ namespace FlexNyx.Gameplay.OnFoot
 
         void SyncCinderViews()
         {
-            if (!map.fireLook) return;
             float t = Time.time;
             foreach (var kv in zoneViews)
             {
