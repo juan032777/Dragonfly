@@ -82,6 +82,7 @@ namespace FlexNyx.Gameplay.Flying
         void Awake()
         {
             level = HubSession.LevelOr(level); // the level picked in the hub, if we came from there
+            if (BossChase.Returning) testBoss = testBoss || BossChase.TestBoss;
             Application.targetFrameRate = 60; // phones default to 30
             nyx = new NyxFlight(tuning);
             fire = new FlexFire(tuning);

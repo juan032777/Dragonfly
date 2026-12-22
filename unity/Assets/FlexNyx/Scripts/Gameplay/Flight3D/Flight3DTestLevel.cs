@@ -50,7 +50,7 @@ namespace FlexNyx.Gameplay.Flight3D
         void Toast(string m) { toast = m; toastT = 1.6f; }
 
         float S => tuning.unitsPerUnity;
-        float LevelSeconds => Climb ? (level != null && level.theme == "climb" && level.durationSeconds > 0f ? level.durationSeconds : 75f)
+        float LevelSeconds => OwlChase ? ChaseSeconds : Climb ? (level != null && level.theme == "climb" && level.durationSeconds > 0f ? level.durationSeconds : 75f)
                             : Sky ? (level != null && level.theme == "sky" && level.durationSeconds > 0f ? level.durationSeconds : 72f)
                             : River ? (level != null && level.theme == "river" && level.durationSeconds > 0f ? level.durationSeconds : 72f)
                                     : level != null && level.durationSeconds > 0f ? level.durationSeconds : tuning.levelSeconds;
@@ -67,7 +67,7 @@ namespace FlexNyx.Gameplay.Flight3D
             {
                 Spawned = MakeView, Removed = o => { if (o.view != null) Destroy(o.view.gameObject); },
                 ShotSpawned = MakeShotView, ShotRemoved = sh => { if (sh.view != null) Destroy(sh.view.gameObject); },
-                ForkMode = !OpenAir,   // Hollow Tree Run: the tree splits every third ring (HTML mode 'fork')
+                ForkMode = !OpenAir && !OwlChase,   // Hollow Tree Run: the tree splits every third ring (HTML mode 'fork')
                 River = River, Sky = Sky, Climb = Climb,
                 SpeedMultiplier = level != null && ((Sky && level.theme == "sky") || (Climb && level.theme == "climb")) && level.flightSpeedMultiplier > 0f ? level.flightSpeedMultiplier : 1f,
                 ForkAhead = () => { Toast("↔ PICK A PATH!"); fx.Play("Whoosh", 0.5f, 0.05f); },
@@ -105,7 +105,7 @@ namespace FlexNyx.Gameplay.Flight3D
             if (Climb) BuildClimbWorld();
             else if (Sky) BuildSkyWorld();
             else if (River) BuildRiverWorld();
-            else { BuildTunnel(); DressTunnel(); }
+            else { BuildTunnel(); DressTunnel(); if (OwlChase) BuildChaseLook(); }
             BuildNyx();
             Restart();
         }
@@ -117,6 +117,7 @@ namespace FlexNyx.Gameplay.Flight3D
             frames = 0; lives = startingLives; moths = 0; invincible = 0; flash = 0f; accumulator = 0f;
             phase = Phase.Playing;
             fx.PlayMusic("AncientForest"); fx.Play("LevelStart", 0.8f, 0f);
+            if (OwlChase) { StartChase(); return; }
             Toast(Climb ? "Climb to the Owl's nest · dodge branches & webs" : Sky ? "Race through the gates · dodge trees, birds and seed pods" : River ? "Fly over logs, under branches, through the waterfalls" : "↔ The tree splits ahead! One side hides a secret, the other has thorns.");
         }
 
@@ -506,13 +507,15 @@ namespace FlexNyx.Gameplay.Flight3D
             if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
             if (kb != null && kb.bKey.wasPressedThisFrame) { autopilot = !autopilot; Toast(autopilot ? "Autopilot (B)" : "Autopilot off"); }
             if (kb != null && !HubSession.FromHub && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame))
-            { testTheme = kb.digit4Key.wasPressedThisFrame ? 3 : kb.digit3Key.wasPressedThisFrame ? 2 : kb.digit2Key.wasPressedThisFrame ? 1 : 0; SceneManager.LoadScene(SceneManager.GetActiveScene().name); return; }
+            { BossChase.Active = false; testTheme = kb.digit4Key.wasPressedThisFrame ? 3 : kb.digit3Key.wasPressedThisFrame ? 2 : kb.digit2Key.wasPressedThisFrame ? 1 : 0; SceneManager.LoadScene(SceneManager.GetActiveScene().name); return; }
+            if (kb != null && !HubSession.FromHub && kb.digit5Key.wasPressedThisFrame)
+            { BossChase.Active = true; BossChase.HP = 24; BossChase.Lives = 3; BossChase.Moths = 0; BossChase.TestBoss = true; SceneManager.LoadScene(SceneManager.GetActiveScene().name); return; }
 #endif
             input.Poll(Time.deltaTime);
             if (autopilot && phase == Phase.Playing) AutoSteer();
             if (phase != Phase.Playing)
             {
-                if (input.AnyPress) Restart();
+                if (input.AnyPress) { if (OwlChase) { BossChase.Abort(); return; } Restart(); }
                 SyncViews();
                 return;
             }
@@ -552,6 +555,7 @@ namespace FlexNyx.Gameplay.Flight3D
                 if (o.kind == Obj3DKind.Chest) { moths += 12; Toast("💎 SECRET PATH! +12"); fx.Play("Chime", 0.9f, 0f); }
                 else moths += o.kind == Obj3DKind.Ring ? sim.RingValue(o) : (o.golden ? 3 : 1);
                 if (o.kind == Obj3DKind.Ring && sim.RingValue(o) > 1) Toast("GATE +2");
+                if (o.kind == Obj3DKind.Ring && OwlChase) LightStrike();
                 if (o.kind == Obj3DKind.Ring) fx.Play("Star", 0.6f, 0.05f); else if (o.kind == Obj3DKind.Moth) fx.Play(o.golden ? "MothGold" : "Moth", 0.6f, 0.05f);
                 if (o.view != null) fx.Burst(o.view.position, o.kind == Obj3DKind.Ring ? new Color(1f, 0.85f, 0.3f) : new Color(0.7f, 0.85f, 1f), o.kind == Obj3DKind.Chest ? 30 : 10, 2.5f, 0.1f, 0.5f);
                 if (o.view != null) o.view.gameObject.SetActive(false);
@@ -567,6 +571,7 @@ namespace FlexNyx.Gameplay.Flight3D
             }
             frames++;
             sim.Progress = Mathf.Min(1f, frames / (LevelSeconds * 60f));
+            if (OwlChase) { StepChase(); return; }
             if (sim.Progress >= 1f)
             {
                 phase = Phase.Cleared; fx.Play("LevelClear", 0.9f, 0f); fx.StopMusic(1.2f);
@@ -604,6 +609,7 @@ namespace FlexNyx.Gameplay.Flight3D
             nyxLight.intensity = flash > 0f ? 5f : 2f;
             nyxLight.color = flash > 0f ? new Color(1f, 0.3f, 0.2f) : new Color(190 / 255f, 120 / 255f, 1f);
             if (Climb) SyncClimbViews();
+            SyncChase();
         }
 
         // ---------------------------------------------------------------- HUD
@@ -634,7 +640,7 @@ namespace FlexNyx.Gameplay.Flight3D
             }
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             float w = Screen.width / s, h = tuning.referenceScreenHeight;
-            string name = Climb && (level == null || level.theme != "climb") ? "Giant Tree Climb" : Sky && (level == null || level.theme != "sky") ? "Treetop Sky Race" : River && (level == null || level.theme != "river") ? "River Rapids" : level != null ? level.displayName : "3D Flight Test";
+            string name = OwlChase ? "The Great Owl" : Climb && (level == null || level.theme != "climb") ? "Giant Tree Climb" : Sky && (level == null || level.theme != "sky") ? "Treetop Sky Race" : River && (level == null || level.theme != "river") ? "River Rapids" : level != null ? level.displayName : "3D Flight Test";
             int secs = Mathf.Max(0, Mathf.CeilToInt(LevelSeconds - frames / 60f));
             GUI.Label(new Rect(16, 40, 320, 24), name.ToUpperInvariant(), label);
             GUI.Label(new Rect(16, 62, 360, 24), $"{secs}s   Lives {lives}   Rings {sim.Rings}   Moths {moths}", label);
@@ -660,6 +666,7 @@ namespace FlexNyx.Gameplay.Flight3D
                 GUI.Box(new Rect(k.x - 16, k.y - 16, 32, 32), GUIContent.none);
             }
             if (phase == Phase.Playing && frames < 240) GUI.Label(new Rect(0, h * 0.7f, w, 30), "Drag to steer · fly through rings · FIRE at the bugs", center);
+            ChaseGUI(w);
             if (toastT > 0f) { if (Event.current.type == EventType.Repaint) toastT -= Time.deltaTime; GUI.Label(new Rect(0, h * 0.2f, w, 30), toast, center); }
             if (phase != Phase.Playing) { var pc = GUI.color; GUI.color = new Color(0f, 0f, 0f, 0.55f); GUI.DrawTexture(new Rect(0, h * 0.4f - 10, w, 100), Texture2D.whiteTexture); GUI.color = pc; }
             if (phase == Phase.Cleared) GUI.Label(new Rect(0, h * 0.4f, w, 80), "LEVEL CLEAR\n<size=16>tap to fly again</size>", big);

@@ -21,6 +21,7 @@ namespace FlexNyx.Gameplay.Flying
         float bossBanner, shieldFlash;
         bool bossCleared;
 
+        bool chaseDone;
         bool IsBoss => testBoss || (level != null && (!string.IsNullOrEmpty(level.bossType) || level.id == "boss_owl"));
         static readonly Color OwlEye = new Color(1f, 0.67f, 0f), OwlEyeRage = new Color(1f, 0.13f, 0f);
         const float OwlScale = 0.6f;
@@ -69,6 +70,19 @@ namespace FlexNyx.Gameplay.Flying
             };
             BuildOwl();
             owlRoot.gameObject.SetActive(true);
+            chaseDone = false;
+            if (BossChase.Returning)
+            {
+                // Back from the 3D chase: she bursts out of the tree with what health she has left.
+                BossChase.Returning = false; chaseDone = true;
+                boss.Entry = 0; boss.X = gameW * 0.72f; boss.Y = gameH * 0.38f;
+                boss.HP = Mathf.Max(1, BossChase.HP);
+                rules.Restore(BossChase.Lives, BossChase.Moths);
+                readyFrames = 30;
+                if (BossChase.HP <= 0) { boss.Hit(); Toast("The light strike brings her down!"); }
+                else Toast("The Owl bursts out of the tree! Finish her!");
+                return;
+            }
             Toast("The Great Owl approaches...");
         }
 
@@ -134,6 +148,13 @@ namespace FlexNyx.Gameplay.Flying
 #endif
             string hit = boss.Step(NyxX, nyx.Y, rules.Infinite, fire.Shots);
             if (hit != null) rules.TryHurt(hit);   // no-damage mode is handled inside the rules
+            // 30% health: she flees into the giant tree and the 3D chase takes over (once per fight).
+            if (boss.ChaseReady && !chaseDone && !boss.Defeated && !rules.Dead)
+            {
+                chaseDone = true;
+                BossChase.StartChase(boss.HP, rules.Lives, rules.RunMoths, testBoss);
+                return;
+            }
             if (boss.Done && !bossCleared) { bossCleared = true; Finish(); }
         }
 

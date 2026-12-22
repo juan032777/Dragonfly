@@ -550,6 +550,9 @@ namespace FlexNyx.Gameplay.Flying
         /// <summary>Moths earned outside the rules (blocking boss feathers).</summary>
         public void AddMoths(int n) { RunMoths += n; }
 
+        /// <summary>Lives and moths carried back from the boss chase scene.</summary>
+        public void Restore(int lives, int moths) { Lives = Mathf.Max(1, lives); RunMoths = moths; }
+
         void LoseLife(string why)
         {
             if (God) { Invincible = t.invincibleFrames; return; }

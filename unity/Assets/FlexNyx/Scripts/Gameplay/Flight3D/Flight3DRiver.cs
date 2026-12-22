@@ -14,9 +14,9 @@ namespace FlexNyx.Gameplay.Flight3D
     public partial class Flight3DTestLevel
     {
         static int testTheme = -1;   // editor keys 1 / 2 / 3 pick Hollow Tree / River Rapids / Treetop Sky Race in the test scene
-        bool River => testTheme >= 0 ? testTheme == 1 : level != null && level.theme == "river";
-        bool Sky => testTheme >= 0 ? testTheme == 2 : level != null && level.theme == "sky";
-        bool Climb => testTheme >= 0 ? testTheme == 3 : level != null && level.theme == "climb";
+        bool River => !FlexNyx.Gameplay.Flying.BossChase.Active && (testTheme >= 0 ? testTheme == 1 : level != null && level.theme == "river");
+        bool Sky => !FlexNyx.Gameplay.Flying.BossChase.Active && (testTheme >= 0 ? testTheme == 2 : level != null && level.theme == "sky");
+        bool Climb => !FlexNyx.Gameplay.Flying.BossChase.Active && (testTheme >= 0 ? testTheme == 3 : level != null && level.theme == "climb");
         bool OpenAir => River || Sky || Climb;   // not the tunnel: no FIRE, no forks
 
         PropSet earth, riverSet;
