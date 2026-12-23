@@ -15,7 +15,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void SetUpNight()
         {
-            flyMat = new Material(Resources.Load<Shader>("Realm/RealmFly")) { enableInstancing = true }; flyMesh = new Mesh { name = "Firefly", vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(-0.5f, 0.5f), new Vector3(0.5f, 0.5f), new Vector3(0.5f, -0.5f) }, triangles = new[] { 0, 1, 2, 0, 2, 3 } }; flyMesh.bounds = new Bounds(Vector3.zero, Vector3.one * 10f);
+            flyMat = new Material(Resources.Load<Material>("Realm/RealmFly")) { enableInstancing = true }; flyMesh = new Mesh { name = "Firefly", vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(-0.5f, 0.5f), new Vector3(0.5f, 0.5f), new Vector3(0.5f, -0.5f) }, triangles = new[] { 0, 1, 2, 0, 2, 3 } }; flyMesh.bounds = new Bounds(Vector3.zero, Vector3.one * 10f);
             RealmPlants.Get(props, "FlyWing", out wingMesh, out wingLocal); SetUpFlies(); SetUpBuds(); SetUpFolk(); SetUpFalls(); plants.hidden = Night ? "Moth" : null; night = NightNumber;
         }
         int night;

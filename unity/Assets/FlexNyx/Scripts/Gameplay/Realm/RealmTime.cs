@@ -41,9 +41,9 @@ namespace FlexNyx.Gameplay.Realm
 
         // ---------------------------------------------------------------- resting at a lantern
 
-        bool RestShown { get { if (mode != Mode.Walk || place != Place.Out || fightT > 0f || Talking || drop != DropState.Off || inBlack != null || Loaded || walk.Velocity.magnitude > 0.6f || !walk.OnGround) return false; foreach (var l in lanterns) if (l.lit && (walk.Position - new Vector3(l.area.lx, l.area.ly, l.area.lz)).sqrMagnitude < 4.2f * 4.2f) return true; return false; } }
+        bool RestShown { get { if (playT < 10f || mode != Mode.Walk || place != Place.Out || fightT > 0f || Talking || drop != DropState.Off || inBlack != null || Loaded || walk.Velocity.magnitude > 0.6f || !walk.OnGround) return false; foreach (var l in lanterns) if (l.lit && (walk.Position - new Vector3(l.area.lx, l.area.ly, l.area.lz)).sqrMagnitude < 4.2f * 4.2f) return true; return false; } }
         bool ToSunset => Clock < SunsetAt || Clock >= SunriseAt;
-        Rect RestBox => new Rect(W * 0.5f - 110f, H * (Wide ? 0.66f : 0.655f), 220f, 44f);
+        Rect RestBox => new Rect(W * 0.5f - 110f, H * (Wide ? 0.66f : 0.63f), 220f, 44f);
         void StepRest() { if (input.RestPressed && RestShown) Rest(); }
         void Rest()
         {
