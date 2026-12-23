@@ -11,7 +11,7 @@ namespace FlexNyx.Gameplay.Realm
     /// </summary>
     public class RealmInput
     {
-        public enum Role { None, Stick, Look, Fire, Main, Action, Gun, Nyx, Swap, Ui }
+        public enum Role { None, Stick, Look, Fire, Main, Action, Gun, Nyx, Swap, Pause, Ui }
         /// <summary>What a finger that lands here controls (screen pixels, from the bottom left).</summary>
         public System.Func<Vector2, Role> RoleAt = _ => Role.None;
         public System.Func<float> UiScale = () => 1f;
@@ -95,7 +95,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 if (!began) return;
                 fingers[id] = f = new Finger { role = RoleAt(at), from = at, now = at, last = at };
-                if (f.role == Role.Fire) FirePressed = true; else if (f.role == Role.Main) MainPressed = true; else if (f.role == Role.Action) ActionPressed = true; else if (f.role == Role.Nyx) NyxPressed = true; else if (f.role == Role.Swap) SwapPressed = true;
+                if (f.role == Role.Fire) FirePressed = true; else if (f.role == Role.Main) MainPressed = true; else if (f.role == Role.Action) ActionPressed = true; else if (f.role == Role.Nyx) NyxPressed = true; else if (f.role == Role.Swap) SwapPressed = true; else if (f.role == Role.Pause) PausePressed = true;
             }
             f.now = at; f.seen = true;
         }

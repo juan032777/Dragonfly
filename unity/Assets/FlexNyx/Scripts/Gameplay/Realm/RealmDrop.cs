@@ -51,7 +51,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void StepDrop(float dt)
         {
-            if (dropWait > 0f) dropWait -= dt; if (bigT > 0f) bigT -= dt; if (shake > 0f) shake -= dt; dropT += dt; Vector3 me = Me; float d = Vector2.Distance(new Vector2(me.x, me.z), new Vector2(dropAt.x, dropAt.z)); bool there = mode == Mode.Walk || mode == Mode.Fly;
+            if (dropWait > 0f) dropWait -= dt; if (bigT > 0f) bigT -= dt; if (shake > 0f) shake -= dt; dropT += dt; Vector3 me = Me; float d = Vector2.Distance(new Vector2(me.x, me.z), new Vector2(dropAt.x, dropAt.z)); bool there = (mode == Mode.Walk || mode == Mode.Fly) && !Racing;
             float wantMood = drop == DropState.Warn || drop == DropState.Fight ? 1f : 0f; if (mood != wantMood) { mood = Mathf.MoveTowards(mood, wantMood, dt * 0.45f); RealmLight.Mood(cam, mood); }
             if (drop == DropState.Off && !calling && save.dropsWon > 0 && dropWait <= 0f && there && fightT <= 0f) CallNext(me);
             if (calling) { float eye = Vector3.Distance(dropAt, cam.transform.position), wide = Mathf.Max(3f, eye * 0.012f); dropBeam.localScale = new Vector3(wide, 90f, wide); dropBeamLook.sharedMaterial.SetFloat("_Power", Mathf.Lerp(0.10f, 0.42f, eye / 260f) * (1f + 0.25f * Mathf.Sin(Time.time * Breath * Mathf.PI * 2f))); }

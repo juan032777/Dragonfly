@@ -224,6 +224,10 @@ for i in range(16):                                    # arcs in the sky, for Ny
     for k in range(6): b = a + k * 13 / r; x, z = r * math.cos(b), r * math.sin(b); moth(x, max(y0, h(x, z) + 26) + 5 * math.sin(k * .63), z)
 for k in range(12): t = (k + .5) / 12; x, z = A + (B - A) * t; moth(x + 2.2 * math.sin(k * 1.4), log['y0'] + (log['y1'] - log['y0']) * t + 1.4 * math.cos(k * 1.4), z)      # through the hollow log
 
+from places import TRAILS, bend                        # last, so the numbers of the older moths (they are in players' saves) stay the same
+for pts in TRAILS.values():
+    for x, y, z in bend(pts, 11)[:-1]: moth(x, max(y, h(x, z) + 6), z)
+
 # ---------------------------------------------------------------- lanterns: one in every area, where the path arrives
 LAN = {'Mossy Trail': (-108, -487), 'Frog Bog': (146, -377), 'Glowshroom Caves': (-386, -230), 'Enchanted Forest': (454, -117), 'Jungle Canopy': (324, 258), 'Giant Tree Climb': (-280, 334), 'Ancient Forest': (44, 351), 'Tropical Beach': (-368, -399), 'Crab Cove': (465, -258), 'Old Mossback': (7, -24)}
 areas = []

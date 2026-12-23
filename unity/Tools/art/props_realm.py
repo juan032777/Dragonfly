@@ -355,13 +355,48 @@ def greyship(b):
     b.cone((0, 0, -2.5), 2.3, 2.7, .5, 'shipglow', seg=16, bias=1); b.blob((0, 0, 2.0), (4.6, 4.6, 3.0), 'shipglow', sub=2, rough=0, cut=0)
     for k in range(3): a = k * 2.094; b.limb([(math.cos(a) * 6, math.sin(a) * 6, 1.6), (math.cos(a) * 11, math.sin(a) * 11, 3.2), (math.cos(a) * 15, math.sin(a) * 15, 2.4)], [1.1, .7, .1], 'shipdk', seg=5)
 
+# ---- things to find: a treasure chest (the lid is its own model, turning on its back edge), a cage for a frog, a race ring, and Gerald's things
+def arch(b, r, w, x0, x1, col, col2, flip=False):
+    """Half a barrel along x."""
+    b.grid(lambda u, v: (x0 + (x1 - x0) * v, w + math.cos(u * math.pi) * r, math.sin(u * math.pi) * r * .85), 6, 1, lambda c, n: (b.rnd.choice([col, col2]), 0), flip=flip)
+def chest(b):
+    b.box((0, 0, 0), (1.5, 1.0, .72), ['wood2', 'wood'], bias=.2); b.box((0, 0, .03), (1.56, 1.06, .1), 'wooddk'); b.box((0, 0, .60), (1.56, 1.06, .13), 'gold', bias=.4)
+    for x in (-.62, 0, .62): b.box((x, 0, -.01), (.15, 1.08, .66), 'gold', bias=.2)
+    b.box((0, .54, .40), (.34, .07, .32), 'yelfl', bias=1); b.box((0, .58, .48), (.09, .04, .15), 'dark')
+    for k in range(9): b.blob((b.rnd.uniform(-.55, .55), b.rnd.uniform(-.3, .3), .66), (.17, .17, .1), ['yelfl', 'gold', 'yelfl', 'heart'], sub=1, rough=.1, bias=1)      # treasure, seen when it opens
+def chestlid(b):
+    arch(b, .5, .5, -.75, .75, 'wood2', 'wood'); arch(b, .45, .5, -.74, .74, 'wooddk', 'wooddk', flip=True)
+    for x in (-.62, 0, .62): b.grid(lambda u, v, x=x: (x - .08 + .16 * v, .5 + math.cos(u * math.pi) * .545, math.sin(u * math.pi) * .47), 6, 1, lambda c, n: ('gold', .3))
+    for s in (-1, 1):
+        bm = bmesh.new(); pts = [bm.verts.new((s * .75, .5 + math.cos(k / 6 * math.pi) * .5, math.sin(k / 6 * math.pi) * .425)) for k in range(7)]; bm.faces.new(pts if s < 0 else pts[::-1]); bm.normal_update(); b.add(bm, 'wood2')
+    b.box((0, 1.03, -.12), (.26, .08, .26), 'yelfl', bias=1)
+def cage(b):
+    b.cone((0, 0, 0), 1.15, 1.05, .22, 'steeldk', seg=12, turn=False); b.cone((0, 0, .2), 1.0, 1.0, .05, 'shipdk', seg=12, turn=False); b.cone((0, 0, 1.75), 1.1, 1.0, .16, 'steeldk', seg=12, turn=False); b.cone((0, 0, 1.9), .95, .25, .42, 'shipg', seg=12, turn=False); b.cone((0, 0, 2.3), .14, .14, .16, 'shipglow', seg=6, bias=1)
+    for k in range(12):
+        a = k * math.pi / 6; b.limb([(math.cos(a) * .97, math.sin(a) * .97, .15), (math.cos(a) * .97, math.sin(a) * .97, 1.8)], [.05, .05], ['steel', 'steeldk'], seg=5, caps=False)
+    b.box((0, .98, .78), (.4, .16, .42), 'steeldk'); b.box((0, 1.07, .88), (.2, .05, .22), 'shipglow', bias=1)
+def racering(b):
+    R0 = 5.4
+    for k in range(20):
+        a0, a1 = k / 20 * 6.2832, (k + .82) / 20 * 6.2832; b.limb([(math.cos(a0) * R0, 0, math.sin(a0) * R0), (math.cos((a0 + a1) / 2) * R0 * 1.004, 0, math.sin((a0 + a1) / 2) * R0 * 1.004), (math.cos(a1) * R0, 0, math.sin(a1) * R0)], [.26, .34, .26], 'yelfl' if k % 2 else 'white', seg=6, bias=.6)
+def stump(b):
+    b.cone((0, 0, -.4), .95, .62, 1.35, ['bark', 'bark2'], seg=9, rough=.03, flat_top='barkpale'); b.cone((0, 0, .94), .44, .44, .03, 'wood', seg=9, grad=False); b.cone((0, 0, .965), .22, .22, .02, 'barkpale', seg=8, grad=False)
+    for k in range(5): a = k * 1.257 + .3; b.limb([(math.cos(a) * .6, math.sin(a) * .6, .32), (math.cos(a) * 1.25, math.sin(a) * 1.25, -.06)], [.2, .07], 'bark2', seg=5)
+    for k in range(4): a = k * 1.7; b.blob((math.cos(a) * .72, math.sin(a) * .72, .12 + .1 * (k % 2)), (.26, .26, .13), 'moss', sub=1, rough=.2)
+    b.cone((.72, .2, .3), .05, .05, .2, 'stem', seg=5); b.blob((.72, .2, .52), (.17, .17, .11), 'red', sub=1, rough=.05, bias=.5)
+def geraldgear(b):
+    """A red scarf and a much too big blue backpack, for the hopping owlet model (same origin)."""
+    b.grid(lambda u, v: (math.cos(u * 6.2832) * (.40 + .075 * math.cos(v * 6.2832)), .02 + math.sin(u * 6.2832) * (.36 + .075 * math.cos(v * 6.2832)), .735 + .075 * math.sin(v * 6.2832)), 14, 6, lambda c, n: (b.rnd.choice(['red', 'red', 'red2']), .3), wrap=True)
+    b.limb([(.24, .36, .70), (.32, .46, .55), (.29, .47, .38)], [.07, .085, .10], 'red', seg=5, bias=.4)
+    b.blob((0, -.50, .50), (.30, .19, .33), ['ublue', 'blue'], sub=2, rough=.03); b.blob((0, -.62, .40), (.19, .11, .14), 'uyel', sub=1, rough=.03); b.limb([(-.27, -.5, .84), (.27, -.5, .84)], [.085, .085], 'light2', seg=7)
+
 PROPS = {'Oak': oak, 'Oak_Far': oak_far, 'OakLight': oaklight, 'OakLight_Far': oaklight_far, 'Pine': pine_, 'Pine_Far': pine_far, 'Jungle': jungle, 'Jungle_Far': jungle_far, 'JungleLeaf': jungleleaf, 'MoonPurple': moonpurple, 'MoonPurple_Far': moonpurple_far, 'MoonBlue': moonblue, 'MoonBlue_Far': moonblue_far,
  'Palm': palm, 'Palm_Far': palm_far, 'Dead': dead, 'Dead_Far': dead_far, 'Bush': bush(['oak2', 'light', 'oak']), 'BushViolet': bush(['mpurple', 'mblue', 'mpurple2']), 'BushGold': bush(['orange', 'gold', 'olive']), 'Fern': fern, 'Rock': rock, 'Boulder': boulder, 'Flowers': flowers, 'Grass': grass, 'Reeds': reeds, 'GlowCluster': glowcluster,
  'LilyPad': lily(False), 'LilyFlower': lily(True), 'Shells': shells, 'Crate': crate, 'Pot': pot, 'RottenLog': rottenlog, 'Puffball': puffball, 'Lantern': lantern, 'LanternLight': lanternlight, 'HutRed': hut('red', 'red2'), 'HutGreen': hut('hutgreen', 'hutgreen2'), 'ShopStall': shopstall, 'CaveMouth': cavemouth, 'GiantTree': gianttree, 'Nest': nest,
  'Castle': castle, 'ThornRing': thornring, 'Temple': temple, 'Column': column, 'Socket': socket, 'Boat': boat, 'SandCastle': sandcastle, 'UmbrellaRed': umbrella('ured'), 'UmbrellaBlue': umbrella('ublue'), 'UmbrellaYellow': umbrella('uyel'), 'HollowLog': hollowlog, 'Mossback': mossback, 'MoonTree': moontree, 'SkyIsle': skyisle, 'Jelly': jelly, 'Moth': moth}
 for n, c in (('Orange', ['orange', 'gold', 'orange']), ('Gold', ['gold', 'yelfl', 'gold']), ('Olive', ['olive', 'light2', 'gold'])): PROPS['Elder' + n] = elder(c); PROPS['Elder%s_Far' % n] = elder_far(c)
 for n, c in (('Violet', 'capv'), ('Cyan', 'capc'), ('Pink', 'capp')): PROPS['Shroom' + n] = shroom(c); PROPS['Shroom%s_Far' % n] = shroom_far(c)
-PROPS.update({'AmmoCell': ammocell, 'HeartGem': heartgem, 'SupplyCrate': supplycrate, 'GreyShip': greyship})      # last, so the others keep their look
+PROPS.update({'AmmoCell': ammocell, 'HeartGem': heartgem, 'SupplyCrate': supplycrate, 'GreyShip': greyship, 'Chest': chest, 'ChestLid': chestlid, 'Cage': cage, 'RaceRing': racering, 'Stump': stump, 'GeraldGear': geraldgear})      # last, so the others keep their look
 
 if __name__ == '__main__':
     out = sys.argv[1]; pal = sys.argv[2]; only = sys.argv[3].split(',') if len(sys.argv) > 3 else None; os.makedirs(out, exist_ok=True); os.makedirs(pal, exist_ok=True); write_palette(pal); rep = {}

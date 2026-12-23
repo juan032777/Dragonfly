@@ -87,7 +87,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void StepSupplyShip(float dt, Vector3 me)
         {
-            bool fly = mode == Mode.Fly, there = fly || mode == Mode.Walk; cargoT += dt; if (cargoHurt > 0f) cargoHurt -= dt; supplyGlow.enabled = false;
+            bool fly = mode == Mode.Fly, there = (fly || mode == Mode.Walk) && !Racing; cargoT += dt; if (cargoHurt > 0f) cargoHurt -= dt; supplyGlow.enabled = false;
             switch (cargo)
             {
                 case Cargo.Away:

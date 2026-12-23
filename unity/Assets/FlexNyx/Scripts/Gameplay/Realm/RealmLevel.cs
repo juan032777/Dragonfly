@@ -39,7 +39,7 @@ namespace FlexNyx.Gameplay.Realm
             var sun = new GameObject("Sun").AddComponent<Light>(); sun.transform.SetParent(transform, false); RealmLight.Day(cam, sun); shine = new RealmShine(cam, transform, save.glow);
             MakeMaterials(); land.Build(transform, ground); BuildWaterAndSky(); BuildLandmarks();
             plants = new RealmPlants(); var single = new HashSet<string>(map.breaks) { "Moth" }; plants.Load(props, still, sway, bob, single);
-            SetUpBreakables(); SetUpMoths(); BuildLanterns(); BuildPlayer(); SetUpGreys(); SetUpBeasts(); SetUpGuns(); SetUpDrop(); SetUpSeeds(); SetUpLife();
+            SetUpBreakables(); SetUpMoths(); BuildLanterns(); BuildPlayer(); SetUpGreys(); SetUpBeasts(); SetUpGuns(); SetUpDrop(); SetUpSeeds(); SetUpLife(); SetUpFinds();
 
             sim = new HubFlight(tuning) { GroundHeight = (x, z) => solids.Floor(x, z, sim.Position.y + 0.6f) };
             walk = new RealmWalk(solids, land); input = new RealmInput { UiScale = () => UiScale, RoleAt = RoleAt };
@@ -51,7 +51,7 @@ namespace FlexNyx.Gameplay.Realm
 
         /// <summary>Raise this when a new test version should start everyone from the beginning again.</summary>
         const int Build = 4;
-        void NewRun() { save.build = Build; save.lantern = -1; save.lit.Clear(); save.seen.Clear(); save.moths.Clear(); save.runTime = 0f; save.welcomed = save.awake = false; save.ships = save.dropsWon = save.seedsFound = save.seedsPlaced = save.campsBeaten = save.aliens = save.creatures = save.heartsLost = save.runMoths = save.souls = save.golden = save.soulsEaten = 0; save.gun0 = save.gun1 = -1; save.ammo0 = save.ammo1 = 0; GameState.MarkDirty(); }
+        void NewRun() { NewFinds(); save.build = Build; save.lantern = -1; save.lit.Clear(); save.seen.Clear(); save.moths.Clear(); save.runTime = 0f; save.welcomed = save.awake = false; save.ships = save.dropsWon = save.seedsFound = save.seedsPlaced = save.campsBeaten = save.aliens = save.creatures = save.heartsLost = save.runMoths = save.souls = save.golden = save.soulsEaten = 0; save.gun0 = save.gun1 = -1; save.ammo0 = save.ammo1 = 0; GameState.MarkDirty(); }
 
         // ---------------------------------------------------------------- building
 
@@ -159,7 +159,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 modeT += dt; playT += dt; save.runTime += dt; if (safeT > 0f) safeT -= dt;
                 switch (mode) { case Mode.Fly: Fly(dt); break; case Mode.Landing: Landing(dt); break; case Mode.Walk: Walk(dt); break; case Mode.Mounting: Mounting(dt); break; case Mode.Rescue: Rescue(dt); break; }
-                StepShots(dt); StepFight(dt); StepBeasts(dt); StepGuns(dt); StepSouls(dt); StepNyx(dt); StepDrop(dt); StepSeeds(dt); StepWorld(dt); StepHud(dt);
+                StepShots(dt); StepFight(dt); StepBeasts(dt); StepGuns(dt); StepSouls(dt); StepNyx(dt); StepDrop(dt); StepSeeds(dt); StepFinds(dt); StepWorld(dt); StepHud(dt);
             }
             shine.Step(fps, mood); sky.position = cam.transform.position; land.Update(cam.transform.position); plants.Draw(cam, scene > 0f || results ? sceneLook : Me + Vector3.up);
             fps = Mathf.Lerp(fps, 1f / Mathf.Max(0.001f, Time.unscaledDeltaTime), 0.04f);
@@ -339,8 +339,8 @@ namespace FlexNyx.Gameplay.Realm
         void OnDestroy() { Time.timeScale = 1f; if (cam != null) RealmLight.Mood(cam, 0f); GameState.SaveIfDirty(); }
 
         bool testKeys;
-        int tour = -1, spot = -1, patrolTour, crateTour;
-        /// <summary>In the editor, or on a web page opened with ?dev: T flies to the next area, H loses a heart, G try-out spots (shift+G back), 1 pistol, 2 rifle, 3 no guns, K beats a wave, Y lines up the soldiers (again = next pose), 4 the supply ship, 5 next patrol, 6 next crate, 7 next Light Drop, I can't be hurt, O saves a picture in Builds/shots.</summary>
+        int tour = -1, spot = -1, patrolTour, crateTour, chestTour, frogTour, geraldTour;
+        /// <summary>In the editor, or on a web page opened with ?dev: T flies to the next area, H loses a heart, G try-out spots (shift+G back), 1 pistol, 2 rifle, 3 no guns, K beats a wave, Y lines up the soldiers (again = next pose), 4 the supply ship, 5 next patrol, 6 next crate, 7 next Light Drop, 8 next chest, 9 next caged frog, 0 the race, shift+8 Gerald, I can't be hurt, O saves a picture in Builds/shots.</summary>
         void TestKeys()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current; if (kb == null) return;
@@ -362,6 +362,10 @@ namespace FlexNyx.Gameplay.Realm
             if (kb.digit4Key.wasPressedThisFrame) { cargoWait = 0f; fightT = 0f; }      // the supply ship, now
             if (kb.digit5Key.wasPressedThisFrame) { var p = patrols[patrolTour++ % patrols.Count]; p.away = 0f; var a = p.way[p.way.Length / 2]; var b = p.way[p.way.Length / 2 + 1]; Vector3 at = Vector3.Lerp(a, b, 0.5f) + (p.way[0] - a).normalized * 2f; at = p.way[0]; at.y = solids.Floor(at.x, at.z, at.y + 1f); StandAt(at, Bearing(at, p.way[2])); land.Update(at, true); }      // the start of the next patrol's path
             if (kb.digit6Key.wasPressedThisFrame) { var s = supplies[crateTour++ % supplies.Count]; Vector3 at = s.pos + new Vector3(0f, 0f, -9f); at.y = solids.Floor(at.x, at.z, s.pos.y + 1f); StandAt(at, 0f); land.Update(at, true); }      // by the next crate
+            if (kb.digit8Key.wasPressedThisFrame && !kb.shiftKey.isPressed) { var c = chests[chestTour++ % chests.Count]; Vector3 at = c.pos + c.view.rotation * new Vector3(0f, 0f, c.i == 5 ? -2f : -5f); at.y = solids.Floor(at.x, at.z, c.pos.y + 1.5f); if (Mathf.Abs(at.y - c.pos.y) > 3f) at = c.pos + c.view.rotation * new Vector3(0f, 0f, -1.9f); StandAt(at, Bearing(at, c.pos)); land.Update(at, true); }      // by the next chest
+            if (kb.digit9Key.wasPressedThisFrame && prisoners.Count > 0) { var c = prisoners[frogTour++ % prisoners.Count]; c.camp.away = Mathf.Max(c.camp.away, 200f); c.camp.here = false; SendAway(c.camp.group); Vector3 at = c.pos + new Vector3(0f, 0f, -6f); at.y = solids.Floor(at.x, at.z, c.pos.y + 1.5f); StandAt(at, 0f); land.Update(at, true); }      // by the next caged frog, camp cleared
+            if (kb.digit0Key.wasPressedThisFrame && rings.Count > 2) { Vector3 d = rings[1] - rings[0]; sim.Reset(rings[0] - d.normalized * 40f, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg); flexView.gameObject.SetActive(false); rider?.SetVisible(true); Set(Mode.Fly); land.Update(sim.Position, true); }      // in front of the race's first ring
+            if (kb.digit8Key.wasPressedThisFrame && kb.shiftKey.isPressed) { var g = geralds[geraldTour++ % geralds.Count]; Vector3 at = g.top + new Vector3(1.2f, 0f, -5f); at.y = solids.Floor(at.x, at.z, g.top.y); StandAt(at, Bearing(at, g.top)); land.Update(at, true); }      // by Gerald
             if (kb.digit7Key.wasPressedThisFrame) { if (calling) { var at = dropAt + (Vector3.zero - dropAt).normalized * 24f; at.y = solids.Floor(at.x, at.z, land.Height(at.x, at.z) + 1f); StandAt(at, Bearing(at, dropAt)); land.Update(at, true); } save.dropsWon = Mathf.Max(1, save.dropsWon); dropWait = fightT = 0f; }      // the next Light Drop calls; again = go there
             if (kb.iKey.wasPressedThisFrame) noHurt = !noHurt;
             if (kb.digit1Key.wasPressedThisFrame) { arms.Take(Gun.Spark, 24, true); GunChanged(); }

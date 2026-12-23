@@ -10,7 +10,14 @@ namespace FlexNyx.Gameplay.Realm
         const float RefH = 932f;
         float UiScale => Screen.width > Screen.height ? Screen.height / 560f : Mathf.Max(Screen.height / RefH, Screen.width / 470f);
         float W => Screen.width / UiScale; float H => Screen.height / UiScale;
-        float Top => Screen.width > Screen.height ? 18f : 52f;
+        /// <summary>The top of the screen's usable part. On the web page the phone's clock or camera may cover the top, so ask the page (SafeArea.jslib).</summary>
+        float Top => Mathf.Max(Screen.width > Screen.height ? 18f : 52f, SafeTop() / UiScale + 8f);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern float FlexSafeTop();
+        float safeTop, safeNext; float SafeTop() { if (Time.unscaledTime >= safeNext) { safeNext = Time.unscaledTime + 1f; safeTop = FlexSafeTop(); } return safeTop; }
+#else
+        static float SafeTop() => 0f;
+#endif
         Vector2 FireAt => new Vector2(W - 80f, H - 118f); Vector2 MainAt => new Vector2(W - 172f, H - 84f); Vector2 ActionAt => new Vector2(W - 162f, H - 164f); Vector2 StickHome => new Vector2(92f, H - 122f); Vector2 PauseAt => new Vector2(W - 40f, Top + 22f);
         Vector2 GunAt => new Vector2(W - 62f, H - 212f); Vector2 NyxAt => new Vector2(W - 142f, H - 240f); Vector2 SwapAt => new Vector2(W - 62f, H - 284f);
         const float FireR = 46f, SmallR = 32f, GunR = 31f;
@@ -27,7 +34,7 @@ namespace FlexNyx.Gameplay.Realm
         RealmInput.Role RoleAt(Vector2 screen)
         {
             var g = new Vector2(screen.x / UiScale, (Screen.height - screen.y) / UiScale); if (paused || results || scene > 0f) return RealmInput.Role.Ui;
-            if (Vector2.Distance(g, PauseAt) < 32f) return RealmInput.Role.Ui; if (Vector2.Distance(g, FireAt) < FireR + 9f) return RealmInput.Role.Fire; if (arms.HasGun && Vector2.Distance(g, GunAt) < GunR + 6f) return RealmInput.Role.Gun; if (swapFor != null && Vector2.Distance(g, SwapAt) < 38f) return RealmInput.Role.Swap; if (NyxShown && Vector2.Distance(g, NyxAt) < 38f) return RealmInput.Role.Nyx; if (Vector2.Distance(g, MainAt) < SmallR + 10f) return RealmInput.Role.Main;
+            if (Vector2.Distance(g, PauseAt) < 36f) return RealmInput.Role.Pause; if (Vector2.Distance(g, FireAt) < FireR + 9f) return RealmInput.Role.Fire; if (arms.HasGun && Vector2.Distance(g, GunAt) < GunR + 6f) return RealmInput.Role.Gun; if (swapFor != null && Vector2.Distance(g, SwapAt) < 38f) return RealmInput.Role.Swap; if (NyxShown && Vector2.Distance(g, NyxAt) < 38f) return RealmInput.Role.Nyx; if (Vector2.Distance(g, MainAt) < SmallR + 10f) return RealmInput.Role.Main;
             if (Vector2.Distance(g, ActionAt) < SmallR + 9f) return ActionShown ? RealmInput.Role.Action : RealmInput.Role.Ui;
             return g.x < W * 0.48f && g.y > H * 0.32f ? RealmInput.Role.Stick : RealmInput.Role.Look;
         }
@@ -68,7 +75,7 @@ namespace FlexNyx.Gameplay.Realm
         void Markers(float w, float h)
         {
             if (mode == Mode.Rescue) return; Vector3 me = Me; Pick gun = null; float best = 420f; if (!arms.Full) foreach (var p in picks) { if (p.kind != PickKind.Gun || p.gone || p.carried || arms.Holds(p.gun)) continue; float d = Vector3.Distance(p.pos, me); if (d < best) { best = d; gun = p; } }
-            SeedSigns(me, w, h); LifeSigns(me, w, h);
+            FindSigns(me, w, h); if (Racing) return; SeedSigns(me, w, h); LifeSigns(me, w, h);
             Post camp = null; best = 2000f; for (int i = 0; i < posts.Count; i++) { var p = posts[i]; if (p.away > 0f || (save.campsBeaten & 1 << i) != 0) continue; float d = Vector3.Distance(p.at, me); if (d < best) { best = d; camp = p; } }
             if (camp != null) Sign(camp.at + Vector3.up * 5f, me, new Color(0.18f, 0.62f, 0.36f, 0.92f), 3, null, w, h); if (gun != null && !arms.HasGun) Sign(gun.pos, me, new Color(0.16f, 0.36f, 0.62f, 0.92f), (int)gun.gun, null, w, h);
             if (drop == DropState.Warn || drop == DropState.Fight || drop == DropState.Win && crate != null && Vector3.Distance(me, dropAt) < 220f || calling || cameToYou && save.dropsWon == 0) Sign(dropAt + Vector3.up * 4f, me, new Color(0.36f, 0.85f, 0.5f, 0.95f), -1, "!", w, h);
@@ -106,19 +113,19 @@ namespace FlexNyx.Gameplay.Realm
             SeedSlots(); SoulHud();
             GUI.color = Color.white; if (mothFlash > 0f) Label(new Rect(16f, Top + 97f, 200f, 24f), "+ moths   " + GameState.Data.wallet.moths, small, new Color(0.9f, 0.84f, 1f), Mathf.Clamp01(mothFlash * 2f));
             // Pause.
-            TouchHud.Disc(PauseAt.x, PauseAt.y, 21f, new Color(0.10f, 0.16f, 0.30f, 0.85f), new Color(1f, 1f, 1f, 0.9f)); GUI.color = Color.white; GUI.DrawTexture(new Rect(PauseAt.x - 7f, PauseAt.y - 8f, 5f, 16f), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(PauseAt.x + 2f, PauseAt.y - 8f, 5f, 16f), Texture2D.whiteTexture);
+            TouchHud.Disc(PauseAt.x, PauseAt.y, 24f, new Color(0.10f, 0.16f, 0.30f, 0.85f), new Color(1f, 1f, 1f, 0.9f)); GUI.color = Color.white; GUI.DrawTexture(new Rect(PauseAt.x - 7f, PauseAt.y - 8f, 5f, 16f), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(PauseAt.x + 2f, PauseAt.y - 8f, 5f, 16f), Texture2D.whiteTexture);
             if (WebPilot.Active || Application.isEditor) Label(new Rect(w - 310f, Top + 46f, 294f, 18f), testKeys ? $"{fps:0} fps  {beasts.Count}c {AliveGreys}g {drop} {(int)save.runTime}s {(bot ? botGoal : "")}" : $"{fps:0} fps", new GUIStyle(small) { fontSize = 11, alignment = TextAnchor.MiddleRight }, Color.white, 0.75f);
             if (!paused)
             {
                 if (input.StickOn) TouchHud.Stick(new Vector2(input.StickFrom.x / s, h - input.StickFrom.y / s), new Vector2(input.StickNow.x / s, h - input.StickNow.y / s), input.stickRadius, true); else TouchHud.Stick(StickHome, StickHome, input.stickRadius, false);
                 Round(FireAt, FireR, "FIRE", new Color(0.93f, 0.38f, 0.17f), input.Fire, 20); bool foot = mode == Mode.Walk || mode == Mode.Rescue; Round(MainAt, SmallR, foot ? "JUMP" : "BOOST", foot ? new Color(0.25f, 0.55f, 0.92f) : new Color(0.88f, 0.65f, 0.2f), input.Main, 14); if (ActionShown) Round(ActionAt, SmallR, foot ? "FLY" : "LAND", foot ? new Color(0.62f, 0.4f, 0.92f) : new Color(0.27f, 0.7f, 0.4f), false, 14);
             }
-            if (!paused) { Markers(w, h); FightHud(w, h); }
+            if (!paused) { Markers(w, h); FightHud(w, h); RaceHud(w); }
             if (nameT > 0f && bigT <= 0f && !paused) { float a = Mathf.Clamp01(nameT * 1.5f) * Mathf.Clamp01(((nameBig ? 4.2f : 2.4f) - nameT) * 3f); big.fontSize = nameBig ? 34 : 23; Label(new Rect(0f, h * 0.19f, w, 44f), areaName, big, new Color(1f, 0.95f, 0.8f), a); Label(new Rect(0f, h * 0.19f + (nameBig ? 40f : 31f), w, 26f), areaLine, mid, new Color(0.85f, 0.95f, 1f), a); }
             if (toastT > 0f && !paused) Label(new Rect(20f, h * 0.31f, w - 40f, 44f), toast, mid, Color.white, Mathf.Clamp01(toastT * 2f));
             if (Time.timeSinceLevelLoad < 9f && !paused && tipT <= 0f) Label(new Rect(20f, h * 0.60f, w - 40f, 60f), "Left thumb moves · drag on the right to look\nFLY calls Nyx, any time, even in mid-air", mid, new Color(1f, 1f, 0.9f), Mathf.Clamp01(9f - Time.timeSinceLevelLoad));
             if (sim.Wind > 0.05f && mode == Mode.Fly) Label(new Rect(0f, h * 0.36f, w, 26f), "The wind turns you back", mid, Color.white);
-            if (paused) PauseCard(w, h); else { var e = Event.current; if (e.type == EventType.MouseDown && Vector2.Distance(e.mousePosition, PauseAt) < 32f) { paused = true; e.Use(); } }
+            if (paused) PauseCard(w, h);
         }
 
         void Round(Vector2 at, float r, string words, Color c, bool held, int size) { c.a = held ? 1f : 0.86f; TouchHud.Disc(at.x, at.y, r * (held ? 0.94f : 1f), c, new Color(1f, 1f, 1f, 0.95f)); button.fontSize = size; Label(new Rect(at.x - r, at.y - 14f, r * 2f, 28f), words, button, Color.white); }
