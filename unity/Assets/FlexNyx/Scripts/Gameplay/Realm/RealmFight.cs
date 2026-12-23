@@ -73,7 +73,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 StepCamp(p, dt);
                 float d = Vector3.Distance(p.at, me); if (p.away > 0f) p.away -= dt;
-                if (!p.here && d < 140f && p.away <= 0f) { p.here = true; for (int i = 0; i < p.who.Length; i++) { float a = i * 2.4f, r = i == 0 ? 0f : 4f + i; Vector3 at = p.at + new Vector3(Mathf.Sin(a) * r, 1f, Mathf.Cos(a) * r); AddGrey(p.who[i], at, p.group, p.roam, false); } }
+                if (!p.here && d < 140f && p.away <= 0f) { p.here = true; for (int i = 0; i < p.who.Length; i++) { float a = i * 2.4f, r = i == 0 ? 0f : 4f + i; Vector3 at = p.at + new Vector3(Mathf.Sin(a) * r, 1f, Mathf.Cos(a) * r); AddGrey(p.who[i], at, p.group, p.roam, false).asleep = Night && posts.IndexOf(p) == 1; } }
                 else if (p.here && greys.Alive(p.group) == 0) { p.here = false; p.away = 240f; CampBeaten(posts.IndexOf(p)); if (there && d < 90f) { fx.Play("Star", 0.6f); Drop(PickKind.Ammo, Gun.None, 0, p.at + Vector3.up); if (p.who.Length > 2) Drop(PickKind.Heart, Gun.None, 0, p.at + new Vector3(1.5f, 1f, 0.5f)); } }
                 else if (p.here && d > 185f) { p.here = false; for (int i = greys.all.Count - 1; i >= 0; i--) if (greys.all[i].group == p.group) { Undress(greys.all[i]); greys.all.RemoveAt(i); } }
             }
@@ -115,6 +115,7 @@ namespace FlexNyx.Gameplay.Realm
                 if (!(v.fired > 0f && g.state == Grey.State.Fire)) v.rig.Play(clip, 0.12f, clip == "Run" ? Mathf.Clamp(RealmGreys.Of(g).speed / 3.6f * (g.state == Grey.State.Patrol ? 0.55f : 1f), 0.5f, 1.6f) : 1f);
                 flash.SetFloat("_Flash", g.hurtT > 0f ? 0.75f : 0f); foreach (var r in v.body) r.SetPropertyBlock(flash, 0);
             }
+            if (g.asleep) { v.root.rotation = Quaternion.Euler(9f + 3f * Mathf.Sin(Time.time * 1.1f + g.home.x), g.yaw, 4f * Mathf.Sin(Time.time * 0.55f + g.home.z)); Zzz(g.pos + Vector3.up * 2f, dt, g.home.x); }
             bool see = !InTheWay(g.pos, 0.7f); if (v.body != null) foreach (var r in v.body) r.enabled = see;
             if (v.gun != null) v.gun.gameObject.SetActive(g.armed && see); if (v.shield != null) v.shield.gameObject.SetActive(g.HasShield && see);
             // The warning: the muzzle glows, bigger and bigger.

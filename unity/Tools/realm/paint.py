@@ -3,6 +3,7 @@
 import cv2, sys, math
 from land_io import *
 S = 2048; g = SPAN / S; c1 = (np.arange(S) + .5) * g - HALF; X, Z = np.meshgrid(c1, c1); sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+H = np.load(WORK + '/height_night.npy').astype(float)      # with the dry waterfall cut in (night.py)
 Y = cv2.resize(H.astype(np.float32), (S, S), interpolation=cv2.INTER_CUBIC); pd = cv2.resize(PD, (S, S), interpolation=cv2.INTER_LINEAR)
 L = json.load(open(OUT + '/EarthLayout.json')); P = json.load(open(WORK + '/plants.json')); A = {a['name']: a for a in L['areas']}
 rng = np.random.default_rng(3)
@@ -24,6 +25,9 @@ path = sm(2.9, 2.0, pd + (n_small - .5) * 1.4) * (Y > .3); c = mix(c, '#dcc185',
 c = mix(c, '#c9ae76', sm(11, 7, np.hypot(X + 98, Z + 470) - 12 + n_small * 2) * (Y > 7) * .75)          # village square round the pond
 for u, v in ((60, -360), (-160, -240), (-260, 140), (-460, 140), (-80, 260), (160, 280), (320, -180), (340, 20), (-60, 460), (460, 180)): q = np.hypot(X - u, Z - v) + (n_small - .5) * 2; c = mix(c, '#5d5a3a', np.exp(-((q - 7) / 1.1) ** 2) * .38)   # faint burnt rings: Light Drop spots
 deep = sm(-.1, -7, Y); wet = sm(.15, -.5, Y); c = mix(c, '#8b9a63', wet * .8); c = mix(c, '#2d6f66', deep * .9); inbog = sm(135, 110, D('Frog Bog')) * sm(-.5, -8, Y); c = mix(c, '#1d4f52', inbog * .8)
+NG = json.load(open(OUT + '/EarthLayout.json'))['night']; q = np.hypot(X - NG['cliff']['x'] + 11 * math.sin(math.radians(NG['cliff']['yaw'])), Z - NG['cliff']['z'] + 11 * math.cos(math.radians(NG['cliff']['yaw']))) + (n_small - .5) * 1.5
+for i in range(0, len(NG['stream']), 3): q = np.minimum(q, np.hypot(X - NG['stream'][i], Z - NG['stream'][i + 2]) + 8.2 + (n_small - .5) * 1.2)
+peb = mix(np.zeros((S, S, 3), np.float32) + hx('#66748a'), '#8494a8', n_fine); c = mix(c, peb, sm(11.8, 10.6, q)); c = mix(c, '#4c5a6e', sm(10.6, 6, q) * n_small * .5)
 # ---- light: the sun from the south-east, high (same direction as the game's sun)
 sd = np.array([.384, .743, -.548]); nrm = np.dstack([-gx, np.ones_like(Y), -gz]); nrm /= np.linalg.norm(nrm, axis=2, keepdims=True)
 F = 512; y5 = cv2.resize(Y, (F, F), interpolation=cv2.INTER_AREA); sh = np.zeros((F, F), np.float32); gf = SPAN / F; hz = math_h = np.hypot(sd[0], sd[2])

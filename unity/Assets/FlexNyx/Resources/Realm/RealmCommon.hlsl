@@ -14,7 +14,7 @@ float4 _RealmLamp[6], _RealmLampColor[6]; float _RealmLamps;
 half3 RealmLamps(float3 w, float3 n)
 {
     half3 s = 0; if (_RealmLamps < 0.5) return s;
-    for (int i = 0; i < 6; i++) { float3 d = _RealmLamp[i].xyz - w; float l = length(d); half k = saturate(1.0 - l * _RealmLamp[i].w); s += (half3)_RealmLampColor[i].rgb * (k * k * (half)(0.4 + 0.6 * saturate(dot(n, d / max(l, 0.01))))); }
+    for (int i = 0; i < 6; i++) { if (i >= (int)_RealmLamps) break; float3 d = _RealmLamp[i].xyz - w; float l = length(d); half k = saturate(1.0 - l * _RealmLamp[i].w); s += (half3)_RealmLampColor[i].rgb * (k * k * (half)(0.4 + 0.6 * saturate(dot(n, d / max(l, 0.01))))); }
     return s;
 }
 // The forest is a little grey while its moths are gone. x = how much, y = how far the colour has come back, zw = from where.

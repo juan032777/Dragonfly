@@ -24,6 +24,9 @@ namespace FlexNyx.Gameplay.Realm
 
         [System.Serializable] public class Chest { public float x, y, z, yaw; public int hidden; }
 
+        /// <summary>Everything that is only for the night (Tools/realm/night.py): the dry waterfall, the forest folk's place, the note, sleeping flowers. stream = x, y, z along its bed.</summary>
+        [System.Serializable] public class NightPlaces { public Spot cliff, folk, note, bridge; public Spot[] buds; public float rim, high, bridgeY; public float[] stream; }
+        public NightPlaces night;
         public Chest[] chests; public Spot[] cages, gerald, heaps, lamps; public Prop[] talkers; public float[] rings;
         public Patrol[] patrols; public Crate[] crates; public Spot[] drops;
         public Area[] areas; public Prop[] props; public Solid[] solids; public Deck[] decks; public Log log; public Moss moss; public Spot start; public string[] breaks; public Fall[] falls;

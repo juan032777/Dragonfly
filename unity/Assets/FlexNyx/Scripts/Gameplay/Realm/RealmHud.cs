@@ -33,7 +33,7 @@ namespace FlexNyx.Gameplay.Realm
 
         RealmInput.Role RoleAt(Vector2 screen)
         {
-            var g = new Vector2(screen.x / UiScale, (Screen.height - screen.y) / UiScale); if (glance > 0f) return RealmInput.Role.Talk; if (paused || results || scene > 0f) return RealmInput.Role.Ui; if (sayT > 0f && TalkBox.Contains(g)) return RealmInput.Role.Talk; if (GoalLine.Contains(g) && !Racing) return RealmInput.Role.Pause; if (RestShown && RestBox.Contains(g)) return RealmInput.Role.Rest;
+            var g = new Vector2(screen.x / UiScale, (Screen.height - screen.y) / UiScale); if (glance > 0f) return RealmInput.Role.Talk; if (paused || results || noteOpen || scene > 0f) return RealmInput.Role.Ui; if (sayT > 0f && TalkBox.Contains(g)) return RealmInput.Role.Talk; if (GoalLine.Contains(g) && !Racing) return RealmInput.Role.Pause; if (RestShown && RestBox.Contains(g)) return RealmInput.Role.Rest;
             if (Vector2.Distance(g, PauseAt) < 44f) return RealmInput.Role.Pause; if (Vector2.Distance(g, FireAt) < FireR + 9f) return RealmInput.Role.Fire; if (arms.HasGun && Vector2.Distance(g, GunAt) < GunR + 6f) return RealmInput.Role.Gun; if (swapFor != null && Vector2.Distance(g, SwapAt) < 38f) return RealmInput.Role.Swap; if (BeamShown && Vector2.Distance(g, BeamAt) < 40f) return RealmInput.Role.Beam; if (NyxShown && Vector2.Distance(g, NyxAt) < 38f) return RealmInput.Role.Nyx; if (Vector2.Distance(g, MainAt) < SmallR + 10f) return RealmInput.Role.Main;
             if (Vector2.Distance(g, ActionAt) < SmallR + 9f) return ActionShown ? RealmInput.Role.Action : RealmInput.Role.Ui;
             return g.x < W * 0.48f && g.y > H * 0.32f ? RealmInput.Role.Stick : RealmInput.Role.Look;
@@ -108,9 +108,9 @@ namespace FlexNyx.Gameplay.Realm
             if (heart == null) return; float s = UiScale; GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f)); float w = W, h = H;
             if (big == null) { big = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }; mid = new GUIStyle(big) { fontSize = 17, wordWrap = true }; small = new GUIStyle(big) { fontSize = 13, alignment = TextAnchor.MiddleLeft }; button = new GUIStyle(big) { fontSize = 14 }; words = new GUIStyle(big) { fontSize = 14, alignment = TextAnchor.UpperLeft, wordWrap = true, padding = new RectOffset(0, 0, 0, 0) }; note = new GUIStyle(words) { fontStyle = FontStyle.Normal }; }
             if (scene > 0f || glance > 0f) { if (!paused) SceneHud(w, h); Black(w, h); return; }
-            if (results) { ResultsPage(w, h); return; } if (paused) { PauseScreen(w, h); return; }
+            if (noteOpen) { NotePage(w, h); return; } if (results) { ResultsPage(w, h); return; } if (paused) { PauseScreen(w, h); return; }
             for (int i = 0; i < maxHearts; i++) { bool full = i < hearts; float k = heartShake > 0f ? Mathf.Sin(heartShake * 60f) * 2.5f : 0f; GUI.color = full ? new Color(1f, 0.27f, 0.38f) : new Color(0.18f, 0.27f, 0.42f, 0.85f); GUI.DrawTexture(new Rect(14f + i * 33f + k, HeartsY, 34f, 34f), heart); }
-            SoulHud(); Compass(); GoalText();
+            ZHud(w, h); SoulHud(); Compass(); GoalText();
             GUI.color = Color.white; if (mothFlash > 0f) Label(new Rect(16f, HeartsY + 83f, 200f, 24f), "+ moths   " + GameState.Data.wallet.moths, small, new Color(0.9f, 0.84f, 1f), Mathf.Clamp01(mothFlash * 2f));
             // Pause.
             TouchHud.Disc(PauseAt.x, PauseAt.y, 29f, new Color(1f, 0.80f, 0.28f, 0.97f), new Color(1f, 1f, 1f, 1f)); GUI.color = new Color(0.13f, 0.12f, 0.08f); GUI.DrawTexture(new Rect(PauseAt.x - 9f, PauseAt.y - 11f, 6.5f, 22f), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(PauseAt.x + 2.5f, PauseAt.y - 11f, 6.5f, 22f), Texture2D.whiteTexture); GUI.color = Color.white; button.fontSize = 11; Label(new Rect(PauseAt.x - 36f, PauseAt.y + 28f, 72f, 18f), "PAUSE", button, Color.white);

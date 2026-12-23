@@ -44,7 +44,7 @@ namespace FlexNyx.Gameplay.Realm
             var l = k <= 0f ? now : Look.Mix(now, DropLook, k * (1f - 0.55f * now.dark)); Set("_RealmSun", l.sun); Set("_RealmSkyLight", l.sky); Set("_RealmGroundLight", l.ground); Set("_RealmHorizon", l.horizon); Set("_RealmZenith", l.zenith); RenderSettings.fogColor = l.horizon; cam.backgroundColor = l.horizon; RenderSettings.ambientLight = l.ambient; if (sunLight != null) { sunLight.color = l.lamp; sunLight.intensity = l.power; }
             // The sun goes down in the west and comes up in the east. The moon crosses the sky slowly from east to west, low enough to be in the picture.
             bool moon = clock > 1172f && clock < 2318f; float low = clock < 1200f ? Mathf.InverseLerp(1185f, 1040f, clock) : Mathf.InverseLerp(2310f, 2400f, clock), side = clock < 1200f ? 1f : -1f, u = Mathf.InverseLerp(1172f, 2318f, clock); low = Mathf.SmoothStep(0f, 1f, low);
-            var disc = moon ? Quaternion.Euler(-4f + 25f * Mathf.Pow(Mathf.Sin(u * Mathf.PI), 0.42f), Mathf.Lerp(-95f, 95f, u), 0f) : Quaternion.Euler(Mathf.Lerp(-6f, 48f, low), -35f + side * (side > 0f ? 118f : 58f) * (1f - low), 0f); Shader.SetGlobalVector("_RealmDisc", -(disc * Vector3.forward)); Shader.SetGlobalVector("_RealmNight", new Vector4(l.dark, l.stars * (1f - k), l.clouds, moon ? 1f : 0f));
+            var disc = moon ? Quaternion.Euler(-4f + 18.5f * Mathf.Pow(Mathf.Sin(u * Mathf.PI), 0.42f), Mathf.Lerp(-95f, 95f, u), 0f) : Quaternion.Euler(Mathf.Lerp(-6f, 48f, low), -35f + side * (side > 0f ? 118f : 58f) * (1f - low), 0f); Shader.SetGlobalVector("_RealmDisc", -(disc * Vector3.forward)); Shader.SetGlobalVector("_RealmNight", new Vector4(l.dark, l.stars * (1f - k), l.clouds, moon ? 1f : 0f));
         }
 
         static Light sunLight;

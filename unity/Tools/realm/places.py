@@ -27,6 +27,8 @@ CAVE_ROOMS = [dict(n='hall', x=(-9, 9), z=(0, 26), h=10), dict(n='gap1', x=(-3.5
 CAVE_STONES = [(-2.0, 36.6, 1.7), (1.6, 40.4, 1.6), (4.0, 44.6, 1.7), (.6, 48.0, 1.6), (-3.4, 50.8, 1.7), (-1.2, 55.2, 1.7), (1.4, 58.6, 1.5)]
 SHIP_ROOMS = [dict(n='bay', x=(-6, 6), z=(0, 14), h=6), dict(n='d1', x=(-2.5, 2.5), z=(14, 15), h=4.5), dict(n='hall', x=(-4, 4), z=(15, 42), h=6), dict(n='d2', x=(4, 5), z=(26, 30), h=4.5), dict(n='store', x=(5, 17), z=(21, 35), h=6), dict(n='d3', x=(-2.5, 2.5), z=(42, 43), h=4.5), dict(n='guard', x=(-10, 10), z=(43, 61), h=7),
               dict(n='d4', x=(-3, 3), z=(61, 62), h=5), dict(n='hold', x=(-17, 17), z=(62, 98), h=14), dict(n='d5', x=(-3.5, 3.5), z=(98, 99), h=6), dict(n='tail', x=(-4.5, 4.5), z=(99, 141), h=9, pit=1)]
+# the Secret Grove behind the night waterfall
+GROVE = (-320, 600, 0); GROVE_ROOMS = [dict(n='in', x=(-2.5, 2.5), z=(0, 9), h=5), dict(n='grove', x=(-13, 13), z=(9, 34), h=13)]
 PIT = 15
 def walls(rooms):
     """Every stretch of wall: (room, side, fixed, from, to, low). low > 0 = only the part above an opening (nothing to bump into)."""

@@ -58,6 +58,9 @@ namespace FlexNyx.Save
         public bool awake;                                   // the moths are home and Old Mossback has woken: the realm is won
         public bool welcomed;                                // the first Greys, by the village, are beaten
         public double dayStart;                              // when this forest's first morning began (seconds since 2026): the 40-minute clock counts from here, game open or not
+        public int blooms, fliesCaught;                      // sleeping flowers woken (one bit each), and all fireflies caught
+        public bool folkFriend, trickster, foxGift;          // the forest folk trust Flex, he has caught the Trickster once, the fox has shown him something
+        public bool note, shell, pearl, sawFalls, groveChest;            // the scratched note, the siren's shell, the Moon Pearl, and he has seen the waterfall
         public bool sawNight;                                // Nyx has said her words about the first night
         public bool glow = true;                             // bloom on or off (pause card)
         public int flySpeed = 1, runSpeed = 1;               // the speeds being tried out (pause card)

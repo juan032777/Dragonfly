@@ -40,7 +40,7 @@ namespace FlexNyx.Gameplay.Realm
                 float s = m + Mathf.Min(a, b * 0.9f) * range / (foot ? 130f : 50f) - (g == keep ? 4f : 0f); if (s < score && Clear(at, g.Chest)) { score = s; aimGrey = g; }
             }
             foreach (var g in beasts)
-            {
+            { if (g.asleep) continue;
                 if (g.doing == Doing.Leave) continue; Vector3 d = g.Mid - at; float m = d.magnitude; if (m > range) continue; float a = Vector3.Angle(face, d), b = Vector3.Angle(view, d), open = foot ? (m < 9f ? 180f : 60f) : 24f; if (Mathf.Min(a, b) > open) continue;
                 float s = m + 3f + Mathf.Min(a, b * 0.9f) * range / (foot ? 130f : 50f) - (g == keepB ? 4f : 0f); if (s < score && Clear(at, g.Mid)) { score = s; aimBeast = g; aimGrey = null; }
             }

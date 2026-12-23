@@ -47,6 +47,13 @@ namespace FlexNyx.Gameplay
             return Spawn(m.greys[kind], parent, Vector3.forward, Vector3.forward, height, height, b => b.size.y);
         }
 
+        /// <summary>Spawns one of the night people (0 Mystic Fox, 1 Elder, 2 Granny, 3 Trickster, 4 Little Sprout, 5 Siren) this tall, facing forward.</summary>
+        public static CharacterRig SpawnNight(Transform parent, int who, float height)
+        {
+            var m = Models; if (m == null || m.night == null || who >= m.night.Length || m.night[who] == null) return null;
+            return Spawn(m.night[who], parent, Vector3.forward, Vector3.forward, height, height, b => b.size.y);
+        }
+
         /// <summary>Puts the model in the first frame of a clip right now (for fitting things into hands).</summary>
         public void Hold(string clip) { if (Anim == null || Anim[clip] == null) return; Anim.Play(clip); Anim[clip].time = 0f; Anim.Sample(); current = clip; }
 

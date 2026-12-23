@@ -9,7 +9,7 @@ namespace FlexNyx.Gameplay.Realm
     public class Grey
     {
         public enum State { Hover, Patrol, Fight, Aim, Fire, Stun, Beamed, Gone }
-        public GreyKind kind; public State state; public Vector3 pos, home; public float yaw, hp, shield, t, wait, leash; public bool armed = true, onLand;
+        public GreyKind kind; public State state; public Vector3 pos, home; public float yaw, hp, shield, t, wait, leash; public bool armed = true, onLand, asleep;
         /// <summary>Which group he belongs to: they wake up together.</summary>
         public int group;
         public Vector3 go; public float late, strafe = 1f, think, stunFor, hurtT, panic; public int burst; public bool moving;
@@ -104,6 +104,7 @@ namespace FlexNyx.Gameplay.Realm
                     { float y = world.Floor(g.pos.x, g.pos.z, 9999f > g.pos.y ? g.pos.y : g.pos.y); g.pos.y -= 6.5f * dt; g.yaw = Mathf.MoveTowardsAngle(g.yaw, Bearing(to), 120f * dt); if (g.pos.y <= y) { g.pos.y = y; g.home = g.pos; Go(g, Grey.State.Fight); g.wait = R(0.7f, 1.8f) + g.late; g.think = 0f; } return; }
                 case Grey.State.Stun: Settle(g, dt); if (g.t > g.stunFor) Go(g, Grey.State.Fight); return;
                 case Grey.State.Patrol:
+                    if (g.asleep) { Settle(g, dt); if (present && dist < 4.6f && Clear(g.Chest, me)) Wake(g.group); return; }
                     if (present && dist < Sees && Clear(g.Chest, me)) { Wake(g.group); return; }
                     if (g.route != null)
                     {
@@ -153,7 +154,7 @@ namespace FlexNyx.Gameplay.Realm
         }
 
         void Go(Grey g, Grey.State s) { g.state = s; g.t = 0f; }
-        public void Wake(int group) { bool any = false; foreach (var g in all) if (g.group == group && g.state == Grey.State.Patrol) { Go(g, Grey.State.Fight); g.wait = R(0.8f, 2.2f); g.think = 0f; if (!any) { any = true; Woke(g); } } }
+        public void Wake(int group) { bool any = false; foreach (var g in all) if (g.group == group && g.state == Grey.State.Patrol) { g.asleep = false; Go(g, Grey.State.Fight); g.wait = R(0.8f, 2.2f); g.think = 0f; if (!any) { any = true; Woke(g); } } }
 
         /// <summary>One step toward a place, round what is in the way; never into water or off a ledge.</summary>
         void Walk(Grey g, Vector3 to, float speed, float dt, bool face)

@@ -24,6 +24,8 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>Kinds whose every item is remembered one by one, so it can be found and taken away (crates, moths).</summary>
         public readonly Dictionary<string, List<Item>> items = new Dictionary<string, List<Item>>();
         public int Drawn { get; private set; }
+        /// <summary>One kind that isn't drawn at all just now (the moths, at night).</summary>
+        public string hidden;
         /// <summary>1 = normal. Lower draws small things less far.</summary>
         public float reach = 1f;
 
@@ -106,6 +108,7 @@ namespace FlexNyx.Gameplay.Realm
             Drawn = 0; var box = new Bounds(cp, Vector3.one * 3200f);
             foreach (var k in kinds)
             {
+                if (k.name == hidden) continue;
                 if (k.na > 0) { HideCamera(k, cp, who); Send(k.near, k.mat, k.a, k.na, box); }
                 if (k.nb > 0) Send(k.far, k.mat, k.b, k.nb, box);
                 Drawn += k.na + k.nb;
