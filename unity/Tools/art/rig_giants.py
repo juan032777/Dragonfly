@@ -8,11 +8,11 @@ from mathutils import Vector, Matrix, noise
 from kit import reset, mat
 from rig_common import *
 V = Vector
-COL = {'hull': '#b3bfb7', 'hull2': '#87968f', 'dk': '#39464b', 'dk2': '#262f35', 'blk': '#14121e', 'steel': '#8c9a9c', 'pink': '#ff6fb0', 'glass': '#cfe9e4', 'seat': '#6d5f80', 'worn': '#8a6a55',
+COL = {'hull': '#b3bfb7', 'hull2': '#87968f', 'dk': '#39464b', 'dk2': '#262f35', 'blk': '#14121e', 'steel': '#8c9a9c', 'lamp': '#a4ff5e', 'glass': '#cfe9e4', 'seat': '#6d5f80', 'worn': '#8a6a55',
        'rock': '#8b8f97', 'rock2': '#767b86', 'rock3': '#9fa2a6', 'rockdk': '#4c515e', 'moss': '#6f9a4c', 'moss2': '#8bb25a', 'moon': '#a9e4ff', 'eyeblue': '#7fd4ff', 'vine': '#4c7a44', 'leafp': '#8d6cc0', 'leafb': '#5f7fc8', 'bark': '#5b4a48', 'capp': '#c97fb0', 'temple': '#c9c6ba',
        'frog': '#5f9148', 'frogdk': '#4a7a43', 'froglt': '#8db55c', 'belly': '#e2dcae', 'mouth': '#a8485a', 'mouthdk': '#5e2436', 'tongue': '#e0788a', 'gold': '#f0b93c', 'pupil': '#101014', 'white': '#fbfaf2', 'pad': '#3f8a55', 'petal': '#f4a3c4', 'petal2': '#ffd7e6', 'lampy': '#ffd879', 'lampb': '#86d8ff', 'lampp': '#ff9ad0', 'wood': '#8a5f3c',
        'pike': '#5b7048', 'pikedk': '#3c5137', 'pikelt': '#a9b568', 'pikeb': '#d9d2a4', 'fin': '#b9703f', 'fin2': '#5e3428', 'tooth': '#f3ecd2', 'eyey': '#ffd23c', 'weed': '#5c8a3c', 'barn': '#cfc6b4', 'rope': '#cbb892', 'iron': '#5c5f66'}
-GLOW = {'pink': ('#ff4f9e', 1.6), 'moon': ('#8fdcff', 1.7), 'eyeblue': ('#6fd0ff', 1.3), 'lampy': ('#ffc44d', 1.7), 'lampb': ('#5cc8ff', 1.7), 'lampp': ('#ff6fc0', 1.7), 'eyey': ('#ffb400', .8), 'gold': ('#c98a10', .12)}
+GLOW = {'lamp': ('#62f02c', 1.5), 'moon': ('#8fdcff', 1.7), 'eyeblue': ('#6fd0ff', 1.3), 'lampy': ('#ffc44d', 1.7), 'lampb': ('#5cc8ff', 1.7), 'lampp': ('#ff6fc0', 1.7), 'eyey': ('#ffb400', .8), 'gold': ('#c98a10', .12)}
 MM, PARTS = {}, []
 def M(n):
     if n not in MM:
@@ -95,13 +95,13 @@ def build_walker():
     hull = lambda c, n: 'dk' if c.z < 4.02 else 'hull2' if c.z < 4.45 else 'hull'
     loft([((0, 1.75, 4.95), .55, .5), ((0, 1.62, 4.95), 1.05, .88), ((0, 1.1, 4.95), 1.62, 1.18), ((0, .3, 4.92), 1.88, 1.30), ((0, -.6, 4.88), 1.86, 1.28), ((0, -1.35, 4.82), 1.55, 1.10), ((0, -1.82, 4.78), 1.02, .82), ((0, -1.98, 4.76), .45, .42)], 'hull', 'body', 28, fn=hull, sq=.80, smooth=False)
     for s in (-1, 1):
-        r = R3(0, s * 27, s * 28); c = V((s * .98, -1.60, 5.02)); almond(c, (.74, .30, .40), r, 'dk', 'body', s); almond(c + V((s * .02, -.10, .01)), (.64, .28, .315), r, 'blk', 'body', s); almond(c + V((s * .02, -.335, -.03)), (.30, .07, .085), r, 'pink', 'body', s)
+        r = R3(0, s * 27, s * 28); c = V((s * .98, -1.60, 5.02)); almond(c, (.74, .30, .40), r, 'dk', 'body', s); almond(c + V((s * .02, -.10, .01)), (.64, .28, .315), r, 'blk', 'body', s); almond(c + V((s * .02, -.335, -.03)), (.30, .07, .085), r, 'lamp', 'body', s)
         loft([((s * .30, -2.02, 5.02), .10, .07), ((s * .85, -1.98, 5.42), .15, .09), ((s * 1.45, -1.52, 5.68), .13, .08), ((s * 1.85, -.85, 5.80), .03, .03)], 'dk', 'body', 6, smooth=False)      # angry brow
         for k in range(3): box((s * 1.86, -.30 + k * .32, 4.62), (.16, .14, .55), 'dk2', 'body', R3(0, s * 12, 0), .03)      # side vents
-        disc((s * 1.68, .95, 5.1), (s, .35, .05), .34, .16, 'dk', 'body'); disc((s * 1.80, 1.0, 5.1), (s, .35, .05), .22, .08, 'pink', 'body')
-        rod([(s * .75, 1.05, 5.95), (s * .95, 1.35, 6.9), (s * 1.3, 1.35, 7.55)], [.07, .05, .035], 'dk', 'body', 6); egg((s * 1.32, 1.34, 7.62), .13, 'pink', 'body', sub=2)
+        disc((s * 1.68, .95, 5.1), (s, .35, .05), .34, .16, 'dk', 'body'); disc((s * 1.80, 1.0, 5.1), (s, .35, .05), .22, .08, 'lamp', 'body')
+        rod([(s * .75, 1.05, 5.95), (s * .95, 1.35, 6.9), (s * 1.3, 1.35, 7.55)], [.07, .05, .035], 'dk', 'body', 6); egg((s * 1.32, 1.34, 7.62), .13, 'lamp', 'body', sub=2)
         rod([(s * .55, 1.55, 5.55), (s * .60, 2.15, 5.75), (s * .62, 2.35, 6.35)], [.17, .19, .16], 'steel', 'body', 10); disc((s * .62, 2.35, 6.32), (0, 0, 1), .20, .16, 'dk2', 'body', 12)
-    box((0, -1.96, 4.32), (1.35, .34, .40), 'dk2', 'jaw', R3(-14), .10); box((0, -2.10, 4.32), (1.12, .16, .10), 'pink', 'jaw', R3(-14), .02); [box((x, -2.13, 4.32), (.07, .20, .36), 'steel', 'jaw', R3(-14), .02) for x in (-.45, -.15, .15, .45)]      # the stitched grin
+    box((0, -1.96, 4.32), (1.35, .34, .40), 'dk2', 'jaw', R3(-14), .10); box((0, -2.10, 4.32), (1.12, .16, .10), 'lamp', 'jaw', R3(-14), .02); [box((x, -2.13, 4.32), (.07, .20, .36), 'steel', 'jaw', R3(-14), .02) for x in (-.45, -.15, .15, .45)]      # the stitched grin
     for a in range(0, 360, 30): q = math.radians(a); disc((math.cos(q) * 1.36, -.15 + math.sin(q) * 1.36, 5.83), (0, 0, 1), .06, .05, 'steel', 'body', 6)
     prof = [(1.62, 1.05, .88, 4.95), (1.1, 1.62, 1.18, 4.95), (.3, 1.88, 1.30, 4.92), (-.6, 1.86, 1.28, 4.88), (-1.35, 1.55, 1.10, 4.82)]
     def band(y, g=.035, w=.07, m='dk'):
@@ -112,19 +112,19 @@ def build_walker():
         box((s * 1.80, -.62, 5.02), (.22, .95, .80), 'hull2', 'body', R3(0, s * 6, s * -10), .10); box((s * 1.93, -.62, 5.02), (.10, .62, .48), 'hull', 'body', R3(0, s * 6, s * -10), .05); [disc((s * 1.92, -.62 + y, 5.02 + z), (s, 0, 0), .045, .05, 'dk', 'body', 6) for y in (-.38, .38) for z in (-.30, .30)]      # side armour
         box((s * .62, -1.42, 5.68), (.95, .75, .16), 'hull2', 'body', R3(-24, s * 14, s * 16), .06); box((s * 1.02, -1.66, 4.30), (.62, .30, .42), 'hull2', 'body', R3(-24, 0, s * 26), .09)      # brow plate, jowls
         box((s * .95, 1.42, 4.55), (.8, .34, .62), 'dk', 'body', R3(12, 0, s * -24), .10); [box((s * .95 + (k - 1) * .2, 1.60, 4.55), (.08, .14, .46), 'dk2', 'body', R3(12, 0, s * -24), .02) for k in range(3)]
-    box((0, -1.72, 5.62), (.34, .62, .20), 'dk', 'body', R3(-32), .06); box((0, 1.74, 5.05), (.95, .34, .95), 'dk', 'body', None, .14); disc((0, 1.90, 5.05), (0, 1, 0), .34, .10, 'steel', 'body', 16); disc((0, 1.99, 5.05), (0, 1, 0), .25, .06, 'pink', 'body', 16)      # the glowing core on its back: the weak spot
+    box((0, -1.72, 5.62), (.34, .62, .20), 'dk', 'body', R3(-32), .06); box((0, 1.74, 5.05), (.95, .34, .95), 'dk', 'body', None, .14); disc((0, 1.90, 5.05), (0, 1, 0), .34, .10, 'steel', 'body', 16); disc((0, 1.99, 5.05), (0, 1, 0), .25, .06, 'lamp', 'body', 16)      # the glowing core on its back: the weak spot
     # cockpit: the Captain stands in it, waist deep
-    ring((0, -.15, 5.80), (0, 0, 1), 1.30, .16, 'dk', 'body', 32, 8, .8); disc((0, -.15, 5.55), (0, 0, 1), 1.24, .10, 'dk2', 'body', 24); box((0, .62, 6.0), (.85, .24, 1.0), 'seat', 'body', R3(-8), .10); box((0, -.92, 5.95), (1.1, .34, .32), 'dk', 'body', R3(-25), .06); [box((x, -.90, 6.12), (.10, .10, .08), 'pink' if k % 2 else 'hull', 'body', R3(-25), .02) for k, x in enumerate((-.38, -.19, 0, .19, .38))]
+    ring((0, -.15, 5.80), (0, 0, 1), 1.30, .16, 'dk', 'body', 32, 8, .8); disc((0, -.15, 5.55), (0, 0, 1), 1.24, .10, 'dk2', 'body', 24); box((0, .62, 6.0), (.85, .24, 1.0), 'seat', 'body', R3(-8), .10); box((0, -.92, 5.95), (1.1, .34, .32), 'dk', 'body', R3(-25), .06); [box((x, -.90, 6.12), (.10, .10, .08), 'lamp' if k % 2 else 'hull', 'body', R3(-25), .02) for k, x in enumerate((-.38, -.19, 0, .19, .38))]
     for s in (-1, 1): rod([(s * .42, -.78, 6.08), (s * .42, -.66, 6.36)], .035, 'steel', 'body', 6); egg((s * .42, -.65, 6.40), .075, 'dk2', 'body', sub=2)
-    egg((0, -.15, 5.84), (1.27, 1.27, 1.42), 'glass', 'dome', sub=3); rod([(math.cos(t) * 1.29, -.15, 5.84 + math.sin(t) * 1.44) for t in [math.pi * k / 14 for k in range(15)]], .055, 'steel', 'dome', 6); disc((0, -.15, 7.22), (0, 0, 1), .22, .12, 'dk', 'dome', 12); egg((0, -.15, 7.40), .10, 'pink', 'dome', sub=2)
-    box((0, 0, 3.92), (2.0, 1.5, .55), 'dk', 'hips', None, .18); disc((0, 0, 4.1), (0, 0, 1), .85, .3, 'dk2', 'hips'); disc((0, -.76, 3.92), (0, -1, 0), .22, .06, 'pink', 'hips')
+    egg((0, -.15, 5.84), (1.27, 1.27, 1.42), 'glass', 'dome', sub=3); rod([(math.cos(t) * 1.29, -.15, 5.84 + math.sin(t) * 1.44) for t in [math.pi * k / 14 for k in range(15)]], .055, 'steel', 'dome', 6); disc((0, -.15, 7.22), (0, 0, 1), .22, .12, 'dk', 'dome', 12); egg((0, -.15, 7.40), .10, 'lamp', 'dome', sub=2)
+    box((0, 0, 3.92), (2.0, 1.5, .55), 'dk', 'hips', None, .18); disc((0, 0, 4.1), (0, 0, 1), .85, .3, 'dk2', 'hips'); disc((0, -.76, 3.92), (0, -1, 0), .22, .06, 'lamp', 'hips')
     # somebody keeps score: a dragonfly, crossed out
-    q = R3(0, 0, 90); c = V((-1.90, .28, 5.02)); [box(c + V((-.015, y, z)), (.03, a, b), 'worn', 'body', R3(t, -8, 0), 0) for y, z, a, b, t in ((0, 0, .06, .46, 0), (.17, .07, .30, .07, 14), (-.17, .07, .30, .07, -14), (.15, -.04, .26, .06, -10), (-.15, -.04, .26, .06, 10))]; box(c + V((-.03, 0, 0)), (.03, .72, .05), 'pink', 'body', R3(42, -8, 0), 0)
+    q = R3(0, 0, 90); c = V((-1.90, .28, 5.02)); [box(c + V((-.015, y, z)), (.03, a, b), 'worn', 'body', R3(t, -8, 0), 0) for y, z, a, b, t in ((0, 0, .06, .46, 0), (.17, .07, .30, .07, 14), (-.17, .07, .30, .07, -14), (.15, -.04, .26, .06, -10), (-.15, -.04, .26, .06, 10))]; box(c + V((-.03, 0, 0)), (.03, .72, .05), 'lamp', 'body', R3(42, -8, 0), 0)
     for s, sd in ((1, 'p'), (-1, 'n')):
         X = lambda v: V((v[0] * s, v[1], v[2])); N = V((s, 0, 0))
         def plate(a, b, w, h, off, bone, m='hull'):
             a, b = V(a), V(b); t = frame(b - a, N); loft([(X(a.lerp(b, k)) + X(off), w * q, h * q) for k, q in ((.10, .55), (.22, .95), (.55, 1.0), (.82, .80), (.95, .40))], m, bone, 10, up=N, sq=.55, smooth=False, fn=lambda c, n: 'hull2' if n.dot(N) < -.3 else m); p, q_ = X(a.lerp(b, .60)) + X(off), X(a.lerp(b, .68)) + X(off); loft([(p, w * .97, h * .97), (q_, w * .92, h * .92)], 'dk', bone, 10, up=N, sq=.55, smooth=False); [disc(X(a.lerp(b, k)) + X(off) + N * (h * .96), N, .04, .05, 'dk2', bone, 6) for k in (.3, .48)]
-        def joint(p, r, bone, w=.42): egg(X(p), (w * .9, r, r), 'dk', bone, sub=3); disc(X(p) + N * w * .72, N, r * .72, .10, 'steel', bone); disc(X(p) + N * (w * .72 + .10), N, r * .42, .05, 'pink', bone, 14)
+        def joint(p, r, bone, w=.42): egg(X(p), (w * .9, r, r), 'dk', bone, sub=3); disc(X(p) + N * w * .72, N, r * .72, .10, 'steel', bone); disc(X(p) + N * (w * .72 + .10), N, r * .42, .05, 'lamp', bone, 14)
         # leg
         joint(HIP, .56, 'thigh_' + sd, .55); rod([X(HIP), X(KNEE)], [.30, .24], 'dk', 'thigh_' + sd, 10); plate(HIP, KNEE, .52, .44, (.12, -.06, .10), 'thigh_' + sd)
         joint(KNEE, .40, 'shin_' + sd); rod([X(KNEE), X(ANK)], [.22, .17], 'dk', 'shin_' + sd, 10); plate(KNEE, ANK, .40, .36, (.08, -.04, .10), 'shin_' + sd); box(X(KNEE + V((.02, -.42, .06))), (.50, .24, .62), 'hull', 'shin_' + sd, R3(24), .10)
@@ -133,17 +133,17 @@ def build_walker():
         for a, L in ((-30, 1.15), (0, 1.35), (30, 1.15), (180, .85)):
             d = V((math.sin(math.radians(a)), -math.cos(math.radians(a)), 0)); A = FOOT + V((0, 0, -.06)); d = X(d); loft([(X(A) + d * .2, .22, .20), (X(A) + d * L * .6 + V((0, 0, .02)), .24, .20), (X(A) + d * L * .95 + V((0, 0, -.12)), .20, .14)], 'hull2', 'foot_' + sd, 8, sq=.6, smooth=False); loft([(X(A) + d * L * .9 + V((0, 0, -.08)), .17, .15), (X(A) + d * (L + .22) + V((0, 0, -.18)), .11, .10), (X(A) + d * (L + .42) + V((0, 0, -.33)), .03, .02)], 'dk2', 'foot_' + sd, 8)
         # arm
-        joint(SHO, .46, 'arm_' + sd, .40); box(X(SHO + V((.20, 0, .34))), (.95, 1.20, .30), 'hull', 'arm_' + sd, R3(0, s * 20, 0), .12, seg=2); box(X(SHO + V((.42, 0, .10))), (.72, 1.05, .26), 'hull2', 'arm_' + sd, R3(0, s * 38, 0), .10); box(X(SHO + V((.14, 0, .52))), (.5, .16, .10), 'pink' if s > 0 else 'dk', 'arm_' + sd, R3(0, s * 20, 0), .03); rod([X(SHO), X(ELB)], [.24, .19], 'dk', 'arm_' + sd, 10); plate(SHO, ELB, .32, .30, (.06, .02, -.02), 'arm_' + sd, 'hull2'); joint(ELB, .32, 'fore_' + sd, .34)
+        joint(SHO, .46, 'arm_' + sd, .40); box(X(SHO + V((.20, 0, .34))), (.95, 1.20, .30), 'hull', 'arm_' + sd, R3(0, s * 20, 0), .12, seg=2); box(X(SHO + V((.42, 0, .10))), (.72, 1.05, .26), 'hull2', 'arm_' + sd, R3(0, s * 38, 0), .10); box(X(SHO + V((.14, 0, .52))), (.5, .16, .10), 'lamp' if s > 0 else 'dk', 'arm_' + sd, R3(0, s * 20, 0), .03); rod([X(SHO), X(ELB)], [.24, .19], 'dk', 'arm_' + sd, 10); plate(SHO, ELB, .32, .30, (.06, .02, -.02), 'arm_' + sd, 'hull2'); joint(ELB, .32, 'fore_' + sd, .34)
     # his right: the grabbing claw (throws rocks)
     X = lambda v: V((-v[0], v[1], v[2])); d = (WRI - ELB).normalized(); dx = X(d); W = X(WRI)
-    loft([(X(ELB) + dx * .2, .24, .24), (X(ELB) + dx * .5, .40, .38), (X(ELB) + dx * 1.2, .46, .44), (X(ELB) + dx * 1.65, .36, .34)], 'hull', 'fore_n', 12, sq=.55, smooth=False); ring(W - dx * .12, dx, .36, .10, 'dk', 'fore_n', 18, 6); egg(W + dx * .12, .36, 'dk', 'hand', sub=3); disc(W + dx * .40, dx, .18, .06, 'pink', 'hand', 14)
+    loft([(X(ELB) + dx * .2, .24, .24), (X(ELB) + dx * .5, .40, .38), (X(ELB) + dx * 1.2, .46, .44), (X(ELB) + dx * 1.65, .36, .34)], 'hull', 'fore_n', 12, sq=.55, smooth=False); ring(W - dx * .12, dx, .36, .10, 'dk', 'fore_n', 18, 6); egg(W + dx * .12, .36, 'dk', 'hand', sub=3); disc(W + dx * .40, dx, .18, .06, 'lamp', 'hand', 14)
     s_, u_, _ = frame(dx)
     for k in range(4):
         a = math.radians(45 + 90 * k); o = s_ * math.cos(a) + u_ * math.sin(a); P0, P1, P2, P3 = W + dx * .15 + o * .28, W + dx * .55 + o * .78, W + dx * 1.12 + o * .74, W + dx * 1.50 + o * .30; bn = 'claw%d' % k
         loft([(P0, .15, .15), (P1, .20, .17), (P2, .16, .14)], 'hull2', bn, 8, sq=.7); loft([(P2 - (P2 - P1) * .15, .15, .13), (P2.lerp(P3, .5), .11, .10), (P3, .02, .02)], 'dk2', bn, 8); egg(P1, .17, 'dk', bn, sub=2)
     # his left: the pink blaster
-    A, B = ELB, WRI; loft([(A + d * .1, .30, .30), (A + d * .35, .50, .46), (A + d * 1.1, .52, .48), (A + d * 1.5, .42, .40), (A + d * 1.7, .34, .34)], 'hull', 'fore_p', 12, sq=.55, smooth=False); s_, u_, _ = frame(d); box(A + d * .8 + u_ * .52, (.26, .75, .22), 'dk', 'fore_p', d.to_track_quat('-Y', 'Z').to_matrix(), .05); [disc(A + d * (.62 + .22 * k) + u_ * .60, u_, .07, .06, 'pink', 'fore_p', 8) for k in range(3)]
-    for k in range(3): a = math.radians(90 + 120 * k); o = (s_ * math.cos(a) + u_ * math.sin(a)) * .19; rod([B - d * .1 + o, B + d * .95 + o], .125, 'steel', 'barrel', 12); disc(B + d * .95 + o, d, .14, .06, 'dk2', 'barrel', 12); disc(B + d * 1.0 + o, d, .085, .03, 'pink', 'barrel', 10)
+    A, B = ELB, WRI; loft([(A + d * .1, .30, .30), (A + d * .35, .50, .46), (A + d * 1.1, .52, .48), (A + d * 1.5, .42, .40), (A + d * 1.7, .34, .34)], 'hull', 'fore_p', 12, sq=.55, smooth=False); s_, u_, _ = frame(d); box(A + d * .8 + u_ * .52, (.26, .75, .22), 'dk', 'fore_p', d.to_track_quat('-Y', 'Z').to_matrix(), .05); [disc(A + d * (.62 + .22 * k) + u_ * .60, u_, .07, .06, 'lamp', 'fore_p', 8) for k in range(3)]
+    for k in range(3): a = math.radians(90 + 120 * k); o = (s_ * math.cos(a) + u_ * math.sin(a)) * .19; rod([B - d * .1 + o, B + d * .95 + o], .125, 'steel', 'barrel', 12); disc(B + d * .95 + o, d, .14, .06, 'dk2', 'barrel', 12); disc(B + d * 1.0 + o, d, .085, .03, 'lamp', 'barrel', 10)
     for t, r in ((.0, .36), (.5, .34)): disc(B + d * t, d, r, .12, 'dk', 'barrel', 18)
     B_ = [('root', (0, 0, 0), (0, 0, .5), None), ('hips', (0, 0, 3.9), (0, 0, 4.3), 'root'), ('body', (0, 0, 4.3), (0, 0, 5.6), 'hips'), ('jaw', (0, -1.6, 4.45), (0, -2.1, 4.3), 'body'), ('dome', (0, 1.0, 5.8), (0, 1.0, 6.6), 'body'), ('seat', (0, -.12, 4.95), (0, -.12, 5.4), 'body')]
     for s, sd in ((1, 'p'), (-1, 'n')): X = lambda v: (v[0] * s, v[1], v[2]); B_ += [('thigh_' + sd, X(HIP), X(KNEE), 'hips'), ('shin_' + sd, X(KNEE), X(ANK), 'thigh_' + sd), ('foot_' + sd, X(ANK), X(FOOT), 'shin_' + sd), ('arm_' + sd, X(SHO), X(ELB), 'body'), ('fore_' + sd, X(ELB), X(WRI), 'arm_' + sd)]
