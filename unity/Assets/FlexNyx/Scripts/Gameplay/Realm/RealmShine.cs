@@ -26,9 +26,9 @@ namespace FlexNyx.Gameplay.Realm
         void Apply() { data.renderPostProcessing = Glow; volume.enabled = Glow; }
 
         /// <summary>Once a frame, after the camera has moved.</summary>
-        public void Step(float fps, float mood)
+        public void Step(float fps, float mood, float dark)
         {
-            var e = cam.transform.eulerAngles; rim.transform.rotation = Quaternion.Euler(28f, e.y + 162f, 0f); rim.intensity = Mathf.Lerp(1.5f, 1.1f, mood); rim.color = Color.Lerp(new Color(0.80f, 0.94f, 1f), new Color(0.45f, 1f, 0.65f), mood); RenderSettings.reflectionIntensity = Mathf.Lerp(1f, 0.55f, mood);
+            var e = cam.transform.eulerAngles; rim.transform.rotation = Quaternion.Euler(28f, e.y + 162f, 0f); rim.intensity = Mathf.Lerp(Mathf.Lerp(1.5f, 1.35f, dark), 1.1f, mood); rim.color = Color.Lerp(Color.Lerp(new Color(0.80f, 0.94f, 1f), new Color(0.50f, 0.68f, 1f), dark), new Color(0.45f, 1f, 0.65f), mood); RenderSettings.reflectionIntensity = Mathf.Lerp(Mathf.Lerp(1f, 0.6f, dark), 0.55f, mood);
             if (!Glow || Time.timeSinceLevelLoad < 8f) return; slow = fps < 42f ? slow + Time.unscaledDeltaTime : Mathf.Max(0f, slow - Time.unscaledDeltaTime); if (slow > 4f) { TooSlow = true; Apply(); }
         }
 

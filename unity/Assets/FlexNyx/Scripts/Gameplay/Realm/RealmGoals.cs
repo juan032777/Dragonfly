@@ -57,7 +57,7 @@ namespace FlexNyx.Gameplay.Realm
         // ---------------------------------------------------------------- the compass and the line under it
 
         bool Wide => Screen.width > Screen.height;
-        float HeartsY => Wide ? Top : Top + 33f; Rect CompassBox => Wide ? new Rect(W * 0.5f - 170f, Top, 340f, 25f) : new Rect(14f, Top, W - 96f, 25f); Rect GoalLine => new Rect(12f, HeartsY + 57f, 236f, 24f);
+        float HeartsY => Wide ? Top : Top + 37f; Rect CompassBox => Wide ? new Rect(W * 0.5f - 170f, Top, 340f, 25f) : new Rect(14f, Top, W - 96f, 25f); Rect GoalLine => new Rect(12f, HeartsY + 57f, 236f, 24f);
         Texture2D goalIcons, soft; GUIStyle words;
         void GoalIcon(int i, Vector2 at, float size, float a = 1f) { if (goalIcons == null) return; GUI.color = new Color(1f, 1f, 1f, a); GUI.DrawTextureWithTexCoords(new Rect(at.x - size / 2f, at.y - size / 2f, size, size), goalIcons, new Rect(i % 4 * 0.25f, i < 4 ? 0.5f : 0f, 0.25f, 0.5f)); GUI.color = Color.white; }
         /// <summary>A box with round ends or corners.</summary>
@@ -75,7 +75,7 @@ namespace FlexNyx.Gameplay.Realm
                 float d = Mathf.DeltaAngle(yaw, a); if (Mathf.Abs(d) > half) continue; float x = mid_ + d * per, fade = Mathf.Clamp01((half - Mathf.Abs(d)) / 14f); string s = a == 0 ? "N" : a == 90 ? "E" : a == 180 ? "S" : a == 270 ? "W" : null;
                 if (s != null) Plain(new Rect(x - 14f, r.y, 28f, r.height), s, button, new Color(1f, 0.95f, 0.8f, fade)); else { GUI.color = new Color(1f, 1f, 1f, (a % 45 == 0 ? 0.75f : 0.35f) * fade); float h = a % 45 == 0 ? 11f : 6f; GUI.DrawTexture(new Rect(x - 1f, r.center.y - h * 0.5f, 2f, h), Texture2D.whiteTexture); }
             }
-            GUI.color = Color.white; int f = Following; if (place != Place.Out || f < 0 || !GoalPlace(f, out var at)) return; float to = Mathf.DeltaAngle(yaw, Bearing(cam.transform.position, at)), px = mid_ + Mathf.Clamp(to, -half, half) * per; bool off = Mathf.Abs(to) > half; float beat = off ? 2.5f * Mathf.Sin(Time.unscaledTime * 5f) * Mathf.Sign(to) : 0f;
+            GUI.color = Color.white; SkyClock(r); int f = Following; if (place != Place.Out || f < 0 || !GoalPlace(f, out var at)) return; float to = Mathf.DeltaAngle(yaw, Bearing(cam.transform.position, at)), px = mid_ + Mathf.Clamp(to, -half, half) * per; bool off = Mathf.Abs(to) > half; float beat = off ? 2.5f * Mathf.Sin(Time.unscaledTime * 5f) * Mathf.Sign(to) : 0f;
             TouchHud.Disc(px + beat, r.center.y, 16f, GoalColors[f], new Color(1f, 1f, 1f, 0.95f)); GoalIcon(f, new Vector2(px + beat, r.center.y), 25f);
         }
         void GoalText()

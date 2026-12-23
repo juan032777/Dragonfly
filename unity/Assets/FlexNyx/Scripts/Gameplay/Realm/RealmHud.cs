@@ -33,7 +33,7 @@ namespace FlexNyx.Gameplay.Realm
 
         RealmInput.Role RoleAt(Vector2 screen)
         {
-            var g = new Vector2(screen.x / UiScale, (Screen.height - screen.y) / UiScale); if (glance > 0f) return RealmInput.Role.Talk; if (paused || results || scene > 0f) return RealmInput.Role.Ui; if (sayT > 0f && TalkBox.Contains(g)) return RealmInput.Role.Talk; if (GoalLine.Contains(g) && !Racing) return RealmInput.Role.Pause;
+            var g = new Vector2(screen.x / UiScale, (Screen.height - screen.y) / UiScale); if (glance > 0f) return RealmInput.Role.Talk; if (paused || results || scene > 0f) return RealmInput.Role.Ui; if (sayT > 0f && TalkBox.Contains(g)) return RealmInput.Role.Talk; if (GoalLine.Contains(g) && !Racing) return RealmInput.Role.Pause; if (RestShown && RestBox.Contains(g)) return RealmInput.Role.Rest;
             if (Vector2.Distance(g, PauseAt) < 44f) return RealmInput.Role.Pause; if (Vector2.Distance(g, FireAt) < FireR + 9f) return RealmInput.Role.Fire; if (arms.HasGun && Vector2.Distance(g, GunAt) < GunR + 6f) return RealmInput.Role.Gun; if (swapFor != null && Vector2.Distance(g, SwapAt) < 38f) return RealmInput.Role.Swap; if (BeamShown && Vector2.Distance(g, BeamAt) < 40f) return RealmInput.Role.Beam; if (NyxShown && Vector2.Distance(g, NyxAt) < 38f) return RealmInput.Role.Nyx; if (Vector2.Distance(g, MainAt) < SmallR + 10f) return RealmInput.Role.Main;
             if (Vector2.Distance(g, ActionAt) < SmallR + 9f) return ActionShown ? RealmInput.Role.Action : RealmInput.Role.Ui;
             return g.x < W * 0.48f && g.y > H * 0.32f ? RealmInput.Role.Stick : RealmInput.Role.Look;
@@ -125,7 +125,7 @@ namespace FlexNyx.Gameplay.Realm
             if (toastT > 0f && !paused) Label(new Rect(20f, sayT > 0f ? TalkBox.yMax + 8f : h * 0.31f, w - 40f, 44f), toast, mid, Color.white, Mathf.Clamp01(toastT * 2f));
             if (playT > 1.4f && playT < 10f && !paused && tipT <= 0f && sayT <= 0f) Label(new Rect(20f, h * 0.60f, w - 40f, 60f), "Left thumb moves · drag on the right to look\nFLY calls Nyx, any time, even in mid-air", mid, new Color(1f, 1f, 0.9f), Mathf.Clamp01(10f - playT));
             if (sim.Wind > 0.05f && mode == Mode.Fly) Label(new Rect(0f, h * 0.36f, w, 26f), "The wind turns you back", mid, Color.white);
-            TalkHud(); Black(w, h);
+            RestHud(); TalkHud(); Black(w, h);
         }
 
         void Round(Vector2 at, float r, string words, Color c, bool held, int size) { c.a = held ? 1f : 0.86f; TouchHud.Disc(at.x, at.y, r * (held ? 0.94f : 1f), c, new Color(1f, 1f, 1f, 0.95f)); button.fontSize = size; Label(new Rect(at.x - r, at.y - 14f, r * 2f, 28f), words, button, Color.white); }

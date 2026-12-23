@@ -3,6 +3,7 @@
 #define REALM_COMMON
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 float4 _RealmSun, _RealmSunDir, _RealmSkyLight, _RealmGroundLight, _RealmHorizon, _RealmZenith;
+float4 _RealmDisc, _RealmNight;      // where the sun or moon stands in the sky; x = how dark, y = stars, z = how white the clouds are, w = 1 when it is the moon
 half3 RealmLight(half3 n)
 {
     half s = saturate(dot(n, (half3)_RealmSunDir.xyz) * 0.8h + 0.2h);

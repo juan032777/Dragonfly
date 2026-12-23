@@ -26,7 +26,7 @@ Shader "FlexNyx/RealmGround"
                 half3 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.w.xz / 1430.0 + 0.5).rgb;
                 half g = SAMPLE_TEXTURE2D(_Noise, sampler_Noise, i.w.xz * 0.08).r + SAMPLE_TEXTURE2D(_Noise, sampler_Noise, i.w.xz * 0.35).r - 1.0h;
                 c *= 1.0h + g * 0.24h * i.fog.y; c = RealmPale(c, i.fog.z);
-                return half4(MixFog(c * i.light, i.fog.x), 1);
+                return half4(MixFog(c * (i.light + (_RealmLamps > 0.5 ? RealmLamps(i.w, float3(0, 1, 0)) : 0)), i.fog.x), 1);
             }
             ENDHLSL
         }

@@ -69,7 +69,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void FlyHome() => Through(() =>
         {
-            LeaveInside(); save.awake = true; GameState.Save(); Hush(); scene = 0.001f; rumble = -1; shipGone = false; swarmOn = false; swarmCount = 360; fx.StopMusic(0.8f); greys.shots.ForEach(s => s.on = false); if (shipHull != null) { solids.Remove(shipHull); shipHull = null; }
+            LeaveInside(); if (Clock > SunsetAt - 30f && Clock < SunriseAt + HalfTurn) MoveClock(SunriseAt + HalfTurn); save.awake = true; GameState.Save(); Hush(); scene = 0.001f; rumble = -1; shipGone = false; swarmOn = false; swarmCount = 360; fx.StopMusic(0.8f); greys.shots.ForEach(s => s.on = false); if (shipHull != null) { solids.Remove(shipHull); shipHull = null; }
             bubble.gameObject.SetActive(false); walk.Reset(new Vector3(30f, land.Height(30f, -396f), -396f), 0f); flexView.gameObject.SetActive(false); rider?.SetVisible(true); nyxView.position = HomeWay[0] + Vector3.down * 200f; land.Update(new Vector3(20f, 14f, -398f), true);
         });
         void OpenEyes(float k)
@@ -126,7 +126,7 @@ namespace FlexNyx.Gameplay.Realm
             void Line(string a, string b) { var l = new GUIStyle(mid) { alignment = TextAnchor.MiddleLeft }; var r = new GUIStyle(mid) { alignment = TextAnchor.MiddleRight }; float cx = flat ? x + (n % 2 == 0 ? -250f : 10f) : x - 145f, cw = flat ? 240f : 290f, cy = flat ? top + n / 2 * 31f : y; Label(new Rect(cx, cy, cw, 28f), a, l, Color.white); Label(new Rect(cx, cy, cw, 28f), b, r, new Color(1f, 0.92f, 0.65f)); n++; if (!flat) y += 32f; else y = top + (n + 1) / 2 * 31f; }
             int t = (int)save.runTime; Line("Time", $"{t / 60}:{t % 60:00}"); Line("Aliens beaten", save.aliens.ToString()); Line("Moths", save.runMoths.ToString()); Line("Hearts lost", save.heartsLost.ToString()); Line("Clues found", PlantClues + " of " + (Plants - 1)); Line("Creatures beaten", save.creatures.ToString()); Line("Chests found", Count(save.chests) + " of " + chests.Count); Line("Sky race", save.raceMedal > 0 ? $"{Medals[save.raceMedal]}, {save.raceBest:0.0} s" : "not yet"); Line("Ship's storeroom", ((save.page ? 1 : 0) + (save.lunch ? 1 : 0)) + " of 2 finds"); Line("Areas found", save.seen.Count + " of " + map.areas.Length); y += flat ? 12f : 18f; float bx = flat ? x - 280f : x;
             if (Btn(bx, y, "Play again", new Color(0.27f, 0.7f, 0.4f))) { NewRun(); GameState.Save(); SceneManager.LoadScene(SceneManager.GetActiveScene().name); } if (flat) bx += 280f; else y += 58f;
-            if (Btn(bx, y, "Keep exploring", new Color(0.25f, 0.5f, 0.9f))) { results = false; swarmOn = false; Hush(); fx.PlayMusic("AncientForest", 1f); Vector3 v = new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z); StandAt(v, map.start.yaw); land.Update(v, true); } if (flat) bx += 280f; else y += 58f; if (WebPilot.Active && Btn(bx, y, "Start page", new Color(0.4f, 0.45f, 0.55f))) SceneManager.LoadScene(WebPilot.MenuScene);
+            if (Btn(bx, y, "Keep exploring", new Color(0.25f, 0.5f, 0.9f))) { results = false; swarmOn = false; Hush(); fx.PlayMusic(RealmMusic, 1f); Vector3 v = new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z); StandAt(v, map.start.yaw); land.Update(v, true); } if (flat) bx += 280f; else y += 58f; if (WebPilot.Active && Btn(bx, y, "Start page", new Color(0.4f, 0.45f, 0.55f))) SceneManager.LoadScene(WebPilot.MenuScene);
         }
     }
 }

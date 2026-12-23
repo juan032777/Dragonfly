@@ -57,6 +57,8 @@ namespace FlexNyx.Save
         public int souls, golden, soulsEaten;                // souls toward the next extra life (8), golden hearts in hand, and all souls eaten
         public bool awake;                                   // the moths are home and Old Mossback has woken: the realm is won
         public bool welcomed;                                // the first Greys, by the village, are beaten
+        public double dayStart;                              // when this forest's first morning began (seconds since 2026): the 40-minute clock counts from here, game open or not
+        public bool sawNight;                                // Nyx has said her words about the first night
         public bool glow = true;                             // bloom on or off (pause card)
         public int flySpeed = 1, runSpeed = 1;               // the speeds being tried out (pause card)
     }

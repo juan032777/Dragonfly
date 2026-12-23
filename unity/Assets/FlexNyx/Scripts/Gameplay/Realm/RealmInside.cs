@@ -36,7 +36,7 @@ namespace FlexNyx.Gameplay.Realm
         Lamp AddLamp(Vector3 at, float reach, Color c, float power = 1f) { var l = new Lamp { pos = at, reach = reach, color = c, power = power }; lamps.Add(l); return l; }
         void SendLamps()
         {
-            Shader.SetGlobalFloat("_RealmLamps", place == Place.Out ? 0f : 1f); if (place == Place.Out) return; Vector3 me = Me + cam.transform.forward * 5f; lampPick.Clear(); foreach (var l in lamps) if (l.power > 0.02f && (l.pos - me).sqrMagnitude < 60f * 60f) lampPick.Add(l); lampPick.Sort((a, b) => ((a.pos - me).magnitude - a.reach).CompareTo((b.pos - me).magnitude - b.reach));
+            bool dark = place != Place.Out || RealmLight.Dark > 0.02f; Shader.SetGlobalFloat("_RealmLamps", dark ? 1f : 0f); if (!dark) return; Vector3 me = Me + cam.transform.forward * 5f; lampPick.Clear(); foreach (var l in place == Place.Out ? outLamps : lamps) if (l.power > 0.02f && (l.pos - me).sqrMagnitude < (place == Place.Out ? 130f * 130f : 60f * 60f)) lampPick.Add(l); lampPick.Sort((a, b) => ((a.pos - me).magnitude - a.reach).CompareTo((b.pos - me).magnitude - b.reach));
             for (int i = 0; i < 6; i++) { if (i < lampPick.Count) { var l = lampPick[i]; lampAt[i] = new Vector4(l.pos.x, l.pos.y, l.pos.z, 1f / l.reach); lampColor[i] = l.color * l.power * 2.1f; } else { lampAt[i] = new Vector4(0f, -999f, 0f, 1f); lampColor[i] = Vector4.zero; } } Shader.SetGlobalVectorArray("_RealmLamp", lampAt); Shader.SetGlobalVectorArray("_RealmLampColor", lampColor);
         }
 
@@ -55,7 +55,7 @@ namespace FlexNyx.Gameplay.Realm
         void StepOut() { Vector3 at = comeBack; float yaw = comeYaw; Through(() => { LeaveInside(); at.y = land.Height(at.x, at.z); StandAt(at, yaw); land.Update(at, true); }); }
         void InsideLook(bool on)
         {
-            sky.gameObject.SetActive(!on); cam.farClipPlane = on ? 170f : 1700f; mood = 0f; if (!on) { RealmLight.Mood(cam, 0f); RealmLight.Fog(260f, 1500f); RealmLight.SunPower(1.25f); return; }
+            sky.gameObject.SetActive(!on); cam.farClipPlane = on ? 170f : 1700f; mood = 0f; if (!on) { RealmLight.Clock(Clock); RealmLight.Mood(cam, 0f); RealmLight.Fog(260f, 1500f); fx.PlayMusic(RealmMusic, 2f); return; }
             if (place == Place.Cave) RealmLight.Inside(cam, new Color(0.34f, 0.32f, 0.48f), new Color(0.20f, 0.19f, 0.32f), new Color(0.035f, 0.03f, 0.07f), 14f, 75f, 0.42f); else RealmLight.Inside(cam, new Color(0.40f, 0.47f, 0.50f), new Color(0.24f, 0.29f, 0.32f), new Color(0.05f, 0.08f, 0.10f), 30f, 130f, 0.75f);
         }
         /// <summary>Walls that can open: doors, the cracked wall, floor panels that fall.</summary>

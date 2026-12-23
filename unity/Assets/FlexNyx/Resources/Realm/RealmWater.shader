@@ -31,7 +31,7 @@ Shader "FlexNyx/RealmWater"
                 half3 c = lerp(half3(0.36, 0.80, 0.72), half3(0.10, 0.50, 0.53), smoothstep(0.02h, 0.45h, d)); c = lerp(c, half3(0.045, 0.30, 0.38), smoothstep(0.4h, 1.0h, d));
                 c *= 0.9h + 0.2h * (a + b); c += 0.10h * smoothstep(0.60h, 0.72h, max(a, b)) * calm; c *= (half3)_RealmSkyLight.rgb * 0.75h + (half3)_RealmSun.rgb * 0.45h;
                 half fres = pow(1.0h - saturate(dot(n, v)), 4.0h); c = lerp(c, (half3)_RealmHorizon.rgb, fres * 0.55h);
-                half3 h = normalize(v + (half3)_RealmSunDir.xyz); c += (half3)_RealmSun.rgb * smoothstep(0.985h, 0.999h, dot(n, h)) * 0.7h * calm;
+                half3 h = normalize(v + (half3)_RealmSunDir.xyz); c += (half3)_RealmSun.rgb * (1.0h + 1.4h * (half)_RealmNight.x) * smoothstep(0.985h, 0.999h, dot(n, h)) * 0.7h * calm;
                 half wave = sin(d * 95.0h - t * 1.6 + a * 7.0h) * 0.5h + 0.5h; half foam = smoothstep(0.075h, 0.0h, d) * (0.45h + 0.55h * wave) + smoothstep(0.16h, 0.06h, d) * smoothstep(0.86h, 1.0h, wave) * 0.55h;
                 c = lerp(c, half3(1, 1, 1), saturate(foam) * 0.8h);
                 half alpha = saturate(lerp(0.42h, 0.94h, smoothstep(0.0h, 0.75h, d)) + fres * 0.3h + foam * 0.4h);

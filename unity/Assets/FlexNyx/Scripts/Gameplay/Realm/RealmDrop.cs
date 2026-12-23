@@ -51,8 +51,8 @@ namespace FlexNyx.Gameplay.Realm
 
         void StepDrop(float dt)
         {
-            if (dropWait > 0f) dropWait -= dt; if (bigT > 0f) bigT -= dt; if (shake > 0f) shake -= dt; dropT += dt; Vector3 me = Me; float d = Vector2.Distance(new Vector2(me.x, me.z), new Vector2(dropAt.x, dropAt.z)); bool there = (mode == Mode.Walk || mode == Mode.Fly) && !Racing;
-            float wantMood = drop == DropState.Warn || drop == DropState.Fight ? 1f : 0f; if (mood != wantMood) { mood = Mathf.MoveTowards(mood, wantMood, dt * 0.45f); RealmLight.Mood(cam, mood); }
+            if (dropWait > 0f) dropWait -= dt * (Night ? 2f : 1f); if (bigT > 0f) bigT -= dt; if (shake > 0f) shake -= dt; dropT += dt; Vector3 me = Me; float d = Vector2.Distance(new Vector2(me.x, me.z), new Vector2(dropAt.x, dropAt.z)); bool there = (mode == Mode.Walk || mode == Mode.Fly) && !Racing;
+            float wantMood = drop == DropState.Warn || drop == DropState.Fight ? 1f : 0f; if (mood != wantMood) { mood = Mathf.MoveTowards(mood, wantMood, dt * 0.45f); }
             if (drop == DropState.Off && !calling && save.dropsWon > 0 && dropWait <= 0f && there && fightT <= 0f) CallNext(me);
             if (calling) { float eye = Vector3.Distance(dropAt, cam.transform.position), wide = Mathf.Max(3f, eye * 0.012f); dropBeam.localScale = new Vector3(wide, 90f, wide); dropBeamLook.sharedMaterial.SetFloat("_Power", Mathf.Lerp(0.10f, 0.42f, eye / 260f) * (1f + 0.25f * Mathf.Sin(Time.time * Breath * Mathf.PI * 2f))); }
             switch (drop)
@@ -84,7 +84,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void Win()
         {
-            drop = DropState.Win; dropT = 0f; dropWait = 360f; save.dropsWon++;  GameState.Save(); fx.PlayMusic("AncientForest", 3f); fx.Play("LevelClear", 0.9f); Big("The ship is running!"); fx.Burst(dropAt + Vector3.up * 8f, BeamGreen, 70, 9f, 0.6f, 1.3f);
+            drop = DropState.Win; dropT = 0f; dropWait = Night ? 150f : 360f; save.dropsWon++;  GameState.Save(); fx.PlayMusic(RealmMusic, 3f); fx.Play("LevelClear", 0.9f); Big("The ship is running!"); fx.Burst(dropAt + Vector3.up * 8f, BeamGreen, 70, 9f, 0.6f, 1.3f);
             var c = Spawn("SupplyCrate", dropAt + Vector3.up * 46f, Quaternion.Euler(0f, 25f, 0f), 1.15f); crate = c != null ? c.transform : null; crateV = 0f; crateDown = false; if (crate != null) { var b = Beam("Crate light", 0.9f, 22f, new Color(1f, 0.62f, 0.2f), out _); b.SetParent(crate, true); b.position = crate.position + Vector3.up; }
         }
         void StepCrate(float dt, Vector3 me)
@@ -94,6 +94,6 @@ namespace FlexNyx.Gameplay.Realm
             fx.Play("Crack", 1f); fx.Play("Chime", 0.7f); fx.Burst(dropAt + Vector3.up, new Color(0.4f, 0.7f, 1f), 50, 5f, 0.4f, 1f); Destroy(crate.gameObject); crate = null; Moths(25, dropAt + Vector3.up * 1.5f); var g = !arms.Holds(Gun.Comet) ? Gun.Comet : Gun.Spark;
             Drop(PickKind.Gun, g, GunInfo.Of(g).load * 2, dropAt + new Vector3(0f, 1.6f, 1.6f)); Drop(PickKind.Ammo, Gun.None, 0, dropAt + new Vector3(1.9f, 1.6f, -0.6f)); Drop(PickKind.Heart, Gun.None, 0, dropAt + new Vector3(-1.9f, 1.6f, -0.6f));
         }
-        void EndDrop(float wait) { if (drop != DropState.Warn && drop != DropState.Fight) return; greys.Recall(DropGroup); drop = DropState.Leave; dropT = 0f; dropWait = wait; fx.PlayMusic("AncientForest", 2f); }
+        void EndDrop(float wait) { if (drop != DropState.Warn && drop != DropState.Fight) return; greys.Recall(DropGroup); drop = DropState.Leave; dropT = 0f; dropWait = wait; fx.PlayMusic(RealmMusic, 2f); }
     }
 }
