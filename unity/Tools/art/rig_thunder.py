@@ -9,13 +9,14 @@ from kit import reset, mat
 from rig_common import *
 
 COL = {'gold': '#e3a428', 'amber': '#c4741c', 'bronze': '#7f4517', 'dark': '#43281a', 'cream': '#ffe3a0', 'storm': '#33476f', 'cloud': '#5a6b93', 'cloudlt': '#a9b9dc', 'cloudw': '#dfe8fb',
-       'beak': '#2b2b38', 'talon': '#20212c', 'leg': '#b8782a', 'bolt': '#8fefff', 'eye': '#dffbff', 'pupil': '#06121c'}
+       'beak': '#2b2b38', 'talon': '#20212c', 'leg': '#b8782a', 'bolt': '#8fefff', 'eye': '#ffc21a', 'pupil': '#06121c', 'eyelt': '#f4feff'}
 MM, PARTS = {}, []
 def M(n):
     if n not in MM:
         c = COL[n]
         if n == 'bolt': MM[n] = mat(n, c, rough=0.2, emit='#5fdcff', emit_str=1.7, coat=0.0)
-        elif n == 'eye': MM[n] = mat(n, c, rough=0.1, emit='#9ff0ff', emit_str=1.3, coat=0.0)
+        elif n == 'eye': MM[n] = mat(n, c, rough=0.1, emit='#ff9d00', emit_str=.55, coat=0.0)
+        elif n == 'eyelt': MM[n] = mat(n, c, rough=0.1, emit='#ffffff', emit_str=1.0, coat=0.0)
         elif n in ('beak', 'talon'): MM[n] = mat(n, c, rough=0.25, metal=0.2, coat=0.0)
         else: MM[n] = mat(n, c, rough=0.55 if n in ('gold', 'cream', 'amber') else 0.75, metal=0.15 if n == 'gold' else 0.0, coat=0.0)
     return MM[n]
@@ -53,10 +54,12 @@ def feather(base, d, up, L, w, cols, bone, bend=0.10, tip=0.72, seg=7, side=0.0)
         for j in range(4): f = bm.faces.new((R[i][j], R[i][(j + 1) % 4], R[i + 1][(j + 1) % 4], R[i + 1][j])); f.material_index = 1 if T[i] >= tip - 1e-6 else 0
     bm.faces.new(R[0][::-1]); f = bm.faces.new(R[-1]); f.material_index = 1; return put('feather', bm, cols, bone, False)
 
-def bolt(a, b, up, r, bone, n=6, amp=.10, seed=0):
+def bolt(a, b, up, r, bone, n=6, amp=.10, seed=0, fork=False):
     """A zigzag of lightning lying on the surface."""
     a, b = Vector(a), Vector(b); d = b - a; s = d.normalized().cross(Vector(up)).normalized(); L = d.length; P = [a + d * (k / n) + s * L * amp * (0 if k in (0, n) else (1 if k % 2 else -1) * (.7 + .5 * abs(math.sin(k * 2.3 + seed)))) for k in range(n + 1)]
-    for p, q in zip(P, P[1:]): loft('bolt', [(p, r, r), (q, r, r)], 'bolt', bone, n=5, up=up, smooth=False)
+    for k, (p, q) in enumerate(zip(P, P[1:])):
+        r0, r1 = r * 1.35 * (1 - .80 * k / n), r * 1.35 * (1 - .80 * (k + 1) / n); loft('bolt', [(p, r0, r0 * .7), (q, r1, r1 * .7)], 'bolt', bone, n=5, up=up, smooth=False)
+        if fork and k in (n // 3, n // 3 * 2): e = q + d.normalized() * L * .13 + s * L * amp * (1.5 if k % 2 else -1.5); loft('bolt', [(q, r1 * .8, r1 * .55), (e, r1 * .15, r1 * .15)], 'bolt', bone, n=4, up=up, smooth=False)
 
 SH, EL, WR, TP = Vector((.52, -.25, .30)), Vector((1.95, -.62, .52)), Vector((3.75, -.80, .58)), Vector((5.35, -.10, .48))
 
@@ -97,11 +100,25 @@ def build_thunder():
     loft('beaklow', [((0, -1.98, .845), .098, .042), ((0, -2.16, .835), .076, .036), ((0, -2.31, .815), .036, .020)], 'beak', 'jaw', n=10)
     for s in (-1, 1):
         egg('nostril', (s * .078, -2.13, .985), (.012, .030, .014), 'pupil', 'head', sub=1)
-        q = Matrix.Rotation(math.radians(s * 24), 3, 'Z') @ Matrix.Rotation(math.radians(s * 12), 3, 'Y')
-        egg('socket', (s * .214, -1.855, .985), (.040, .098, .072), 'dark', 'head', rot=q, sub=2); egg('eye', (s * .234, -1.868, .985), (.032, .072, .052), 'eye', 'head', rot=q, sub=2); egg('pupil', (s * .262, -1.880, .985), (.010, .018, .036), 'pupil', 'head', rot=q, sub=2)
-        loft('brow', [((s * .135, -2.045, 1.010), .035, .030), ((s * .232, -1.930, 1.055), .050, .038), ((s * .262, -1.780, 1.100), .048, .036), ((s * .235, -1.600, 1.160), .012, .012)], 'gold', 'head', n=8)
-        bolt((s * .222, -1.96, .885), (s * .292, -1.56, .83), (s, 0, .1), .014, 'head', n=5, amp=.10)        # lightning mark under the eye
+        q = Matrix.Rotation(math.radians(s * -24), 3, 'Z') @ Matrix.Rotation(math.radians(s * 8), 3, 'Y')      # a big raptor's eye, deep under a hard brow
+        ec = Vector((s * .205, -1.880, .988)); at = lambda o, y=0, z=0: ec + q @ Vector((s * o, y, z))
+        egg('socket', at(0), (.052, .128, .106), 'dark', 'head', rot=q); egg('eye', at(.020), (.050, .098, .084), 'eye', 'head', rot=q); egg('pupil', at(.054, -.012, 0), (.022, .040, .056), 'pupil', 'head', rot=q); egg('eyelt', at(.072, -.030, .026), (.010, .016, .018), 'eyelt', 'head', rot=q, sub=2)
+        loft('brow', [((s * .120, -2.085, .995), .040, .022), ((s * .205, -1.975, 1.050), .062, .036), ((s * .262, -1.850, 1.092), .066, .038), ((s * .285, -1.690, 1.150), .050, .030), ((s * .300, -1.480, 1.235), .006, .006)], 'bronze', 'head', n=6, smooth=False)
+        for k in range(4): feather((s * (.215 + .018 * k), -1.90 + .085 * k, 1.085 + .022 * k), (s * .34, 1, .34 + .05 * k), (s * .3, -.2, 1), .34 + .05 * k, .058, ('gold', 'cream') if k % 2 else ('amber', 'cream'), 'head', bend=.02, seg=4)
+        fm = lambda x, y, z: Vector((s * x, y, z)); Z = [fm(.196, -2.02, .885), fm(.250, -1.90, .835), fm(.252, -1.83, .882), fm(.290, -1.69, .800), fm(.290, -1.62, .850), fm(.335, -1.40, .745)]      # the mark under his eye: flat, wide, sharp at the end
+        for k, (a, b_) in enumerate(zip(Z, Z[1:])): w0, w1 = .034 * (1 - .17 * k), .034 * (1 - .17 * (k + 1)); loft('bolt', [(a, .012, w0), (b_, .010, max(.004, w1))], 'bolt', 'head', n=5, up=(0, 0, 1), smooth=False)
         for k in range(4): feather((s * .20, -1.66 + .06 * k, .90 - .055 * k), (s * .38, 1, -.10 - .15 * k), (s, 0, .4), .34, .070, ('gold', 'cream'), 'head', bend=-.04, seg=4)
+    sk = [(-1.44, .16, .17, .875), (-1.58, .245, .235, .93), (-1.74, .265, .235, .965), (-1.92, .215, .185, .945), (-2.04, .150, .135, .910)]      # small feathers all over his head
+    def hs(y):
+        for a, b in zip(sk, sk[1:]):
+            if y >= b[0]: t = (y - a[0]) / (b[0] - a[0]); t = max(0, min(1, t)); return [a[k] + (b[k] - a[k]) * t for k in (1, 2, 3)]
+        return sk[-1][1:]
+    for row in range(8):
+        y = -2.01 + .072 * row; w, h, zc = hs(y); n = 15
+        for c in range(n):
+            a = math.tau * (c + (.5 if row % 2 else 0)) / n; nr = Vector((math.sin(a), 0, math.cos(a))); up_ = math.degrees(math.acos(max(-1, min(1, nr.z))))
+            if row < 6 and 34 < up_ < 118 and -2.03 < y + .06 < -1.66: continue      # leave the eye and the mark clear
+            p = Vector((nr.x * w, y, zc + nr.z * h)); nn = (nr + Vector((0, -.35 if row < 3 else 0, 0))).normalized(); feather(p, Vector((0, 1, 0)) + nn * .20, nn, .20 + .012 * row, .062, ('cream', 'cloudw') if row < 5 else ('cream', 'gold') if (row + c) % 2 else ('gold', 'cream'), 'head', bend=.03, seg=3)
     for k in range(9):                                                                                   # swept crest, the middle ones tipped with light
         a = (k - 4) / 4; feather(H + Vector((a * .15, .02 + .10 * abs(a), .20 - .06 * abs(a))), (a * .42, 1, .78 - .42 * abs(a)), (0, -.5, 1), .86 - .32 * abs(a), .085, ('gold', 'bolt') if abs(a) < .6 else ('amber', 'cream'), 'head', bend=.18, tip=.70, seg=7)
     # wings (built on +X, mirrored)
@@ -112,7 +129,7 @@ def build_thunder():
             t = k / 10; b = WR.lerp(TP, .04 + .96 * t); an = math.radians(82 - 74 * t ** 1.15); L = 2.05 + .75 * math.sin(math.pi * (.25 + .62 * t)); d = (math.cos(an), math.sin(an), -.02)
             feather(X(b) - up * .02, X(d), up, L, .205, ('bronze', 'dark') if k % 2 else ('amber', 'dark'), 'wing3_' + sd, bend=-.07, side=.05 * s, tip=.62, seg=8)
             e = b + Vector(d).normalized() * L * .16; f = b + Vector(d).normalized() * L * .80
-            if k % 2 == 0: bolt(X(e) + up * .035, X(f) + up * (.035 + .040 * L), up, .017, 'wing3_' + sd, n=7, amp=.030, seed=k); bolt(X(e) - up * .035, X(f) - up * (.035 - .055 * L), up, .017, 'wing3_' + sd, n=7, amp=.030, seed=k + 1)
+            if k % 2 == 0: bolt(X(e) + up * .035, X(f) + up * (.035 + .040 * L), up, .017, 'wing3_' + sd, n=7, amp=.034, seed=k, fork=True); bolt(X(e) - up * .035, X(f) - up * (.035 - .055 * L), up, .017, 'wing3_' + sd, n=7, amp=.030, seed=k + 1)
         for k in range(14):                                                                              # secondaries
             t = k / 13; inner = t < .46; b = SH.lerp(EL, t / .46) if inner else EL.lerp(WR, (t - .46) / .54); L = 1.30 + .62 * t
             feather(X(b) - up * .03, X((.05 + .16 * t, 1, -.04)), up, L, .205, ('bronze', 'gold') if k % 2 else ('amber', 'gold'), ('wing1_' if inner else 'wing2_') + sd, bend=-.03, tip=.74, seg=6)
@@ -145,8 +162,8 @@ def build_thunder():
     def ch(el, x):                                                                                       # a point just above the bib
         e = math.radians(el); az = math.asin(max(-1, min(1, x / .63 / math.cos(e)))); nr = Vector((math.sin(az) * math.cos(e), -math.cos(az) * math.cos(e), math.sin(e))); return tuple(Vector((0, -.56, .03)) + Vector((nr.x * .63, nr.y * .50, nr.z * .60)) + nr * .135)
     Q = [(34, 0), (16, .12), (9, -.06), (-14, .11), (-22, -.05), (-52, .05)]                              # the lightning down his chest
-    for k, ((a, x0), (b, x1)) in enumerate(zip(Q, Q[1:])): loft('bolt', [(ch(a, x0), .036 - .004 * k, .024), (ch(b, x1), .032 - .005 * k, .022)], 'bolt', 'body', n=6, smooth=False)
-    for (a, x0, b, x1) in ((9, -.06, -2, -.20), (-2, -.20, -20, -.24), (-14, .11, -4, .25), (-4, .25, -22, .32)): loft('bolt', [(ch(a, x0), .022, .018), (ch(b, x1), .014, .014)], 'bolt', 'body', n=5, smooth=False)
+    for k, ((a, x0), (b, x1)) in enumerate(zip(Q, Q[1:])): loft('bolt', [(ch(a, x0), .050 - .007 * k, .026), (ch(b, x1), .050 - .007 * (k + 1), .022)], 'bolt', 'body', n=6, smooth=False)
+    for (a, x0, b, x1) in ((9, -.06, -2, -.20), (-2, -.20, -20, -.24), (-14, .11, -4, .25), (-4, .25, -22, .32), (16, .12, 24, .27), (24, .27, 10, .36)): loft('bolt', [(ch(a, x0), .028, .018), (ch(b, x1), .005, .008)], 'bolt', 'body', n=5, smooth=False)
     B = [('root', (0, 0, 0), (0, 0, .5), None), ('body', (0, .3, .05), (0, -.6, .05), 'root'), ('neck', (0, -.80, .28), (0, -1.45, .80), 'body'), ('head', (0, -1.50, .88), (0, -2.05, .95), 'neck'), ('jaw', (0, -1.92, .86), (0, -2.30, .82), 'head'), ('tail', (0, 1.0, .16), (0, 2.6, .14), 'body')]
     for s, sd in ((1, 'p'), (-1, 'n')):
         X = lambda v: (v[0] * s, v[1], v[2]); B += [('wing1_' + sd, X(SH), X(EL), 'body'), ('wing2_' + sd, X(EL), X(WR), 'wing1_' + sd), ('wing3_' + sd, X(WR), X(TP), 'wing2_' + sd), ('thigh_' + sd, X((.26, .42, -.28)), X((.33, .20, -.66)), 'body'), ('foot_' + sd, X((.33, .20, -.66)), X((.33, .44, -1.02)), 'thigh_' + sd)]
