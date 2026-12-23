@@ -39,7 +39,7 @@ namespace FlexNyx.Gameplay.Realm
             var sun = new GameObject("Sun").AddComponent<Light>(); sun.transform.SetParent(transform, false); RealmLight.Day(cam, sun); shine = new RealmShine(cam, transform, save.glow);
             MakeMaterials(); land.Build(transform, ground); BuildWaterAndSky(); BuildLandmarks();
             plants = new RealmPlants(); var single = new HashSet<string>(map.breaks) { "Moth" }; plants.Load(props, still, sway, bob, single);
-            SetUpBreakables(); SetUpMoths(); BuildLanterns(); BuildPlayer(); SetUpGreys(); SetUpBeasts(); SetUpGuns(); SetUpDrop(); SetUpSeeds(); SetUpLife(); SetUpFinds();
+            SetUpBreakables(); SetUpMoths(); BuildLanterns(); BuildPlayer(); SetUpGreys(); SetUpBeasts(); SetUpGuns(); SetUpDrop(); SetUpHome(); SetUpLife(); SetUpFinds(); SetUpShip(); SetUpTalkers();
 
             sim = new HubFlight(tuning) { GroundHeight = (x, z) => solids.Floor(x, z, sim.Position.y + 0.6f) };
             walk = new RealmWalk(solids, land); input = new RealmInput { UiScale = () => UiScale, RoleAt = RoleAt };
@@ -50,8 +50,8 @@ namespace FlexNyx.Gameplay.Realm
         }
 
         /// <summary>Raise this when a new test version should start everyone from the beginning again.</summary>
-        const int Build = 4;
-        void NewRun() { NewFinds(); save.build = Build; save.lantern = -1; save.lit.Clear(); save.seen.Clear(); save.moths.Clear(); save.runTime = 0f; save.welcomed = save.awake = false; save.ships = save.dropsWon = save.seedsFound = save.seedsPlaced = save.campsBeaten = save.aliens = save.creatures = save.heartsLost = save.runMoths = save.souls = save.golden = save.soulsEaten = 0; save.gun0 = save.gun1 = -1; save.ammo0 = save.ammo1 = 0; GameState.MarkDirty(); }
+        const int Build = 5;
+        void NewRun() { NewFinds(); save.build = Build; save.lantern = -1; save.lit.Clear(); save.seen.Clear(); save.moths.Clear(); save.runTime = 0f; save.welcomed = save.awake = save.beam = save.shipDown = save.boarded = save.page = save.lunch = false; save.ships = save.dropsWon = save.follow = save.clues = save.campsBeaten = save.aliens = save.creatures = save.heartsLost = save.runMoths = save.souls = save.golden = save.soulsEaten = 0; save.gun0 = save.gun1 = -1; save.ammo0 = save.ammo1 = 0; GameState.MarkDirty(); }
 
         // ---------------------------------------------------------------- building
 
@@ -153,15 +153,16 @@ namespace FlexNyx.Gameplay.Realm
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f); input.Poll(dt); if (input.PausePressed) paused = !paused;
             if (testKeys) TestKeys();
-            BotStep(dt);
+            BotStep(dt); StepBlack(dt); if (!paused) StepTalk(dt);
             if (scene > 0f) StepScene(dt);
-            else if (!paused && !results)
+            else if (glance > 0f) { if (!paused) StepGlance(dt); }
+            else if (!paused && !results && inBlack == null)
             {
                 modeT += dt; playT += dt; save.runTime += dt; if (safeT > 0f) safeT -= dt;
                 switch (mode) { case Mode.Fly: Fly(dt); break; case Mode.Landing: Landing(dt); break; case Mode.Walk: Walk(dt); break; case Mode.Mounting: Mounting(dt); break; case Mode.Rescue: Rescue(dt); break; }
-                StepShots(dt); StepFight(dt); StepBeasts(dt); StepGuns(dt); StepSouls(dt); StepNyx(dt); StepDrop(dt); StepSeeds(dt); StepFinds(dt); StepWorld(dt); StepHud(dt);
+                StepTractor(dt); StepLoose(dt); StepShots(dt); StepFight(dt); StepBeasts(dt); StepGuns(dt); StepSouls(dt); StepNyx(dt); if (place == Place.Out) { StepPull(dt); StepDrop(dt); StepFinds(dt); StepWorld(dt); StepShipOut(dt); StepTalkers(dt); StepIntro(); StepHow(); StepCampLook(dt); } else { if (bigT > 0f) bigT -= dt; if (shake > 0f) shake -= dt; } StepPlaces(dt); StepGoals(dt); StepHud(dt);
             }
-            shine.Step(fps, mood); sky.position = cam.transform.position; land.Update(cam.transform.position); plants.Draw(cam, scene > 0f || results ? sceneLook : Me + Vector3.up);
+            shine.Step(fps, mood); sky.position = cam.transform.position; SendLamps(); DrawSwarm(dt); if (place == Place.Out) { land.Update(cam.transform.position); plants.Draw(cam, scene > 0f || results || glance > 0f ? sceneLook : Me + Vector3.up); }
             fps = Mathf.Lerp(fps, 1f / Mathf.Max(0.001f, Time.unscaledDeltaTime), 0.04f);
         }
         /// <summary>Seconds since this page was opened.</summary>
@@ -209,7 +210,7 @@ namespace FlexNyx.Gameplay.Realm
             SyncFlex();
         }
 
-        Vector3 NyxSpot() => walk.Position + Quaternion.Euler(0f, camYaw, 0f) * new Vector3(cam.aspect < 1f ? 2.7f : 4.2f, 3.5f + Mathf.Sin(Time.time * 2.1f) * 0.16f, 5.2f);     // up and to the side of the picture, never across it
+        Vector3 NyxSpot() => place != Place.Out ? walk.Position + Quaternion.Euler(0f, camYaw, 0f) * new Vector3(2.0f, 2.3f + Mathf.Sin(Time.time * 2.1f) * 0.12f, 0.2f) : walk.Position + Quaternion.Euler(0f, camYaw, 0f) * new Vector3(cam.aspect < 1f ? 2.7f : 4.2f, 3.5f + Mathf.Sin(Time.time * 2.1f) * 0.16f, 5.2f);     // up and to the side of the picture, never across it
 
         void Walk(float dt)
         {
@@ -233,8 +234,9 @@ namespace FlexNyx.Gameplay.Realm
             WalkCamera(dt); PutShadow(walk.Position + Vector3.up * 0.4f, 1.3f);
 
             if (walk.LandedHard) { fx.Play("Hurt", 0.8f); Hurt("That was a long way down!"); }
-            if (walk.InDeepWater) { fx.Burst(new Vector3(walk.Position.x, 0.1f, walk.Position.z), new Color(0.7f, 0.95f, 1f), 22, 4f, 0.4f, 0.7f); fx.Play("Whoosh", 0.8f); Hurt("Splash! Nyx pulls you out"); if (mode == Mode.Walk) StartRescue(walk.Safe); return; }
-            if (input.ActionPressed) { from = nyxView.position; Set(Mode.Mounting); fx.Play("Whoosh", 0.5f); }
+            if (walk.InDeepWater && place == Place.Out) { fx.Burst(new Vector3(walk.Position.x, 0.1f, walk.Position.z), new Color(0.7f, 0.95f, 1f), 22, 4f, 0.4f, 0.7f); fx.Play("Whoosh", 0.8f); Hurt("Splash! Nyx pulls you out"); if (mode == Mode.Walk) StartRescue(walk.Safe); return; }
+            if (input.ActionPressed && place != Place.Out) { if (toastT <= 0f) Toast("Too narrow in here for Nyx to carry you"); }
+            else if (input.ActionPressed) { DropLoad(); from = nyxView.position; Set(Mode.Mounting); fx.Play("Whoosh", 0.5f); }
         }
 
         void Mounting(float dt)
@@ -303,7 +305,8 @@ namespace FlexNyx.Gameplay.Realm
         {
             if (safeT > 0f) return; hearts--; save.heartsLost++; safeT = 1.6f; heartShake = 0.5f; nyxRig?.Face("Sad", 0.6f); fx.Play("Hurt", 0.9f); if (why != null) Toast(why);
             if (hearts > 0 || UseGolden()) return;
-            hearts = maxHearts; EndDrop(20f); if (mode == Mode.Fly || mode == Mode.Landing) { rider?.SetVisible(false); flexView.gameObject.SetActive(true); walk.Position = sim.Position; } safeT = 3f; Toast("Nyx carries you back to your last lantern"); fx.Play("GameOver", 0.6f);
+            if (place != Place.Out) { hearts = maxHearts; safeT = 3f; DropLoad(); Toast("Nyx pulls you back to safety"); fx.Play("GameOver", 0.6f); foreach (var s in greys.shots) s.on = false; if (alarm && place == Place.Ship) ResetTail(); StartRescue(checkpoint); return; }
+            hearts = maxHearts; DropLoad(); EndDrop(20f); if (mode == Mode.Fly || mode == Mode.Landing) { rider?.SetVisible(false); flexView.gameObject.SetActive(true); walk.Position = sim.Position; } safeT = 3f; Toast("Nyx carries you back to your last lantern"); fx.Play("GameOver", 0.6f);
             var l = save.lantern >= 0 && save.lantern < lanterns.Count ? lanterns[save.lantern] : null; StartRescue(l != null ? LanternSpot(l) : new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z));
         }
 
@@ -335,8 +338,20 @@ namespace FlexNyx.Gameplay.Realm
             if (at != null && at != here) { here = at; bool first = !save.seen.Contains(at.name); if (first) { save.seen.Add(at.name); GameState.MarkDirty(); } ShowName(at.name, first); }
         }
 
+        int skip;
+        /// <summary>Test key V: on to the next big moment. In front of the cave, inside at the round door, the four objectives done beside the ship, the ship on the ground, the hold, the way out, home.</summary>
+        void SkipOn()
+        {
+            if (UnityEngine.InputSystem.Keyboard.current.shiftKey.isPressed && place == Place.Ship && alarm) { FlyHome(); return; }
+            if (UnityEngine.InputSystem.Keyboard.current.shiftKey.isPressed && place != Place.Out) { Vector3 on = Me + Vector3.forward * 12f; StandAt(on, 0f); return; }     // shift+V: 12 m further inside
+            Hush(); glance = 0f; introDone = toldHow = true; save.welcomed = true; int s = skip++ % 7; void Fly(Vector3 p, float yaw) { LeaveInside(); flexView.gameObject.SetActive(false); rider?.SetVisible(true); sim.Reset(p, yaw); camPos = p - sim.Forward * 7f + Vector3.up * 3f; Set(Mode.Fly); land.Update(p, true); }
+            if (s == 0) { LeaveInside(); StandAt(CaveDoorAt + new Vector3(0f, 0f, -9f), 0f); land.Update(Me, true); } if (s == 1) { LeaveInside(); GoInside(Place.Cave, new Vector3(0f, 0f, 72f), 0f); }
+            if (s == 2) { LeaveInside(); save.shipDown = save.awake = false; pull = 0f; if (shipHull != null) { solids.Remove(shipHull); shipHull = null; } cargoShip.gameObject.SetActive(true); save.beam = true; save.campsBeaten = 15; save.frogs = 7; save.raceMedal = Mathf.Max(1, save.raceMedal); foreach (var p in posts) { p.away = 99999f; p.here = false; SendAway(p.group); } prisoners.Clear(); Fly(new Vector3(-4f, ShipHigh, -400f), 60f); } if (s == 3) { pull = 0.995f; save.beam = true; }
+            if (s == 4) { save.shipDown = true; LandShip(); if (place != Place.Ship) GoInside(Place.Ship, new Vector3(0f, 0f, 2.5f), 0f); } if (s == 5) { stage = 1; SendAway(GuardGroup); SendAway(HallGroup); StandAt(ShipO + new Vector3(0f, 0f, 64f), 0f); } if (s == 6) foreach (var t in tanks.ToArray()) { HitTank(t, 99f); SendAway(HoldGroup); }
+        }
+
         void OnApplicationPause(bool p) { if (p) GameState.SaveIfDirty(); }
-        void OnDestroy() { Time.timeScale = 1f; if (cam != null) RealmLight.Mood(cam, 0f); GameState.SaveIfDirty(); }
+        void OnDestroy() { Time.timeScale = 1f; Pale(0f, 0f); Shader.SetGlobalFloat("_RealmLamps", 0f); if (cam != null) RealmLight.Mood(cam, 0f); GameState.SaveIfDirty(); }
 
         bool testKeys;
         int tour = -1, spot = -1, patrolTour, crateTour, chestTour, frogTour, geraldTour;
@@ -347,7 +362,8 @@ namespace FlexNyx.Gameplay.Realm
             if (kb.bKey.wasPressedThisFrame) shine.Glow = !shine.Glow;
             if (kb.mKey.wasPressedThisFrame) nyxRig?.Face(new[] { "Happy", "Focus", "Shout", "Sad" }[faceTest++ % 4], 4f);     // her faces, one after another
             if (kb.zKey.wasPressedThisFrame) ToggleBot();
-            if (kb.vKey.wasPressedThisFrame) { save.seedsFound = 31; walk.Reset(new Vector3(0f, 46f, -22f), 0f); StandAt(new Vector3(0f, solids.Floor(0f, -22f, 60f), -22f), 0f); }     // all five seeds in hand, at the Moon Tree
+            if (kb.vKey.wasPressedThisFrame) SkipOn();
+            if (kb.xKey.wasPressedThisFrame && kb.shiftKey.isPressed) { var q = talkers[talkTour++ % talkers.Count]; Vector3 to = q.pos + new Vector3(0f, 0f, -4.4f); to.y = solids.Floor(to.x, to.z, q.pos.y + 1f); StandAt(to, 0f); land.Update(to, true); }      // the next talking plant
             if (kb.uKey.wasPressedThisFrame) for (int i = 0; i < 8; i++) AddSoul(Me + Quaternion.Euler(0f, camYaw + i * 16f - 56f, 0f) * Vector3.forward * (5f + i % 3 * 1.5f) + Vector3.up, i % 2 == 1, mode == Mode.Fly);     // eight souls
             if (kb.jKey.wasPressedThisFrame) { flexRig?.LightGems(true); rider?.LightGems(true); }      // all four Heartglows, just to look at
             if (kb.cKey.wasPressedThisFrame) camYaw += 45f;
@@ -363,12 +379,12 @@ namespace FlexNyx.Gameplay.Realm
             if (kb.digit5Key.wasPressedThisFrame) { var p = patrols[patrolTour++ % patrols.Count]; p.away = 0f; var a = p.way[p.way.Length / 2]; var b = p.way[p.way.Length / 2 + 1]; Vector3 at = Vector3.Lerp(a, b, 0.5f) + (p.way[0] - a).normalized * 2f; at = p.way[0]; at.y = solids.Floor(at.x, at.z, at.y + 1f); StandAt(at, Bearing(at, p.way[2])); land.Update(at, true); }      // the start of the next patrol's path
             if (kb.digit6Key.wasPressedThisFrame) { var s = supplies[crateTour++ % supplies.Count]; Vector3 at = s.pos + new Vector3(0f, 0f, -9f); at.y = solids.Floor(at.x, at.z, s.pos.y + 1f); StandAt(at, 0f); land.Update(at, true); }      // by the next crate
             if (kb.digit8Key.wasPressedThisFrame && !kb.shiftKey.isPressed) { var c = chests[chestTour++ % chests.Count]; Vector3 at = c.pos + c.view.rotation * new Vector3(0f, 0f, c.i == 5 ? -2f : -5f); at.y = solids.Floor(at.x, at.z, c.pos.y + 1.5f); if (Mathf.Abs(at.y - c.pos.y) > 3f) at = c.pos + c.view.rotation * new Vector3(0f, 0f, -1.9f); StandAt(at, Bearing(at, c.pos)); land.Update(at, true); }      // by the next chest
-            if (kb.digit9Key.wasPressedThisFrame && prisoners.Count > 0) { var c = prisoners[frogTour++ % prisoners.Count]; c.camp.away = Mathf.Max(c.camp.away, 200f); c.camp.here = false; SendAway(c.camp.group); Vector3 at = c.pos + new Vector3(0f, 0f, -6f); at.y = solids.Floor(at.x, at.z, c.pos.y + 1.5f); StandAt(at, 0f); land.Update(at, true); }      // by the next caged frog, camp cleared
+            if (kb.digit9Key.wasPressedThisFrame && prisoners.Count > 0) { var c = prisoners[frogTour++ % prisoners.Count]; if (c.camp != null) { c.camp.away = Mathf.Max(c.camp.away, 200f); c.camp.here = false; SendAway(c.camp.group); } Vector3 at = c.pos + new Vector3(0f, 0f, -6f); at.y = solids.Floor(at.x, at.z, c.pos.y + 1.5f); StandAt(at, 0f); land.Update(at, true); }      // by the next caged frog, camp cleared
             if (kb.digit0Key.wasPressedThisFrame && rings.Count > 2) { Vector3 d = rings[1] - rings[0]; sim.Reset(rings[0] - d.normalized * 40f, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg); flexView.gameObject.SetActive(false); rider?.SetVisible(true); Set(Mode.Fly); land.Update(sim.Position, true); }      // in front of the race's first ring
             if (kb.digit8Key.wasPressedThisFrame && kb.shiftKey.isPressed) { var g = geralds[geraldTour++ % geralds.Count]; Vector3 at = g.top + new Vector3(1.2f, 0f, -5f); at.y = solids.Floor(at.x, at.z, g.top.y); StandAt(at, Bearing(at, g.top)); land.Update(at, true); }      // by Gerald
             if (kb.digit7Key.wasPressedThisFrame) { if (calling) { var at = dropAt + (Vector3.zero - dropAt).normalized * 24f; at.y = solids.Floor(at.x, at.z, land.Height(at.x, at.z) + 1f); StandAt(at, Bearing(at, dropAt)); land.Update(at, true); } save.dropsWon = Mathf.Max(1, save.dropsWon); dropWait = fightT = 0f; }      // the next Light Drop calls; again = go there
             if (kb.iKey.wasPressedThisFrame) noHurt = !noHurt;
-            if (kb.digit1Key.wasPressedThisFrame) { arms.Take(Gun.Spark, 24, true); GunChanged(); }
+            if (kb.digit1Key.wasPressedThisFrame && !kb.shiftKey.isPressed) { arms.Take(Gun.Spark, 24, true); GunChanged(); }
             if (kb.digit2Key.wasPressedThisFrame) { arms.Take(Gun.Comet, 60, true); GunChanged(); }
             if (kb.digit3Key.wasPressedThisFrame) { arms.slot[0] = arms.slot[1] = Gun.None; arms.Use(0); GunChanged(); }
             if (kb.kKey.wasPressedThisFrame) foreach (var g in greys.all.ToArray()) if (g.group == DropGroup) HitGrey(g, 99f, Vector3.down, g.Chest, true);

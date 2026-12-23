@@ -20,6 +20,8 @@ COL = {  # name: (colour, glow 0..1)
  'shell': '#57a03a', 'shell2': '#6db744', 'line': '#5d4227', 'skin': '#8b9560', 'skin2': '#77814f', 'lid': '#555c36', 'isle': '#5fae3e', 'isle2': '#4c9836', 'dirt': '#97704a', 'dirt2': '#7a583a', 'dark': '#0d0a14', 'sand': '#efcf8c', 'sand2': '#dcb468',
  'ured': '#ff5148', 'ublue': '#35b0ff', 'uyel': '#ffc531', 'white': '#fbf6ea', 'plank': '#9c6a3c', 'logout': '#94633a', 'logout2': '#7f5230', 'login': '#c99a5e', 'jelly': ('#7ffcff', .9), 'shellpink': '#ffc2b4', 'mothw': ('#c9b4ff', .8),
  'cellc': ('#38e6ff', .95), 'cello': ('#ff8a2a', .9), 'steel': '#8b96a8', 'steeldk': '#4b5464', 'heart': ('#ff3f5e', .55), 'heartlt': ('#ff8a9c', .6), 'shipg': '#a9d6b4', 'shipdk': '#5f8f74', 'shipglow': ('#a8ffc4', 1.0), 'crateb': '#3d78c8', 'crateb2': '#2f62ab', 'stripe': '#ffc531'}
+COL.update({'cave': '#5b5480', 'cave2': '#4c466e', 'cavefl': '#6c6490', 'cavefl2': '#5d567f', 'capglow': ('#5ffff0', .85), 'capglowp': ('#ff8ae0', .8), 'inwall': '#93aeab', 'inwall2': '#7f9b98', 'infloor': '#5f7378', 'infloor2': '#536569', 'strip': ('#8dffc0', 1.0), 'pinkl': ('#ff5fae', .95), 'hull': '#7a9c91', 'hull2': '#668579', 'hulldk': '#3f5650',
+ 'hazard': '#f0c437', 'facedk': '#2a1c14', 'petal': '#ff9fd0', 'petal2': '#ffc0e2', 'accel': ('#a06bff', .95), 'accel2': ('#d9c0ff', .9), 'goo': ('#b6e03a', .3), 'paper': '#f7ecd2', 'batfur': '#6b5a7d', 'batfur2': '#7d6b90', 'talkglow': ('#b8ff9a', .7), 'moss2': '#79b84a'})      # the final plan: added at the end, so the older colours keep their places
 NAMES = list(COL); CELLS = 32; PX = 256; SHADES = 4        # 32 x 32 cells of 8 px; each colour takes 4 cells side by side (dark .. light)
 def cell(name, shade): i = NAMES.index(name) * SHADES + shade; return i % CELLS, i // CELLS
 def rgb(s): return [int(s[i:i + 2], 16) for i in (1, 3, 5)]
@@ -390,6 +392,146 @@ def geraldgear(b):
     b.limb([(.24, .36, .70), (.32, .46, .55), (.29, .47, .38)], [.07, .085, .10], 'red', seg=5, bias=.4)
     b.blob((0, -.50, .50), (.30, .19, .33), ['ublue', 'blue'], sub=2, rough=.03); b.blob((0, -.62, .40), (.19, .11, .14), 'uyel', sub=1, rough=.03); b.limb([(-.27, -.5, .84), (.27, -.5, .84)], [.085, .085], 'light2', seg=7)
 
+# ---------------------------------------------------------------- the final plan (Dec 23). uu = Unity metres (x east, y up, z north) to Blender
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../realm'))
+import places as PLC
+uu = lambda x, y, z: (-x, -z, y)
+def surf(b, o, du, dv, face, cols, nu, nv, rough=0.0, bias=0, bump=1.0):
+    """A flat piece of room: corner o, edges du and dv (Unity), seen from the side face points to. rough pushes it back, never into the room."""
+    o, du, dv, face = Vector(o), Vector(du), Vector(dv), Vector(face); flip = Vector(uu(*du)).cross(Vector(uu(*dv))).dot(Vector(uu(*face))) < 0
+    def f(u, v):
+        p = o + du * u + dv * v
+        if rough: k = noise.noise(p * .23) * .9 + noise.noise(p * .61) * .5; p -= face * max(0, k + .35) * rough * min(1, 5 * min(u, 1 - u)) * min(1, 5 * min(v, 1 - v))
+        return uu(*p)
+    b.grid(f, max(1, nu), max(1, nv), lambda c, n: (b.rnd.choice(cols), bias), flip=flip)
+def rooms(b, R_, wall, floor, ceil, rough, cell=2.2, deep=('cave2',)):
+    n = lambda l: max(1, int(round(abs(l) / cell)))
+    for r in R_:
+        (x0, x1), (z0, z1), h = r['x'], r['z'], r['h']; w, l = x1 - x0, z1 - z0
+        if r.get('pit'): surf(b, (x0, -PLC.PIT, z0), (w, 0, 0), (0, 0, l), (0, 1, 0), deep, n(w), n(l), bias=-1); surf(b, (x0, -PLC.PIT, z0), (w, 0, 0), (0, PLC.PIT, 0), (0, 0, 1), deep, n(w), 4, 0); surf(b, (x0, -PLC.PIT, z1), (w, 0, 0), (0, PLC.PIT, 0), (0, 0, -1), deep, n(w), 4, 0)
+        else: surf(b, (x0 - .6, 0, z0), (w + 1.2, 0, 0), (0, 0, l), (0, 1, 0), floor, n(w), n(l))
+        surf(b, (x0 - .6, h, z0), (w + 1.2, 0, 0), (0, 0, l), (0, -1, 0), ceil, n(w), n(l), rough * 1.3)
+    for r, side, f, a, c, low in PLC.walls(R_):
+        y0 = low if low else (-PLC.PIT if r.get('pit') else 0); hh = r['h'] - y0
+        o, du, face = ((f, y0, a), (0, 0, c - a), (1 if side == 'W' else -1, 0, 0)) if side in 'WE' else ((a, y0, f), (c - a, 0, 0), (0, 0, 1 if side == 'S' else -1))
+        surf(b, o, du, (0, hh, 0), face, wall, n(c - a), n(hh), 0 if low else rough)
+def ushroom(b, x, z, h, r, cap, y=0): b.cone(uu(x, y - .2, z), r * .3, r * .22, h + .2, 'stem', seg=7); b.blob(uu(x, y + h, z), (r, r, r * .62), cap, sub=2, rough=.03, cut=-.12, bias=.5)
+def spike(b, x, y, z, r, h, col, down=False): b.cone(uu(x, y, z), r, .04, h, col, seg=6, rough=.05, rot=R(180, 'X') if down else None)
+def caveinside(b):
+    b.jit = .7; rooms(b, PLC.CAVE_ROOMS, ['cave', 'cave2'], ['cavefl', 'cavefl2'], ['cave2'], 1.5)
+    rn = random.Random(5)
+    for x, z, r in PLC.CAVE_STONES: b.cone(uu(x, -PLC.PIT, z), r * .75, r * 1.02, PLC.PIT, ['cavefl', 'cave'], seg=9, rough=.12, flat_top='moss2')
+    for r in PLC.CAVE_ROOMS:
+        if r['x'][1] - r['x'][0] < 8: continue
+        (x0, x1), (z0, z1), h = r['x'], r['z'], r['h']
+        for k in range(int((z1 - z0) / 2.6)): s = rn.choice((-1, 1)); x = (x0 if s < 0 else x1) - s * rn.uniform(-.4, 2.0); z = rn.uniform(z0 + 1, z1 - 1); q = rn.uniform(.35, .8); spike(b, x, h + .4, z, q, rn.uniform(1.2, 3.4), 'cave', True)
+        if r.get('pit'): [spike(b, rn.uniform(x0, x1), -PLC.PIT, rn.uniform(z0, z1), .7, rn.uniform(2, 4), 'cave2') for _ in range(14)]; continue
+        for k in range(int((z1 - z0) / 4)): s = rn.choice((-1, 1)); x = (x0 + .7 if s < 0 else x1 - .7); z = rn.uniform(z0 + 1.5, z1 - 1.5); (spike(b, x, -.1, z, .6, rn.uniform(.8, 2.0), 'cave') if k % 2 else ushroom(b, x, z, rn.uniform(.3, .9), rn.uniform(.25, .5), rn.choice(['capc', 'capv', 'capp'])))
+    # daylight side of the hall, a few big ones, and moss by the way in
+    for x, z, h, r, c in ((-7, 9, 3.6, 1.9, 'capc'), (7.2, 15, 4.6, 2.3, 'capv'), (-7.4, 20, 2.2, 1.3, 'capp'), (7.6, 6, 1.6, 1.0, 'capc')): ushroom(b, x, z, h, r, c)
+    for k in range(14): b.blob(uu(rn.uniform(-8, 8), 0, rn.uniform(0, 7)), (rn.uniform(.6, 1.3), rn.uniform(.6, 1.3), .1), ['moss', 'moss2'], sub=1, rough=.2)
+    b.f = [(q, n, s) for f, n, s in b.f for q in ([f] if len(f) != 4 else [[f[0], f[1], f[2]], [f[0], f[2], f[3]]])]      # bumpy walls: triangles, or Unity drops the twisted ones
+def lightshroom(cap):
+    def f(b): b.cone((0, 0, -.2), .42, .28, 1.75, 'stem', seg=8, bias=.4); b.blob((0, 0, 1.55), (1.15, 1.15, .78), cap, sub=2, rough=.03, cut=-.12, bias=.6); [b.blob((math.cos(k * 2.4) * .7, math.sin(k * 2.4) * .7, 1.95 - .1 * (k % 2)), (.17, .17, .1), 'white', sub=1, rough=.05, bias=1) for k in range(5)]; b.cone((0, 0, 1.36), 1.0, .3, .12, 'gill', seg=12, turn=False)
+    return f
+def cavedoor(b):
+    b.box((0, 0, 0), (6.4, .7, 6.2), ['cave', 'cave2'], bias=.4)
+    for x, c in ((-1.75, 'capc'), (0, 'capv'), (1.75, 'capp')): z = 3.0 + (.9 if x == 0 else 0); b.cone((x, .34, z - .7), .16, .12, .7, 'stem', seg=6); b.blob((x, .36, z), (.62, .3, .42), c, sub=2, rough=.02, cut=-.1, bias=.6)
+    for k in range(9): a = k * .7; b.blob((math.cos(a) * 2.7, .3, 3.1 + math.sin(a) * 2.6), (.4, .2, .4), 'moss2', sub=1, rough=.25)
+def crackwall(b):
+    for k in range(4):
+        for j in range(4): b.blob((-1.9 + k * 1.27 + .3 * (j % 2), 0, .55 + j * 1.25), (.82, .6, .76), ['cavefl', 'cavefl2'], sub=1, rough=.25, bias=.6)
+    b.limb([(-.9, .62, .6), (-.2, .72, 1.7), (-.7, .72, 2.6), (.3, .70, 3.6)], [.07, .09, .08, .03], 'capglow', seg=4)
+    b.limb([(-.2, .72, 1.7), (.8, .7, 2.1), (1.4, .64, 1.6)], [.08, .06, .03], 'capglow', seg=4)
+def caveboulder(b): b.blob((0, 0, 0), (.82, .82, .78), ['cavefl', 'rock', 'cavefl2'], sub=2, rough=.2, bias=.7); [b.blob((math.cos(k * 2.1) * .6, math.sin(k * 2.1) * .6, .3), (.2, .2, .2), 'capglow', sub=1, rough=.1) for k in range(3)]
+def batasleep(b):
+    """He sleeps standing up. He knows how it looks."""
+    b.blob((0, 0, .62), (.36, .3, .5), ['batfur', 'batfur2'], sub=2, rough=.04); b.blob((0, .05, 1.2), (.33, .3, .3), 'batfur2', sub=2, rough=.03, bias=.5)
+    for s in (-1, 1): b.cone((s * .2, 0, 1.36), .13, .02, .36, 'batfur', seg=5, rot=R(-s * 16, 'Y')); b.blob((s * .34, .06, .66), (.1, .26, .48), 'mpurple', sub=1, rough=.05); b.box((s * .13, .32, 1.22), (.14, .03, .03), 'facedk', rot=R(s * 12, 'Y')); b.cone((s * .13, .02, 0), .07, .06, .2, 'cello', seg=5); b.cone((s * .06, .31, 1.03), .02, .001, -.07, 'white', seg=4)
+def greypod(b):
+    b.blob((0, 0, .9), (2.3, 1.9, 1.7), ['hull', 'hull2'], sub=2, rough=.05, cut=-.4, rot=R(16, 'Y')); b.blob((.5, 1.0, 1.5), (1.0, .8, .8), 'hulldk', sub=2, rough=.05); [b.box((-1.6 + k * .8, 1.2 + .2 * (k % 2), .2), (.3, .1, 1.0), 'hazard', rot=R(20 * (k - 1), 'Y')) for k in range(4)]
+    for k in range(9): a = k * .75; b.blob((math.cos(a) * 3.1, math.sin(a) * 2.8, .1), (.7, .6, .4), ['cavefl', 'cave'], sub=1, rough=.3)
+    b.limb([(-1.5, -.4, 1.9), (-2.4, -.8, 3.0), (-2.2, -1.0, 3.9)], [.16, .1, .03], 'steeldk', seg=5); b.cone((1.4, -.2, 2.0), .3, .4, .5, 'pinkl', seg=8)
+def accelerator(b):
+    b.grid(lambda u, v: ((.5 + .11 * math.cos(v * 6.2832)) * math.cos(u * 6.2832), .11 * math.sin(v * 6.2832), (.5 + .11 * math.cos(v * 6.2832)) * math.sin(u * 6.2832)), 20, 6, lambda c, n: ('steel' if int((math.atan2(c.z, c.x) + 3.1416) / .5236) % 2 else 'accel', .5), wrap=True, flip=True)
+    b.blob((0, 0, 0), (.25, .25, .25), 'accel2', sub=2, rough=0, bias=1); [b.cone((0, 0, 0), .045, .045, .46, 'steeldk', seg=5, rot=R(k * 120 + 30, 'Y')) for k in range(3)]
+# ---- things that talk (only Nyx can hear them). They look to Unity south (-z) = Blender +y
+def face(b, y, z, s, mood=0):
+    for q in (-1, 1): b.blob((q * .3 * s, y, z), (.105 * s, .07 * s, .15 * s), 'facedk', sub=2, rough=0, bias=-1); b.blob((q * .3 * s + .035 * s, y + .06 * s, z + .06 * s), (.035 * s, .025 * s, .04 * s), 'white', sub=1, rough=0, bias=1); b.box((q * .3 * s, y + .02 * s, z + .24 * s), (.26 * s, .07 * s, .055 * s), 'bark2', rot=R(q * (14 if mood == 1 else -10), 'Y'))
+    w = .24 * s; b.limb([(-w, y + .02 * s, z - .30 * s + (-.05 if mood == 1 else .06) * s), (0, y + .06 * s, z - .34 * s + (.05 if mood == 1 else 0) * s), (w, y + .02 * s, z - .30 * s + (-.05 if mood == 1 else .06) * s)], [.03 * s, .05 * s, .03 * s], 'facedk', seg=5)
+def talkstump(b):
+    b.cone((0, 0, -.3), 1.0, .72, 1.75, ['bark', 'bark2'], seg=10, rough=.03, flat_top='barkpale', turn=False); [b.limb([(math.cos(a) * .7, math.sin(a) * .7, .3), (math.cos(a) * 1.45, math.sin(a) * 1.45, -.08)], [.24, .08], 'bark2', seg=5) for a in (.3, 1.2, 2.4, 3.5, 4.6, 5.6)]
+    face(b, .78, .95, 1.05, 1); b.limb([(0, .78, .84), (0, 1.05, .78)], [.13, .09], 'bark', seg=6); b.blob((-.1, -.1, 1.55), (.55, .5, .2), ['moss', 'moss2'], sub=1, rough=.25); b.cone((.35, 0, 1.45), .06, .05, .3, 'stem', seg=5); b.blob((.35, 0, 1.76), (.22, .22, .14), 'red', sub=1, rough=.05, bias=.4)
+def talkbush(b):
+    for x, y, z, r in ((0, 0, .8, 1.05), (-.8, -.1, .6, .75), (.8, -.1, .62, .78), (0, -.4, 1.35, .75), (.35, .1, 1.5, .5)): b.blob((x, y, z), (r, r * .9, r * .85), ['light', 'light2', 'oak2'], sub=2, rough=.16, bias=.3)
+    face(b, .93, .95, 1.1); [b.blob((math.cos(k * 1.9) * .95, .3 + .3 * math.sin(k * 2.3), 1.2 + .35 * math.sin(k * 1.3)), (.13, .13, .13), 'petal' if k % 2 else 'yelfl', sub=1, rough=.05, bias=.6) for k in range(9)]
+def talkshroom(b):
+    for x, y, h, r, c, s in ((0, 0, 1.55, 1.0, 'capv', 1.0), (-1.25, .25, 1.0, .72, 'capp', .74), (1.2, .3, 1.15, .78, 'capc', .8)):
+        b.cone((x, y, -.2), .46 * s, .40 * s, h + .25, 'stem', seg=9, bias=.4, turn=False); b.blob((x, y, h), (r, r, r * .68), c, sub=2, rough=.03, cut=-.12, bias=.5); n0 = len(b.v); face(b, .43 * s, h * .58, .62 * s); b.v[n0:] = [(p[0] + x, p[1] + y, p[2]) for p in b.v[n0:]]
+def talkflower(b):
+    b.limb([(0, 0, -.2), (.1, -.1, .9), (0, 0, 1.9)], [.13, .11, .10], 'vine', seg=6)
+    for k in range(9): a = k * .698; b.blob((math.cos(a) * .62, -.02, 2.1 + math.sin(a) * .62), (.36, .10, .36), ['petal', 'petal2'], sub=2, rough=.04, bias=.4, rot=None)
+    b.blob((0, .06, 2.1), (.46, .2, .46), 'yelfl', sub=2, rough=.03, bias=.5); face(b, .25, 2.12, .72); [leaf(b, a, 1.0, .26, .5, .35, 'fern', z=.3, n=2) for a in (.3, 2.6)]
+def talktree(b):
+    b.limb([(0, 0, -.6), (.1, 0, 1.6), (-.1, -.1, 3.6), (.2, -.1, 5.4)], [1.35, 1.0, .85, .6], ['bark', 'bark2'], seg=9); [b.limb([(math.cos(a) * .9, math.sin(a) * .9, .5), (math.cos(a) * 2.0, math.sin(a) * 2.0, -.1)], [.4, .12], 'bark2', seg=5) for a in (.4, 1.3, 2.3, 3.6, 4.7, 5.7)]
+    face(b, .98, 2.3, 1.7, 0); b.limb([(0, .95, 2.05), (0, 1.5, 1.95), (.05, 1.75, 1.8)], [.26, .2, .1], 'bark', seg=6); [b.limb([(q * .22, 1.0, 1.55), (q * .3, 1.1, 1.1), (q * .12, 1.05, .7)], [.16, .14, .03], ['moss', 'moss2'], seg=5) for q in (-1, 0, 1)]
+    for s in (-1, 1): b.limb([(s * .5, 0, 4.0), (s * 1.9, 0, 4.9), (s * 2.6, .1, 6.1)], [.36, .22, .1], 'bark', seg=6)
+    for x, y, z, r in ((0, -.2, 6.6, 2.1), (-2.2, 0, 6.2, 1.5), (2.3, .1, 6.3, 1.6), (.4, -1.2, 7.4, 1.5), (-.8, .8, 7.3, 1.2)): b.blob((x, y, z), (r, r, r * .78), ['light', 'olive', 'light2'], sub=2, rough=.16, bias=.2)
+# ---- the frog puzzles
+def sandheap(b): b.cone((0, 0, -.15), 1.5, .35, 1.25, ['sand', 'sand2'], seg=11, rough=.05); b.blob((0, 0, 1.0), (.5, .5, .3), 'sand', sub=1, rough=.08); [b.blob((math.cos(k * 2.2) * 1.3, math.sin(k * 2.2) * 1.3, .05), (.3, .25, .14), 'sand2', sub=1, rough=.2) for k in range(6)]; b.cone((.1, 0, 1.2), .02, .02, .5, 'wood', seg=4); b.box((.27, 0, 1.45), (.32, .02, .2), 'red')
+def pinklamp(b): b.cone((0, 0, -.4), .5, .34, .7, 'hulldk', seg=8); b.cone((0, 0, .2), .13, .11, 3.2, 'steeldk', seg=7); b.cone((0, 0, 3.3), .26, .5, .3, 'hull', seg=8, turn=False); [b.limb([(math.cos(a) * .5, math.sin(a) * .5, 3.6), (math.cos(a) * .62, math.sin(a) * .62, 4.1), (math.cos(a) * .3, math.sin(a) * .3, 4.7)], [.05, .05, .04], 'steeldk', seg=4) for a in (0, 1.57, 3.14, 4.71)]
+def lampball(b): b.blob((0, 0, 4.1), (.46, .46, .5), 'pinkl', sub=2, rough=0, bias=1)
+# ---- the cargo ship: long and boxy, nothing like the round scouts
+def cargoship(b):
+    # cross sections along Unity z: (z, half width, bottom, top); door at z = -15
+    secs = [(-15, 5.2, .9, 6.6), (-12, 6.6, .3, 7.8), (-4, 7.2, 0, 8.6), (6, 7.2, 0, 8.6), (11, 6.0, .6, 7.8), (15.5, 3.6, 1.8, 6.4)]
+    def f(u, v):
+        q = v * (len(secs) - 1); i = min(int(q), len(secs) - 2); k = q - i; z, w, lo, hi = [a + (c - a) * k for a, c in zip(secs[i], secs[i + 1])]; a = u * 6.2832; c, s = math.cos(a), math.sin(a); e = .45; return uu(math.copysign(abs(c) ** e, c) * w, (lo + hi) / 2 + math.copysign(abs(s) ** e, s) * (hi - lo) / 2, z)
+    b.jit = .35; b.grid(f, 28, 15, lambda c, n: ('hazard' if abs(-c.y + 9.7) < .9 and c.z > 2 else 'hulldk' if c.z < 1.0 else b.rnd.choice(['hull', 'hull', 'hull2']), .2), wrap=True, flip=True)
+    b.box(uu(0, 1.0, -15.0), (9.6, .5, 5.6), 'hulldk'); b.box(uu(0, 1.05, -15.25), (5.4, .4, 4.9), 'strip', bias=1); b.box(uu(0, 1.0, -15.35), (4.6, .45, 4.5), 'dark'); b.box(uu(0, 1.1, 15.3), (6, .5, 4), 'hulldk')
+    b.box(uu(0, -.1, -17.6), (4.6, 6.0, .25), 'infloor', rot=None); n0 = len(b.v)
+    for s in (-1, 1):
+        for z in (-6, 1, 8):      # round windows, moths glowing behind them
+            c = Vector(uu(s * 7.1, 4.6, z)); w = 1.55 if z != 8 else 1.2; b.cone(c - Vector((-s * .25, 0, 0)) * 0 + Vector((s * .35, 0, 0)), w + .35, w + .2, .5, 'steeldk', seg=16, rot=R(-s * 90, 'Y'), turn=False); b.cone(c + Vector((-s * .02, 0, 0)), w, w * .8, .34, 'accel', seg=16, rot=R(-s * 90, 'Y'), turn=False, bias=1)
+        b.limb([uu(s * 7.4, 2.2, -9), uu(s * 9.2, 2.0, -5), uu(s * 9.2, 2.0, 8), uu(s * 8.0, 2.4, 13)], [.7, 1.35, 1.35, .8], ['hull2', 'hulldk'], seg=8); b.cone(uu(s * 8.1, 2.4, 13.2), .75, 1.0, .5, 'shipglow', seg=10, rot=R(90, 'X'), bias=1)
+        b.limb([uu(s * 4, .6, -8), uu(s * 5, -.5, -8)], [.5, .7], 'steeldk', seg=6); b.limb([uu(s * 4, .6, 8), uu(s * 5, -.5, 8)], [.5, .7], 'steeldk', seg=6)
+    for z in (-2, 3): b.blob(uu(0, 8.6, z), (2.0, 2.0, 1.1), 'accel', sub=2, rough=0, cut=0, bias=.6); b.cone(uu(0, 8.3, z), 2.4, 2.3, .5, 'steeldk', seg=16, turn=False)
+    b.limb([uu(2.5, 8, -9), uu(2.5, 11.5, -9)], [.16, .05], 'steeldk', seg=5); b.blob(uu(2.5, 11.6, -9), (.3, .3, .3), 'pinkl', sub=1, rough=0, bias=1); b.cone(uu(0, -.35, 0), 3.0, 2.4, .5, 'shipglow', seg=16, bias=1)
+def shipinside(b):
+    b.jit = .3; rooms(b, PLC.SHIP_ROOMS, ['inwall', 'inwall', 'inwall2'], ['infloor', 'infloor2'], ['inwall2', 'hulldk'], 0, cell=2.0, deep=('dark',))
+    for r in PLC.SHIP_ROOMS:
+        (x0, x1), (z0, z1), h = r['x'], r['z'], r['h']
+        if z1 - z0 < 2 or x1 - x0 < 2:      # door frames
+            wide = z1 - z0 < 2; c = ((x0 + x1) / 2, (z0 + z1) / 2); w = (x1 - x0) if wide else (z1 - z0)
+            for s in (-1, 1): b.box(uu(c[0] + (s * (w / 2 + .05) if wide else 0), 0, c[1] + (0 if wide else s * (w / 2 + .05))), (.3, 1.3, h) if wide else (1.3, .3, h), 'hazard')
+            continue
+        if r.get('pit'): continue
+        n = max(1, int((z1 - z0) / 5))
+        for k in range(n):
+            z = z0 + (k + .5) * (z1 - z0) / n
+            b.box(uu((x0 + x1) / 2, h - .12, z), (min(6, (x1 - x0) * .6), .35, .1), 'strip', bias=1)
+    for r, side, f, a, c, low in PLC.walls(PLC.SHIP_ROOMS):
+        if low or c - a < 3 or r.get('pit'): continue
+        s = 1 if side in 'WS' else -1; m = (a + c) / 2; l = c - a - .6; at = (f + s * .06, 1.15, m) if side in 'WE' else (m, 1.15, f + s * .06); size = (.12, l, .14) if side in 'WE' else (l, .12, .14); b.box(uu(*at), size, 'strip', bias=1); at = (at[0], 0, at[2]); b.box(uu(*at), (size[0] * 2, size[1], .35) if side in 'WE' else (size[0], size[1] * 2, .35), 'hulldk')
+    # the bay: crates and a prisoner's cell nobody cleaned; pipes along the hall; shelves in the storeroom
+    for x, z, s in ((-4.6, 3, 1.2), (-4.8, 4.6, 1.0), (4.7, 10.5, 1.3)): b.box(uu(x, 0, z), (s, s, s), 'hulldk'); b.box(uu(x, s * .4, z), (s * 1.03, s * 1.03, s * .16), 'hazard')
+    for y in (4.7, 5.2): b.limb([uu(-3.75, y, 15.2), uu(-3.75, y, 41.8)], [.13, .13], 'steel', seg=6); b.limb([uu(3.75, y, 15.2), uu(3.75, y, 25)], [.13, .13], 'steel', seg=6)
+    for z in (23, 28, 33): b.box(uu(16.3, 0, z), (1.0, 3.6, 2.8), 'inwall2'); [b.box(uu(15.9, y, z + q), (.5, .7, .6), rnd, bias=.3) for y, q, rnd in ((1.0, -.9, 'hazard'), (1.0, .7, 'crateb'), (2.0, 0, 'steel'))]
+    for k in range(4): b.box(uu(8 + k * 2.2, 0, 34.4), (1.4, .7, 1.8), ['crateb', 'hulldk'][k % 2])
+    for s in (-1, 1): b.box(uu(s * 7, 0, 50), (2.2, 1.0, 1.25), 'hulldk'); b.box(uu(s * 7, 1.25, 50), (2.3, 1.1, .1), 'strip', bias=1); b.box(uu(s * 14, 0, 70), (2.6, 2.6, 2.0), 'hulldk'); b.box(uu(s * 14, 2.0, 70), (2.7, 2.7, .2), 'hazard'); b.box(uu(s * 14.5, 0, 88), (2.2, 3.4, 1.5), 'hulldk')
+    b.cone(uu(0, 0, 80), 2.4, 2.0, .5, 'hulldk', seg=12); b.cone(uu(0, .5, 80), 1.2, 1.0, .25, 'strip', seg=12, bias=1)
+def mothtank(b):
+    b.cone((0, 0, 0), 2.0, 1.8, .8, 'hulldk', seg=14, turn=False); b.cone((0, 0, .8), 1.75, 1.75, .12, 'accel', seg=14, turn=False, bias=1); b.cone((0, 0, 6.6), 1.8, 2.0, .7, 'hulldk', seg=14, turn=False); b.cone((0, 0, 7.3), .5, .5, 5, 'steeldk', seg=8, turn=False); b.box((0, 1.9, .2), (.9, .3, .5), 'pinkl', bias=1)
+def tankglass(b): b.cone((0, 0, .9), 1.7, 1.7, 5.7, 'jelly', seg=14, turn=False, grad=False)
+def lockdoor(b): b.box((0, 0, 0), (6.4, .5, 5.2), ['hulldk', 'hull2']); [b.box((0, .02, .5 + k * 1.2), (6.0, .56, .22), 'hazard') for k in range(4)]; b.cone((0, .2, 2.7), .7, .7, .3, 'pinkl', seg=12, rot=R(-90, 'X'), bias=1)
+def tailpanel(b): b.box((0, 0, -.35), (4.4, 3.3, .35), ['infloor', 'infloor2']); b.box((0, 1.5, -.3), (4.5, .3, .34), 'hazard'); b.box((0, -1.5, -.3), (4.5, .3, .34), 'hazard')
+def alienlunch(b): b.box((0, 0, 0), (1.0, .7, .12), 'steel'); b.blob((-.15, 0, .25), (.34, .28, .22), 'goo', sub=2, rough=.2, bias=.6); [b.limb([(-.15 + .2 * math.cos(k * 1.3), .2 * math.sin(k * 1.3), .3), (-.15 + .4 * math.cos(k * 1.3), .3 * math.sin(k * 1.3), .5), (-.15 + .42 * math.cos(k * 1.3), .36 * math.sin(k * 1.3), .3)], [.05, .04, .02], 'capp', seg=5) for k in range(5)]; b.blob((-.1, .15, .47), (.09, .09, .09), 'white', sub=1, rough=0, bias=1); b.blob((-.1, .23, .48), (.04, .04, .04), 'facedk', sub=1, rough=0); b.cone((.33, 0, .1), .12, .14, .3, 'pinkl', seg=8)
+def pagepaper(b): b.box((0, 0, -.45), (.7, .03, .9), 'paper'); b.limb([(-.2, .03, -.1), (0, .03, .25), (.2, .03, -.1)], [.02, .02, .02], 'facedk', seg=4); b.blob((0, .02, .05), (.12, .02, .16), 'ublue', sub=1, rough=.05)
+def feather(b): b.limb([(0, 0, -.7), (.05, 0, 0), (0, 0, .8)], [.03, .025, .01], 'white', seg=4); b.grid(lambda u, v: ((v - .5) * .5 * math.sin(math.pi * (.08 + .92 * u)) ** .7, .05 * abs(v - .5), -.45 + 1.3 * u), 9, 4, lambda c, n: (['ublue', 'jelly', 'white'][int(abs(c.z * 3)) % 3], .5))
+
+PLAN = {'CaveInside': caveinside, 'LightShroomC': lightshroom('capglow'), 'LightShroomP': lightshroom('capglowp'), 'CaveDoor': cavedoor, 'CrackWall': crackwall, 'CaveBoulder': caveboulder, 'BatAsleep': batasleep, 'GreyPod': greypod, 'Accelerator': accelerator, 'TalkStump': talkstump, 'TalkBush': talkbush, 'TalkShroom': talkshroom, 'TalkFlower': talkflower, 'TalkTree': talktree,
+ 'SandHeap': sandheap, 'PinkLamp': pinklamp, 'LampBall': lampball, 'CargoShip': cargoship, 'ShipInside': shipinside, 'MothTank': mothtank, 'TankGlass': tankglass, 'LockDoor': lockdoor, 'TailPanel': tailpanel, 'AlienLunch': alienlunch, 'PagePaper': pagepaper, 'SkyFeather': feather}
+
 PROPS = {'Oak': oak, 'Oak_Far': oak_far, 'OakLight': oaklight, 'OakLight_Far': oaklight_far, 'Pine': pine_, 'Pine_Far': pine_far, 'Jungle': jungle, 'Jungle_Far': jungle_far, 'JungleLeaf': jungleleaf, 'MoonPurple': moonpurple, 'MoonPurple_Far': moonpurple_far, 'MoonBlue': moonblue, 'MoonBlue_Far': moonblue_far,
  'Palm': palm, 'Palm_Far': palm_far, 'Dead': dead, 'Dead_Far': dead_far, 'Bush': bush(['oak2', 'light', 'oak']), 'BushViolet': bush(['mpurple', 'mblue', 'mpurple2']), 'BushGold': bush(['orange', 'gold', 'olive']), 'Fern': fern, 'Rock': rock, 'Boulder': boulder, 'Flowers': flowers, 'Grass': grass, 'Reeds': reeds, 'GlowCluster': glowcluster,
  'LilyPad': lily(False), 'LilyFlower': lily(True), 'Shells': shells, 'Crate': crate, 'Pot': pot, 'RottenLog': rottenlog, 'Puffball': puffball, 'Lantern': lantern, 'LanternLight': lanternlight, 'HutRed': hut('red', 'red2'), 'HutGreen': hut('hutgreen', 'hutgreen2'), 'ShopStall': shopstall, 'CaveMouth': cavemouth, 'GiantTree': gianttree, 'Nest': nest,
@@ -397,6 +539,7 @@ PROPS = {'Oak': oak, 'Oak_Far': oak_far, 'OakLight': oaklight, 'OakLight_Far': o
 for n, c in (('Orange', ['orange', 'gold', 'orange']), ('Gold', ['gold', 'yelfl', 'gold']), ('Olive', ['olive', 'light2', 'gold'])): PROPS['Elder' + n] = elder(c); PROPS['Elder%s_Far' % n] = elder_far(c)
 for n, c in (('Violet', 'capv'), ('Cyan', 'capc'), ('Pink', 'capp')): PROPS['Shroom' + n] = shroom(c); PROPS['Shroom%s_Far' % n] = shroom_far(c)
 PROPS.update({'AmmoCell': ammocell, 'HeartGem': heartgem, 'SupplyCrate': supplycrate, 'GreyShip': greyship, 'Chest': chest, 'ChestLid': chestlid, 'Cage': cage, 'RaceRing': racering, 'Stump': stump, 'GeraldGear': geraldgear})      # last, so the others keep their look
+PROPS.update(PLAN)
 
 if __name__ == '__main__':
     out = sys.argv[1]; pal = sys.argv[2]; only = sys.argv[3].split(',') if len(sys.argv) > 3 else None; os.makedirs(out, exist_ok=True); os.makedirs(pal, exist_ok=True); write_palette(pal); rep = {}

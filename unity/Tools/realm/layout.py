@@ -237,6 +237,11 @@ areas.append(dict(name='Treetop Sky Race', x=isles[0]['x'], z=isles[0]['z'], r=6
 START = dict(x=-98, z=-489, yaw=11)
 bad = [s for s in solids if math.hypot(s['x'] - START['x'], s['z'] - START['z']) < s['r'] + 1.5]; assert not bad, bad
 os.makedirs(OUT, exist_ok=True)
+# A clear meadow for the cargo ship: 34 x 20 m, nothing tall in it.
+from places import SHIP_SPOT
+INSHIP = lambda x, z, g=0: abs(x - SHIP_SPOT[0]) < 19 + g and abs(z - SHIP_SPOT[1]) < 12 + g
+for n in plants: plants[n] = [p for p in plants[n] if not (INSHIP(p[0], p[2], 2 if n not in ('Grass', 'Flowers') else -3) and n != 'Moth')]
+solids = [s for s in solids if not INSHIP(s['x'], s['z'], 1)]; decks = [d for d in decks if not INSHIP(d['x'], d['z'], 1)]
 with open(OUT + '/EarthPlants.bytes', 'wb') as f:
     f.write(struct.pack('<i', len(plants)))
     for n, v in plants.items(): f.write(struct.pack('<B', len(n)) + n.encode() + struct.pack('<i', len(v)) + np.array(v, '<f4').tobytes())

@@ -68,8 +68,8 @@ namespace FlexNyx.Gameplay.Realm
         void StepFight(float dt)
         {
             bool foot = mode == Mode.Walk, there = foot || mode == Mode.Fly; Vector3 me = foot ? walk.Position + Vector3.up * 0.9f : Me;
-            Welcome(dt, me, there);
-            foreach (var p in posts)
+            if (place == Place.Out) Welcome(dt, me, there);
+            if (place == Place.Out) foreach (var p in posts)
             {
                 StepCamp(p, dt);
                 float d = Vector3.Distance(p.at, me); if (p.away > 0f) p.away -= dt;
@@ -77,7 +77,7 @@ namespace FlexNyx.Gameplay.Realm
                 else if (p.here && greys.Alive(p.group) == 0) { p.here = false; p.away = 240f; CampBeaten(posts.IndexOf(p)); if (there && d < 90f) { fx.Play("Star", 0.6f); Drop(PickKind.Ammo, Gun.None, 0, p.at + Vector3.up); if (p.who.Length > 2) Drop(PickKind.Heart, Gun.None, 0, p.at + new Vector3(1.5f, 1f, 0.5f)); } }
                 else if (p.here && d > 185f) { p.here = false; for (int i = greys.all.Count - 1; i >= 0; i--) if (greys.all[i].group == p.group) { Undress(greys.all[i]); greys.all.RemoveAt(i); } }
             }
-            StepLife(dt);
+            if (place == Place.Out) StepLife(dt); else StepSmoke(dt);
             bool hit = greys.Step(dt, me, foot ? 0.5f : 1.25f, there && safeT <= 0f && !noHurt, there);
             if (hit) { fx.Burst(me, Pink, 18, 3.5f, 0.3f, 0.4f); fightT = 6f; if (!foot) { sim.Speed *= 0.6f; } Hurt(null); }
             // Shots.
@@ -94,8 +94,8 @@ namespace FlexNyx.Gameplay.Realm
         void Welcome(float dt, Vector3 me, bool there)
         {
             if (save.welcomed) return; float d = Vector3.Distance(me, new Vector3(-97f, 9f, -468f));
-            if (!welcomeHere) { if (there && playT > 3f && d < 60f) { welcomeHere = true; fx.Play("Beam", 0.7f); Big("Greys in the village!"); foreach (var x in new[] { -105f, -97f, -89f }) { AddGrey(GreyKind.Scout, new Vector3(x, land.Height(x, -455f) + 13f + Mathf.Abs(x + 97f) * 0.3f, -455f), WelcomeGroup, 60f, true).late = 1.6f; fx.Burst(new Vector3(x, 14f, -455f), BeamGreen, 26, 4f, 0.45f, 0.9f); } } return; }
-            if (greys.Alive(WelcomeGroup) == 0) { save.welcomed = true; GameState.MarkDirty(); Toast("The village is safe"); fx.Play("Star", 0.7f); Drop(PickKind.Heart, Gun.None, 0, new Vector3(-97f, 10f, -455f)); }
+            if (!welcomeHere) { if (there && introDone && playT > 2.2f && !Talking && d < 60f) { welcomeHere = true; fx.Play("Beam", 0.7f); Big("Greys in the village!"); foreach (var x in new[] { -105f, -97f, -89f }) { AddGrey(GreyKind.Scout, new Vector3(x, land.Height(x, -455f) + 13f + Mathf.Abs(x + 97f) * 0.3f, -455f), WelcomeGroup, 60f, true).late = 1.6f; fx.Burst(new Vector3(x, 14f, -455f), BeamGreen, 26, 4f, 0.45f, 0.9f); } } return; }
+            if (greys.Alive(WelcomeGroup) == 0) { save.welcomed = true; GameState.MarkDirty(); Toast("The village is safe for now"); fx.Play("Star", 0.7f); Drop(PickKind.Heart, Gun.None, 0, new Vector3(-97f, 10f, -455f)); }
             else if (d > 170f) { welcomeHere = false; for (int i = greys.all.Count - 1; i >= 0; i--) if (greys.all[i].group == WelcomeGroup) { Undress(greys.all[i]); greys.all.RemoveAt(i); } }
         }
 

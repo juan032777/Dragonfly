@@ -15,6 +15,9 @@ namespace FlexNyx.Gameplay.Realm
         readonly Dictionary<long, List<RealmLayout.Deck>> decks = new Dictionary<long, List<RealmLayout.Deck>>();
         readonly Vector3 logA, logDir; readonly float logLen;
 
+        public void Add(RealmLayout.Deck d) => Put(decks, d.x, d.z, Mathf.Sqrt(d.a * d.a + d.b * d.b) + 1.5f, d);
+        public void Remove(RealmLayout.Deck d) { foreach (var l in decks.Values) l.Remove(d); }
+
         static long Key(int i, int j) => ((long)i << 32) ^ (uint)j;
 
         public RealmSolids(RealmLand land, RealmLayout l)

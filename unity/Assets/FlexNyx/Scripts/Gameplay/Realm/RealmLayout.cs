@@ -24,7 +24,7 @@ namespace FlexNyx.Gameplay.Realm
 
         [System.Serializable] public class Chest { public float x, y, z, yaw; public int hidden; }
 
-        public Chest[] chests; public Spot[] cages, gerald; public float[] rings;
+        public Chest[] chests; public Spot[] cages, gerald, heaps, lamps; public Prop[] talkers; public float[] rings;
         public Patrol[] patrols; public Crate[] crates; public Spot[] drops;
         public Area[] areas; public Prop[] props; public Solid[] solids; public Deck[] decks; public Log log; public Moss moss; public Spot start; public string[] breaks; public Fall[] falls;
 

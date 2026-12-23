@@ -35,7 +35,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 var s = souls[i]; s.t += dt; float d = Vector3.Distance(s.pos, nyxView.position);
                 if (fly && s.t > 0.25f && d < 15f) s.pos = Vector3.MoveTowards(s.pos, nyxView.position, (sim.Speed + 6f + 14f * s.t) * dt);     // close by, it is drawn to her
-                else { s.vel *= Mathf.Exp(-1.6f * dt); s.pos += s.vel * dt; float low = Mathf.Max(solids.Ground(s.pos.x, s.pos.z), 0f) + 1.5f; if (s.pos.y < low) s.pos.y = Mathf.MoveTowards(s.pos.y, low, 3f * dt); }
+                else { s.vel *= Mathf.Exp(-1.6f * dt); s.pos += s.vel * dt; float low = (place != Place.Out ? checkpoint.y : Mathf.Max(solids.Ground(s.pos.x, s.pos.z), 0f)) + 1.5f; if (s.pos.y < low) s.pos.y = Mathf.MoveTowards(s.pos.y, low, 3f * dt); }
                 s.view.SetPositionAndRotation(s.pos + Vector3.up * Mathf.Sin(s.t * 3f) * 0.12f, Quaternion.Euler(Mathf.Sin(s.t * 6f) * 14f, s.t * 70f, Mathf.Sin(s.t * 9f) * 12f)); s.view.localScale = new Vector3(1.25f, 1.25f, 1.25f + 0.14f * Mathf.Sin(s.t * 11f)) * Mathf.Clamp01(s.t * 5f);
                 if (fly && s.t > 0.25f && d < 2.2f) { EatSoul(s); continue; } if (s.t > 45f || (s.pos - Me).sqrMagnitude > 130f * 130f) RemoveSoul(s);
             }
@@ -68,9 +68,9 @@ namespace FlexNyx.Gameplay.Realm
 
         void SoulHud()
         {
-            float x = 14f + maxHearts * 33f + 5f; int n = Mathf.Min(save.golden, 3); for (int i = 0; i < n; i++) { float big_ = soulFlash > 0.6f && i == n - 1 ? 1f + 0.25f * Mathf.Sin(soulFlash * 12f) : 1f, s = 34f * big_; GUI.color = new Color(1f, 0.78f, 0.16f); GUI.DrawTexture(new Rect(x + i * 33f + 17f - s * 0.5f, Top + 17f - s * 0.5f, s, s), heart); }
-            GUI.color = Color.white; if (save.golden > 3) Label(new Rect(x + 101f, Top + 6f, 50f, 22f), "x" + save.golden, small, new Color(1f, 0.88f, 0.5f));
-            float y = save.awake ? Top + 60f : Top + 78f, pop = soulFlash > 0f ? 1.25f : 1f; var c = new Color(0.72f, 0.94f, 0.36f); for (int i = 3; i >= 0; i--) TouchHud.Disc(33f - i * 4.6f, y + 10f - (i == 0 ? 1f : 0f), (5.4f - i * 0.7f) * pop, Color.Lerp(c, new Color(0.45f, 0.66f, 0.2f), i / 3f), Color.clear); TouchHud.Disc(35.2f, y + 7.6f, 1.5f, new Color(0.1f, 0.06f, 0.05f), Color.clear); GUI.color = Color.white; Label(new Rect(43f, y, 120f, 20f), $"Souls {save.souls}/{SoulsPerLife}", new GUIStyle(small) { fontSize = 12 }, soulFlash > 0f ? Color.white : new Color(0.88f, 1f, 0.7f));
+            float x = 14f + maxHearts * 33f + 5f; int n = Mathf.Min(save.golden, 3); for (int i = 0; i < n; i++) { float big_ = soulFlash > 0.6f && i == n - 1 ? 1f + 0.25f * Mathf.Sin(soulFlash * 12f) : 1f, s = 34f * big_; GUI.color = new Color(1f, 0.78f, 0.16f); GUI.DrawTexture(new Rect(x + i * 33f + 17f - s * 0.5f, HeartsY + 17f - s * 0.5f, s, s), heart); }
+            GUI.color = Color.white; if (save.golden > 3) Label(new Rect(x + 101f, HeartsY + 6f, 50f, 22f), "x" + save.golden, small, new Color(1f, 0.88f, 0.5f));
+            float y = HeartsY + 36f, pop = soulFlash > 0f ? 1.25f : 1f; var c = new Color(0.72f, 0.94f, 0.36f); for (int i = 3; i >= 0; i--) TouchHud.Disc(33f - i * 4.6f, y + 10f - (i == 0 ? 1f : 0f), (5.4f - i * 0.7f) * pop, Color.Lerp(c, new Color(0.45f, 0.66f, 0.2f), i / 3f), Color.clear); TouchHud.Disc(35.2f, y + 7.6f, 1.5f, new Color(0.1f, 0.06f, 0.05f), Color.clear); GUI.color = Color.white; Label(new Rect(43f, y, 120f, 20f), $"Souls {save.souls}/{SoulsPerLife}", new GUIStyle(small) { fontSize = 12 }, soulFlash > 0f ? Color.white : new Color(0.88f, 1f, 0.7f));
         }
     }
 }

@@ -20,7 +20,7 @@ Shader "FlexNyx/RealmSuit"
             half4 frag(V i) : SV_Target
             {
                 half3 n = normalize(i.n), v = normalize(i.v); half3 c = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, float2(i.uv.x, 0.25), 0).rgb, g = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, float2(i.uv.x, 0.75), 0).rgb;
-                half3 l = RealmLight(n); half shine = pow(saturate(dot(n, normalize(v + (half3)_RealmSunDir.xyz))), 36.0h); half rim = pow(1.0h - saturate(dot(n, v)), 3.0h);
+                half3 l = RealmLight(n) + _RealmLamps * 0.35h; half shine = pow(saturate(dot(n, normalize(v + (half3)_RealmSunDir.xyz))), 36.0h); half rim = pow(1.0h - saturate(dot(n, v)), 3.0h);
                 c = c * l + shine * 0.45h * (half3)_RealmSun.rgb + rim * 0.22h * (half3)_RealmSkyLight.rgb + g * 1.25h; c = lerp(c, half3(1, 1, 1), (half)_Flash);
                 return half4(MixFog(c, i.fog), 1);
             }

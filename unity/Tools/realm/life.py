@@ -50,7 +50,7 @@ for x0, z0 in [(60, -360), (-160, -240), (-260, 140), (-460, 140), (-80, 260), (
     if ok: L['drops'].append(dict(x=ok[0], z=ok[1], yaw=0))
 
 # ---- things to find
-from places import RINGS
+from places import *
 PL = json.load(open(WORK + '/plants.json'))['plants']
 def spot(x0, z0, reach=24, room=1.6, most=.7, low=.8, high=999):
     c = sorted(((x0 + dx, z0 + dz) for dx in range(-reach, reach + 1, 2) for dz in range(-reach, reach + 1, 2)), key=lambda p: hyp(p, (x0, z0)))
@@ -62,7 +62,7 @@ CH = [(*ground(-138, -500), 40, 0, 'by the village'), (*ground(460, -122), 0, 0,
       (-240, .22, 279, 150, 1, 'beside the waterfall'), (-92, 145, 540, 30, 1, 'on the highest island'), (*mid, 107, 1, 'inside the hollow log'), (352.5, 34, 338, 60, 1, 'on the castle wall'), (*ground(-488, -186, most=1.4, room=1.0, reach=30), 60, 1, 'under the pink mushroom')]
 L['chests'] = [dict(x=round(c[0], 2), y=round(c[1], 2), z=round(c[2], 2), yaw=c[3], hidden=c[4]) for c in CH]; [print('chest', c[5], *[round(v, 1) for v in c[:3]]) for c in CH]
 L['decks'] = [d for d in L['decks'] if 'life' not in d] + [dict(kind='disc', x=-240, z=279, y=.22, a=2.8, b=2.8, yaw=0, y2=.22, bounce=0, thick=.4, life=1)]; L['props'] = [d for d in L['props'] if 'life' not in d] + [dict(name='LilyPad', x=-240, y=.05, z=279, yaw=40, scale=1.6, pitch=0, life=1)]      # a big lily pad at the foot of the cliff to stand on
-L['cages'] = [dict(x=x, z=z, yaw=0) for x, z in (spot(CAMPS[i][0] + dx, CAMPS[i][1] + dz, room=1.8) for i, dx, dz in ((3, 9, -6), (2, 9, 6), (1, -9, -8)))]; print('cages', L['cages'])
+L['cages'] = [dict(x=x, z=z, yaw=0) for x, z in (spot(CAMPS[3][0] + 9, CAMPS[3][1] - 6, room=1.8), spot(*COVE_CAGE, room=1.8))]; L['heaps'] = [dict(x=x, z=z, yaw=0) for x, z in (spot(*p, reach=6, room=1.0) for p in HEAPS)]; L['lamps'] = [dict(x=x, z=z, yaw=0) for x, z in (spot(*p, reach=14, room=1.0) for p in LAMPS)]; print('heaps', L['heaps'], 'lamps', L['lamps']); print('cages', L['cages'])
 L['rings'] = [round(v, 1) for p in RINGS for v in p]
 for x, y, z in RINGS:
     for d in L['decks']:
@@ -72,4 +72,11 @@ for x, y, z in RINGS:
 print(len(RINGS), 'rings,', round(sum(math.dist(a, b) for a, b in zip(RINGS, RINGS[1:]))), 'm')
 L['gerald'] = [dict(x=x, z=z, yaw=0) for x, z in (spot(-84, -462, room=4), spot(24, 340, room=3.6), spot(448, -128, room=3.6))]; print('Gerald', L['gerald'])
 L['solids'] = [s for s in L['solids'] if 'life' not in s] + [dict(x=c['x'], z=c['z'], r=.8, y0=c['y'] - .2, y1=c['y'] + 1.05, life=1) for c in L['chests']] + [dict(x=g['x'], z=g['z'], r=.7, y0=round(h(g['x'], g['z']) - .3, 2), y1=round(h(g['x'], g['z']) + 1.05, 2), life=1) for g in L['gerald']]      # Flex can't walk through these
+# the final plan: talking plants, the two inside places, no more moon seed sockets, and a clear meadow for the ship
+L['talkers'] = []
+for kind, x, z, high in TALK:
+    if not high: x, z = spot(x, z, room=2.2 if kind == 'Tree' else 1.5)
+    L['talkers'].append(dict(name=kind, x=x, z=z, y=high, yaw=0, scale=1, pitch=0)); L['solids'].append(dict(x=x, z=z, r=1.1 if kind == 'Tree' else .7, y0=(high or h(x, z)) - 20 * (high > 0) - .5, y1=(high or h(x, z)) + (6 if kind == 'Tree' else 1.6), life=1))
+L['decks'] += boxes(CAVE_ROOMS, CAVE, CAVE_STONES) + boxes(SHIP_ROOMS, SHIP); L['props'] = [p for p in L['props'] if p['name'] != 'Socket']; L['solids'] = [s for s in L['solids'] if not (s['r'] == 1.1 and 12 < math.hypot(s['x'], s['z']) < 17 and s['y0'] == 30)]
+L['drops'] = [d for d in L['drops'] if hyp((d['x'], d['z']), SHIP_SPOT) > 60]
 json.dump(L, open(f, 'w'), separators=(',', ':')); print(len(L['drops']), 'drops')

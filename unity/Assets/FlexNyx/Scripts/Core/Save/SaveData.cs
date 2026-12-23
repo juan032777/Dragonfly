@@ -46,14 +46,16 @@ namespace FlexNyx.Save
         public int dropsWon;                                 // Light Drops beaten
         public int build;                                    // which test version this save was made in; a new version starts a fresh run
         public float runTime;                                // seconds played in this run
-        public int seedsFound, seedsPlaced;                  // moon seeds picked up and set in their sockets, one bit each (0-3 the camps, 4 the Light Drop)
+        public int follow;                                   // the objective on the compass: 0 camps, 1 accelerator, 2 frogs, 3 race, 4 the ship
+        public int clues;                                    // clues heard, one bit each (0-10 the talking plants, 16-20 Nyx's own clearer hints)
+        public bool beam, shipDown, boarded, page, lunch;    // has the Tractor Beam, the cargo ship is on the ground, he has been inside, and two finds in its storeroom
         public int chests, frogs, gerald;                    // one bit each: chests opened, caged frogs freed, places where Gerald is proud of himself
         public int raceMedal; public float raceBest;         // ring race: 0-3 (gold), best time in seconds
         public int ships;                                    // supply ships shot down
         public int campsBeaten;                              // one bit for each alien camp
         public int aliens, creatures, heartsLost, runMoths;  // for the results page
         public int souls, golden, soulsEaten;                // souls toward the next extra life (8), golden hearts in hand, and all souls eaten
-        public bool awake;                                   // Old Mossback has woken: the test version is won
+        public bool awake;                                   // the moths are home and Old Mossback has woken: the realm is won
         public bool welcomed;                                // the first Greys, by the village, are beaten
         public bool glow = true;                             // bloom on or off (pause card)
         public int flySpeed = 1, runSpeed = 1;               // the speeds being tried out (pause card)
