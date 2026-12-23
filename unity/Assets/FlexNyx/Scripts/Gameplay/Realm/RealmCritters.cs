@@ -90,7 +90,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void StepBeasts(float dt)
         {
-            bool foot = mode == Mode.Walk, fly = mode == Mode.Fly, calmed = prank > Prank.Come || foxState == FoxDoes.Lead, there = (foot || fly) && !calmed; Vector3 me = foot ? walk.Position + Vector3.up * 0.9f : Me, go = fly ? sim.Forward * sim.Speed : foot ? new Vector3(walk.Velocity.x, 0f, walk.Velocity.y) : Vector3.zero; int room = MostAlive - AliveGreys - beasts.Count;
+            bool foot = mode == Mode.Walk, fly = mode == Mode.Fly, calmed = prank > Prank.Come || foxState == FoxDoes.Lead, there = (foot || fly) && !calmed && !Ghosted; Vector3 me = foot ? walk.Position + Vector3.up * 0.9f : Me, go = fly ? sim.Forward * sim.Speed : foot ? new Vector3(walk.Velocity.x, 0f, walk.Velocity.y) : Vector3.zero; int room = MostAlive - AliveGreys - beasts.Count;
             // The nearest sleeping nest wakes up; far ones go back to sleep.
             Nest pick = null; float near = 999f, most = fly ? 85f : 60f; Vector3 ahead = fly ? sim.Forward : Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward; bool busy = drop == DropState.Warn || drop == DropState.Fight || calmed;
             foreach (var n in nests) { if (n.away > 0f) n.away -= dt; if (n.here || n.away > 0f || busy) continue; float d = Vector3.Distance(n.at, me); if (d > most) continue; d *= 1.35f - 0.35f * Vector3.Dot((n.at - me).normalized, ahead); if (d < near) { near = d; pick = n; } }

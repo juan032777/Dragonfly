@@ -12,7 +12,7 @@ namespace FlexNyx.Gameplay.Realm
     public partial class RealmLevel
     {
         enum PickKind { Gun, Ammo, Heart, Stick }
-        class Pick { public PickKind kind; public Gun gun; public int ammo; public Vector3 pos; public Transform view; public Renderer post; public float t, back; public bool spot, carried, gone; public Vector3 home; }
+        class Pick { public PickKind kind; public Gun gun; public int ammo; public Vector3 pos; public Transform view; public Renderer post; public float t, back; public bool spot, carried, gone, rack; public Vector3 home; }
         readonly List<Pick> picks = new List<Pick>(); readonly RealmArms arms = new RealmArms(); PropSet guns; Material postMat; Mesh postMesh; Pick swapFor;
         /// <summary>Places a gun is always waiting while you don't have one like it.</summary>
         static readonly (Gun gun, float x, float z)[] GunSpots = { (Gun.Spark, -94f, -480f), (Gun.GreyBlaster, -40f, -408f), (Gun.Comet, 321f, 308f), (Gun.GreyRifle, -238f, -262f), (Gun.Spark, 320f, -180f) };
@@ -37,8 +37,8 @@ namespace FlexNyx.Gameplay.Realm
 
         GameObject GunModel(Gun g, Transform parent, float scale)
         {
-            var p = guns != null ? guns.Get(GunInfo.Of(g).model) : null; if (p == null) return null; var go = Instantiate(p, parent); go.name = GunInfo.Of(g).model; go.transform.localPosition = Vector3.zero; go.transform.localScale = p.transform.localScale * scale;
-            foreach (var r in go.GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; } return go;
+            var p = guns != null ? guns.Get(GunInfo.Of(g).model) : null; bool own = p == null; if (own) p = props.Get(GunInfo.Of(g).model); if (p == null) return null; var go = Instantiate(p, parent); go.name = GunInfo.Of(g).model; go.transform.localPosition = Vector3.zero; go.transform.localScale = p.transform.localScale * scale;
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) { if (own) r.sharedMaterial = still; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; } return go;
         }
 
         Pick Drop(PickKind kind, Gun gun, int ammo, Vector3 at)
@@ -48,15 +48,15 @@ namespace FlexNyx.Gameplay.Realm
             Color c = kind == PickKind.Gun ? GunInfo.Of(gun).orange ? new Color(1f, 0.5f, 0.15f) : new Color(0.2f, 0.75f, 1f) : kind == PickKind.Heart ? new Color(1f, 0.25f, 0.4f) : new Color(0.3f, 0.8f, 0.9f); var b = Beam("Light", kind == PickKind.Gun ? 0.75f : 0.45f, kind == PickKind.Gun ? 16f : 3.2f, c * 0.75f, out p.post); b.SetParent(p.view, false); b.localPosition = Vector3.down * 0.7f;
             picks.Add(p); p.view.position = at; return p;
         }
-        void Remove(Pick p) { if (swapFor == p) swapFor = null; if (p.spot) { p.gone = true; p.carried = false; p.back = 60f; p.pos = p.home; p.view.gameObject.SetActive(false); return; } p.gone = true; Destroy(p.view.gameObject); picks.Remove(p); }
+        void Remove(Pick p) { if (swapFor == p) swapFor = null; if (p.spot) { p.gone = true; p.carried = false; p.back = p.rack ? 1e9f : 60f; p.pos = p.home; p.view.gameObject.SetActive(false); return; } p.gone = true; Destroy(p.view.gameObject); picks.Remove(p); }
 
         void StepGuns(float dt)
         {
             bool foot = mode == Mode.Walk, can = foot || mode == Mode.Fly; Vector3 me = foot ? walk.Position + Vector3.up * 0.9f : sim.Position; swapFor = null; float reach = foot ? 1.5f : 3.2f, near = reach * 1.4f;
             for (int i = picks.Count - 1; i >= 0; i--)
             {
-                var p = picks[i]; if (p.gone) { p.back -= dt; if (p.back <= 0f && !arms.Holds(p.gun) && (p.home - Me).sqrMagnitude > 25f * 25f) { p.gone = false; p.ammo = GunInfo.Of(p.gun).load * 2; p.view.gameObject.SetActive(true); } continue; }
-                p.t += dt; if (p.carried) continue; float floor = Mathf.Max(solids.Floor(p.pos.x, p.pos.z, p.pos.y), 0f) + 0.95f; p.pos.y = Mathf.MoveTowards(p.pos.y, floor, 7f * dt); p.view.SetPositionAndRotation(p.pos + Vector3.up * Mathf.Sin(p.t * 2.2f) * 0.1f, Quaternion.Euler(0f, p.t * 70f, 0f)); float eye = Vector3.Distance(p.pos, cam.transform.position); p.post.enabled = eye < (p.spot ? 420f : 170f); if (p.spot) { float wide = Mathf.Max(0.42f, eye * 0.011f); p.post.sharedMaterial.SetFloat("_Power", Mathf.Lerp(0.35f, 1f, eye / 70f)); p.post.transform.localScale = new Vector3(wide, 60f, wide); }
+                var p = picks[i]; if (p.gone) { p.back -= dt; if (p.back <= 0f && !arms.Holds(p.gun) && !p.rack && (p.home - Me).sqrMagnitude > 25f * 25f) { p.gone = false; p.ammo = GunInfo.Of(p.gun).load * 2; p.view.gameObject.SetActive(true); } continue; }
+                p.t += dt; if (p.carried) continue; if (p.kind == PickKind.Gun && !p.spot && p.t > 70f && (p.pos - me).sqrMagnitude > 900f) { Remove(p); continue; } float floor = Mathf.Max(solids.Floor(p.pos.x, p.pos.z, p.pos.y), 0f) + 0.95f; p.pos.y = Mathf.MoveTowards(p.pos.y, floor, 7f * dt); p.view.SetPositionAndRotation(p.pos + Vector3.up * Mathf.Sin(p.t * 2.2f) * 0.1f, Quaternion.Euler(0f, p.t * 70f, 0f)); float eye = Vector3.Distance(p.pos, cam.transform.position); p.post.enabled = !p.rack && eye < (p.spot ? 420f : 170f); if (p.spot) { float wide = Mathf.Max(0.42f, eye * 0.011f); p.post.sharedMaterial.SetFloat("_Power", Mathf.Lerp(0.35f, 1f, eye / 70f)); p.post.transform.localScale = new Vector3(wide, 60f, wide); }
                 if (!can || p.t < 0.35f) continue; float d = Vector3.Distance(p.pos, me); if (d > near) continue;
                 if (d < reach) { if (Collect(p)) continue; } if (p.kind == PickKind.Gun && arms.Full && !arms.Holds(p.gun)) { if (swapFor == null || d < Vector3.Distance(swapFor.pos, me)) swapFor = p; }
             }
@@ -73,7 +73,7 @@ namespace FlexNyx.Gameplay.Realm
             switch (p.kind)
             {
                 case PickKind.Gun:
-                    bool had = arms.Holds(p.gun); if (!arms.Take(p.gun, p.ammo, true)) return false; Toast(had ? "More ammo: " + GunInfo.Of(p.gun).name : GunInfo.Of(p.gun).name + "!"); fx.Play("Reload", 0.9f); if (!had) { fx.Play("Chime", 0.6f); GunChanged(); if (!toldRing) { toldRing = true; tip = "Tap the gun button for the next gun, hold it to pick"; tipT = 5f; } } break;
+                    Know(p.gun); bool had = arms.Holds(p.gun); if (!arms.Take(p.gun, p.ammo, true)) return false; Toast(had ? "More ammo: " + GunInfo.Of(p.gun).name : GunInfo.Of(p.gun).name + "!"); fx.Play("Reload", 0.9f); if (!had) { fx.Play("Chime", 0.6f); GunChanged(); if (!toldRing) { toldRing = true; tip = "Tap the gun button for the next gun, hold it to pick"; tipT = 5f; } } break;
                 case PickKind.Ammo: if (!arms.Reload()) return false; fx.Play("Reload", 0.8f); Toast("Ammo"); break;
                 case PickKind.Heart: if (hearts >= maxHearts) return false; Heal(null); break;
             }
@@ -117,7 +117,7 @@ namespace FlexNyx.Gameplay.Realm
                 // Bones made in Blender point along their own Y.
                 cannonAxis = handAxis = Vector3.up; hold = new GameObject("Gun in hand").transform; hold.SetParent(rig.transform.parent != null ? rig.transform.parent : rig.transform, false);
             }
-            public void Show(RealmLevel l, Gun g) { if (rig == null || g == held) return; held = g; if (model != null) Destroy(model); model = g == Gun.Cannon ? null : l.GunModel(g, hold, 1f); if (model != null) model.transform.localRotation = l.guns.Get(GunInfo.Of(g).model).transform.localRotation; }
+            public void Show(RealmLevel l, Gun g) { if (rig == null || g == held) return; held = g; if (model != null) Destroy(model); model = g == Gun.Cannon ? null : l.GunModel(g, hold, 1f); if (model != null) model.transform.localRotation = (l.guns.Get(GunInfo.Of(g).model) ?? l.props.Get(GunInfo.Of(g).model)).transform.localRotation; }
             public void Visible(bool on) { if (hold != null) hold.gameObject.SetActive(on); }
 
             static void Point(Transform b, Vector3 axis, Vector3 to, float w) { if (b == null) return; b.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(b.rotation * axis, to), w) * b.rotation; }

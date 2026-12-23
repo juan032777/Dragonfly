@@ -91,7 +91,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             if (!crateDown) { crateV = Mathf.Min(crateV + 16f * dt, 19f); crate.position += Vector3.down * crateV * dt; crate.Rotate(0f, 60f * dt, 0f); if (crate.position.y <= dropAt.y) { crateDown = true; crate.position = dropAt; shake = 0.35f; fx.Play("Boom", 0.8f); fx.Burst(dropAt + Vector3.up * 0.3f, new Color(0.7f, 0.65f, 0.45f), 40, 6f, 0.5f, 0.9f); Toast("A supply crate!"); } return; }
             if (Vector3.Distance(me, dropAt + Vector3.up) > (mode == Mode.Fly ? 6f : 3.4f)) return;
-            fx.Play("Crack", 1f); fx.Play("Chime", 0.7f); fx.Burst(dropAt + Vector3.up, new Color(0.4f, 0.7f, 1f), 50, 5f, 0.4f, 1f); Destroy(crate.gameObject); crate = null; Moths(25, dropAt + Vector3.up * 1.5f); var g = !arms.Holds(Gun.Comet) ? Gun.Comet : Gun.Spark;
+            fx.Play("Crack", 1f); fx.Play("Chime", 0.7f); fx.Burst(dropAt + Vector3.up, new Color(0.4f, 0.7f, 1f), 50, 5f, 0.4f, 1f); Destroy(crate.gameObject); crate = null; Moths(25, dropAt + Vector3.up * 1.5f); GiveItem(save.dropsWon % 4); var g = !arms.Holds(Gun.Comet) ? Gun.Comet : Gun.Spark;
             Drop(PickKind.Gun, g, GunInfo.Of(g).load * 2, dropAt + new Vector3(0f, 1.6f, 1.6f)); Drop(PickKind.Ammo, Gun.None, 0, dropAt + new Vector3(1.9f, 1.6f, -0.6f)); Drop(PickKind.Heart, Gun.None, 0, dropAt + new Vector3(-1.9f, 1.6f, -0.6f));
         }
         void EndDrop(float wait) { if (drop != DropState.Warn && drop != DropState.Fight) return; greys.Recall(DropGroup); drop = DropState.Leave; dropT = 0f; dropWait = wait; fx.PlayMusic(RealmMusic, 2f); }

@@ -18,12 +18,12 @@ namespace FlexNyx.Gameplay.Realm
             if (soulMesh == null)
             {
                 Material Glow(Color c, Color e) { var m = new Material(Resources.Load<Material>("ShaderKeep/LitGlow")); m.color = c; m.SetColor("_BaseColor", c); m.SetColor("_EmissionColor", e); return m; }
-                soulMat = Glow(new Color(0.75f, 0.95f, 0.35f), new Color(0.55f, 0.85f, 0.2f)); soulPink = Glow(new Color(1f, 0.6f, 0.85f), new Color(1f, 0.3f, 0.65f)); soulEye = new Material(Resources.Load<Material>("ShaderKeep/Lit")); soulEye.color = new Color(0.1f, 0.06f, 0.05f); soulEye.SetColor("_BaseColor", soulEye.color);
+                soulMat = Glow(new Color(0.75f, 0.95f, 0.35f), new Color(0.55f, 0.85f, 0.2f)); soulPink = Glow(new Color(0.64f, 1f, 0.37f), new Color(0.45f, 1.1f, 0.2f)); soulEye = new Material(Resources.Load<Material>("ShaderKeep/Lit")); soulEye.color = new Color(0.1f, 0.06f, 0.05f); soulEye.SetColor("_BaseColor", soulEye.color);
                 // Four plump segments, the head in front, and two little feelers.
                 var ball = Hub.HubArt.LowSphere(9, 6); var parts = new CombineInstance[6]; for (int i = 0; i < 4; i++) parts[i] = new CombineInstance { mesh = ball, transform = Matrix4x4.TRS(new Vector3(0f, i == 0 ? 0.04f : 0f, 0.24f - i * 0.17f), Quaternion.identity, Vector3.one * (0.34f - i * 0.045f)) }; for (int s = 0; s < 2; s++) parts[4 + s] = new CombineInstance { mesh = ball, transform = Matrix4x4.TRS(new Vector3(s == 0 ? -0.08f : 0.08f, 0.24f, 0.30f), Quaternion.Euler(24f, 0f, s == 0 ? 18f : -18f), new Vector3(0.035f, 0.2f, 0.035f)) };
                 soulMesh = new Mesh { name = "Soul" }; soulMesh.CombineMeshes(parts, true, true);
             }
-            if (souls.Count >= MostSouls) RemoveSoul(souls[0]); var v = Piece("Soul", soulMesh, pink ? soulPink : soulMat); v.localScale = Vector3.one * 1.25f; for (int s = 0; s < 2; s++) { var e = Piece("eye", Hub.HubArt.LowSphere(), soulEye); e.SetParent(v, false); e.localPosition = new Vector3(s == 0 ? -0.09f : 0.09f, 0.09f, 0.385f); e.localScale = Vector3.one * 0.075f; }
+            if (souls.Count >= MostSouls) RemoveSoul(souls[0]); var v = Piece("Soul", soulMesh, pink ? soulPink : soulMat); v.localScale = Vector3.one * (pink ? 1.6f : 1.25f); for (int s = 0; s < 2; s++) { var e = Piece("eye", Hub.HubArt.LowSphere(), soulEye); e.SetParent(v, false); e.localPosition = new Vector3(s == 0 ? -0.09f : 0.09f, 0.09f, 0.385f); e.localScale = Vector3.one * 0.075f; }
             fx.Glow(v, (pink ? new Color(1f, 0.4f, 0.7f) : SoulGreen) * 0.5f, 1.5f); souls.Add(new Soul { pos = at, vel = inAir ? sim.Forward * sim.Speed * 0.7f : Vector3.up * 2.2f, pink = pink, view = v });
         }
         void RemoveSoul(Soul s) { souls.Remove(s); if (meal == s) meal = null; Destroy(s.view.gameObject); }

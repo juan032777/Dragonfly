@@ -173,16 +173,16 @@
   {
    "name": "Env_xglow",
    "color": [
+    0.37,
     1.0,
-    0.2471,
-    0.6431
+    0.11
    ],
    "metallic": 0.0,
    "smoothness": 0.48,
    "emission": [
-    1.0,
-    0.2471,
-    0.6431
+    0.122,
+    0.871,
+    0.025
    ],
    "emissionStrength": 1.5,
    "alpha": 1.0

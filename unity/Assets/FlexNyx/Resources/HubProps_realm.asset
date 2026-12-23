@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: FlexNyx.Runtime::FlexNyx.Data.PropSet
   props:
   - {fileID: 919132149155446097, guid: 6016f6f40e7a3f311ba73b1f18604e22, type: 3}
+  - {fileID: 919132149155446097, guid: d80640e481fa4fa81903efef1af62bb7, type: 3}
   - {fileID: 919132149155446097, guid: 5ea58f8c9205b8f4c8a8bc12610c3b8d, type: 3}
   - {fileID: 919132149155446097, guid: c443e20d474fd469a500471b0547a620, type: 3}
   - {fileID: 919132149155446097, guid: 941731440ef1b5ca76740b08f4692382, type: 3}
@@ -27,6 +28,7 @@ MonoBehaviour:
   - {fileID: 919132149155446097, guid: 0f62662bb1da41d8c8f5f9af5fc3c075, type: 3}
   - {fileID: 919132149155446097, guid: 15c96f54c1d3d55ab754d0138ec0af3c, type: 3}
   - {fileID: 919132149155446097, guid: 1355c00977bfd539c99b2491727d973c, type: 3}
+  - {fileID: 919132149155446097, guid: 37b8ab5a66de803ba0d05bb582520ebd, type: 3}
   - {fileID: 919132149155446097, guid: fcc35d3ca8c33ff10fd51cbf4572b567, type: 3}
   - {fileID: 919132149155446097, guid: 6e6083ee9f23f9368d1b1ba554c4d542, type: 3}
   - {fileID: 919132149155446097, guid: c89fcda2c0fb5747cc4ea3f527970f2e, type: 3}
@@ -75,6 +77,7 @@ MonoBehaviour:
   - {fileID: 919132149155446097, guid: 5f2464eaa3dc2e63ea943e9c1ab92f16, type: 3}
   - {fileID: 919132149155446097, guid: bd92e181ea643ac4af7093c220d34885, type: 3}
   - {fileID: 919132149155446097, guid: e76c340bf062d1de335557a713de744b, type: 3}
+  - {fileID: 919132149155446097, guid: b6fe9cc2e443b32e5fc2b4500961112a, type: 3}
   - {fileID: 919132149155446097, guid: 1d19b3908856414ae5c7d11894dcc19f, type: 3}
   - {fileID: 919132149155446097, guid: 5cb0b5e4be69845b3bdf966d0068858f, type: 3}
   - {fileID: 919132149155446097, guid: 19054bf09125d2b1e273ec7c23b76871, type: 3}
@@ -160,6 +163,7 @@ MonoBehaviour:
   - {fileID: 919132149155446097, guid: 90066b9bfad3871677508065c23fd5d0, type: 3}
   - {fileID: 919132149155446097, guid: c081c03a9f5f6f20d59d07a08bf1e125, type: 3}
   - {fileID: 919132149155446097, guid: 4acb71056d448627dfdc2521e73a2c2c, type: 3}
+  - {fileID: 919132149155446097, guid: 4f229b425f80db9727dca06b6a039d46, type: 3}
   - {fileID: 919132149155446097, guid: c4bec8b06ffe872cc3dc3f177c9f3c2e, type: 3}
   - {fileID: 919132149155446097, guid: 27dd6e7d560c293178b3671873002eda, type: 3}
   - {fileID: 919132149155446097, guid: b6c5c87167c4d30b712300e89bd679ce, type: 3}

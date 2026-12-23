@@ -60,6 +60,12 @@ namespace FlexNyx.Gameplay
             var m = Models; return m == null || m.thunder == null ? null : Spawn(m.thunder, parent, Vector3.forward, Vector3.forward, span, span, b => b.size.x);
         }
 
+        /// <summary>Spawns one of the four big creatures at its own size: 0 walking machine, 1 stone giant, 2 giant frog, 3 Elder pike.</summary>
+        public static CharacterRig SpawnBig(Transform parent, int who)
+        {
+            var m = Models; return m == null || m.bigs == null || who >= m.bigs.Length || m.bigs[who] == null ? null : Spawn(m.bigs[who], parent, Vector3.forward, Vector3.forward, 1f, 1f, b => 1f);
+        }
+
         /// <summary>Puts the model in the first frame of a clip right now (for fitting things into hands).</summary>
         public void Hold(string clip) { if (Anim == null || Anim[clip] == null) return; Anim.Play(clip); Anim[clip].time = 0f; Anim.Sample(); current = clip; }
 

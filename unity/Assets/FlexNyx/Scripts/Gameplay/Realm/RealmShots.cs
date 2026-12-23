@@ -22,7 +22,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             foreach (var k in map.breaks) if (plants.items.TryGetValue(k, out var l)) foreach (var it in l) breaks.Add(new Break { item = it, size = (k == "Puffball" ? 1.05f : k == "RottenLog" ? 1.1f : 0.8f) * it.scale, mid = it.pos + Vector3.up * (k == "RottenLog" ? 0.45f : 0.6f) * it.scale });
             var mesh = Hub.HubArt.LowSphere(); Material Glow(Color c, Color e) { var m = new Material(Resources.Load<Material>("ShaderKeep/LitGlow")); m.color = c; m.SetColor("_BaseColor", c); m.SetColor("_EmissionColor", e); return m; }
-            boltBlue = Glow(new Color(0.4f, 0.95f, 1f), new Color(0.55f, 2.1f, 2.5f)); boltOrange = Glow(new Color(1f, 0.6f, 0.25f), new Color(2.6f, 1.0f, 0.2f)); boltPink = Glow(new Color(1f, 0.35f, 0.75f), new Color(2.6f, 0.4f, 1.5f));
+            boltBlue = Glow(new Color(0.4f, 0.95f, 1f), new Color(0.55f, 2.1f, 2.5f)); boltOrange = Glow(new Color(1f, 0.6f, 0.25f), new Color(2.6f, 1.0f, 0.2f)); boltPink = Glow(new Color(1f, 0.62f, 0.55f), new Color(2.6f, 0.75f, 0.55f));
             for (int i = 0; i < 24; i++) { var t = Piece("Shot", mesh, boltBlue); t.gameObject.SetActive(false); bolts.Add(new Bolt { view = t, look = t.GetComponent<Renderer>() }); }
         }
 
@@ -73,6 +73,7 @@ namespace FlexNyx.Gameplay.Realm
                 if (tapT > 0f && sinceShot >= gun.every || input.Fire && sinceShot >= gun.holdEvery)
                 {
                     tapT = 0f; sinceShot = 0f; Bolt b = null; foreach (var q in bolts) if (!q.on) { b = q; break; }
+                    if (Special(arms.Current, at, foot)) b = null;
                     if (b != null)
                     {
                         Vector3 from = at + aimDir * (foot ? 0.9f : 1.8f); float speed = 62f + (foot ? 0f : sim.Speed); b.on = true; b.pos = from; b.dir = aimDir * speed; b.left = (aimBird ? 95f : aimShip ? CargoRange(foot ? gun.range : gun.range * 2.1f, foot) * 1.15f : foot ? gun.range : gun.range * 2.1f) / speed; b.power = gun.power; b.orange = gun.orange; b.look.sharedMaterial = gun.orange ? boltOrange : boltBlue;

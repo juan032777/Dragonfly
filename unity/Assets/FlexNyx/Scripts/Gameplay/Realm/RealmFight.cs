@@ -15,7 +15,7 @@ namespace FlexNyx.Gameplay.Realm
         class Post { public Vector3 at; public float roam, away; public GreyKind[] who; public int group; public bool here, beaten; public Transform ship, beam; public float up; }
 
         RealmGreys greys; readonly List<Post> posts = new List<Post>(); readonly Dictionary<GreyKind, Stack<GreyView>> spare = new Dictionary<GreyKind, Stack<GreyView>>(); readonly List<GreyView> shown = new List<GreyView>(); readonly Dictionary<Grey, GreyView> views = new Dictionary<Grey, GreyView>();
-        Material suit, glass, boltPink; MaterialPropertyBlock flash; readonly List<Transform> pinks = new List<Transform>(); static readonly Color Pink = new Color(1f, 0.25f, 0.65f), BeamGreen = new Color(0.42f, 1f, 0.6f); const float GreyTall = 1.12f;
+        Material suit, glass, boltPink; MaterialPropertyBlock flash; readonly List<Transform> pinks = new List<Transform>(); static readonly Color Pink = new Color(1f, 0.29f, 0.24f), Lime = new Color(0.55f, 1f, 0.3f), BeamGreen = new Color(0.42f, 1f, 0.6f); const float GreyTall = 1.12f;
         float fightT;
 
         void SetUpGreys()
@@ -67,7 +67,7 @@ namespace FlexNyx.Gameplay.Realm
         readonly List<Grey> left = new List<Grey>();
         void StepFight(float dt)
         {
-            bool foot = mode == Mode.Walk, there = foot || mode == Mode.Fly; Vector3 me = foot ? walk.Position + Vector3.up * 0.9f : Me;
+            bool foot = mode == Mode.Walk, there = (foot || mode == Mode.Fly) && !Ghosted; Vector3 me = foot ? walk.Position + Vector3.up * 0.9f : Me;
             if (place == Place.Out) Welcome(dt, me, there);
             if (place == Place.Out) foreach (var p in posts)
             {
@@ -139,7 +139,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             Moths(3, g.Chest); sinceAmmo++; sinceHeart++; bool ammo = arms.NeedsAmmo && (sinceAmmo >= 3 || Random.value < 0.35f), heart = hearts < maxHearts && (sinceHeart >= 4 || Random.value < 0.15f);
             if (heart) { sinceHeart = 0; Drop(PickKind.Heart, Gun.None, 0, g.Chest); } else if (ammo) { sinceAmmo = 0; Drop(PickKind.Ammo, Gun.None, 0, g.Chest); }
-            else if (g.armed && !arms.Full && Random.value < 0.3f) Drop(PickKind.Gun, g.kind == GreyKind.Trooper ? Gun.GreyRifle : Gun.GreyBlaster, g.kind == GreyKind.Trooper ? 20 : 10, g.Chest);
+            if (g.armed && place != Place.Cave) LeaveGun(g.kind == GreyKind.Trooper ? Gun.GreyRifle : Gun.GreyBlaster, g.Chest);
         }
     }
 }

@@ -17,6 +17,7 @@ namespace FlexNyx.Gameplay.Realm
             p = null; g = null; if (mode != Mode.Walk) return Job.None; Vector3 me = walk.Position + Vector3.up; bool dry = !arms.HasAmmo;
             if (dry) { float best = 45f; foreach (var q in picks) { if (q.gone || q.carried || q.kind != PickKind.Gun && !(q.kind == PickKind.Ammo && arms.HasGun)) continue; float d = Vector3.Distance(q.pos, me); if (d < best) { best = d; p = q; } } if (p != null) return Job.Fetch; }
             float score = 34f; foreach (var q in greys.all) { if (!q.Alive || q.state == Grey.State.Hover || q.state == Grey.State.Patrol) continue; float d = Vector3.Distance(q.pos, me); if (q == aimGrey && Aiming) d -= 14f; else d += Mathf.Abs(Mathf.DeltaAngle(camYaw, Bearing(me, q.pos))) * 0.08f; if (q.HasShield) d -= 5f; if (d < score) { score = d; g = q; } }
+            if (g == null && !arms.Full) { float best = 32f; foreach (var q in picks) { if (q.gone || q.carried || q.spot || q.kind != PickKind.Gun || arms.Holds(q.gun)) continue; float d = Vector3.Distance(q.pos, me); if (d > 3f && d < best) { best = d; p = q; } } if (p != null) return Job.Fetch; }
             if (g == null) return Job.None; if (g.HasShield) return Job.PullShield; if (g.armed && (dry || !arms.Full && !arms.Holds(GunOf(g)))) return Job.Snatch; return Job.Dive;
         }
         static Gun GunOf(Grey g) => g.kind == GreyKind.Trooper ? Gun.GreyRifle : Gun.GreyBlaster;

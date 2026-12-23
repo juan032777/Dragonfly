@@ -24,15 +24,22 @@ namespace FlexNyx.Gameplay.Realm
             }
         }
 
+        Material bigMat;
+        /// <summary>One of the four big creatures (0 walking machine, 1 stone giant, 2 giant frog, 3 Elder pike) in the realm's own light.</summary>
+        CharacterRig Big_Rig(int who, Transform parent, string clip)
+        {
+            if (bigMat == null) { bigMat = new Material(Resources.Load<Shader>("Realm/RealmSuit")); bigMat.SetTexture("_BaseMap", Raw("GiantsPalette", 64, 2, TextureFormat.RGBA32)); bigMat.SetFloat("_Lift", 0.62f); } var r = CharacterRig.SpawnBig(parent, who); if (r == null) return null; foreach (var q in r.Renderers) { q.sharedMaterials = q.sharedMaterials.Length > 1 ? new[] { bigMat, glass } : new[] { bigMat }; q.receiveShadows = false; if (q is SkinnedMeshRenderer s) s.updateWhenOffscreen = true; } r.Play(clip, 0f); return r;
+        }
+
         // ---------------------------------------------------------------- difficulty
 
-        bool diffOpen; bool PageOpen => noteOpen || featherOpen || diffOpen;
+        bool diffOpen; bool PageOpen => noteOpen || featherOpen || diffOpen || drawOpen >= 0;
         void SetHearts() { int was = maxHearts; maxHearts = Mathf.Min(8, Difficulty.RealmHearts + save.heartPieces / 3); if (maxHearts > was) hearts += maxHearts - was; hearts = Mathf.Clamp(hearts, 0, maxHearts); }
         /// <summary>The first time you play, and once after three game overs.</summary>
         void DifficultyPage(float w, float h)
         {
             bool offer = Difficulty.Picked; GUI.color = new Color(0.02f, 0.07f, 0.1f, 0.82f); GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture); GUI.color = Color.white; float y = h * (Wide ? 0.16f : 0.27f); big.fontSize = 27; Label(new Rect(0f, y, w, 36f), offer ? "Want a gentler forest?" : "How do you like it?", big, new Color(1f, 0.93f, 0.7f)); y += 46f; Label(new Rect(24f, y, w - 48f, 44f), offer ? "More hearts and more time. Nothing you've found is lost." : "You can change this any time, in Settings.", mid, Color.white); y += 58f;
-            string[] n = { "Easy", "Normal", "Hard" }; Color[] c = { new Color(0.27f, 0.68f, 0.42f), new Color(0.25f, 0.5f, 0.86f), new Color(0.85f, 0.4f, 0.24f) }; for (int i = 0; i < (offer ? 1 : 3); i++) { if (Btn(w * 0.5f, y, offer ? "Yes, Easy" : n[i], c[i])) Pick(i); if (!offer) Label(new Rect(20f, y + 50f, w - 40f, 20f), Difficulty.Lines[i], button, new Color(0.82f, 0.9f, 1f)); y += offer ? 62f : 82f; } if (offer && Btn(w * 0.5f, y, "No, I've got this", new Color(0.3f, 0.38f, 0.5f))) Pick(Difficulty.Level);
+            string[] n = { "Easy", "Normal", "Hard" }; Color[] c = { new Color(0.27f, 0.68f, 0.42f), new Color(0.25f, 0.5f, 0.86f), new Color(0.85f, 0.4f, 0.24f) }; for (int i = 0; i < (offer ? 1 : 3); i++) { if (Btn(w * 0.5f, y, offer ? "Yes, Easy" : n[i], c[i])) Pick(i); if (!offer) Label(new Rect(20f, y + 49f, w - 40f, 26f), Difficulty.Lines[i], button, new Color(0.82f, 0.9f, 1f)); y += offer ? 62f : 82f; } if (offer && Btn(w * 0.5f, y, "No, I've got this", new Color(0.3f, 0.38f, 0.5f))) Pick(Difficulty.Level);
             void Pick(int k) { if (offer) Difficulty.Offered(); Difficulty.Level = k; diffOpen = false; SetHearts(); hearts = maxHearts; fx.Play("Chime", 0.7f); GameState.Save(); }
         }
 
@@ -48,6 +55,7 @@ namespace FlexNyx.Gameplay.Realm
         int advStop = -1;
         void AdvTour(bool same)
         {
+            if (same && advStop < 0) { save.bigs = save.looks = save.hearts9 = save.heartPieces = save.drawings = save.waveMedal = save.geraldFlights = 0; GameState.Save(); UnityEngine.SceneManagement.SceneManager.LoadScene(SceneName); return; }     // shift+comma first of all: every adventure is new again
             save.welcomed = introDone = toldHow = true; diffOpen = false; Hush(); if (ride != null) { ride.end = null; EndRide(ride); OutFlying(new Vector3(0f, 60f, -300f), 0f); } if (gunner != null) OffCannon(); rideAuto = true; cameToYou = true; stormWait = 999f; if (!same) advStop++; else if (advStop < 0) advStop = 0; Vector3 Near(Vector3 c, float r) { for (int i = 0; i < 24; i++) { var p = c + Quaternion.Euler(0f, 180f + i * 15f, 0f) * Vector3.forward * r; p.y = land.Height(p.x, p.z); var q = p; if (p.y > 0.5f && Mathf.Abs(p.y - c.y) < 6f && !solids.Push(ref q, 0.6f, 1.6f)) return p; } return c; }
             void Go(Vector3 at, Vector3 see) { if (place != Place.Out) LeaveInside(); at.y = solids.Floor(at.x, at.z, at.y + 1f); StandAt(at, Bearing(at, see)); land.Update(at, true); } void Clear_(int i) { posts[i].here = true; posts[i].away = 0f; SendAway(posts[i].group); }
             var stops = new System.Action[] {
@@ -67,8 +75,19 @@ namespace FlexNyx.Gameplay.Realm
                 () => { Go(frogAt + bigFrog.forward * 13f, frogAt); foreach (var f in snacks) f.got = true; },
                 () => Through(GoToParty),
                 () => Through(() => { Hush(); LeaveInside(); StartRide(RideKind.Pike, () => OutFlying(new Vector3(200f, 40f, -300f), 0f)); }),
-                () => { Go(new Vector3(-60f, 9f, -440f), Vector3.zero); if (mount == null) ToggleFrog(); } };
-            Debug.Log("[Adv] stop " + (advStop % stops.Length)); stops[advStop % stops.Length]();
+                () => { Go(new Vector3(-60f, 9f, -440f), Vector3.zero); if (mount == null) ToggleFrog(); },
+                () => TestSur(0), () => TestSur(1), () => TestSur(2), () => { if (!Night) MoveClock(1500f); TestSur(3); },
+                () => { if (Night) MoveClock(400f); if (sur != Sur.None) EndSur(); Go(cove + new Vector3(2f, 0f, 2f), cove); save.bigs &= ~(1 << (int)Big_.Conga); conga = 0; congaWait = 0.5f; congaTest = true; },
+                () => { if (conga > 0) { conga = 4; Scatter(); } Go(bellAt + (Vector3.zero - bellAt).normalized * 11f, bellAt); },
+                () => { while (walls_.Count > 0) { Destroy(walls_[0].view.gameObject); walls_.RemoveAt(0); } Go(bellAt + (Vector3.zero - bellAt).normalized * 9f, bellAt); RingBell(); },
+                () => { Go(Near(geralds[1].top, 5f), geralds[1].top); save.gerald |= 1; save.geraldFlights = 0; lessonOwl = geralds[1]; geralds[1].met = true; lesson = 1; lessonT = 0f; lessonAt = geralds[1].top; },
+                () => { lesson = 0; save.geraldFlights = 2; save.gerald = 7; save.bigs &= ~(1 << (int)Big_.Gerald); Go(GeraldNest + new Vector3(0.4f, 0f, 3.4f), GeraldNest); treeFoot = true; },
+                () => { save.frogs = 7; for (int i = 0; i < 3; i++) AddSinger(i); MoveClock(SunsetAt - 20f); concertWait = 0f; sur = Sur.None; surWait = 99f; Go(singers[1].position + new Vector3(0f, 0f, -6f), singers[1].position); },
+                () => TestDrawing(0), () => TestDrawing(1), () => TestDrawing(2), () => TestDrawing(3), () => TestDrawing(4),
+                () => { MoveClock(500f); Go(pieces[0].at + new Vector3(5f, 0f, 0f), pieces[0].at); }, () => { paused = true; tab = 1; areaPage = true; }, () => { paused = areaPage = false; save.dropsWon = 5; dropWait = 999f; BuildBeacon(); Go(beaconAt + new Vector3(0f, 0f, 9f), beaconAt); },
+                () => { save.gunsKnown = 1022; Go(rackAt + Dir_(rackYaw) * 6f, rackAt); }, () => TestGun(Gun.Bubble), () => TestGun(Gun.Acorn), () => TestGun(Gun.Storm), () => { for (int i = 0; i < 4; i++) GiveItem(i); paused = true; tab = 3; } };
+            void TestGun(Gun g) { save.dropsWon = 5; dropWait = 999f; BuildBeacon(); Go(beaconAt + new Vector3(0f, 0f, 9f), beaconAt); arms.Use(1); arms.Swap(g, 90); if (horde == 0) { horde = 4; hordeWait = 0.5f; } }
+            if (mount != null) ToggleFrog(); Debug.Log("[Adv] stop " + (advStop % stops.Length)); stops[advStop % stops.Length]();
         }
 
         /// <summary>The nearest free, flat, dry spot to here (the same one every time).</summary>

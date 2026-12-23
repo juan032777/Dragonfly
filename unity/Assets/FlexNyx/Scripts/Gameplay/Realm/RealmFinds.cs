@@ -48,7 +48,7 @@ namespace FlexNyx.Gameplay.Realm
                 if (mode == Mode.Fly && d < 9f && toastT <= 0f && !Racing) Toast("Land to open the chest"); if (mode != Mode.Walk || d > 2.1f) continue;
                 c.open = true; c.t = 0f; save.chests |= 1 << c.i; int n = Count(save.chests); if (c.beam != null) c.beam.gameObject.SetActive(false); fx.Play("Crack", 0.7f); fx.Play("MothGold", 0.9f); fx.Burst(c.pos + Vector3.up, Gold, 60, 5f, 0.4f, 1.1f); nyxRig?.Face("Happy", 1.5f);
                 Moths(c.hidden ? 50 : 30, c.pos + Vector3.up * 1.2f); if (c.hidden) { save.golden++; soulFlash = 1.6f; Big("Golden heart!"); fx.Play("LevelClear", 0.8f); } else { Drop(PickKind.Heart, Gun.None, 0, c.pos + Vector3.up * 1.4f + c.view.rotation * new Vector3(1.3f, 0f, -1.2f)); Big("Treasure!"); fx.Play("Star", 0.8f); }
-                Toast(n == chests.Count ? "That was the last chest. You found them all!" : $"Chest {n} of {chests.Count}"); GameState.Save();
+                GiveItem(c.i % 4); if (n == chests.Count) Toast(n == chests.Count ? "That was the last chest. You found them all!" : $"Chest {n} of {chests.Count}"); GameState.Save();
             }
         }
 
@@ -106,7 +106,7 @@ namespace FlexNyx.Gameplay.Realm
                 var p = prisoners[k]; p.t += dt; float d = Vector3.Distance(p.pos + Vector3.up, me); if (p.state == 0)
                 {
                     if (d > 120f) continue; p.yaw = Mathf.MoveTowardsAngle(p.yaw, Bearing(p.pos, me), 200f * dt); float hop = Mathf.Abs(Mathf.Sin(p.t * 3.2f)) * (d < 25f ? 0.28f : 0.08f); p.frog.SetPositionAndRotation(p.pos + Vector3.up * (0.3f + hop), Quaternion.Euler(0f, p.yaw, 0f)); p.croak -= dt; if (d < 32f && p.croak <= 0f) { p.croak = Random.Range(2.6f, 4.5f); fx.Play("Croak", 0.5f, 0.12f); }
-                    if (mode != Mode.Walk || d > 2.9f) continue; if (Guarded(p)) { if (toastT <= 0f) { Toast(p.i == 2 ? "Three pink lamps keep it locked" : "Beat the camp, then free the frog"); fx.Play("Ting", 0.4f); } continue; }
+                    if (mode != Mode.Walk || d > 2.9f) continue; if (Guarded(p)) { if (toastT <= 0f) { Toast(p.i == 2 ? "Three red lamps keep it locked" : "Beat the camp, then free the frog"); fx.Play("Ting", 0.4f); } continue; }
                     p.state = 1; p.t = 0f; p.from = p.pos + Vector3.up * 0.3f; if (p.cage != null) Destroy(p.cage.gameObject); Freed(p); continue;
                 }
                 // Off he goes, in five happy hops.

@@ -1,7 +1,7 @@
 namespace FlexNyx.Gameplay.Realm
 {
     /// <summary>What Flex can shoot with. The arm cannon is always there; found guns use ammo.</summary>
-    public enum Gun { Cannon, Spark, Comet, GreyBlaster, GreyRifle, None = -1 }
+    public enum Gun { Cannon, Spark, Comet, GreyBlaster, GreyRifle, GreyLance, Bubble, Acorn, Storm, None = -1 }
 
     public class GunInfo
     {
@@ -14,6 +14,10 @@ namespace FlexNyx.Gameplay.Realm
             new GunInfo { name = "Comet Rifle", model = "CometRifle", every = 0.111f, holdEvery = 0.111f, power = 0.6f, range = 40f, scale = 1f, slow = 0.8f, load = 30, most = 90, orange = true, sound = "Comet" },
             new GunInfo { name = "Grey blaster", model = "GreyBlaster", every = 0.3f, holdEvery = 0.4f, power = 1f, range = 30f, scale = 1.1f, slow = 1f, load = 10, most = 30, sound = "Spark" },
             new GunInfo { name = "Grey rifle", model = "GreyRifle", every = 0.17f, holdEvery = 0.17f, power = 0.8f, range = 38f, scale = 1f, slow = 0.85f, load = 20, most = 60, orange = true, sound = "Comet" },
+            new GunInfo { name = "Grey lance", model = "GreyLance", every = 1.0f, holdEvery = 1.15f, power = 7f, range = 85f, scale = 0.9f, slow = 0.6f, load = 6, most = 18, sound = "Zap" },
+            new GunInfo { name = "Bubble Blaster", model = "BubbleGun", every = 0.5f, holdEvery = 0.6f, power = 0.5f, range = 26f, scale = 1.15f, slow = 0.95f, load = 8, most = 24, sound = "Pop" },
+            new GunInfo { name = "Acorn Launcher", model = "AcornGun", every = 0.7f, holdEvery = 0.8f, power = 4f, range = 34f, scale = 1.15f, slow = 0.85f, load = 8, most = 24, orange = true, sound = "Whoosh" },
+            new GunInfo { name = "Storm Cannon", model = "StormGun", every = 0.55f, holdEvery = 0.6f, power = 2.2f, range = 32f, scale = 1.1f, slow = 0.8f, load = 14, most = 42, sound = "Zap" },
         };
         public static GunInfo Of(Gun g) => All[g == Gun.None ? 0 : (int)g];
     }

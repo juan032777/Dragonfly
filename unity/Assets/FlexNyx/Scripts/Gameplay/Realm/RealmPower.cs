@@ -14,7 +14,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             cups.Clear(); powered = 0; hallSeen = hallDark = false; darkT = 0f; helmets.Clear(); helmetLamps.Clear(); for (int i = 0; i < 3; i++)
             {
-                var p = ShipO + new Vector3(-15.2f, 0f, 24f + i * 4f); In(shipRoot, "PowerSocket", p, Quaternion.Euler(0f, 90f, 0f)); Wall(p, 0.9f, 0.9f, 0.5f); Wall(p + new Vector3(-1.3f, 0f, 0f), 0.4f, 0.9f, 3.4f); cups.Add(new Cup { pos = p + Vector3.up * 0.55f, lamp = AddLamp(p + new Vector3(1.5f, 2.2f, 0f), 9f, Pink, 0.55f) });
+                var p = ShipO + new Vector3(-15.2f, 0f, 24f + i * 4f); In(shipRoot, "PowerSocket", p, Quaternion.Euler(0f, 90f, 0f)); Wall(p, 0.9f, 0.9f, 0.5f); Wall(p + new Vector3(-1.3f, 0f, 0f), 0.4f, 0.9f, 3.4f); cups.Add(new Cup { pos = p + Vector3.up * 0.55f, lamp = AddLamp(p + new Vector3(1.5f, 2.2f, 0f), 9f, new Color(1f, 0.71f, 0.28f), 0.55f) });
             }
             shipLamps.Add(AddLamp(ShipO + new Vector3(-10f, 5f, 28f), 14f, new Color(0.86f, 1f, 0.94f), 0.9f)); foreach (var c in new[] { new Vector3(-8f, 0f, 33f), new Vector3(9.5f, 0f, 25f), new Vector3(3f, 0f, 38.5f) }) { var l = AddLoose("PowerCell", ShipO + c, 0.6f, 1f, false, true); var g = fx.Glow(l.view, new Color(0.3f, 0.9f, 1f) * 0.7f, 2.6f); g.transform.localPosition = Vector3.up * 0.6f; }
         }
@@ -23,7 +23,7 @@ namespace FlexNyx.Gameplay.Realm
         void StepPower(float dt, Vector3 l, bool foot)
         {
             // The hallway: the lights go out when you are well inside, and come back when the last of them is beaten.
-            if (!hallSeen && l.z > 19f && foot) { hallSeen = hallDark = true; darkT = 0f; fx.Play("Charge", 0.6f); fx.Play("Crack", 0.7f); Big("Lights out!"); Say("Nyx", "Look for the pink lights on their helmets. If you can see them, they can't see you yet."); RealmLight.Inside(cam, new Color(0.10f, 0.12f, 0.17f), new Color(0.07f, 0.08f, 0.12f), new Color(0.015f, 0.02f, 0.035f), 10f, 60f, 0.25f); still.SetFloat("_Glow", 0.18f); foreach (var g in greys.all) if (g.group == HallGroup && views.TryGetValue(g, out var v)) { var e = fx.Glow(v.root, Pink, 0.85f); e.transform.localPosition = new Vector3(0f, 1.75f, 0.1f); helmets.Add(e); helmetLamps.Add(AddLamp(g.pos, 5.5f, Pink, 0.8f)); } }
+            if (!hallSeen && l.z > 19f && foot) { hallSeen = hallDark = true; darkT = 0f; fx.Play("Charge", 0.6f); fx.Play("Crack", 0.7f); Big("Lights out!"); Say("Nyx", "Look for the green lights on their helmets. If you can see them, they can't see you yet."); RealmLight.Inside(cam, new Color(0.10f, 0.12f, 0.17f), new Color(0.07f, 0.08f, 0.12f), new Color(0.015f, 0.02f, 0.035f), 10f, 60f, 0.25f); still.SetFloat("_Glow", 0.18f); foreach (var g in greys.all) if (g.group == HallGroup && views.TryGetValue(g, out var v)) { var e = fx.Glow(v.root, Lime, 0.85f); e.transform.localPosition = new Vector3(0f, 1.75f, 0.1f); helmets.Add(e); helmetLamps.Add(AddLamp(g.pos, 5.5f, Lime, 0.8f)); } }
             if (hallDark)
             {
                 darkT += dt; int k = 0; foreach (var g in greys.all) if (g.group == HallGroup && g.Alive && k < helmetLamps.Count) helmetLamps[k++].pos = g.Chest + Vector3.up * 1.2f; for (int i = k; i < helmetLamps.Count; i++) helmetLamps[i].power = 0f; foreach (var h in helmets) if (h != null) h.transform.rotation = cam.transform.rotation; foreach (var q in shipLamps) if (q.pos.z - ShipO.z < 42f) q.power = darkT < 0.8f && Mathf.Repeat(darkT, 0.4f) < 0.12f ? 0.6f : 0.03f;

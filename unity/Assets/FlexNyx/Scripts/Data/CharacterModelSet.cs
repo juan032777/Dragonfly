@@ -21,6 +21,8 @@ namespace FlexNyx.Data
 
         [Tooltip("The Greys, light copies for the game: Scout, Trooper, Shield, Sniper, Captain.")]
         public GameObject[] greys = new GameObject[0];
+        [Tooltip("The four big creatures: walking machine, stone giant, giant frog, Elder pike.")]
+        public GameObject[] bigs = new GameObject[0];
 
         [Tooltip("The night people, light copies: Mystic Fox, Elder, Granny, Trickster, Little Sprout, Siren.")]
         public GameObject[] night = new GameObject[0];

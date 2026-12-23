@@ -50,7 +50,7 @@ namespace FlexNyx.Gameplay.Realm
         Lantern goTo; GUIStyle mapName;
         void MapTab(float x, float y, float w, float h)
         {
-            if (mapNew) ShowClouds(); bool side = w > h * 1.25f; float m = Mathf.Min(side ? w * 0.62f : w, side ? h : h - 74f); var r = new Rect(side ? x : x + (w - m) * 0.5f, y, m, m); GUI.color = new Color(0.45f, 0.32f, 0.2f); GUI.DrawTexture(new Rect(r.x - 4f, r.y - 4f, r.width + 8f, r.height + 8f), Texture2D.whiteTexture); GUI.color = Color.white;
+            if (areaPage) { AreaPage(x, y, w, h); return; } if (mapNew) ShowClouds(); bool side = w > h * 1.25f; float m = Mathf.Min(side ? w * 0.62f : w, side ? h : h - 74f); var r = new Rect(side ? x : x + (w - m) * 0.5f, y, m, m); GUI.color = new Color(0.45f, 0.32f, 0.2f); GUI.DrawTexture(new Rect(r.x - 4f, r.y - 4f, r.width + 8f, r.height + 8f), Texture2D.whiteTexture); GUI.color = Color.white;
             float edge = MapHalf / 1430f; if (mapInk != null) GUI.DrawTextureWithTexCoords(r, mapInk, new Rect(0.5f - edge, 0.5f - edge, 2f * edge, 2f * edge)); GUI.DrawTexture(r, cloud);
             Vector2 At(float px, float pz) => new Vector2(r.x + (px / MapHalf * 0.5f + 0.5f) * m, r.yMax - (pz / MapHalf * 0.5f + 0.5f) * m);
             if (mapName == null) mapName = new GUIStyle(button) { wordWrap = true, alignment = TextAnchor.MiddleCenter }; mapName.fontSize = m > 330f ? 12 : 10; foreach (var a in map.areas) if (save.seen.Contains(a.name) || Drawn(a.x, a.z)) { var p = At(a.x, a.z); Label(new Rect(p.x - 44f, p.y - (a.minY > 0f ? 34f : 14f), 88f, 30f), a.name, mapName, new Color(1f, 0.97f, 0.85f)); }
@@ -62,7 +62,7 @@ namespace FlexNyx.Gameplay.Realm
             float tx = side ? r.xMax + 14f : x, tw = side ? w - m - 14f : w, ty = side ? y : r.yMax + 10f; words.fontSize = 14; words.alignment = TextAnchor.UpperLeft;
             bool can = place == Place.Out && ride == null && gunner == null && fightT <= 0f && !Racing && !BirdFights && drop != DropState.Fight && drop != DropState.Warn;
             if (goTo != null) { var b = new Rect(tx, ty, Mathf.Min(tw, 260f), 44f); Box(b, can ? new Color(0.55f, 0.38f, 0.88f) : new Color(0.3f, 0.33f, 0.4f), 22f); button.fontSize = 14; Label(b, can ? "Fly to " + goTo.area.name : "Not right now", button, Color.white); if (can && Tap(b)) { var l = goTo; goTo = null; paused = false; Through(() => { DropLoad(); StandAt(LanternSpot(l), Bearing(LanternSpot(l), Vector3.zero)); land.Update(walk.Position, true); }); } if (!side) return; ty += 54f; }
-            Plain(new Rect(tx, ty, tw, 40f), $"{Mathf.RoundToInt(MapDone * 100f)}% drawn   ·   lookouts {Count(save.looks)} of {looks.Count}", words, new Color(1f, 0.9f, 0.6f)); if (goTo == null) { note.fontSize = 12; Plain(new Rect(tx, ty + 22f, tw, 40f), "Tap a lantern and Nyx takes you there.", note, new Color(0.8f, 0.9f, 1f)); }
+            Plain(new Rect(tx, ty, tw, 40f), $"{Mathf.RoundToInt(MapDone * 100f)}% drawn   ·   lookouts {Count(save.looks)}/{looks.Count}", words, new Color(1f, 0.9f, 0.6f)); { var b = side ? new Rect(tx, ty + 62f, 132f, 36f) : new Rect(tx + tw - 104f, ty - 2f, 104f, 36f); Box(b, new Color(0.85f, 0.6f, 0.18f), 18f); button.fontSize = 14; if (Time.frameCount % 30 == 0 || allCount == 0) CountAll(); Label(b, $"All: {Percent}%", button, Color.white); if (Tap(b)) { areaPage = true; fx.Play("Pop", 0.4f); } } if (goTo == null) { note.fontSize = 12; Plain(new Rect(tx, ty + 22f, tw, 40f), "Tap a lantern and Nyx takes you there.", note, new Color(0.8f, 0.9f, 1f)); }
         }
     }
 }
