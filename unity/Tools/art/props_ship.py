@@ -1,14 +1,14 @@
 # The Greys' ships, designed (Dec 23): the moth hauler outside and inside, the round scout, the tanks, doors and floor panels.
 # Same names, sizes, origins and room plan as the first versions in props_realm.py, so they drop straight in. Rooms: Tools/realm/places.py.
 # Usage: python3 props_ship.py <out dir> <palette dir>   (writes the models here plus the whole palette, old colours in their old places)
-# Look: pale worn hull, dark frames, one green light for the way, pink for the Greys' own lamps, violet only where moths are.
+# Look: pale worn hull, dark frames, one green light for the way, warm amber for the ship's lamps (P, Dec 23: not so pink), violet only where moths are.
 import sys, os, math, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, bmesh
 from mathutils import Vector, Matrix
 import props_realm as P
 from props_realm import Build, PLC, uu, R, rooms, surf
-P.COL.update({'sw': ('#dbe6de', .13), 'sw2': ('#c3d0c8', .11), 'sw3': ('#a5b5af', .07), 'sdk': '#3a474c', 'sdk2': '#2c363c', 'sblk': '#15131f', 'sblk2': '#231f33', 'mothglow': ('#8f6bff', .85), 'mothdim': ('#5a45a8', .45), 'mothlit': ('#efe4ff', 1.0), 'wayg': ('#3dffa0', 1.0), 'wpan': '#a9b8b6', 'wpan2': '#97a8a7', 'wlow': '#55656a', 'fplate': '#66787c', 'fplate2': '#5a6b70', 'fgrate': '#404d53', 'rust': '#8a6a55', 'screen': ('#7fe8c4', .75), 'cloth': '#7d6b90', 'lampw': ('#f1f6ff', 1.0), 'scrg': ('#35c763', .75), 'scry': ('#ffe34a', 1.0), 'scrp': ('#a06bff', .85), 'scro': ('#ff8f35', .9)})
+P.COL.update({'sw': ('#dbe6de', .13), 'sw2': ('#c3d0c8', .11), 'sw3': ('#a5b5af', .07), 'sdk': '#3a474c', 'sdk2': '#2c363c', 'sblk': '#15131f', 'sblk2': '#231f33', 'mothglow': ('#8f6bff', .85), 'mothdim': ('#5a45a8', .45), 'mothlit': ('#efe4ff', 1.0), 'wayg': ('#3dffa0', 1.0), 'wpan': '#a9b8b6', 'wpan2': '#97a8a7', 'wlow': '#55656a', 'fplate': '#66787c', 'fplate2': '#5a6b70', 'fgrate': '#404d53', 'rust': '#8a6a55', 'screen': ('#7fe8c4', .75), 'cloth': '#7d6b90', 'lampw': ('#f1f6ff', 1.0), 'scrg': ('#35c763', .75), 'scry': ('#ffe34a', 1.0), 'scrp': ('#a06bff', .85), 'scro': ('#ff8f35', .9), 'ambl': ('#ffb547', 1.0)})
 P.NAMES[:] = list(P.COL)
 
 class Ship(Build):
@@ -66,9 +66,9 @@ def cargoship(b_):
         m = Matrix.Rotation(math.radians(s * 27), 3, 'Z') @ Matrix.Rotation(math.radians(s * 33), 3, 'Y'); at = lambda x, y, z: Vector(uu(s * 3.15, 6.75, -13.95)) + m @ Vector((-s * x, z, y))
         b.almond((s * 3.15, 6.75, -13.75), (3.25, 1.15, 1.72), m, 'sdk', s); b.almond((s * 3.15, 6.75, -13.98), (2.95, 1.2, 1.46), m, 'sblk', s)
         for x, y, q in ((.55, .62, .40), (1.15, .42, .16)): p = at(x, y, 1.12 if q > .3 else .92); b.blob(p, (q * 1.35, .10, q * .5), 'mothlit', sub=2, rough=0, rot=m)
-        b.rod([(s * 2.6, 9.3, -11.8), (s * 3.3, 11.2, -12.3), (s * 4.5, 12.6, -13.2)], [.17, .12, .08], 'sdk'); b.egg((s * 4.55, 12.75, -13.3), (.42, .42, .42), 'pinkl', bias=1); b.disc((s * 2.55, 9.2, -11.75), (s * .3, 1, -.1), .5, .34, .35, 'sdk')
+        b.rod([(s * 2.6, 9.3, -11.8), (s * 3.3, 11.2, -12.3), (s * 4.5, 12.6, -13.2)], [.17, .12, .08], 'sdk'); b.egg((s * 4.55, 12.75, -13.3), (.42, .42, .42), 'ambl', bias=1); b.disc((s * 2.55, 9.2, -11.75), (s * .3, 1, -.1), .5, .34, .35, 'sdk')
         # nose slits, cheek lamps, folded grabber arms
-        b.bx((s * .3, 5.45, -15.15), (.14, .46, .2), 'sdk2', .03); b.disc((s * 5.35, 2.6, -13.7), (s * .75, 0, -.65), .62, .5, .4, 'sdk'); b.disc((s * 5.62, 2.6, -13.95), (s * .75, 0, -.65), .4, .36, .12, 'pinkl', bias=1)
+        b.bx((s * .3, 5.45, -15.15), (.14, .46, .2), 'sdk2', .03); b.disc((s * 5.35, 2.6, -13.7), (s * .75, 0, -.65), .62, .5, .4, 'sdk'); b.disc((s * 5.62, 2.6, -13.95), (s * .75, 0, -.65), .4, .36, .12, 'ambl', bias=1)
         b.rod([(s * 6.2, 2.0, -9.6), (s * 7.6, 1.2, -10.6), (s * 7.5, 1.0, -13.2), (s * 6.4, .9, -15.4)], [.42, .4, .32, .26], 'sdk', 7); b.egg((s * 7.6, 1.2, -10.6), (.58, .58, .58), 'sw3'); b.egg((s * 7.5, 1.0, -13.2), (.46, .46, .46), 'sw3')
         for a in (-1, 0, 1): b.rod([(s * 6.4, .9, -15.4), (s * 6.3 + a * .55, .95 + .35 * (a == 0), -16.2), (s * 6.1 + a * .3, .75, -17.0)], [.17, .15, .04], 'sw2', 5)
     # the mouth: a rounded dark door with a green edge, and the ramp
@@ -80,10 +80,10 @@ def cargoship(b_):
             for k in range(11): a = k * 2.4 + z; q = r * .86 * math.sqrt((k + .6) / 11); b.tinymoth((x + s * .32, y + math.sin(a) * q, z + math.cos(a) * q), (s, 0, 0), rnd.uniform(.22, .36), rnd.uniform(0, 6))
             for k in range(8): a = k * .7854 + .39; b.disc((x + s * .5, y + math.sin(a) * (r + .28), z + math.cos(a) * (r + .28)), (s, 0, 0), .1, .07, .1, 'sw2', 6)
         # hull plates, lamps in a row, a worn patch
-        for z in (-7.6, -2.9, -.9, 3.9, 5.7): b.bx((s * 6.62, 1.7, z), (.5, .3, .5), 'pinkl', .1, bias=1)
+        for z in (-7.6, -2.9, -.9, 3.9, 5.7): b.bx((s * 6.62, 1.7, z), (.5, .3, .5), 'ambl', .1, bias=1)
         # engines
         b.rod([(s * 5.2, 3.2, 7.8), (s * 7.2, 3.0, 8.2)], [.8, .7], 'sdk', 8); b.disc((s * 7.7, 3.0, 5.6), (0, 0, 1), .75, 1.45, 1.3, 'sw2', 18); b.disc((s * 7.7, 3.0, 6.9), (0, 0, 1), 1.45, 1.5, 3.6, 'sw', 18); b.disc((s * 7.7, 3.0, 8.0), (0, 0, 1), 1.62, 1.62, .5, 'sdk', 18); b.disc((s * 7.7, 3.0, 10.5), (0, 0, 1), 1.5, 1.15, 1.5, 'sdk', 18); b.disc((s * 7.7, 3.0, 12.0), (0, 0, 1), 1.0, .8, .12, 'shipglow', 18, bias=1); b.ring((s * 7.7, 3.0, 12.0), (0, 0, 1), 1.0, .22, .4, 'sdk2', 18)
-        b.disc((s * 7.7, 3.0, 5.62), (0, 0, -1), .5, .3, .3, 'pinkl', 12, bias=1)
+        b.disc((s * 7.7, 3.0, 5.62), (0, 0, -1), .5, .3, .3, 'ambl', 12, bias=1)
         # legs
         for z in (-6.5, 7.0): b.rod([(s * 4.2, .9, z), (s * 6.4, .75, z), (s * 6.9, -.25, z)], [.55, .42, .3], 'sdk', 7); b.egg((s * 6.4, .75, z), (.55, .55, .55), 'sw3'); b.disc((s * 6.9, -.6, z), (0, 1, 0), 1.05, .75, .4, 'sdk2', 10)
     # the tail: the back door the heroes fly out of
@@ -111,12 +111,12 @@ def greyship(b):
     b.disc((0, -2.2, 0), (0, -1, 0), 2.75, 2.45, .35, 'shipglow', 24, bias=1); b.ring((0, -2.3, 0), (0, -1, 0), 2.75, .55, .35, 'sdk', 24)
     b.egg((0, 2.55, 0), (4.4, 2.7, 4.4), ['sblk', 'sblk', 'sblk2'], 3); b.ring((0, 2.6, 0), (0, 1, 0), 4.3, .55, .45, 'sdk', 28)
     for k in range(6): a = k * 1.0472; b.rod([(math.cos(a) * 4.5 * math.cos(t), 2.6 + 2.78 * math.sin(t), math.sin(a) * 4.5 * math.cos(t)) for t in (0, .35, .7, 1.05, 1.3)], [.16, .15, .13, .11, .1], 'sw3', 5)
-    b.disc((0, 5.0, 0), (0, 1, 0), 1.3, .8, .4, 'sdk', 14); b.rod([(0, 5.3, 0), (0, 6.6, 0)], [.1, .06], 'sdk', 5); b.egg((0, 6.75, 0), (.3, .3, .3), 'pinkl', bias=1)
+    b.disc((0, 5.0, 0), (0, 1, 0), 1.3, .8, .4, 'sdk', 14); b.rod([(0, 5.3, 0), (0, 6.6, 0)], [.1, .06], 'sdk', 5); b.egg((0, 6.75, 0), (.3, .3, .3), 'ambl', bias=1)
     for k in range(16):
-        a = k * .3927; c, s = math.cos(a), math.sin(a); b.egg((c * 11.9, -.62, s * 11.9), (.42, .28, .42), 'pinkl' if k % 2 else 'wayg', 1, bias=1); b.disc((c * 10.4, 1.0, s * 10.4), (c * .25, 1, s * .25), .42, .34, .16, 'sdk', 8)
+        a = k * .3927; c, s = math.cos(a), math.sin(a); b.egg((c * 11.9, -.62, s * 11.9), (.42, .28, .42), 'ambl' if k % 2 else 'wayg', 1, bias=1); b.disc((c * 10.4, 1.0, s * 10.4), (c * .25, 1, s * .25), .42, .34, .16, 'sdk', 8)
     for k in range(3):
         a = k * 2.0944 + .5; c, s = math.cos(a), math.sin(a); f = lambda r, y, t=0: (c * r - s * t, y, s * r + c * t)
-        b.rod([f(7.6, 1.5), f(10.4, 1.45), f(13.0, .95), f(15.4, .3)], [.75, .7, .5, .08], 'sdk', 7); b.egg(f(15.2, .35), (.24, .24, .24), 'pinkl', 1, bias=1); b.disc(f(8.4, -1.15), (0, -1, 0), 1.15, .9, .4, 'sdk', 12); b.disc(f(8.4, -1.5), (0, -1, 0), .75, .65, .14, 'shipglow', 12, bias=1)
+        b.rod([f(7.6, 1.5), f(10.4, 1.45), f(13.0, .95), f(15.4, .3)], [.75, .7, .5, .08], 'sdk', 7); b.egg(f(15.2, .35), (.24, .24, .24), 'ambl', 1, bias=1); b.disc(f(8.4, -1.15), (0, -1, 0), 1.15, .9, .4, 'sdk', 12); b.disc(f(8.4, -1.5), (0, -1, 0), .75, .65, .14, 'shipglow', 12, bias=1)
 
 # ---------------------------------------------------------------- inside
 def wallkit(b, r, side, f, a, c, tall):
@@ -127,12 +127,12 @@ def wallkit(b, r, side, f, a, c, tall):
     def at(t, y, o, l, hh, dep, col, bev=.06, bias=0): b.bx(P_(t, y, o + dep / 2 - .02), Z(l, hh, dep), col, bev, None, bias)
     top = min(h, 6.0) if not tall else h
     for k in range(n + 1):
-        t = a + k * d; t = min(max(t, a + .22), c - .22); at(t, 0, 0, .44, h - .5, .34, 'sdk', .1); at(t, 0, 0, .7, .55, .5, 'sdk2', .1); at(t, 2.55, .3, .16, .7, .08, 'pinkl' if k % 2 else 'sw3', .02, 1 if k % 2 else 0)
+        t = a + k * d; t = min(max(t, a + .22), c - .22); at(t, 0, 0, .44, h - .5, .34, 'sdk', .1); at(t, 0, 0, .7, .55, .5, 'sdk2', .1); at(t, 2.55, .3, .16, .7, .08, 'ambl' if k % 2 else 'sw3', .02, 1 if k % 2 else 0)
         b.rod([P_(t, h - 1.5, .1), P_(t, h - .55, .55), P_(t, h - .12, 1.5)], [.2, .22, .16], 'sdk', 5)
     for k in range(n):
         t = a + (k + .5) * d; l = d - .62; at(t, .05, 0, l, .75, .24, 'wlow', .07); at(t, .95, 0, l, 1.75, .13, b.rnd.choice(['wpan', 'wpan', 'wpan2']), .09); at(t, 2.82, 0, l, .12, .16, 'wayg', .02, 1); at(t, 3.08, 0, l, max(.6, min(h, 6) - 4.0), .11, 'wpan2', .09)
         q = b.rnd.random()
-        if q < .3: at(t - l * .2, 1.4, .1, .9, .7, .1, 'sdk', .04); at(t - l * .2, 1.48, .17, .74, .52, .06, 'screen', .02, .8); at(t + l * .2, 1.45, .1, .3, .3, .1, 'pinkl', .05, .8)
+        if q < .3: at(t - l * .2, 1.4, .1, .9, .7, .1, 'sdk', .04); at(t - l * .2, 1.48, .17, .74, .52, .06, 'screen', .02, .8); at(t + l * .2, 1.45, .1, .3, .3, .1, 'ambl', .05, .8)
         elif q < .55: [at(t - l * .22 + j * .3, 1.25, .1, .13, 1.1, .07, 'sdk', .02) for j in range(5)]
         elif q < .7: at(t, 1.15, .1, l * .5, 1.3, .08, 'wpan2', .07); at(t + l * .16, 1.6, .15, .1, .4, .1, 'sdk', .02)
 def doorframe(b, c, w, h, wide, lit='wayg'):
@@ -142,7 +142,7 @@ def doorframe(b, c, w, h, wide, lit='wayg'):
         b.rod([q(s * (w / 2 - .02), h - 1.15, 0), q(s * (w / 2 - 1.1), h - .1, 0)], [.4, .4], 'sdk', 5)
     b.bx(q(0, h - .3, 0), sz(w + .6, .5, 1.62), 'sdk', .12); b.bx(q(0, h - .36, 0), sz(w * .4, .1, .5), lit, .03, bias=1)
 def crate(b, x, z, s, y=0, a=0.0, col='wlow'):
-    m = R(a, 'Z'); b.bx((x, y, z), (s, s, s), col, .08, m); b.bx((x, y + s * .42, z), (s * 1.04, s * .16, s * 1.04), 'sdk', .03, m); b.bx((x, y + s * .3, z), (s * .34, s * .4, s * 1.09), 'sdk', .04, m); b.bx((x, y + s * .44, z), (s * .14, s * .12, s * 1.13), 'pinkl', .02, m, .8)
+    m = R(a, 'Z'); b.bx((x, y, z), (s, s, s), col, .08, m); b.bx((x, y + s * .42, z), (s * 1.04, s * .16, s * 1.04), 'sdk', .03, m); b.bx((x, y + s * .3, z), (s * .34, s * .4, s * 1.09), 'sdk', .04, m); b.bx((x, y + s * .44, z), (s * .14, s * .12, s * 1.13), 'ambl', .02, m, .8)
 def jar(b, x, y, z, r=.3, h=.75, lit=True):
     b.disc((x, y, z), (0, 1, 0), r, r * .9, .12, 'sdk', 8); b.disc((x, y + .12, z), (0, 1, 0), r * .82, r * .82, h, 'mothglow' if lit else 'mothdim', 8, bias=.3); b.disc((x, y + .12 + h, z), (0, 1, 0), r * .9, r * .6, .16, 'sdk', 8)
 def shipinside(b):
@@ -152,7 +152,7 @@ def shipinside(b):
         wallkit(b, r, side, f, a, c, r['n'] == 'hold')
     for r in PLC.SHIP_ROOMS:
         (x0, x1), (z0, z1), h = r['x'], r['z'], r['h']; xm, zm = (x0 + x1) / 2, (z0 + z1) / 2
-        if r['n'].startswith('d'): wide = z1 - z0 < 2; doorframe(b, (xm, zm), x1 - x0 if wide else z1 - z0, h, wide, 'pinkl' if r['n'] == 'd4' else 'wayg'); b.bx((xm, -.03, zm), (x1 - x0 if wide else 2.6, .06, z1 - z0 + (.5 if wide else 0)), 'fgrate', 0); continue
+        if r['n'].startswith('d'): wide = z1 - z0 < 2; doorframe(b, (xm, zm), x1 - x0 if wide else z1 - z0, h, wide, 'ambl' if r['n'] == 'd4' else 'wayg'); b.bx((xm, -.03, zm), (x1 - x0 if wide else 2.6, .06, z1 - z0 + (.5 if wide else 0)), 'fgrate', 0); continue
         if r.get('pit'): continue
         n = max(1, round((z1 - z0) / 4.6))
         for k in range(n):      # ceiling: beams and soft lamps
@@ -192,16 +192,16 @@ def shipinside(b):
     b.merge(P.lantern, (15.9, 0, 30.7), 90, .8); b.merge(P.lanternlight, (15.9, 0, 30.7), 90, .8); b.merge(P.umbrella('ured'), (15.4, 0, 25.3), 20, .72); b.merge(P.sandcastle, (6.3, 0, 33.7), 0, .075)
     # --- the guard room: desks, a hologram of the forest, their card game
     for s in (-1, 1):
-        b.bx((s * 7, 0, 50), (2.4, .9, 1.2), 'wlow', .1); b.bx((s * 7, .9, 50), (2.6, .12, 1.35), 'sdk', .05); b.bx((s * 7, 1.02, 50.35), (2.2, .75, .12), 'sdk', .04); b.bx((s * 7, 1.1, 50.27), (2.0, .58, .08), 'screen', .02, bias=.8); [b.bx((s * 7 - .8 + k * .32, 1.02, 49.8), (.2, .06, .2), 'pinkl' if k % 3 == 0 else 'sw', .02, bias=.4) for k in range(6)]; b.disc((s * 7, 0, 48.6), (0, 1, 0), .4, .34, .5, 'sdk', 10); b.disc((s * 7, .5, 48.6), (0, 1, 0), .45, .4, .12, 'cloth', 10)
-    b.disc((8.3, 0, 57.6), (0, 1, 0), .5, .9, .8, 'sdk', 12); b.disc((8.3, .8, 57.6), (0, 1, 0), 1.0, .95, .1, 'wlow', 14); [b.bx((8.3 + math.cos(k * 1.3) * .5, .9, 57.6 + math.sin(k * 1.3) * .5), (.22, .02, .32), 'sw' if k % 2 else 'pinkl', 0, R(k * 40, 'Z')) for k in range(6)]; b.disc((8.7, .9, 57.2), (0, 1, 0), .1, .12, .22, 'goo', 7)
+        b.bx((s * 7, 0, 50), (2.4, .9, 1.2), 'wlow', .1); b.bx((s * 7, .9, 50), (2.6, .12, 1.35), 'sdk', .05); b.bx((s * 7, 1.02, 50.35), (2.2, .75, .12), 'sdk', .04); b.bx((s * 7, 1.1, 50.27), (2.0, .58, .08), 'screen', .02, bias=.8); [b.bx((s * 7 - .8 + k * .32, 1.02, 49.8), (.2, .06, .2), 'ambl' if k % 3 == 0 else 'sw', .02, bias=.4) for k in range(6)]; b.disc((s * 7, 0, 48.6), (0, 1, 0), .4, .34, .5, 'sdk', 10); b.disc((s * 7, .5, 48.6), (0, 1, 0), .45, .4, .12, 'cloth', 10)
+    b.disc((8.3, 0, 57.6), (0, 1, 0), .5, .9, .8, 'sdk', 12); b.disc((8.3, .8, 57.6), (0, 1, 0), 1.0, .95, .1, 'wlow', 14); [b.bx((8.3 + math.cos(k * 1.3) * .5, .9, 57.6 + math.sin(k * 1.3) * .5), (.22, .02, .32), 'sw' if k % 2 else 'ambl', 0, R(k * 40, 'Z')) for k in range(6)]; b.disc((8.7, .9, 57.2), (0, 1, 0), .1, .12, .22, 'goo', 7)
     b.disc((-8.3, 0, 57.4), (0, 1, 0), 1.0, .8, .7, 'sdk', 12); b.disc((-8.3, .7, 57.4), (0, 1, 0), .8, .85, .1, 'wayg', 14, bias=.6); [b.disc((-8.3 + math.cos(k * 2.4) * .16 * k ** .7, .85, 57.4 + math.sin(k * 2.4) * .16 * k ** .7), (0, 1, 0), .11, .01, .22 + .06 * (k % 3), 'screen', 5, bias=.6) for k in range(1, 10)]
     # on the wall by the door: WANTED, and a map of the forest
-    b.bx((6.5, 1.35, 60.45), (3.7, 2.9, .3), 'sdk', .12); b.bx((6.5, 1.5, 60.28), (3.4, 2.6, .1), 'pinkl', 0, bias=.6); b.bx((6.5, 1.6, 60.22), (3.2, 2.4, .1), 'sblk2', 0)
+    b.bx((6.5, 1.35, 60.45), (3.7, 2.9, .3), 'sdk', .12); b.bx((6.5, 1.5, 60.28), (3.4, 2.6, .1), 'ambl', 0, bias=.6); b.bx((6.5, 1.6, 60.22), (3.2, 2.4, .1), 'sblk2', 0)
     b.disc((6.95, 2.75, 60.16), (0, 0, -1), .62, .58, .06, 'scrg', 16); b.bx((6.95, 2.45, 60.07), (1.06, .52, .06), 'sblk', 0); [b.bx((6.95 + s_ * .27, 2.62, 60.02), (.40, .15, .05), 'scry', 0, R(s_ * -14, 'Y'), 1) for s_ in (-1, 1)]; b.rod([(6.95, 3.25, 60.12), (6.93, 3.6, 60.12), (6.8, 3.86, 60.12)], [.12, .09, .02], 'scrg', 5); b.bx((6.95, 1.75, 60.16), (1.3, .42, .06), 'scrg', 0); [b.disc((6.95 + s_ * .62, 2.72, 60.12), (0, 0, -1), .14, .12, .07, 'scro', 8) for s_ in (-1, 1)]
-    b.disc((5.65, 2.45, 60.16), (0, 0, -1), .46, .43, .06, 'scrp', 14); [b.disc((5.65 + s_ * .30, 2.58, 60.1), (0, 0, -1), .24, .22, .05, 'cellc', 12, bias=.6) or b.disc((5.65 + s_ * .30, 2.56, 60.05), (0, 0, -1), .11, .1, .04, 'sblk', 8) for s_ in (-1, 1)]; [b.rod([(5.65 + s_ * .12, 2.85, 60.12), (5.65 + s_ * .3, 3.25, 60.12)], [.04, .02], 'scry', 4) for s_ in (-1, 1)]; [b.bx((5.2 + k * .22, 1.72, 60.16), (.13, .13, .05), 'pinkl', 0, None, 1) for k in range(5)]
-    b.bx((-6.5, 1.35, 60.45), (3.7, 2.9, .3), 'sdk', .12); b.bx((-6.5, 1.6, 60.26), (3.2, 2.4, .1), 'sdk2', 0); [b.disc((-6.5 + x, 2.8 + y, 60.2), (0, 0, -1), q, q * .95, .05, 'screen' if k % 3 else 'wayg', 7, bias=-.6 if k % 2 else .2) for k, (x, y, q) in enumerate(((-.9, .5, .4), (-.2, .3, .55), (.6, .6, .35), (.9, -.2, .45), (.1, -.5, .5), (-.8, -.4, .42)))]; [b.disc((-6.5 + x, 2.8 + y, 60.12), (0, 0, -1), .1, .08, .05, 'pinkl', 8, bias=1) for x, y in ((-.9, .5), (.6, .6), (.1, -.5), (.9, -.1))]
-    for z in (47.2, 53.6): b.bx((9.6, .2, z), (.5, 2.3, 2.6), 'sdk', .08); [b.bx((9.3, .75, z - .9 + k * .6), (.14, 1.1, .16), 'sw', 0) or b.bx((9.28, 1.85, z - .9 + k * .6), (.1, .3, .1), 'pinkl', 0, None, .8) or b.bx((9.22, 1.1, z - .9 + k * .6), (.16, .3, .24), 'cloth', 0) for k in range(4)]      # their guns
-    b.bx((-9.45, 0, 49), (.9, 2.3, 3.4), 'wpan2', .08); [b.bx((-8.98, .15, 47.9 + k * 1.1), (.06, 2.0, .95), 'wlow', 0) or b.bx((-8.93, 1.2, 48.2 + k * 1.1), (.06, .25, .08), 'pinkl', 0, None, .8) for k in range(3)]
+    b.disc((5.65, 2.45, 60.16), (0, 0, -1), .46, .43, .06, 'scrp', 14); [b.disc((5.65 + s_ * .30, 2.58, 60.1), (0, 0, -1), .24, .22, .05, 'cellc', 12, bias=.6) or b.disc((5.65 + s_ * .30, 2.56, 60.05), (0, 0, -1), .11, .1, .04, 'sblk', 8) for s_ in (-1, 1)]; [b.rod([(5.65 + s_ * .12, 2.85, 60.12), (5.65 + s_ * .3, 3.25, 60.12)], [.04, .02], 'scry', 4) for s_ in (-1, 1)]; [b.bx((5.2 + k * .22, 1.72, 60.16), (.13, .13, .05), 'ambl', 0, None, 1) for k in range(5)]
+    b.bx((-6.5, 1.35, 60.45), (3.7, 2.9, .3), 'sdk', .12); b.bx((-6.5, 1.6, 60.26), (3.2, 2.4, .1), 'sdk2', 0); [b.disc((-6.5 + x, 2.8 + y, 60.2), (0, 0, -1), q, q * .95, .05, 'screen' if k % 3 else 'wayg', 7, bias=-.6 if k % 2 else .2) for k, (x, y, q) in enumerate(((-.9, .5, .4), (-.2, .3, .55), (.6, .6, .35), (.9, -.2, .45), (.1, -.5, .5), (-.8, -.4, .42)))]; [b.disc((-6.5 + x, 2.8 + y, 60.12), (0, 0, -1), .1, .08, .05, 'ambl', 8, bias=1) for x, y in ((-.9, .5), (.6, .6), (.1, -.5), (.9, -.1))]
+    for z in (47.2, 53.6): b.bx((9.6, .2, z), (.5, 2.3, 2.6), 'sdk', .08); [b.bx((9.3, .75, z - .9 + k * .6), (.14, 1.1, .16), 'sw', 0) or b.bx((9.28, 1.85, z - .9 + k * .6), (.1, .3, .1), 'ambl', 0, None, .8) or b.bx((9.22, 1.1, z - .9 + k * .6), (.16, .3, .24), 'cloth', 0) for k in range(4)]      # their guns
+    b.bx((-9.45, 0, 49), (.9, 2.3, 3.4), 'wpan2', .08); [b.bx((-8.98, .15, 47.9 + k * 1.1), (.06, 2.0, .95), 'wlow', 0) or b.bx((-8.93, 1.2, 48.2 + k * 1.1), (.06, .25, .08), 'ambl', 0, None, .8) for k in range(3)]
     # --- the hold: honeycomb walls full of little lights, the tall collector in the middle, tubes to every tank
     H = RM['hold']; rr = 1.18; dz = rr * 1.5; dy = rr * 1.732
     for side in (-1, 1):
@@ -224,13 +224,13 @@ def shipinside(b):
     for k in range(4): a = k * 1.5708 + .785; b.rod([(math.cos(a) * 1.25, .5, 80 + math.sin(a) * 1.25), (math.cos(a) * 1.18, 10, 80 + math.sin(a) * 1.18)], .11, 'sw3', 5)
     b.disc((0, 10.0, 80), (0, 1, 0), 1.4, 2.0, 1.2, 'sdk', 16); b.disc((0, 11.2, 80), (0, 1, 0), 2.0, 1.2, 2.8, 'sdk2', 16)
     # --- the tail: a rib cage over a long drop, daylight at the end
-    for k in range(9): z = 100.5 + k * 4.9; b.rod([(-4.3, -6, z), (-4.25, 6.4, z), (-3.0, 8.5, z), (0, 8.85, z), (3.0, 8.5, z), (4.25, 6.4, z), (4.3, -6, z)], [.3, .34, .34, .3, .34, .34, .3], 'sdk', 6); [b.bx((s * 4.05, 3.0, z), (.16, .8, .2), 'pinkl', .03, bias=1) for s in (-1, 1)]
+    for k in range(9): z = 100.5 + k * 4.9; b.rod([(-4.3, -6, z), (-4.25, 6.4, z), (-3.0, 8.5, z), (0, 8.85, z), (3.0, 8.5, z), (4.25, 6.4, z), (4.3, -6, z)], [.3, .34, .34, .3, .34, .34, .3], 'sdk', 6); [b.bx((s * 4.05, 3.0, z), (.16, .8, .2), 'ambl', .03, bias=1) for s in (-1, 1)]
     for s in (-1, 1): b.rod([(s * 3.9, 5.2, 99.2), (s * 3.9, 5.2, 112), (s * 3.7, 4.2, 113.5), (s * 3.2, 3.4, 113.9)], .14, 'sw3', 6); b.rod([(s * 3.9, 5.2, 118), (s * 3.9, 5.2, 140)], .14, 'sw3', 6); [b.bx((s * 4.35, 1.0, 102.9 + k * 4.9), (.14, 3.4, 3.6), 'wpan2', .08) for k in range(8) if (k + (s > 0)) % 5 != 3]
 def mothtank(b):
     b.disc((0, 0, 0), (0, 1, 0), 2.05, 1.95, .35, 'sdk2', 20); b.disc((0, .35, 0), (0, 1, 0), 1.9, 1.75, .45, 'sw2', 20); b.disc((0, .8, 0), (0, 1, 0), 1.72, 1.72, .1, 'mothglow', 20, bias=1)
     b.disc((0, 6.5, 0), (0, 1, 0), 1.78, 1.95, .35, 'sw2', 20); b.disc((0, 6.85, 0), (0, 1, 0), 1.95, 1.2, .8, 'sdk', 20); b.disc((0, 7.65, 0), (0, 1, 0), .6, .55, 4.4, 'sdk', 10); [b.ring((0, y, 0), (0, 1, 0), .58, .18, .25, 'sw3', 12) for y in (8.6, 10.2)]
     for k in range(4): a = k * 1.5708 + .785; b.rod([(math.cos(a) * 1.86, .5, math.sin(a) * 1.86), (math.cos(a) * 1.86, 6.9, math.sin(a) * 1.86)], .13, 'sdk', 6)
-    b.bx((0, .1, -1.95), (1.2, .75, .4), 'sdk', .08); b.bx((0, .35, -2.13), (.8, .3, .1), 'screen', .03, bias=.8); b.disc((.42, .25, -2.12), (0, 0, -1), .1, .08, .08, 'pinkl', 8, bias=1)
+    b.bx((0, .1, -1.95), (1.2, .75, .4), 'sdk', .08); b.bx((0, .35, -2.13), (.8, .3, .1), 'screen', .03, bias=.8); b.disc((.42, .25, -2.12), (0, 0, -1), .1, .08, .08, 'ambl', 8, bias=1)
     for k in range(3): b.ring((0, 2.3 + k * 1.6, 0), (0, 1, 0), 1.74, .1, .14, 'sdk', 20)
 def tankmoths(b):
     """The moths in one tank, their own model: hide it when the glass breaks (the real swarm takes over)."""
@@ -239,7 +239,7 @@ def tankglass(b): b.disc((0, .9, 0), (0, 1, 0), 1.7, 1.7, 5.65, 'jelly', 20)
 def lockdoor(b):
     b.bx((0, 0, 0), (6.4, 5.2, .4), 'sdk', .05)
     for s in (-1, 1): b.bx((s * 1.62, .15, 0), (3.0, 4.9, .52), 'sw3', .14); b.bx((s * 1.9, .5, 0), (2.0, 1.5, .62), 'wlow', .1); b.bx((s * 1.9, 3.2, 0), (2.0, 1.5, .62), 'wlow', .1); [b.bx((s * 1.9, .75 + k * .3, 0), (1.5, .1, .7), 'sdk', .02) for k in range(4)]
-    for s in (-1, 1): b.disc((0, 2.6, s * .2), (0, 0, s), 1.05, .9, .25, 'sdk', 16); b.disc((0, 2.6, s * .44), (0, 0, s), .62, .55, .08, 'pinkl', 16, bias=1); [b.bx((math.cos(a) * .98, 2.6 + math.sin(a) * .98 - .1, s * .36), (.2, .2, .2), 'sw2', .04) for a in (.785, 2.356, 3.927, 5.498)]
+    for s in (-1, 1): b.disc((0, 2.6, s * .2), (0, 0, s), 1.05, .9, .25, 'sdk', 16); b.disc((0, 2.6, s * .44), (0, 0, s), .62, .55, .08, 'ambl', 16, bias=1); [b.bx((math.cos(a) * .98, 2.6 + math.sin(a) * .98 - .1, s * .36), (.2, .2, .2), 'sw2', .04) for a in (.785, 2.356, 3.927, 5.498)]
 def tailpanel(b):
     b.bx((0, -.34, 0), (4.4, .3, 3.3), 'fplate', .08); b.bx((0, -.36, 0), (3.5, .345, 2.5), 'fgrate', .04); [b.bx((0, -.05, -1.0 + k * .4), (3.2, .05, .1), 'fplate2', .01) for k in range(6)]; [b.bx((s * 2.0, -.06, 0), (.12, .06, 2.9), 'wayg', .01, bias=.8) for s in (-1, 1)]; b.rod([(-1.9, -.5, 1.4), (1.9, -.5, 1.4)], .12, 'sdk', 5); b.rod([(-1.9, -.5, -1.4), (1.9, -.5, -1.4)], .12, 'sdk', 5)
 

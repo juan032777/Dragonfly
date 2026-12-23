@@ -13,6 +13,7 @@ from rig_flex import flex_actions
 
 COL = {'green': '#25a84e', 'dgreen': '#0b3a24', 'lime': '#4fd06a', 'gold': '#e2a832', 'gun': '#434a58', 'suit': '#171a21', 'visor': '#07090d', 'glow': '#ff7a1c', 'water': '#3fd8ff', 'eye': '#ffd84a', 'wing': '#8dffb4', 'mark': '#e6fff0', 'scar': '#b4c2b6', 'gem0': '#12161c', 'gem1': '#12161c', 'gem2': '#12161c', 'gem3': '#12161c', 'gem4': '#12161c'}
 GEMS = ('#ffd95a', '#ff6a3c', '#4fc0ff', '#f2f6ff', '#4dff6a'); LIT = 0        # Earth, Fire, Water, Wind, and the green one he is missing until Part 2 (colours not final). LIT = how many are home; the game lights materials Flex_gem0-4 one by one
+TWO = False        # Design E (rig_flex_e.py): two real hands, no arm cannon
 MM, PARTS = {}, G.PARTS
 def M(n):
     if n not in MM:
@@ -139,33 +140,40 @@ def build():
             if i < 2: cord('pglow', [q - n * .015 - (q - c) * .06 for q in S[0]], .0045, 'glow', bn, True)
         cord('pspike', [sh + V((.055 * s, .01, .125)), sh + V((.120 * s, .02, .215)), sh + V((.215 * s, .05, .262)), sh + V((.300 * s, .10, .258))], [.040, .029, .016, .003], 'gold', bn, n=8)
     for (x0, z0, x1, z1) in ((.060, 1.560, .105, 1.530), (-.215, 1.535, -.170, 1.556), (-.150, 1.402, -.205, 1.425), (.215, 1.420, .180, 1.392)): cord('scar', [sf(x0, z0, .036), sf(x1, z1, .038)], [.0036, .0008], 'scar', 'chest', n=5)   # he fell out of a spaceship
-    # ---- free arm and a real hand
-    S0, E0, W0 = V((-.27, 0, 1.48)), V((-.34, .02, 1.22)), V((-.37, -.06, .97)); af = V((-.8, -.55, 0)).normalized(); limb('armsuit', S0, E0, .070, .060, 'suit', 'upper_n'); limb('forearmsuit', E0, W0, .058, .050, 'suit', 'fore_n')
-    facet('upperarm', S0, E0, ((.34, .076), (.52, .086), (.82, .074)), af, 'green', 'upper_n'); cop(E0, E0 - S0, V((-.5, .85, 0)), .072, 'fore_n')
-    facet('gaunt', E0, W0, ((.16, .072), (.34, .092), (.66, .080), (.84, .066)), af, 'green', 'fore_n'); facet('gauntb', E0, W0, ((.62, .098), (.78, .084), (.97, .064)), af, 'dgreen', 'fore_n')
-    m0 = lambda t, r: E0.lerp(W0, t) + af * r; cord('gauntglow', [m0(.30, .118), m0(.60, .108)], .006, 'glow', 'fore_n'); cord('gauntfin', [m0(.42, .100), m0(.20, .165), m0(.02, .190)], [.030, .018, .003], 'gold', 'fore_n')
-    gd = (W0 - E0).normalized(); ga = V((0, -1, 0)); hx_ = (gd - ga * gd.dot(ga)).normalized(); hy = ga.cross(hx_); ha = W0 + gd * .058; Q = lambda x, y, z: ha + (hx_ * x + hy * y + ga * z) * 1.18; B4 = lambda x0, x1, y0, y1, z0, z1, t=.8: [[Q(x0, y0, z0), Q(x0, y1, z0 * t), Q(x0, y1, z1 * t), Q(x0, y0, z1)], [Q(x1, y0, z0), Q(x1, y1, z0 * t), Q(x1, y1, z1 * t), Q(x1, y0, z1)]]; hb = 'hand_n'
-    loft('palm', B4(-.070, .040, -.018, -.054, -.056, .056), 'suit', hb, .007); loft('handplate', B4(-.062, .036, -.048, -.072, -.058, .058, .70), 'green', hb, .006); loft('handgem', B4(-.034, .014, -.070, -.080, -.022, .022, .5), 'glow', hb, .003)
-    for i in range(4):
-        z = (i - 1.5) * .030; J3 = [Q(.036, -.044, z), Q(.064, -.026, z), Q(.061, .020, z * .97), Q(.026, .040, z * .94), Q(-.008, .032, z * .92)]
-        for q, (a, b) in enumerate(zip(J3, J3[1:])): d = (b - a).normalized(); u = d.cross(ga); r = .0155 - .0012 * q; sq = lambda c, r: [c + u * r + ga * r * .85, c + u * r - ga * r * .85, c - u * r - ga * r * .85, c - u * r + ga * r * .85]; loft('finger', [sq(a.lerp(b, .05), r), sq(a.lerp(b, .95), r * .95)], 'gun' if q else 'dgreen', hb, .003)
-        egg('knuckle', Q(.050, -.046, z), (.0135,) * 3, 'gold', hb, u=8, v=6)
-    T3 = [Q(-.032, -.032, .054), Q(.002, -.004, .072), Q(.026, .030, .060)]
-    for a, b in zip(T3, T3[1:]): limb('thumb', a, b, .0175, .0155, 'gun', hb, n=8)
+    # ---- a real arm and hand (Design E, TWO = True: both sides, with the endless blaster built into his right glove)
+    for sx, sd in ((-1, 'n'), (1, 'p')) if TWO else ((-1, 'n'),):
+        S0, E0, W0 = V((.27 * sx, 0, 1.48)), V((.34 * sx, .02, 1.22)), V((.37 * sx, -.06, .97)); af = V((.8 * sx, -.55, 0)).normalized(); limb('armsuit', S0, E0, .070, .060, 'suit', 'upper_' + sd); limb('forearmsuit', E0, W0, .058, .050, 'suit', 'fore_' + sd)
+        facet('upperarm', S0, E0, ((.34, .076), (.52, .086), (.82, .074)), af, 'green', 'upper_' + sd); cop(E0, E0 - S0, V((.5 * sx, .85, 0)), .072, 'fore_' + sd)
+        facet('gaunt', E0, W0, ((.16, .072), (.34, .092), (.66, .080), (.84, .066)), af, 'green', 'fore_' + sd); facet('gauntb', E0, W0, ((.62, .098), (.78, .084), (.97, .064)), af, 'dgreen', 'fore_' + sd)
+        m0 = lambda t, r: E0.lerp(W0, t) + af * r; cord('gauntglow', [m0(.30, .118), m0(.60, .108)], .006, 'glow', 'fore_' + sd); cord('gauntfin', [m0(.42, .100), m0(.20, .165), m0(.02, .190)], [.030, .018, .003], 'gold', 'fore_' + sd)
+        gd = (W0 - E0).normalized(); ga = V((0, -1, 0)); hx_ = (gd - ga * gd.dot(ga)).normalized(); hy = ga.cross(hx_) * -sx; ha = W0 + gd * .058; Q = lambda x, y, z: ha + (hx_ * x + hy * y + ga * z) * 1.18; B4 = lambda x0, x1, y0, y1, z0, z1, t=.8: [[Q(x0, y0, z0), Q(x0, y1, z0 * t), Q(x0, y1, z1 * t), Q(x0, y0, z1)], [Q(x1, y0, z0), Q(x1, y1, z0 * t), Q(x1, y1, z1 * t), Q(x1, y0, z1)]]; hb = 'hand_' + sd
+        loft('palm', B4(-.070, .040, -.018, -.054, -.056, .056), 'suit', hb, .007); loft('handplate', B4(-.062, .036, -.048, -.072, -.058, .058, .70), 'green', hb, .006); loft('handgem', B4(-.034, .014, -.070, -.080, -.022, .022, .5), 'glow', hb, .003)
+        for i in range(4):
+            z = (i - 1.5) * .030; J3 = [Q(.036, -.044, z), Q(.064, -.026, z), Q(.061, .020, z * .97), Q(.026, .040, z * .94), Q(-.008, .032, z * .92)]
+            for q, (a, b) in enumerate(zip(J3, J3[1:])): d = (b - a).normalized(); u = d.cross(ga); r = .0155 - .0012 * q; sq = lambda c, r: [c + u * r + ga * r * .85, c + u * r - ga * r * .85, c - u * r - ga * r * .85, c - u * r + ga * r * .85]; loft('finger', [sq(a.lerp(b, .05), r), sq(a.lerp(b, .95), r * .95)], 'gun' if q else 'dgreen', hb, .003)
+            egg('knuckle', Q(.050, -.046, z), (.0135,) * 3, 'gold', hb, u=8, v=6)
+        T3 = [Q(-.032, -.032, .054), Q(.002, -.004, .072), Q(.026, .030, .060)]
+        for a, b in zip(T3, T3[1:]): limb('thumb', a, b, .0175, .0155, 'gun', hb, n=8)
+        if sx > 0:      # the glove blaster: a slim barrel and a cell of glowing water on the back of his forearm
+            ax = (W0 - E0).normalized(); bo = lambda t, r=.112: E0.lerp(W0, t) + af * r; sd_ = ax.cross(af); hexa = lambda t, r, q=.112: [bo(t, q) + (af * math.cos(a) + sd_ * math.sin(a)) * r for a in [math.radians(22.5 + 45 * g) for g in range(8)]]
+            loft('gbase', [hexa(.16, .030, .096), hexa(.24, .050, .100), hexa(.80, .046, .096), hexa(.90, .030, .090)], 'dgreen', 'fore_p', .004); limb('gcell', bo(.30, .132), bo(.60, .130), .033, .033, 'water', 'fore_p', n=14, mid=1.0)
+            for t in (.27, .45, .63): hoop('gring', bo(t, .131), ax, .036, .006, 'gold', 'fore_p', n=16)
+            loft('gbarrel', [hexa(.62, .028, .130), hexa(.90, .026, .128), hexa(.94, .034, .128), hexa(1.10, .032, .128), hexa(1.13, .026, .128)], 'gun', 'fore_p', .003); cord('gedge', hexa(1.10, .033, .128), .0055, 'gold', 'fore_p', True); limb('gjet', bo(1.12, .128), bo(1.142, .128), .021, .022, 'water', 'fore_p', n=12)
     # ---- cannon arm: bigger, with the glowing water chamber showing
-    S1, E1 = V((.27, 0, 1.48)), V((.35, .03, 1.22)); ax = (V((.388, -.425, 1.125)) - V((.355, .03, 1.205))).normalized(); O = V((.355, .03, 1.205)); C = lambda f: O + ax * f; sdv = ax.cross(V((0, 0, 1))).normalized(); uv = sdv.cross(ax)
-    limb('armsuit', S1, E1, .070, .062, 'suit', 'upper_p'); facet('upperarm', S1, E1, ((.34, .076), (.52, .086), (.82, .076)), V((.8, -.55, 0)), 'green', 'upper_p'); egg('elbowball', E1, (.074,) * 3, 'gun', 'fore_p')
-    oc = lambda f, r, k=1.0: [C(f) + (sdv * math.cos(a) + uv * math.sin(a)) * r * (k if j % 2 else 1) for j, a in enumerate([math.radians(22.5 + 45 * i) for i in range(8)])]
-    def seg(nm, pr, m, e=(1, 1), bev=.006):
-        S = [oc(f, r) for f, r in pr]; loft(nm, S, m, 'fore_p', bev)
-        if e[0]: cord('cring', S[0], .0095, 'gold', 'fore_p', True)
-        if e[1]: cord('cring', S[-1], .0095, 'gold', 'fore_p', True)
-    seg('cannonback', ((-.085, .078), (-.03, .118), (.085, .120), (.120, .104)), 'green'); limb('chamber', C(.10), C(.275), .078, .078, 'water', 'fore_p', n=16, mid=1.0)
-    for k in range(3): hoop('coil', C(.148 + .040 * k), ax, .084, .009, 'gun', 'fore_p', n=20)
-    for a in (45, 135, 225, 315): d = sdv * math.cos(math.radians(a)) + uv * math.sin(math.radians(a)); cord('strut', [C(.10) + d * .094, C(.27) + d * .094], .011, 'gold', 'fore_p')
-    seg('cannonfront', ((.255, .100), (.300, .116), (.385, .108), (.420, .092)), 'dgreen'); seg('muzzle', ((.410, .078), (.445, .076), (.505, .104), (.520, .100)), 'gun', (0, 1)); limb('jet', C(.500), C(.524), .076, .080, 'water', 'fore_p', n=18)
-    for k in range(3): a = math.radians(90 + 120 * k); d = sdv * math.cos(a) + uv * math.sin(a); loft('fin', [[C(f) + d * r + sdv.lerp(uv, .5) * 0 + ax.cross(d) * w for f, r in ((.02, .108), (.075, .118), (.020, .170), (-.075, .185))] for w in (-.008, .008)], 'gold', 'fore_p', .003)
-    cord('hose', [C(-.02) + V((.06, .075, -.05)), V((.455, .165, 1.09)), V((.385, .180, 1.01)), V((.305, .115, 1.06))], .016, 'suit', 'fore_p', n=8)
+    if not TWO:
+        S1, E1 = V((.27, 0, 1.48)), V((.35, .03, 1.22)); ax = (V((.388, -.425, 1.125)) - V((.355, .03, 1.205))).normalized(); O = V((.355, .03, 1.205)); C = lambda f: O + ax * f; sdv = ax.cross(V((0, 0, 1))).normalized(); uv = sdv.cross(ax)
+        limb('armsuit', S1, E1, .070, .062, 'suit', 'upper_p'); facet('upperarm', S1, E1, ((.34, .076), (.52, .086), (.82, .076)), V((.8, -.55, 0)), 'green', 'upper_p'); egg('elbowball', E1, (.074,) * 3, 'gun', 'fore_p')
+        oc = lambda f, r, k=1.0: [C(f) + (sdv * math.cos(a) + uv * math.sin(a)) * r * (k if j % 2 else 1) for j, a in enumerate([math.radians(22.5 + 45 * i) for i in range(8)])]
+        def seg(nm, pr, m, e=(1, 1), bev=.006):
+            S = [oc(f, r) for f, r in pr]; loft(nm, S, m, 'fore_p', bev)
+            if e[0]: cord('cring', S[0], .0095, 'gold', 'fore_p', True)
+            if e[1]: cord('cring', S[-1], .0095, 'gold', 'fore_p', True)
+        seg('cannonback', ((-.085, .078), (-.03, .118), (.085, .120), (.120, .104)), 'green'); limb('chamber', C(.10), C(.275), .078, .078, 'water', 'fore_p', n=16, mid=1.0)
+        for k in range(3): hoop('coil', C(.148 + .040 * k), ax, .084, .009, 'gun', 'fore_p', n=20)
+        for a in (45, 135, 225, 315): d = sdv * math.cos(math.radians(a)) + uv * math.sin(math.radians(a)); cord('strut', [C(.10) + d * .094, C(.27) + d * .094], .011, 'gold', 'fore_p')
+        seg('cannonfront', ((.255, .100), (.300, .116), (.385, .108), (.420, .092)), 'dgreen'); seg('muzzle', ((.410, .078), (.445, .076), (.505, .104), (.520, .100)), 'gun', (0, 1)); limb('jet', C(.500), C(.524), .076, .080, 'water', 'fore_p', n=18)
+        for k in range(3): a = math.radians(90 + 120 * k); d = sdv * math.cos(a) + uv * math.sin(a); loft('fin', [[C(f) + d * r + sdv.lerp(uv, .5) * 0 + ax.cross(d) * w for f, r in ((.02, .108), (.075, .118), (.020, .170), (-.075, .185))] for w in (-.008, .008)], 'gold', 'fore_p', .003)
+        cord('hose', [C(-.02) + V((.06, .075, -.05)), V((.455, .165, 1.09)), V((.385, .180, 1.01)), V((.305, .115, 1.06))], .016, 'suit', 'fore_p', n=8)
     # ---- wing cases on the back
     for s, sd in ((1, 'p'), (-1, 'n')):
         ol = [(.012, 1.600), (.110, 1.625), (.205, 1.520), (.232, 1.300), (.196, 1.040), (.120, .820), (.046, .730), (.022, .900)]; bk = lambda x, z, e: V((x * s, .170 + .075 * math.sin(math.pi * min(1, max(0, (1.64 - z) / .95))) - x * .22 + e, z))
@@ -211,6 +219,7 @@ def build():
     B = [('root', (0, 0, 0), (0, 0, 0.25), None), ('hips', (0, 0, 0.98), (0, 0, 1.12), 'root'), ('spine', (0, 0, 1.12), (0, 0, 1.32), 'hips'), ('chest', (0, 0, 1.32), (0, 0, 1.55), 'spine'), ('neck', (0, 0, 1.55), (0, 0, 1.66), 'chest'), ('head', (0, 0, 1.66), (0, 0, 1.98), 'neck'),
          ('shoulder_p', (0.08, 0, 1.48), (0.25, 0, 1.5), 'chest'), ('upper_p', (0.27, 0, 1.48), (0.35, 0.03, 1.22), 'shoulder_p'), ('fore_p', (0.35, 0.03, 1.22), (0.38, -0.22, 1.14), 'upper_p'),
          ('shoulder_n', (-0.08, 0, 1.48), (-0.25, 0, 1.5), 'chest'), ('upper_n', (-0.27, 0, 1.48), (-0.34, 0.02, 1.22), 'shoulder_n'), ('fore_n', (-0.34, 0.02, 1.22), (-0.37, -0.06, 0.97), 'upper_n'), ('hand_n', (-0.37, -0.06, 0.97), (-0.375, -0.1, 0.88), 'fore_n')]
+    if TWO: B = [b for b in B if b[0] not in ('upper_p', 'fore_p')] + [('upper_p', (.27, 0, 1.48), (.34, .02, 1.22), 'shoulder_p'), ('fore_p', (.34, .02, 1.22), (.37, -.06, .97), 'upper_p'), ('hand_p', (.37, -.06, .97), (.375, -.1, .88), 'fore_p')]
     for s, sx in (('p', 1), ('n', -1)): B += [('thigh_' + s, (0.1 * sx, 0, 0.98), (0.15 * sx, -0.01, 0.55), 'hips'), ('shin_' + s, (0.15 * sx, -0.01, 0.55), (0.19 * sx, 0.01, 0.12), 'thigh_' + s), ('foot_' + s, (0.19 * sx, 0.0, 0.1), (0.19 * sx, -0.18, 0.04), 'shin_' + s)]
     for s, sx in (('p', 1), ('n', -1)): B += [(b + s, (.075 * sx, .19, 1.57), (.12 * sx, .21, .80), 'chest') for b in ('case_', 'wing_')]
     arm = make_armature('FlexRig', B)
