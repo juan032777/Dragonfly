@@ -61,7 +61,7 @@ namespace FlexNyx.Gameplay.Realm
 
         // 0: in the camp in the Ancient Forest (a fight). 1: buried in one of five sand heaps on the beach (listen for the croak). 2: by the pool in Crab Cove, locked by three lamps you have to put out together.
         class Heap { public Vector3 pos; public Transform view; public bool gone; public float t; } readonly List<Heap> heaps = new List<Heap>(); int croakHeap; float heapCroak = 1f; bool toldHeap;
-        class PinkLight { public Vector3 pos; public Transform ball; public Renderer glow; public float off; } readonly List<PinkLight> pinkLights = new List<PinkLight>(); float lampTick; bool toldLamps; const float LampOff = 16f;
+        class PinkLight { public Vector3 pos; public Transform ball; public Renderer glow; public float off; } readonly List<PinkLight> pinkLights = new List<PinkLight>(); float lampTick; bool toldLamps; const float LampOff = 22f;
         Vector3 FrogPlace(int i) => i == 1 ? HeapMid : i < 2 ? Spot3(map.cages[0]) : Spot3(map.cages[1]); Vector3 Spot3(RealmLayout.Spot s) => new Vector3(s.x, land.Height(s.x, s.z), s.z); Vector3 HeapMid { get { Vector3 m = Vector3.zero; foreach (var h in map.heaps) m += Spot3(h) / map.heaps.Length; return m; } }
 
         void SetUpFrogs()
@@ -71,7 +71,7 @@ namespace FlexNyx.Gameplay.Realm
                 if ((save.frogs & 1 << i) != 0) { AddSinger(i); continue; } if (i == 1) continue; var at = FrogPlace(i); var p = new Prisoner { i = i, pos = at, camp = i == 0 ? posts[3] : null, cage = Spawn("Cage", at, Quaternion.Euler(0f, 25f + i * 70f, 0f), 1.15f)?.transform, frog = NewFrog(1.35f), croak = i }; p.frog.position = at + Vector3.up * 0.3f; prisoners.Add(p);
             }
             if ((save.frogs & 2) == 0) { croakHeap = Random.Range(0, map.heaps.Length); foreach (var s in map.heaps) { var h = new Heap { pos = Spot3(s) }; h.view = Spawn("SandHeap", h.pos, Quaternion.Euler(0f, s.x * 50f, 0f), 1.1f).transform; heaps.Add(h); marks.Add(new Mark { pos = h.pos + Vector3.up * 0.7f, r = 1.35f, live = () => !h.gone, hit = (pw, d) => OpenHeap(h) }); } }
-            foreach (var s in map.lamps) { var at = Spot3(s); Spawn("PinkLamp", at, Quaternion.identity, 1.15f); var q = new PinkLight { pos = at + Vector3.up * 4.7f }; q.ball = Spawn("LampBall", at, Quaternion.identity, 1.15f, glowMat).transform; q.glow = fx.Glow(q.ball, Pink * 0.8f, 5f); q.glow.transform.position = q.pos; if ((save.frogs & 4) != 0) q.ball.gameObject.SetActive(false); pinkLights.Add(q); marks.Add(new Mark { pos = q.pos, r = 1.3f, live = () => q.off <= 0f && (save.frogs & 4) == 0, hit = (pw, d) => LampOut(q) }); }
+            foreach (var s in map.lamps) { var at = Spot3(s); Spawn("PinkLamp", at, Quaternion.identity, 2.5f); var q = new PinkLight { pos = at + Vector3.up * 10.25f }; q.ball = Spawn("LampBall", at, Quaternion.identity, 2.5f, glowMat).transform; q.glow = fx.Glow(transform, Pink * 0.8f, 11f); q.glow.transform.SetParent(q.ball, true); q.glow.transform.position = q.pos; var up = Beam("Lamp light", 0.7f, 45f, Pink, out var ul); ul.sharedMaterial.SetFloat("_Power", 0.4f); up.position = q.pos; up.SetParent(q.ball, true); if ((save.frogs & 4) != 0) q.ball.gameObject.SetActive(false); pinkLights.Add(q); marks.Add(new Mark { pos = q.pos, r = 2.3f, live = () => q.off <= 0f && (save.frogs & 4) == 0, hit = (pw, d) => LampOut(q) }); }
         }
         void OpenHeap(Heap h)
         {
@@ -92,6 +92,7 @@ namespace FlexNyx.Gameplay.Realm
         void StepFrogPuzzles(float dt, Vector3 me)
         {
             if (heaps.Count > 0 && (save.frogs & 2) == 0) { float d = Vector3.Distance(HeapMid, me); if (d < 45f) { var h = heaps[croakHeap]; heapCroak -= dt; h.t += dt; if (heapCroak <= 0f) { heapCroak = Random.Range(1.5f, 2.6f); h.t = 0f; float n = Vector3.Distance(h.pos, me); fx.Play("Croak", Mathf.Lerp(0.8f, 0.12f, n / 40f), 0.05f); fx.Burst(h.pos + Vector3.up * 1.1f, new Color(0.95f, 0.82f, 0.55f), 7, 1.6f, 0.22f, 0.5f); } float k = h.t < 0.4f ? Mathf.Sin(h.t / 0.4f * Mathf.PI) * 0.09f : 0f; h.view.position = h.pos + Vector3.up * k; if (!toldHeap && d < 20f && mode == Mode.Walk && !Talking) { toldHeap = true; Say("Flex", "Did that sand just croak?"); Say("Nyx", "One of these heaps is a frog. Listen!"); } } }
+            foreach (var q in pinkLights) if (q.ball.gameObject.activeSelf) q.glow.transform.rotation = cam.transform.rotation;
             bool any = false; float left_ = 0f; foreach (var q in pinkLights) { if (q.off <= 0f || q.off > 9999f) continue; q.off -= dt; any = true; left_ = Mathf.Max(left_, 1f); if (q.off <= 0f) { q.ball.gameObject.SetActive(true); fx.Play("Zap", 0.5f); fx.Burst(q.pos, Pink, 20, 3f, 0.3f, 0.5f); if ((q.pos - me).sqrMagnitude < 160f * 160f) Toast("A lamp lit up again"); } }
             if (any && Vector3.Distance(pinkLights[0].pos, me) < 170f) { lampTick -= dt; float low = 99f; foreach (var q in pinkLights) if (q.off > 0f && q.off < low) low = q.off; if (lampTick <= 0f) { lampTick = low < 5f ? 0.4f : 0.9f; fx.Play("Ting", 0.3f, 0f); } }
         }

@@ -60,7 +60,7 @@ namespace FlexNyx.EditorTools
             p.levels = new[] { db.FindLevel("e1"), db.FindLevel("e3") };
             p.blurbs = new[] { "Flying. Tap to flap, hold to dive, FIRE to shoot.\n3 lives, 2 lanterns, 3 hidden pages.", "On foot. Joystick on the left. Tap the right side to hop, hold to jump high, tap again in the air." };
             p.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/FlexNyx/Art/Fonts/DejaVuSansCondensed-Bold.ttf");
-            p.realm = "New: you can win it! Beat the 4 alien camps and the Light Drop, find 5 moon seeds, and take them to the Moon Tree.";
+            p.realm = "New: 5 objectives, a cave, talking plants, a Tractor Beam and a ship full of moths. Tap PAUSE to see what to do.";
             p.version = System.DateTime.Now.ToString("MMM d");
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), MenuPath);
         }

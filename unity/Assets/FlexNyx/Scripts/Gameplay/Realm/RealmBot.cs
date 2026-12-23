@@ -9,8 +9,8 @@ namespace FlexNyx.Gameplay.Realm
     public partial class RealmLevel
     {
         bool bot, botMet; float botT, botSide = 1f, botStuck, botJump, botLand, botHold; Vector3 botWas; string botLog = "", botGoal = "";
-        /// <summary>Z starts a fresh run from the very beginning; Z again takes over by hand.</summary>
-        void ToggleBot() { if (!bot) { NewRun(); FlexNyx.Save.GameState.Save(); PlayerPrefs.SetInt("RealmBot", 1); Time.timeScale = 1f; UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name); } else BotOn(); }
+        /// <summary>Z starts a fresh run from the very beginning; Z again takes over by hand; shift+Z lets it carry on from where you are.</summary>
+        void ToggleBot() { if (!bot && UnityEngine.InputSystem.Keyboard.current.shiftKey.isPressed) { introDone = toldHow = true; BotOn(); return; } if (!bot) { NewRun(); FlexNyx.Save.GameState.Save(); PlayerPrefs.SetInt("RealmBot", 1); Time.timeScale = 1f; UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name); } else BotOn(); }
         void BotOn() { PlayerPrefs.SetInt("RealmBot", 0); bot = !bot; Time.timeScale = bot ? 2.5f : 1f; botWas = Me; Debug.Log(bot ? "[Bot] on" : "[Bot] off\n" + botLog); }
         void BotNote(string what) { if (!bot) return; int t = (int)save.runTime; string s = $"{t / 60}:{t % 60:00} {what} (hearts lost {save.heartsLost})"; botLog += s + "\n"; Debug.Log("[Bot] " + s); if (what == "WON") { bot = false; Time.timeScale = 1f; Debug.Log("[Bot] RUN\n" + botLog); System.IO.Directory.CreateDirectory("Builds/shots"); System.IO.File.WriteAllText("Builds/shots/bot.txt", botLog); } }
         int botCamps, botDrops, botClues, botFrogs; bool botPart, botRace, botDown, botAll;
@@ -41,11 +41,12 @@ namespace FlexNyx.Gameplay.Realm
             else
             {
                 botLand -= dt; float turn = Mathf.DeltaAngle(sim.Yaw, Bearing(me, goal)), high = 0f; for (int i = 0; i <= 4; i++) { Vector3 p = me + HubFly(sim.Yaw) * (i * 14f); high = Mathf.Max(high, solids.Ground(p.x, p.z)); }
-                if (air) { float rise = Mathf.Max(goal.y, flat > 90f ? high + 20f : high + 5f) - me.y; bool ringRun = botGoal == "race" || botGoal == "to the race"; input.Drive(new Vector2(Mathf.Clamp(turn / 24f, -1f, 1f), Mathf.Clamp(rise / (ringRun ? 7f : 10f), -1f, 1f)), Vector2.zero, !ringRun, Mathf.Abs(turn) < 32f && (flat > 60f || ringRun), false, false, false); return; }
+                if (air) { float rise = Mathf.Max(goal.y, flat > 90f ? high + 20f : high + 5f) - me.y; bool ringRun = botGoal == "race" || botGoal == "to the race"; float bend = Mathf.Clamp(turn / 24f, -1f, 1f); if (botGoal == "lamps" && flat < 34f && Mathf.Abs(turn) > 50f) bend = 0f; input.Drive(new Vector2(bend, Mathf.Clamp(rise / (ringRun ? 7f : 10f), -1f, 1f)), Vector2.zero, !ringRun, Mathf.Abs(turn) < 32f && (flat > 60f || ringRun), false, false, false); return; }
                 bool near = flat < stop + 26f; float want = near ? Mathf.Max(goal.y, solids.Ground(me.x, me.z)) + 5f : Mathf.Max(high, goal.y * Mathf.Clamp01(1f - (flat - 60f) / 200f)) + 26f;
                 bool land = botLand <= 0f && flat < stop + 9f && CanLand && me.y - solids.Floor(me.x, me.z, me.y) < 13f; var steer = new Vector2(Mathf.Clamp(turn / 28f, -1f, 1f), Mathf.Clamp((want - me.y) / 11f, -1f, 1f)); if (near && Mathf.Abs(turn) > 70f && flat < 22f) steer.x *= Mathf.Repeat(botT, 9f) < 6f ? 1f : 0f; input.Drive(steer, Vector2.zero, foe != null || pest != null, flat > 130f && Mathf.Abs(turn) < 40f, false, land, false); if (land) botStuck = 0f;
             }
         }
+        int botStone;
         void BotGo(Vector3 go, Vector2 look, bool fire, bool jump, bool call, bool nyx) { go.y = 0f; go = Vector3.ClampMagnitude(go, 1f); float c = Mathf.Cos(camYaw * Mathf.Deg2Rad), n = Mathf.Sin(camYaw * Mathf.Deg2Rad); input.Drive(new Vector2(go.x * c - go.z * n, go.x * n + go.z * c), look, fire, jump, jump, call, nyx); }
 
         /// <summary>In the cave and in the ship: from place to place, jumping where there is no floor.</summary>
@@ -55,7 +56,7 @@ namespace FlexNyx.Gameplay.Realm
             Grey foe = null; float best = 26f; foreach (var g in greys.all) if (g.Alive) { float q = Vector3.Distance(g.pos, me); if (q < best && Clear(me + Vector3.up, g.Chest)) { best = q; foe = g; } } Beast pest = null; float pd = 12f; foreach (var b in beasts) { float q = Vector3.Distance(b.pos, me); if (q < pd) { pd = q; pest = b; } }
             if (place == Place.Cave)
             {
-                if (l.z < 33f) to = new Vector3(0f, 0f, 33.2f); else if (l.z < 62f) { foreach (var s in BotStones) if (s.z > l.z + 0.9f) { to = s; break; } hop = true; }
+                if (l.z < 32.4f) to = new Vector3(-1.2f, 0f, 33.2f); else if (l.z < 61.5f) { if (l.z < 34.2f) botStone = 0; Vector3 on = l - BotStones[botStone]; on.y = 0f; if (walk.OnGround && on.magnitude < 1.5f && botStone < BotStones.Length - 1) botStone++; to = BotStones[botStone]; hop = true; }
                 else if (!doorOpen) { to = new Vector3(0f, 0f, 77f); GlowShroom dark = null; foreach (var s in glowShrooms) if (s.door && s.lit <= 0f) dark = s; if (l.z > 75f && dark != null) { look = dark.cap - org; fire = true; } }
                 else if (!save.beam) to = new Vector3(0f, 0f, 104.8f); else if (crackDeck != null) { if (!Loaded) { to = new Vector3(2f, 0f, 95f); look = new Vector3(5.2f, 0f, 96.5f); press = Vector3.Distance(l, to) < 0.8f && beamCan && botHold <= 0f; } else { to = new Vector3(2f, 0f, 103.5f); look = new Vector3(10.2f, 0f, 103.5f); press = Vector3.Distance(l, to) < 0.8f && loadT > 1.2f && Mathf.Abs(Mathf.DeltaAngle(camYaw, Bearing(l, look))) < 6f; } } else to = l.x < 8f && Mathf.Abs(l.z - 103.5f) > 1f ? new Vector3(7f, 0f, 103.5f) : new Vector3(26f, 0f, 103.5f);
             }

@@ -306,8 +306,8 @@ namespace FlexNyx.Gameplay.Realm
             if (safeT > 0f) return; hearts--; save.heartsLost++; safeT = 1.6f; heartShake = 0.5f; nyxRig?.Face("Sad", 0.6f); fx.Play("Hurt", 0.9f); if (why != null) Toast(why);
             if (hearts > 0 || UseGolden()) return;
             if (place != Place.Out) { hearts = maxHearts; safeT = 3f; DropLoad(); Toast("Nyx pulls you back to safety"); fx.Play("GameOver", 0.6f); foreach (var s in greys.shots) s.on = false; if (alarm && place == Place.Ship) ResetTail(); StartRescue(checkpoint); return; }
-            hearts = maxHearts; DropLoad(); EndDrop(20f); if (mode == Mode.Fly || mode == Mode.Landing) { rider?.SetVisible(false); flexView.gameObject.SetActive(true); walk.Position = sim.Position; } safeT = 3f; Toast("Nyx carries you back to your last lantern"); fx.Play("GameOver", 0.6f);
-            var l = save.lantern >= 0 && save.lantern < lanterns.Count ? lanterns[save.lantern] : null; StartRescue(l != null ? LanternSpot(l) : new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z));
+            hearts = maxHearts; DropLoad(); EndDrop(20f); if (mode == Mode.Fly || mode == Mode.Landing) { rider?.SetVisible(false); flexView.gameObject.SetActive(true); walk.Position = sim.Position; } safeT = 3f; Toast("Nyx carries you back to the nearest lantern"); fx.Play("GameOver", 0.6f);
+            Lantern l = null; float near = 1e9f; foreach (var q in lanterns) if (q.lit) { float d = Vector3.Distance(LanternSpot(q), walk.Position); if (d < near) { near = d; l = q; } } StartRescue(l != null ? LanternSpot(l) : new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z));
         }
 
         Vector3 LanternSpot(Lantern l) { var a = l.area; for (int i = 0; i < 8; i++) { float x = a.lx + Mathf.Sin(i * 0.8f) * 2.4f, z = a.lz + Mathf.Cos(i * 0.8f) * 2.4f, y = solids.Floor(x, z, a.ly + 0.5f); if (Mathf.Abs(y - a.ly) < 0.8f && y > 0.2f) return new Vector3(x, y, z); } return new Vector3(a.lx, a.ly, a.lz); }
