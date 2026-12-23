@@ -19,6 +19,7 @@ namespace FlexNyx.Gameplay.Realm
         void BotStep(float dt)
         {
             if (!bot || paused || results || scene > 0f || glance > 0f || inBlack != null) return; if (!ringOpen) Time.timeScale = 2.5f; botT += dt; botJump -= dt; botHold -= dt; input.DriveBeam(false, false);
+            if (nightBot > 0) { NightBot(dt); return; }
             if (!botMet && fightT > 0f) { botMet = true; BotNote("first fight"); } if (save.campsBeaten != botCamps) { botCamps = save.campsBeaten; BotNote("camp beaten: " + Count(botCamps)); } if (save.dropsWon != botDrops) { botDrops = save.dropsWon; BotNote("Light Drop won"); } if (save.clues != botClues) { botClues = save.clues; BotNote("clue"); } if (save.frogs != botFrogs) { botFrogs = save.frogs; BotNote("frog " + Count(botFrogs)); } if (save.beam && !botPart) { botPart = true; BotNote("Tractor Beam"); } if (save.raceMedal > 0 && !botRace) { botRace = true; BotNote("race: " + Medals[save.raceMedal]); } if (save.shipDown && !botDown) { botDown = true; BotNote("ship down"); } if (alarm && !botAll) { botAll = true; BotNote("all tanks broken"); }
             if (mode != Mode.Walk && mode != Mode.Fly) { input.Drive(Vector2.zero, Vector2.zero, false, false, false, false, false); return; } Vector3 me = Me; bool foot = mode == Mode.Walk, fighting = drop == DropState.Warn || drop == DropState.Fight; if ((int)(botT / 1.6f) != (int)((botT - dt) / 1.6f) && Random.value < 0.6f) botSide = -botSide; if ((me - botWas).magnitude > 2.5f) { botWas = me; botStuck = 0f; } else botStuck += dt;
             if (place != Place.Out) { BotInside(dt, me); return; }
@@ -68,6 +69,21 @@ namespace FlexNyx.Gameplay.Realm
             else if (foe != null && !alarm) { Vector3 a = foe.pos - me; a.y = 0f; float m = a.magnitude; a /= Mathf.Max(0.1f, m); go = Vector3.Cross(Vector3.up, a) * botSide * 0.8f + a * (m > 14f ? 1f : m < 5f ? -0.8f : 0f); fire = true; look = Vector3.zero; } else if (pest != null) { fire = true; if (pd < 3.5f) go += (me - pest.pos).normalized; }
             if (!hop && botStuck > 2f && flat > 1f) { go = Quaternion.Euler(0f, 70f * botSide, 0f) * go; if (botJump <= 0f) { jump = true; botJump = 0.7f; } }
             Vector2 turn = Vector2.zero; if (look != Vector3.zero) { float a = Mathf.DeltaAngle(camYaw, Bearing(l, look)); turn.x = Mathf.Clamp(a, -170f * dt, 170f * dt); if (Mathf.Abs(a) > 25f) fire = false; } BotGo(go, turn, fire, jump, false, foe != null && nyxNext != Job.None && nyxWait <= 0f); if (press) { input.DriveBeam(true, true); botHold = 0.8f; }
+        }
+
+        int nightBot; float nightT, nightSay; bool nightSeen;
+        /// <summary>shift+N: plays the night's small stories to the end, one after another: catch the Trickster, follow the fox to her treasure, the siren's shell, the Secret Grove and out again.</summary>
+        void StartNightBot() { save.shell = save.pearl = save.groveChest = save.trickster = save.foxGift = false; botLog = ""; bot = true; introDone = toldHow = true; nightStop = 2; NightTour(); nightBot = 1; nightT = 0f; nightSeen = false; botWas = Me; Time.timeScale = 2.5f; }
+        void NightNext(string what) { BotNote($"night {nightBot}, {nightT:0} s: {what}"); nightBot++; nightT = 0f; nightSeen = false; Hush(); if (nightBot == 2) foxWait = 0f; if (nightBot == 3) { nightStop = 8; NightTour(); } if (nightBot == 5) { nightBot = 0; bot = false; Time.timeScale = 1f; System.IO.Directory.CreateDirectory("Builds/shots"); System.IO.File.WriteAllText("Builds/shots/night.txt", botLog); input.Drive(Vector2.zero, Vector2.zero, false, false, false, false, false); Debug.Log("[Bot] NIGHT\n" + botLog); } }
+        void NightBot(float dt)
+        {
+            nightT += dt; if (nightT > 200f) { NightNext($"GAVE UP at {Me} prank {prank} fox {foxState} step {foxStep}/{foxWay.Count} flow {flow:0.0} slipped {slipped}"); return; } Vector3 me = Me, to = me; float stop = 0.3f;
+            if (nightBot == 1) { if (prank != Prank.Off) { nightSeen = true; if (prank == Prank.Run) to = trick.pos; } else if (nightSeen) { NightNext(save.trickster ? "caught the Trickster" : "he gave up or got away"); return; } else trickWait = Mathf.Min(trickWait, 0f); }
+            if (nightBot == 2) { if (giftT > 0f) { NightNext("opened the fox's treasure"); return; } if (foxState != FoxDoes.Off) { nightSeen = true; to = fox.pos; stop = 3f; } else if (gift != null) to = giftAt; else if (nightSeen) { NightNext("she led to a hidden chest: " + foxGoal); return; } else { foxWait = Mathf.Min(foxWait, 0f); Hush(); } }
+            if (nightBot == 3) { if (save.shell) { NightNext("got the shell"); return; } if (flow > 0.95f) to = slipped ? shellView.gameObject.activeSelf ? ShellAt : me : siren != null ? siren.pos : me; }
+            if (nightBot == 4) { if (place == Place.Grove) { nightSeen = true; to = GroveO + (!save.pearl ? new Vector3(0f, 0f, 19f) : !save.groveChest ? new Vector3(-7.6f, 0f, 20f) : new Vector3(0f, 0f, l_(me).z > 9f ? 8f : 0.4f)); } else if (nightSeen && save.pearl && save.groveChest) { NightNext("Moon Pearl, chest, and out again"); return; } else to = Falls(0f, 0f, l_(me, 1).z < -9f ? -8f : -1.5f); }
+            Vector3 go = to - me; go.y = 0f; float flat = go.magnitude; go = flat < stop ? Vector3.zero : go.normalized; bool jump = false; if (botStuck > 1.2f && flat > stop + 1f) { go = Quaternion.Euler(0f, 60f * botSide, 0f) * go; if (botJump <= 0f) { jump = true; botJump = 0.7f; } } if ((me - botWas).magnitude > 2f) { botWas = me; botStuck = 0f; } else if (go != Vector3.zero) botStuck += dt; BotGo(go, Vector2.zero, false, jump, false, false);
+            Vector3 l_(Vector3 p, int f = 0) => f == 0 ? p - GroveO : Quaternion.Inverse(Quaternion.Euler(0f, map.night.cliff.yaw, 0f)) * (p - Falls(0f, 0f, 0f));
         }
         static Vector3 HubFly(float yaw) => Hub.HubFlight.Dir(yaw, 0f);
     }

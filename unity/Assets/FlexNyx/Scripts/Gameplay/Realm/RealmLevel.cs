@@ -366,6 +366,7 @@ namespace FlexNyx.Gameplay.Realm
             if (kb.jKey.wasPressedThisFrame && kb.shiftKey.isPressed) MoveClock(Clock < SunsetAt + HalfTurn ? SunsetAt + HalfTurn : Clock < 1500f ? 1500f : Clock < SunriseAt + HalfTurn ? SunriseAt + HalfTurn : 300f);      // shift+J: middle of the sunset, night, middle of the sunrise, day
             if (kb.mKey.wasPressedThisFrame && kb.shiftKey.isPressed) MoveClock((Clock < SunsetAt || Clock > SunriseAt ? SunsetAt : SunriseAt) + HalfTurn - 10f);      // shift+M: ten seconds before the creatures change
             if (kb.xKey.wasPressedThisFrame && kb.shiftKey.isPressed) { var q = talkers[talkTour++ % talkers.Count]; Vector3 to = q.pos + new Vector3(0f, 0f, -4.4f); to.y = solids.Floor(to.x, to.z, q.pos.y + 1f); StandAt(to, 0f); land.Update(to, true); }      // the next talking plant
+            if (kb.nKey.wasPressedThisFrame && kb.shiftKey.isPressed) StartNightBot();      // shift+N: a test player goes through the night's stories
             if (kb.eKey.wasPressedThisFrame && kb.shiftKey.isPressed) NightTour();      // shift+E: the next night thing
             if (kb.uKey.wasPressedThisFrame) for (int i = 0; i < 8; i++) AddSoul(Me + Quaternion.Euler(0f, camYaw + i * 16f - 56f, 0f) * Vector3.forward * (5f + i % 3 * 1.5f) + Vector3.up, i % 2 == 1, mode == Mode.Fly);     // eight souls
             if (kb.jKey.wasPressedThisFrame && !kb.shiftKey.isPressed) { flexRig?.LightGems(true); rider?.LightGems(true); }      // all four Heartglows, just to look at

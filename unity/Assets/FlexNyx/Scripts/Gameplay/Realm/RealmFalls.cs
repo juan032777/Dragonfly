@@ -52,7 +52,7 @@ namespace FlexNyx.Gameplay.Realm
             if (!save.sawFalls && flow > 0.9f && d < 42f && !Talking) { save.sawFalls = true; GameState.Save(); fx.Play("LevelClear", 0.6f); Say("Flex", "That was NOT here this morning."); Say("Nyx", "Granny's grandma wasn't making it up."); }
             StepSiren(dt, me, d); if (mode != Mode.Walk || flow < 0.98f || inBlack != null) return;
             Vector3 l = Quaternion.Inverse(Quaternion.Euler(0f, map.night.cliff.yaw, 0f)) * (walk.Position - Falls(0f, 0f, 0f)); if (Mathf.Abs(l.x) < 11f && l.z > -22f && l.z < 0f && walk.Position.y < map.night.rim - 0.35f && walk.Velocity.magnitude > 1f && Mathf.Repeat(Time.time, 0.16f) < dt) fx.Burst(new Vector3(walk.Position.x, map.night.rim - 0.2f, walk.Position.z), new Color(0.6f, 0.95f, 1f), 5, 1.6f, 0.22f, 0.4f);
-            if (Mathf.Abs(l.x) < 2.4f && l.z > -2.9f && l.y < 4f) { fx.Play("Whoosh", 0.9f); Through(() => GoInside(Place.Grove, new Vector3(0f, 0f, 5.6f), 0f)); }
+            if (Mathf.Abs(l.x) < 2.4f && l.z > -2.9f && l.y < 4f) { fx.Play("Whoosh", 0.9f); Through(() => { GoInside(Place.Grove, new Vector3(0f, 0f, 5.6f), 0f); comeBack = Falls(0f, 0f, -13.5f); comeYaw = map.night.cliff.yaw + 180f; }); }     // coming out, he stands in front of the water, not in it
         }
 
         // ---------------------------------------------------------------- the siren
