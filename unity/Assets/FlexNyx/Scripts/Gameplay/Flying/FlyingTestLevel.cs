@@ -511,7 +511,7 @@ namespace FlexNyx.Gameplay.Flying
             ScrollScenery(rules.Speed);
 
             if (phase == Phase.Cleared) return;
-            if (rules.Dead) { phase = Phase.GameOver; fx.Play("GameOver", 0.9f, 0f); fx.StopMusic(0.8f); return; }
+            if (rules.Dead) { Difficulty.Lost("fly" + (level != null ? level.name : "")); phase = Phase.GameOver; fx.Play("GameOver", 0.9f, 0f); fx.StopMusic(0.8f); return; }
             if (rules.Cleared) Finish();
         }
 
@@ -1087,6 +1087,7 @@ namespace FlexNyx.Gameplay.Flying
                 GUI.Label(new Rect(0, RefScreenHeight * 0.34f, w, 160),
                     $"LEVEL CLEAR\n<color=#ffd84a>{stars}</color>\n<size=17>+{endMoths} moths{(rules.Course ? $" · {CountBits(rules.PagesFound)} of 3 pages" : "")}{(newBest ? " · new best!" : "")}</size>\n<size=15>{(AfterStoryWaiting ? "tap to continue" : "tap to play again")}</size>", big);
             }
+            if (phase == Phase.GameOver) DifficultyCard.Offer(w, RefScreenHeight * 0.62f);
             if (phase == Phase.GameOver)
                 GUI.Label(new Rect(0, RefScreenHeight * 0.4f, w, 80), "GAME OVER\n<size=16>tap to try again</size>", big);
         }

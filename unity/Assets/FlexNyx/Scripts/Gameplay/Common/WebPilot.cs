@@ -83,7 +83,7 @@ namespace FlexNyx.Gameplay
                 GUI.Label(new Rect(r.x + 20, r.y + 48, cw - 40, 76), open ? realm : blurbs != null && q < blurbs.Length ? blurbs[q] : "", blurb);
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { if (open) UnityEngine.SceneManagement.SceneManager.LoadScene("Test_Realm"); else HubSession.EnterFromWebPilot(levels[q]); }
             }
-            y += 146f * (wide ? 1 : cards);
+            y += 146f * (wide ? 1 : cards); { float rw = Mathf.Min(360f, w - 40f); DifficultyCard.Row(new Rect((w - rw) / 2f, y, rw, 40f)); DifficultyCard.Line(new Rect((w - rw) / 2f, y + 42f, rw, 20f)); y += 60f; }
             GUI.Label(new Rect(x, y + 8, cw, 48), "Turn your sound on. Works upright or sideways.", small);
         }
     }

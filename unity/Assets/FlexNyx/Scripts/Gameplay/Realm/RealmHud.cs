@@ -21,7 +21,7 @@ namespace FlexNyx.Gameplay.Realm
         Vector2 FireAt => new Vector2(W - 80f, H - 118f); Vector2 MainAt => new Vector2(W - 172f, H - 84f); Vector2 ActionAt => new Vector2(W - 162f, H - 164f); Vector2 StickHome => new Vector2(92f, H - 122f); Vector2 PauseAt => new Vector2(W - 42f, Top + 26f);
         Vector2 GunAt => new Vector2(W - 62f, H - 212f); Vector2 NyxAt => new Vector2(W - 142f, H - 240f); Vector2 SwapAt => new Vector2(W - 62f, H - 284f); Vector2 BeamAt => mode == Mode.Fly ? new Vector2(W - 142f, H - 240f) : new Vector2(W - 222f, H - 206f);
         const float FireR = 46f, SmallR = 32f, GunR = 31f;
-        bool ActionShown => mode == Mode.Walk && place == Place.Out || mode == Mode.Fly && CanLand;
+        bool Seated => gunner != null || ride != null; bool ActionShown => ride == null && (mode == Mode.Walk && place == Place.Out || mode == Mode.Fly && CanLand && !BirdHas && bird != Bird.Bow);
 
         string toast, areaName, areaLine; float toastT, nameT, heartShake, mothFlash; int mothCount; bool nameBig;
         Texture2D heart, disc; GUIStyle big, mid, small, button; Rect card;
@@ -33,20 +33,20 @@ namespace FlexNyx.Gameplay.Realm
 
         RealmInput.Role RoleAt(Vector2 screen)
         {
-            var g = new Vector2(screen.x / UiScale, (Screen.height - screen.y) / UiScale); if (glance > 0f) return RealmInput.Role.Talk; if (paused || results || noteOpen || scene > 0f) return RealmInput.Role.Ui; if (sayT > 0f && TalkBox.Contains(g)) return RealmInput.Role.Talk; if (GoalLine.Contains(g) && !Racing) return RealmInput.Role.Pause; if (RestShown && RestBox.Contains(g)) return RealmInput.Role.Rest;
-            if (Vector2.Distance(g, PauseAt) < 44f) return RealmInput.Role.Pause; if (Vector2.Distance(g, FireAt) < FireR + 9f) return RealmInput.Role.Fire; if (arms.HasGun && Vector2.Distance(g, GunAt) < GunR + 6f) return RealmInput.Role.Gun; if (swapFor != null && Vector2.Distance(g, SwapAt) < 38f) return RealmInput.Role.Swap; if (BeamShown && Vector2.Distance(g, BeamAt) < 40f) return RealmInput.Role.Beam; if (NyxShown && Vector2.Distance(g, NyxAt) < 38f) return RealmInput.Role.Nyx; if (Vector2.Distance(g, MainAt) < SmallR + 10f) return RealmInput.Role.Main;
-            if (Vector2.Distance(g, ActionAt) < SmallR + 9f) return ActionShown ? RealmInput.Role.Action : RealmInput.Role.Ui;
+            var g = new Vector2(screen.x / UiScale, (Screen.height - screen.y) / UiScale); if (glance > 0f) return RealmInput.Role.Talk; if (paused || results || PageOpen || scene > 0f) return RealmInput.Role.Ui; if (sayT > 0f && TalkBox.Contains(g)) return RealmInput.Role.Talk; if (GoalLine.Contains(g) && !Racing) return RealmInput.Role.Pause; if (RestShown && RestBox.Contains(g)) return RealmInput.Role.Rest;
+            if (Vector2.Distance(g, PauseAt) < 44f) return RealmInput.Role.Pause; if (Vector2.Distance(g, FireAt) < FireR + 9f) return RealmInput.Role.Fire; if (!Seated && arms.HasGun && Vector2.Distance(g, GunAt) < GunR + 6f) return RealmInput.Role.Gun; if (swapFor != null && Vector2.Distance(g, SwapAt) < 38f) return RealmInput.Role.Swap; if (BeamShown && Vector2.Distance(g, BeamAt) < 40f) return RealmInput.Role.Beam; if (NyxShown && Vector2.Distance(g, NyxAt) < 38f) return RealmInput.Role.Nyx; if (Vector2.Distance(g, MainAt) < SmallR + 10f) return RealmInput.Role.Main;
+            if (FrogShown && Vector2.Distance(g, FrogAt) < 32f) return RealmInput.Role.Frog; if (Vector2.Distance(g, ActionAt) < SmallR + 9f) return ActionShown ? RealmInput.Role.Action : RealmInput.Role.Ui;
             return g.x < W * 0.48f && g.y > H * 0.32f ? RealmInput.Role.Stick : RealmInput.Role.Look;
         }
 
-        bool NyxShown => mode == Mode.Walk && nyxNext != Job.None; string tip; float tipT; Texture2D icons, ringTex;
+        bool NyxShown => mode == Mode.Walk && !Seated && nyxNext != Job.None; string tip; float tipT; Texture2D icons, ringTex;
         /// <summary>One of the 8 little pictures (Tools/art/icons_guns.py).</summary>
         void Icon(int i, Vector2 at, float size, float a = 1f) { if (icons == null) return; GUI.color = new Color(1f, 1f, 1f, a); GUI.DrawTextureWithTexCoords(new Rect(at.x - size / 2f, at.y - size / 2f, size, size), icons, new Rect(i % 4 * 0.25f, i < 4 ? 0.5f : 0f, 0.25f, 0.5f)); GUI.color = Color.white; }
 
         /// <summary>The gun button, the ring of guns, SWAP, Nyx, and arrows to aliens you can't see who are about to shoot.</summary>
         void FightHud(float w, float h)
         {
-            if (arms.HasGun)
+            if (arms.HasGun && !Seated)
             {
                 bool glow = arms.Refilled && !ringOpen; float pulse = glow ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f) : 0f; if (glow) TouchHud.Disc(GunAt.x, GunAt.y, GunR + 5f + 3f * pulse, new Color(0.3f, 0.9f, 1f, 0.35f + 0.3f * pulse), new Color(0.6f, 1f, 1f, 0.9f));
                 TouchHud.Disc(GunAt.x, GunAt.y, GunR, new Color(0.16f, 0.22f, 0.38f, 0.88f), new Color(1f, 1f, 1f, 0.95f)); Icon((int)arms.Current, GunAt + Vector2.down * 3f, 50f); if (arms.Ammo >= 0) { button.fontSize = 15; Label(new Rect(GunAt.x - 30f, GunAt.y + 13f, 60f, 20f), arms.Ammo.ToString(), button, arms.Ammo <= 5 ? new Color(1f, 0.55f, 0.4f) : Color.white); }
@@ -70,7 +70,7 @@ namespace FlexNyx.Gameplay.Realm
                 var m = GUI.matrix; GUIUtility.RotateAroundPivot(rightSide ? 0f : 180f, new Vector2(x, y) * UiScale); GUI.color = new Color(1f, 0.3f, 0.68f, b); if (ringTex != null) GUI.DrawTexture(new Rect(x - 15f, y - 21f, 30f, 42f), ringTex); GUI.matrix = m; GUI.color = Color.white;
             }
             if (bigT > 0f && sayT <= 0f) { big.fontSize = bigText.Length > 17 ? 26 : 32; Label(new Rect(0f, h * 0.235f, w, 44f), bigText, big, new Color(0.75f, 1f, 0.85f), Mathf.Clamp01(bigT * 2f) * Mathf.Clamp01((2.6f - bigT) * 5f)); }
-            if (tipT > 0f) Label(new Rect(20f, h * 0.60f, w - 40f, 50f), tip, mid, new Color(1f, 1f, 0.85f), Mathf.Clamp01(tipT * 2f));
+            if (tipT > 0f) Label(new Rect(20f, h * 0.60f - 12f, w - 40f, 74f), tip, mid, new Color(1f, 1f, 0.85f), Mathf.Clamp01(tipT * 2f));
         }
         /// <summary>Small round signs for the nearest things worth going to: over the thing itself when it is in the picture, else at the edge, with how far it is.</summary>
         void Markers(float w, float h)
@@ -108,9 +108,9 @@ namespace FlexNyx.Gameplay.Realm
             if (heart == null) return; float s = UiScale; GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f)); float w = W, h = H;
             if (big == null) { big = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }; mid = new GUIStyle(big) { fontSize = 17, wordWrap = true }; small = new GUIStyle(big) { fontSize = 13, alignment = TextAnchor.MiddleLeft }; button = new GUIStyle(big) { fontSize = 14 }; words = new GUIStyle(big) { fontSize = 14, alignment = TextAnchor.UpperLeft, wordWrap = true, padding = new RectOffset(0, 0, 0, 0) }; note = new GUIStyle(words) { fontStyle = FontStyle.Normal }; }
             if (scene > 0f || glance > 0f) { if (!paused) SceneHud(w, h); Black(w, h); return; }
-            if (noteOpen) { NotePage(w, h); return; } if (results) { ResultsPage(w, h); return; } if (paused) { PauseScreen(w, h); return; }
+            if (noteOpen) { NotePage(w, h); return; } if (featherOpen) { FeatherPage(w, h); return; } if (diffOpen) { DifficultyPage(w, h); return; } if (results) { ResultsPage(w, h); return; } if (paused) { PauseScreen(w, h); return; }
             for (int i = 0; i < maxHearts; i++) { bool full = i < hearts; float k = heartShake > 0f ? Mathf.Sin(heartShake * 60f) * 2.5f : 0f; GUI.color = full ? new Color(1f, 0.27f, 0.38f) : new Color(0.18f, 0.27f, 0.42f, 0.85f); GUI.DrawTexture(new Rect(14f + i * 33f + k, HeartsY, 34f, 34f), heart); }
-            ZHud(w, h); SoulHud(); Compass(); GoalText();
+            ZHud(w, h); SoulHud(); if (ride == null) Compass(); if (gunner == null && ride == null && !WalkerFights) GoalText();
             GUI.color = Color.white; if (mothFlash > 0f) Label(new Rect(16f, HeartsY + 83f, 200f, 24f), "+ moths   " + GameState.Data.wallet.moths, small, new Color(0.9f, 0.84f, 1f), Mathf.Clamp01(mothFlash * 2f));
             // Pause.
             TouchHud.Disc(PauseAt.x, PauseAt.y, 29f, new Color(1f, 0.80f, 0.28f, 0.97f), new Color(1f, 1f, 1f, 1f)); GUI.color = new Color(0.13f, 0.12f, 0.08f); GUI.DrawTexture(new Rect(PauseAt.x - 9f, PauseAt.y - 11f, 6.5f, 22f), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(PauseAt.x + 2.5f, PauseAt.y - 11f, 6.5f, 22f), Texture2D.whiteTexture); GUI.color = Color.white; button.fontSize = 11; Label(new Rect(PauseAt.x - 36f, PauseAt.y + 28f, 72f, 18f), "PAUSE", button, Color.white);
@@ -118,10 +118,10 @@ namespace FlexNyx.Gameplay.Realm
             if (!paused)
             {
                 if (input.StickOn) TouchHud.Stick(new Vector2(input.StickFrom.x / s, h - input.StickFrom.y / s), new Vector2(input.StickNow.x / s, h - input.StickNow.y / s), input.stickRadius, true); else TouchHud.Stick(StickHome, StickHome, input.stickRadius, false);
-                Round(FireAt, FireR, "FIRE", new Color(0.93f, 0.38f, 0.17f), input.Fire, 20); bool foot = mode == Mode.Walk || mode == Mode.Rescue; Round(MainAt, SmallR, foot ? "JUMP" : "BOOST", foot ? new Color(0.25f, 0.55f, 0.92f) : new Color(0.88f, 0.65f, 0.2f), input.Main, 14); if (ActionShown) Round(ActionAt, SmallR, foot ? "FLY" : "LAND", foot ? new Color(0.62f, 0.4f, 0.92f) : new Color(0.27f, 0.7f, 0.4f), false, 14);
+                Round(FireAt, FireR, "FIRE", new Color(0.93f, 0.38f, 0.17f), input.Fire, 20); bool foot = mode == Mode.Walk || mode == Mode.Rescue; if (gunner == null) Round(MainAt, SmallR, foot && (ride == null || ride.kind == RideKind.Slide) ? "JUMP" : "BOOST", foot && (ride == null || ride.kind == RideKind.Slide) ? new Color(0.25f, 0.55f, 0.92f) : new Color(0.88f, 0.65f, 0.2f), input.Main, 14); if (ActionShown) Round(ActionAt, SmallR, gunner != null ? "OFF" : foot ? "FLY" : "LAND", foot ? new Color(0.62f, 0.4f, 0.92f) : new Color(0.27f, 0.7f, 0.4f), false, 14);
             }
-            if (!paused) { Markers(w, h); FightHud(w, h); RaceHud(w); }
-            if (nameT > 0f && bigT <= 0f && !paused && sayT <= 0f) { float a = Mathf.Clamp01(nameT * 1.5f) * Mathf.Clamp01(((nameBig ? 4.2f : 2.4f) - nameT) * 3f); big.fontSize = nameBig ? 34 : 23; Label(new Rect(0f, h * 0.19f, w, 44f), areaName, big, new Color(1f, 0.95f, 0.8f), a); Label(new Rect(0f, h * 0.19f + (nameBig ? 40f : 31f), w, 26f), areaLine, mid, new Color(0.85f, 0.95f, 1f), a); }
+            if (!paused) { if (ride == null) { if (gunner == null) Markers(w, h); FightHud(w, h); } else RideHud(w, h); BirdHud(w, h); CampHud(w, h); if (ride == null) FrogHud(); RaceHud(w); }
+            if (nameT > 0f && !BirdFights && bigT <= 0f && !paused && sayT <= 0f) { float a = Mathf.Clamp01(nameT * 1.5f) * Mathf.Clamp01(((nameBig ? 4.2f : 2.4f) - nameT) * 3f); big.fontSize = nameBig ? 34 : 23; Label(new Rect(0f, h * 0.19f, w, 44f), areaName, big, new Color(1f, 0.95f, 0.8f), a); Label(new Rect(0f, h * 0.19f + (nameBig ? 40f : 31f), w, 26f), areaLine, mid, new Color(0.85f, 0.95f, 1f), a); }
             if (toastT > 0f && !paused) Label(new Rect(20f, sayT > 0f ? TalkBox.yMax + 8f : h * 0.31f, w - 40f, 44f), toast, mid, Color.white, Mathf.Clamp01(toastT * 2f));
             if (playT > 1.4f && playT < 10f && !paused && tipT <= 0f && sayT <= 0f) Label(new Rect(20f, h * 0.60f, w - 40f, 60f), "Left thumb moves · drag on the right to look\nFLY calls Nyx, any time, even in mid-air", mid, new Color(1f, 1f, 0.9f), Mathf.Clamp01(10f - playT));
             if (sim.Wind > 0.05f && mode == Mode.Fly) Label(new Rect(0f, h * 0.36f, w, 26f), "The wind turns you back", mid, Color.white);

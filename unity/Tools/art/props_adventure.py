@@ -1,0 +1,179 @@
+# Models for the storm and the big adventures (Dec 23). Same way of building as props_ship.py (Unity metres: x east, y up, z north).
+# Usage: python3 props_adventure.py <Art/Environments/Realm> <Resources/Realm> [Name1,Name2]   run it last: it writes the whole palette, old colours in their old places
+import sys, os, math, json, random
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy, bmesh
+from mathutils import Vector, Matrix
+import props_realm as P, props_ship as SH
+from props_realm import uu, R
+from props_ship import Ship, crate
+P.COL.update({'ston': '#7f8794', 'ston2': '#6b7280', 'stond': '#4a505c', 'voltc': ('#8fefff', 1.0), 'voltg': ('#ffd866', 1.0)})
+
+def zig(b, pts, w, d, col, bias=1):
+    """A flat zigzag band standing out from the front (-z)."""
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        dx, dy = x1 - x0, y1 - y0; L = math.hypot(dx, dy); nx, ny = -dy / L * w / 2, dx / L * w / 2; n0 = len(b.v); q = [(x0 - nx, y0 - ny), (x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny)]
+        b.v += [tuple(uu(x, y, z)) for z in (d, d + .16) for x, y in q]; b.f += [([n0 + i for i in f], col, 0) for f in ((0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0))]
+def stormstone(b):
+    b.jit = .25; b.loft([(-.62, .55, -.4, 4.5, .55), (-.40, .95, -.4, 4.9, .55), (.40, .95, -.4, 4.9, .55), (.62, .55, -.4, 4.5, .55)], 20, lambda c, n: (['ston', 'ston2'][int(c.z * 1.3) % 2], .2), 1)
+    for x, z, s in ((-1.15, .3, .55), (1.2, -.2, .5), (.5, .95, .45), (-.6, -.95, .38)): b.egg((x, .1, z), (s, s * .7, s), ['ston2', 'stond'], 1)
+    b.disc((0, -.1, 0), (0, 1, 0), 1.9, 1.6, .28, 'stond', 10)
+MARK = [(-.28, 4.1), (.30, 3.35), (-.26, 2.95), (.34, 2.1), (-.20, 1.75), (.12, .8)]
+def stormmark(b, col='voltc'):
+    b.jit = 0
+    for d in (-.66, .50): zig(b, MARK, .17, d, col); zig(b, [(.62, 3.9), (.42, 3.2)], .09, d, col); zig(b, [(-.62, 1.9), (-.42, 1.2)], .09, d, col)
+# ---------------------------------------------------------------- group 1: the camps, the castle, the cave slide, the ship
+P.COL.update({'can': '#5d7f8c', 'can2': '#48656f', 'candk': '#2e4048', 'pinkw': ('#ff4fae', 1.0), 'dome': ('#ffc46a', .45), 'cage': '#c9a24a', 'slime': ('#2fae9a', .22), 'slimep': ('#8a55c8', .25), 'slimed': ('#238f8a', .18), 'slimer': ('#c04a96', .22), 'goldp': ('#ffcc3c', .35), 'coral': '#ff8f7a', 'pike': '#5f8a5c', 'pike2': '#86a868', 'pikeb': '#e8e2b4', 'eyey': ('#ffe25a', 1.0), 'frogg': '#5fae3a', 'frogg2': '#7cc850', 'frogb': '#eae29a', 'mouthp': '#c04a68', 'mouthd': '#5a1f3a', 'tong': '#ff7f9c', 'egg': '#f4ecd8', 'eggs': '#7a93c8', 'meteor': '#4a3f52', 'metg': ('#ffa24a', 1.0), 'wave': '#2fa9c9', 'wave2': '#58cbe0', 'foam': '#f4fcff', 'paper': '#f2e6c4', 'ink': '#4a3a2c'})
+def tower(b, h=9.0):
+    """The sniper's tower: legs are separate (TowerLeg); this is the platform, its roof and the braces. Origin on the ground."""
+    b.bx((0, h - .3, 0), (4.4, .3, 4.4), 'plank', .06); [b.bx((x, h, 0), (.16, .16, 4.4), 'wooddk', .03) for x in (-2.1, 2.1)]
+    for x in (-2, 2):
+        for z in (-2, 2): b.rod([(x, h, z), (x, h + 3.0, z)], .11, 'wood2', 6)
+    for a in range(4):
+        q = R(a * 90, 'Z'); n0 = len(b.v); [b.rod([(-2, h + y, 2), (2, h + y, 2)], .07, 'wood', 5) for y in (.55, 1.0)] if a == 0 else None
+        if a: [b.rod([((-2, h + y, -2) if a == 2 else (2 if a == 1 else -2, h + y, -2)), ((2, h + y, -2) if a == 2 else (2 if a == 1 else -2, h + y, 2))], .07, 'wood', 5) for y in (.55, 1.0)]
+    b.cone(uu(0, h + 2.9, 0), 3.5, .1, 1.7, 'can', 4, 0, R(0, 'Z'), turn=False); b.disc((0, h + 4.5, 0), (0, 1, 0), .12, .12, .5, 'pinkw', 6, bias=.8)
+    for y in (2.6, 5.6):
+        for s in (-1, 1): b.rod([(s * 2.0, y, -2.0), (s * 1.8, y + 1.8, 2.0)], .07, 'wood2', 5); b.rod([(-2.0, y, s * 2.0), (1.8, y + 1.8, s * 2.0)], .07, 'wood2', 5)
+def towerleg(b): b.rod([(0, -1, 0), (0, 8.8, 0)], [.3, .22], 'wood', 8); [b.disc((0, y, 0), (0, 1, 0), .34, .33, .34, 'wooddk', 8) for y in (1.2, 4.4)]; b.disc((0, 2.4, 0), (0, 1, 0), .33, .33, .22, 'pinkw', 8, bias=.5)
+def cannonbase(b):
+    b.disc((0, 0, 0), (0, 1, 0), 2.6, 2.3, .5, 'candk', 14); b.disc((0, .5, 0), (0, 1, 0), 1.7, 1.4, .7, 'can2', 14); b.ring((0, .52, 0), (0, 1, 0), 1.9, .18, .1, 'pinkw', 20, bias=.6)
+    for s in (-1, 1): b.bx((s * 1.15, 1.1, 0), (.42, 1.9, 1.5), 'can', .12); b.disc((s * 1.0, 2.35, 0), (s, 0, 0), .5, .5, .62, 'candk', 10)
+    b.bx((0, .5, -2.0), (1.6, .5, 1.1), 'can2', .1)
+def cannongun(b):
+    """Points along +z; origin where it tips."""
+    b.loft([(-1.7, .55, -.6, .6, .7), (-1.0, .85, -.8, .85, .7), (.6, .8, -.7, .7, .7), (1.6, .5, -.45, .45, .9), (3.8, .42, -.40, .40, 1), (4.3, .62, -.6, .6, 1)], 14, lambda c, n: (['can', 'can2'][int((c.y + 9) * 1.1) % 2], .1), 2)
+    for z in (1.9, 2.6, 3.3): b.ring((0, 0, z), (0, 0, 1), .44, .16, .16, 'pinkw', 14, bias=.7)
+    b.disc((0, 0, 4.3), (0, 0, 1), .44, .40, .06, 'pinkw', 12, bias=1); [b.rod([(s * .5, .2, -1.6), (s * .75, .45, -2.1), (s * .75, .75, -2.1)], .07, 'candk', 5) for s in (-1, 1)]; b.disc((0, .85, -.4), (0, 1, 0), .3, .2, .35, 'cage', 8)
+def walkerbody(b):
+    """The Captain's walking machine without its glass, legs and arms. Origin = middle of the body, looks along +z."""
+    b.loft([(-1.7, .7, -.5, .8, .8), (-1.2, 1.5, -1.0, 1.0, .75), (.2, 1.9, -1.2, .75, .8), (1.3, 1.5, -1.0, .4, .8), (1.9, .8, -.6, .1, .8)], 20, lambda c, n: (['can', 'can', 'can2'][int((c.x + 9) * 1.3) % 3], .08), 2)
+    b.ring((0, .55, -.05), (0, 1, 0), 1.25, .3, .28, 'cage', 20); b.bx((0, .1, -.6), (1.0, 1.1, .5), 'candk', .12); b.bx((0, .1, .75), (1.2, .55, .3), 'candk', .06); [b.disc((k * .3, .66, .72), (0, 1, 0), .08, .08, .06, 'pinkw', 6, bias=1) for k in (-1, 0, 1)]
+    for s in (-1, 1):
+        b.disc((s * 1.55, -.55, 0), (s, 0, 0), .62, .55, .6, 'candk', 12); b.disc((s * 1.7, .25, .5), (s, 0, 0), .42, .36, .5, 'cage', 10); b.disc((s * .62, -.42, 1.72), (0, -.15, 1), .30, .26, .22, 'pinkw', 10, bias=1); b.rod([(s * .9, .5, -1.4), (s * 1.0, 1.5, -1.7)], [.2, .26], 'candk', 7)
+    b.bx((0, -.95, 1.55), (1.2, .22, .3), 'candk', .05); [b.bx((-.45 + k * .3, -.92, 1.7), (.16, .24, .1), 'cage', 0) for k in range(4)]
+def walkerleg(b):
+    """Hip at the origin, foot 3.6 m below, knee forward."""
+    b.rod([(0, 0, 0), (0, -1.6, .55)], [.36, .28], 'can', 8); b.egg((0, -1.65, .6), (.42, .42, .42), 'cage', 2); b.rod([(0, -1.7, .55), (0, -3.25, -.25)], [.26, .34], 'can2', 8); b.rod([(0, -.4, -.25), (0, -1.7, .1)], .09, 'sw3', 5)
+    b.bx((0, -3.6, .1), (1.2, .4, 1.9), 'candk', .12); [b.bx((x, -3.6, 1.15), (.34, .32, .6), 'cage', .1) for x in (-.4, 0, .4)]
+def walkerarm(b):
+    """Shoulder at the origin, claw forward along +z."""
+    b.rod([(0, 0, 0), (0, -.55, 1.0), (0, -.35, 2.0)], [.24, .22, .2], 'can', 8); b.disc((0, -.35, 1.9), (0, 0, 1), .34, .42, .4, 'candk', 10); [b.rod([(math.cos(a) * .3, -.35 + math.sin(a) * .3, 2.3), (math.cos(a) * .62, -.35 + math.sin(a) * .62, 2.75), (math.cos(a) * .3, -.35 + math.sin(a) * .3, 3.25)], [.13, .12, .05], 'cage', 6) for a in (1.57, 3.66, 5.76)]
+def vault(b):
+    """The Captain's treasure room: a heavy little house against the wall, door hole towards +z... 7 m wide, 6 deep, origin at the middle of the floor."""
+    b.bx((0, -.15, 0), (7, .2, 6), 'fplate', .03); b.bx((0, 4.2, 0), (7.4, .6, 6.4), 'can2', .15); b.bx((-3.3, 0, 0), (.5, 4.3, 6), 'can', .06); b.bx((3.3, 0, 0), (.5, 4.3, 6), 'can', .06); b.bx((0, 0, -2.8), (7, 4.3, .5), 'can', .06); [b.bx((s * 2.45, 0, 2.8), (2.1, 4.3, .5), 'can', .06) for s in (-1, 1)]; b.bx((0, 3.4, 2.8), (3.0, .9, .5), 'can', .04)
+    b.ring((0, 1.7, 3.0), (0, 0, 1), 1.55, .35, .25, 'cage', 20); [b.bx((s * 3.3, .4 + k * 1.2, 3.12), (.4, .4, .12), 'cage', .05) for s in (-1, 1) for k in range(3)]
+    for x, z, r_ in ((-1.9, -1.4, 1.3), (1.8, -1.6, 1.5), (0, -1.9, 1.1)): b.blob(uu(x, 0, z), (r_, r_, r_ * .62), 'goldp', 2, .1, 0, cut=0)
+    rn = random.Random(4); [b.disc((rn.uniform(-2.6, 2.6), .02 + rn.random() * .05, rn.uniform(-1.4, 2.2)), (rn.uniform(-.2, .2), 1, rn.uniform(-.2, .2)), .16, .16, .05, 'goldp', 8) for k in range(34)]; b.bx((0, 3.9, 0), (2.2, .1, 2.2), 'lampw', .02, bias=1)
+def vaultdoor(b): b.disc((0, 1.7, -.12), (0, 0, 1), 1.6, 1.6, .3, 'can2', 20); b.ring((0, 1.7, .16), (0, 0, 1), .8, .16, .12, 'cage', 14); [b.rod([(0, 1.7, .28), (math.cos(a) * 1.0, 1.7 + math.sin(a) * 1.0, .28)], .08, 'cage', 6) for a in (0, 2.09, 4.19)]; b.disc((0, 1.7, .22), (0, 0, 1), .24, .2, .16, 'pinkw', 8, bias=1)
+def drain(b): b.ring((0, 1.0, 0), (0, 0, 1), 1.0, .4, .5, 'stone', 14); b.disc((0, 1.0, .02), (0, 0, 1), 1.02, 1.02, .04, 'dark', 14); [b.rod([(x, .1, .4), (x + .25, 1.3 if x < 0 else 1.9, .5)], .05, 'iron', 5) for x in (-.7, .55)]; b.blob(uu(0, 0, .8), (1.4, 1.0, .18), 'moss', 1, .1)
+def powercell(b): b.disc((0, 0, 0), (0, 1, 0), .5, .5, .18, 'candk', 12); b.disc((0, .18, 0), (0, 1, 0), .38, .38, .85, 'cellc', 12, bias=.6); b.disc((0, 1.03, 0), (0, 1, 0), .5, .42, .2, 'candk', 12); [b.rod([(math.cos(a) * .46, .1, math.sin(a) * .46), (math.cos(a) * .46, 1.1, math.sin(a) * .46)], .05, 'cage', 5) for a in (.5, 2.6, 4.7)]
+def powersocket(b): b.disc((0, 0, 0), (0, 1, 0), 1.0, .85, .5, 'candk', 14); b.ring((0, .5, 0), (0, 1, 0), .55, .22, .14, 'pinkw', 16, bias=.6); b.bx((0, 0, -1.3), (1.7, 3.4, .7), 'wpan2', .1); b.bx((0, 1.9, -.95), (1.2, 1.0, .1), 'sdk', .03); [b.rod([(s * .6, 3.3, -1.3), (s * .9, 4.6, -1.8), (s * .9, 5.9, -1.9)], .13, 'sw3', 6) for s in (-1, 1)]
+def slidepiece(b):
+    """Six metres of the giant mushroom's stem-slide: a glowing gutter along +z, 3.6 m to each side."""
+    b.jit = .25
+    def f(u, v): a = (u - .5) * 2.5; return uu(math.sin(a) * 3.8, (1 - math.cos(a)) * 3.8 - .02, v * 6.3 - .15)
+    b.grid(f, 14, 3, lambda c, n: ('slimer' if abs(c.x) > 2.9 else 'slimep' if abs(c.x) > 1.9 else 'slime' if int((c.y + 30) / 1.05) % 2 else 'slimed', 0), flip=True)
+    def g(u, v): a = (u - .5) * 2.6; return uu(math.sin(a) * 4.2, (1 - math.cos(a)) * 4.2 - .5, v * 6.3 - .15)
+    b.grid(g, 10, 1, lambda c, n: ('gill', -.3))
+    for s in (-1, 1): b.rod([(s * 3.65, 2.68, -.15), (s * 3.65, 2.68, 6.15)], .22, 'capv', 6)
+def stalactite(b): b.jit = .5; b.cone(uu(0, 0, 0), 1.25, .05, 6.5, 'cave', 7, 0, R(180, 'X'), .12); b.cone(uu(.8, 0, .4), .7, .05, 3.6, 'cave2', 6, 0, R(180, 'X'), .1); b.blob(uu(0, -.2, 0), (1.7, 1.7, .7), 'cave2', 1)
+def shroomwall(b):
+    for x, y, r_, c in ((-2.2, 0, 1.3, 'capp'), (0, .2, 1.6, 'capv'), (2.2, 0, 1.35, 'capc'), (-1.1, 1.9, 1.2, 'capc'), (1.2, 2.0, 1.25, 'capp'), (0, 3.4, 1.1, 'capv')): b.rod([(x, y - 1, .3), (x, y + .5, 0)], [.4, .35], 'stem', 6); b.egg((x, y + .7, -.1), (r_, r_ * .72, .8), c, 2); [b.egg((x + dx * r_, y + .8 + dy * r_, -.8), (.2, .2, .1), 'spot', 1) for dx, dy in ((-.35, .1), (.3, .25), (0, -.2))]
+def wreckbeam(b): b.jit = .4; b.bx((0, -.5, 0), (13, 1.0, 1.0), 'sdk', .1); [b.bx((x, -.55, 0), (.5, 1.15, 1.15), 'wpan2', .06) for x in (-4.5, 0, 4.5)]; [b.rod([(x, -.4, .4), (x + .3, -1.6, .5), (x + .1, -2.2, .3)], [.07, .06, .03], 'sw3', 5) for x in (-3, 2.2)]; b.bx((2, -.2, -.55), (2.0, .3, .06), 'pinkl' if 'pinkl' in P.COL else 'pinkw', 0, bias=1)
+def wreckrib(b):
+    """Ten metres of the breaking ship's inside along +z, 9 m to each side, with holes in the walls."""
+    b.jit = .4; rn = random.Random(9)
+    for z in (0, 5):
+        b.rod([(math.cos(a * .7854 + .39) * 9, math.sin(a * .7854 + .39) * 7.5, z) for a in range(9)], .45, 'sdk', 6); b.rod([(math.cos(a * .7854 + .39) * 8.6, math.sin(a * .7854 + .39) * 7.1, z) for a in range(9)], .1, 'pinkw', 5, bias=.6)
+    for k in range(16):
+        if rn.random() < .30: continue
+        a = (k % 8) * .7854 + .785; z = 2.5 + (k // 8) * 5; m = Matrix.Rotation(a - math.pi / 2, 3, 'Y'); b.bx((math.cos(a) * 8.6, math.sin(a) * 7.2, z), (6.2 if abs(math.sin(a)) > .5 else 5.4, .3, 4.4), ['wpan2', 'wlow', 'sw3'][k % 3], .05, m)
+def seapiece(b):
+    """Twelve metres of the bog's bottom along +z: a mossy canyon, open above."""
+    b.jit = .5; rn = random.Random(3); H = [(-11, 9), (-8.5, 4), (-7, -1), (-5, -4.2), (0, -4.8), (5, -4.2), (7, -1), (8.5, 4), (11, 9)]
+    def f(u, v): q = u * 8; i = min(int(q), 7); k = q - i; w = math.sin(v * 6.28318) * .5 * (i % 3 - 1); return uu(H[i][0] * (1 - k) + H[i + 1][0] * k + w, H[i][1] * (1 - k) + H[i + 1][1] * k, v * 12.2 - .1)
+    b.grid(f, 16, 6, lambda c, n: (['cave2', 'stond', 'moss'][int(abs(c.x * 1.7 + c.y * .9)) % 3] if abs(c.x) > 5 else 'sand2' if int(c.y * .8 + 20) % 3 else 'moss', -.1), flip=True)
+    for x, z in ((-6, 2), (6.2, 6), (-5.6, 9)): b.merge(lambda q: P.COL and kelp_(q), (x, -4.6, z), rn.random() * 90, .8)
+def kelp_(q): [q.limb([uu(x, 0, z), uu(x + .4, 2, z), uu(x - .2, 4.2, z + .3), uu(x + .3, 6.5 + x, z)], [.2, .26, .22, .04], c, 4) for x, z, c in ((-.6, 0, 'fern'), (.5, .4, 'hutgreen2'), (0, -.6, 'vine'))]
+def flagpole(b):
+    """A lookout: a little deck with a rail, a spyglass and a green flag."""
+    b.disc((0, -.3, 0), (0, 1, 0), 1.7, 1.6, .42, 'plank', 12); b.rod([(-.9, 0, -.7), (-.9, 4.4, -.7)], [.1, .07], 'wood2', 6); b.bx((-.05, 3.3, -.7), (1.6, .95, .05), 'hutgreen', 0); b.bx((.1, 3.6, -.74), (.5, .34, .1), 'yelfl', 0); b.egg((-.9, 4.45, -.7), (.14, .14, .14), 'yelfl', 1)
+    b.rod([(.6, 0, .6), (.6, 1.1, .6)], .07, 'wooddk', 6); b.rod([(.6, 1.15, .2), (.6, 1.35, 1.2)], [.10, .16], 'cage', 8)
+# ---------------------------------------------------------------- group 2: the stone giant, the tree, the frog
+def gianthead(b):
+    """The stone giant's head: origin at the neck, looks along +z, about 6 m tall."""
+    b.jit = .5; b.blob(uu(0, 2.9, 0), (2.7, 2.5, 3.0), 'temple', 3, .10); b.bx((0, 3.5, 1.7), (4.6, .9, 1.4), 'temple2', .3); b.bx((0, 1.9, 2.3), (1.1, 1.9, 1.1), 'temple3', .3); b.bx((0, .7, 1.9), (3.0, .5, 1.0), 'temple2', .2); b.blob(uu(0, 5.6, -.2), (2.6, 2.4, .9), 'moss', 2, .2); b.blob(uu(1.6, 5.2, .8), (.9, .9, .5), 'moss2', 1, .2)
+    for s in (-1, 1): b.disc((s * 1.15, 2.75, 2.1), (0, 0, 1), .62, .55, .25, 'dark', 12); b.bx((s * 2.75, 2.2, 0), (.6, 1.8, 1.4), 'temple2', .2); b.rod([(s * 1.4, .5, 1.6), (s * 1.0, -.7, 1.8)], [.5, .2], 'moss', 6)
+def gianteye(b): b.disc((0, 0, 0), (0, 0, 1), .46, .42, .1, 'moon', 12, bias=1)
+def gianttorso(b):
+    """Hips at the origin, shoulders 9 m up, looks along +z. The back (-z) has moss steps."""
+    b.jit = .5; b.loft([(-2.6, 2.6, -.4, 8.4, .6), (-1.4, 4.2, -1.0, 9.6, .6), (1.2, 4.4, -1.0, 9.8, .6), (2.6, 2.8, -.2, 8.6, .6)], 22, lambda c, n: (['temple', 'temple2', 'temple', 'temple3'][int((c.z + 9) * .8) % 4], .08), 2, 'temple2')
+    for y in (1.2, 4.0, 6.8): b.ring((0, y, 2.45), (0, 0, 1), .62, .16, .14, 'temple3', 12)
+    b.blob(uu(-2.2, 9.4, 0), (1.9, 1.7, .5), 'moss', 1, .2); b.blob(uu(2.4, 9.5, .3), (1.6, 1.5, .5), 'moss2', 1, .2); [b.rod([(x, 9.0, 2.3), (x + .1, 6.5, 2.9), (x, 4.6 - x * .3, 2.8)], [.13, .11, .05], 'vine', 5) for x in (-3, 1.6, 3.2)]
+def giantarm(b):
+    """Shoulder at the origin, hanging down 9 m; the hand is flat, palm up is made in the game by turning it."""
+    b.jit = .5; b.blob(uu(0, 0, 0), (1.9, 1.9, 1.8), 'temple2', 2, .1); b.limb([uu(0, -.5, 0), uu(0, -3.8, .2), uu(0, -7.2, .5)], [1.35, 1.2, 1.3], 'temple', 9); b.ring((0, -3.9, .2), (0, 1, 0), 1.15, .3, .5, 'temple3', 10); b.blob(uu(0, -3.0, 0), (1.5, 1.4, .5), 'moss', 1, .2)
+def gianthand(b):
+    """A flat open stone hand, palm up, fingers along +z. Origin in the middle of the palm's top."""
+    b.jit = .45; b.bx((0, -1.3, 0), (5.2, 1.3, 5.0), 'temple', .4); [b.bx((-1.95 + k * 1.3, -1.2, 4.2 + (.3 if k in (1, 2) else 0)), (1.12, 1.1, 3.8 if k in (1, 2) else 3.2), 'temple2' if k % 2 else 'temple3', .3) for k in range(4)]; b.bx((3.1, -1.2, .9), (1.3, 1.1, 3.2), 'temple2', .3, R(-28, 'Z')); b.blob(uu(-1.4, 0, -1.4), (1.1, 1.0, .16), 'moss', 1, .1)
+def giantleg(b): b.jit = .5; b.limb([uu(0, .6, 0), uu(0, -3.6, .3), uu(0, -7.2, 0)], [1.8, 1.6, 1.7], 'temple', 9); b.blob(uu(0, -3.4, .6), (1.8, 1.5, 1.3), 'temple3', 2, .1); b.bx((0, -8.4, .8), (3.4, 1.4, 4.8), 'temple2', .4); b.blob(uu(.6, -7.2, 2.2), (1.2, 1.0, .4), 'moss', 1, .2)
+def moonmark(b): b.ring((0, 0, 0), (0, 0, 1), .85, .24, .2, 'temple3', 16); b.disc((0, 0, .02), (0, 0, 1), .84, .84, .06, 'temple2', 16)
+def moonlit(b): b.disc((0, 0, .08), (0, 0, 1), .84, .84, .08, 'moon', 16, bias=1)
+def stoneface(b):
+    """A face on a post that turns when shot: raises or lowers the temple water."""
+    b.disc((0, 0, 0), (0, 1, 0), .9, .7, .8, 'temple2', 10); b.disc((0, .8, 0), (0, 1, 0), .85, .75, 1.9, 'temple', 10); b.bx((0, 2.05, .75), (1.3, .25, .3), 'temple3', .06); b.bx((0, 1.5, .8), (.3, .6, .34), 'temple3', .06); b.disc((0, 1.2, .72), (0, 0, 1), .3, .26, .16, 'dark', 10); [b.disc((s * .36, 1.9, .72), (0, 0, 1), .17, .15, .14, 'blue', 8, bias=.6) for s in (-1, 1)]; b.blob(uu(0, 2.75, 0), (.8, .8, .3), 'moss', 1, .1)
+def moonbridge(b): b.bx((0, -.35, 0), (3.4, .35, 8), 'moon', .12, bias=.2); [b.bx((s * 1.75, -.1, 0), (.18, .3, 8), 'moon', .05, bias=1) for s in (-1, 1)]
+def bigfrog(b):
+    """The giant frog without his upper jaw: 11 m wide, sits looking along +z. Mouth floor at y = 1.2."""
+    b.jit = .4; b.blob(uu(0, 1.6, -2.5), (5.4, 5.6, 3.4), 'frogg', 3, .05); b.blob(uu(0, .2, 1.8), (4.6, 3.4, 1.3), 'frogb', 2, .04); b.disc((0, 1.15, 1.6), (0, 1, 0), 3.7, 3.7, .12, 'tong', 20)
+    for s in (-1, 1): b.blob(uu(s * 5.2, 1.4, -2.6), (1.9, 3.0, 2.2), 'frogg2', 2, .05); b.blob(uu(s * 4.8, .3, 1.8), (1.3, 1.9, .5), 'frogg', 1, .05); [b.egg((s * (4.2 + k * .6), .25, 3.6 - k * .2), (.4, .25, .7), 'frogb', 1) for k in range(3)]
+    for x, y, z in ((-2, 4.6, -3.5), (1.5, 4.8, -4), (3.2, 3.9, -2.8), (-3.6, 3.6, -4.2)): b.egg((x, y, z), (.7, .35, .7), 'moss', 1)
+def bigfrogjaw(b):
+    """Upper jaw with the eyes, hinge at the origin (goes at 0, 2.2, -1.6), front along +z."""
+    b.jit = .4; b.blob(uu(0, .7, 1.9), (4.8, 3.7, 1.9), 'frogg', 3, .04, cut=-.35); b.disc((0, .05, 1.8), (0, -1, 0), 4.0, 3.9, .1, 'mouthp', 20)
+    for s in (-1, 1): b.egg((s * 2.5, 2.7, 1.6), (1.15, 1.2, 1.15), 'frogg2', 2); b.disc((s * 2.6, 2.85, 2.5), (s * .25, .1, 1), .82, .7, .28, 'eyey', 14, bias=.5); b.bx((s * 2.72, 2.68, 2.78), (.95, .28, .14), 'dark', .03); b.egg((s * .5, 1.9, 5.3), (.12, .12, .1), 'dark', 1)
+def frogparty(b):
+    """Inside the giant frog: a pink round room, 26 m long, with lights and a stage. Door at z = 0, the way out at z = 26."""
+    b.jit = .4
+    def f(u, v): a = u * 6.28318; r = 7.6 + .5 * math.sin(v * 22); k = math.sin(min(1, max(0, v)) * 3.14159) ** .35 * .72 + .28; return uu(math.cos(a) * r * k, max(-.05, math.sin(a) * r * k * .85 + 1.6), v * 28 - 1)
+    b.grid(f, 22, 18, lambda c, n: ('mouthp' if int((c.y + 40) / 1.55) % 2 else 'tong' if c.z > .3 else 'mouthd', -.1), wrap=True)
+    b.disc((0, -.05, 14), (0, 1, 0), 4.6, 4.6, .16, 'puff', 24); [b.disc((math.cos(k * .785) * 3.4, .12, 14 + math.sin(k * .785) * 3.4), (0, 1, 0), .5, .5, .05, ('capc', 'capp', 'lamp', 'capv')[k % 4], 12, bias=.6) for k in range(8)]
+    for k in range(5): z = 5 + k * 4.4; b.rod([(-5.8, 5.4, z), (-2.8, 4.5, z), (0, 4.9, z), (2.8, 4.5, z), (5.8, 5.4, z)], .04, 'ink', 4); [b.egg((x, y, z), (.2, .26, .2), ('lamp', 'capp', 'capc', 'capv')[(k + i) % 4], 1, bias=.8) for i, (x, y) in enumerate(((-4.2, 4.65), (-1.4, 4.45), (1.4, 4.45), (4.2, 4.65)))]
+    b.bx((-4.6, 0, 15), (2.0, .7, 5), 'plank', .08); [b.disc((-4.6, .7, z), (0, 1, 0), .32, .4, .5, 'red', 9) for z in (13.4, 15, 16.6)]; b.bx((4.7, 0, 13), (1.4, .95, 4.4), 'wood2', .06); [b.disc((4.7, .95, 11.6 + k * .9), (0, 1, 0), .16, .2, .34, ('capc', 'capp', 'lamp', 'capv')[k], 7, bias=.5) for k in range(4)]
+def pike(b):
+    """The Elder pike: 9 m, along +z, origin in his middle. Jaw is separate."""
+    b.jit = .3; b.loft([(-4.6, .25, -.3, .3, 1), (-3.0, .8, -.8, .8, 1), (-.5, 1.35, -1.35, 1.35, 1), (1.8, 1.3, -1.0, 1.3, 1), (3.4, .95, -.25, .75, .9), (5.0, .5, -.05, .3, .9)], 18, lambda c, n: ('pikeb' if c.z < -.6 else 'pike2' if int((c.y + 20) * 1.4 + c.z) % 3 == 0 else 'pike', 0), 2, 'pike2')
+    b.bx((0, -1.3, -5.0), (.16, 2.6, 1.6), 'pike2', .05); b.bx((0, 1.2, -1.6), (.14, 1.3, 2.0), 'pike2', .05); [b.bx((s * 1.35, -.6, .8), (.9, .1, .9), 'pike2', .03, R(s * 24, 'Y')) for s in (-1, 1)]; [b.egg((s * .82, .82, 3.0), (.3, .34, .36), 'eyey', 1, bias=.5) for s in (-1, 1)]; [b.egg((s * 1.02, .85, 3.15), (.12, .2, .2), 'dark', 1) for s in (-1, 1)]; [b.cone(uu(s * (.75 - k * .055), .02, 3.3 + k * .3), .09, .01, .34, 'white', 4, 0, R(180, 'X')) for s in (-1, 1) for k in range(6)]
+def pikejaw(b): b.jit = .3; b.loft([(0, .9, -.55, 0, .9), (1.6, .75, -.45, 0, .9), (3.3, .4, -.25, .05, .9)], 14, lambda c, n: ('pikeb', 0), 2, 'mouthd'); [b.cone(uu(s * (.72 - k * .06), -.02, .5 + k * .45), .1, .01, .42, 'white', 4) for s in (-1, 1) for k in range(6)]
+def bubbleflower(b): b.rod([(0, 0, 0), (.15, .8, 0), (0, 1.6, 0)], [.14, .11, .1], 'fern', 6); [b.egg((math.cos(k * 1.2566) * .55, 1.7, math.sin(k * 1.2566) * .55), (.42, .14, .42), 'coral', 1) for k in range(5)]; b.egg((0, 1.85, 0), (.36, .36, .36), 'jelly', 2, bias=.5)
+def kelp(b): [b.rod([(x, 0, z), (x + .4, 2, z), (x - .2, 4.2, z + .3), (x + .3, 6.5 + x, z)], [.2, .26, .22, .04], c, 4) for x, z, c in ((-.6, 0, 'fern'), (.5, .4, 'hutgreen2'), (0, -.6, 'vine'))]
+def owlegg(b): b.jit = .1; b.egg((0, .42, 0), (.34, .44, .34), 'egg', 3); [b.egg((math.cos(a) * .27, .42 + y, math.sin(a) * .27), (.08, .07, .08), 'eggs', 1) for a, y in ((0, .1), (1.2, -.1), (2.3, .14), (3.5, -.04), (4.6, .12), (5.4, -.16))]
+def knot(b): b.ring((0, 1.6, 0), (0, 0, 1), 1.5, .5, .5, 'wood2', 12); b.disc((0, 1.6, .02), (0, 0, 1), 1.52, 1.52, .04, 'dark', 12)
+def perch(b): b.jit = .4; b.disc((0, -.45, 0), (0, 1, 0), 1.2, 1.7, .45, 'bark', 9); b.blob(uu(0, -.02, 0), (1.5, 1.4, .14), 'moss', 1, .1); b.rod([(0, -.3, 0), (0, -1.4, -1.4)], [.4, .6], 'bark2', 6)
+# ---------------------------------------------------------------- group 3 and 4
+def scooter(b): b.disc((0, .25, 0), (0, 1, 0), 1.0, .7, .3, 'can', 14); b.ring((0, .22, 0), (0, 1, 0), .6, .2, .1, 'pinkw', 14, bias=.8); b.bx((0, .5, -.3), (.5, .3, .9), 'candk', .1); b.rod([(0, .5, .6), (0, 1.35, .5)], .06, 'sw3', 5); b.rod([(-.4, 1.35, .45), (.4, 1.35, .45)], .06, 'candk', 5)
+def meteor(b): b.jit = .6; b.blob(uu(0, .6, 0), (1.1, 1.0, .9), 'meteor', 2, .3); [b.blob(uu(x, y, z), (.32, .32, .3), 'metg', 1, .2, .8) for x, y, z in ((.7, .8, .4), (-.6, .5, .6), (0, 1.3, -.2), (-.3, .9, -.8))]; [b.blob(uu(math.cos(a) * 2.3, 0, math.sin(a) * 2.3), (.7, .6, .4), 'dirt2', 1, .3) for a in (0, .9, 1.8, 2.7, 3.6, 4.5, 5.4)]
+def bell(b): b.cone(uu(0, 0, 0), .75, .34, 1.0, 'cage', 14, turn=False); b.egg((0, 1.0, 0), (.36, .26, .36), 'cage', 2); b.egg((0, .02, 0), (.18, .2, .18), 'iron', 1); b.ring((0, 1.2, 0), (0, 0, 1), .14, .08, .1, 'iron', 8)
+def bellpost(b): [b.rod([(s * 1.3, 0, 0), (s * 1.3, 3.2, 0)], [.16, .13], 'wood2', 6) for s in (-1, 1)]; b.rod([(-1.6, 3.2, 0), (1.6, 3.2, 0)], .13, 'wood', 6)
+def wavewall(b):
+    """Ten metres of giant wave along +z: the curl hangs over from the left, open to the right."""
+    b.jit = .2; prof = [(9, 0), (4, .2), (0, .5), (-3.5, 2), (-6, 5), (-6.6, 8.5), (-5, 11.5), (-2, 13), (1.2, 12.6), (3, 11.0), (3.6, 9.4)]
+    def f(u, v): q = u * (len(prof) - 1); i = min(int(q), len(prof) - 2); k = q - i; return uu(prof[i][0] * (1 - k) + prof[i + 1][0] * k, prof[i][1] * (1 - k) + prof[i + 1][1] * k, v * 10.2 - .1)
+    b.grid(f, 20, 4, lambda c, n: ('foam' if c.z > 12.2 or (c.x > 1.6 and c.z > 8) else 'wave2' if int((c.z * 1.3 + c.y * .25)) % 2 else 'wave', 0), flip=True); [b.blob(uu(3.4 + (k % 2) * .5, 9.4 - (k % 3) * .5, k * 1.05 + .4), (.8, .7, .6), 'foam', 1, .2) for k in range(10)]
+def drawing(b): b.bx((0, 0, 0), (.9, 1.2, .04), 'paper', 0); [b.bx((-.2 + k * .1, .3 + k * .12, .03), (.5 - k * .06, .03, .02), 'ink', 0) for k in range(5)]
+def digmark(b): b.blob(uu(0, 0, 0), (1.3, 1.2, .3), 'dirt', 1, .15); b.blob(uu(.2, .2, .1), (.8, .7, .25), 'dirt2', 1, .2)
+def heartpiece(b):
+    for a0, c in ((0, 'heart'),): b.egg((-.2, .16, 0), (.26, .26, .16), c, 2); b.cone(uu(-.17, .06, 0), .27, .02, .48, c, 8, 0, R(180, 'X') @ R(14, 'Y')); b.ring((0, .05, 0), (0, 0, 1), .62, .07, .08, 'goldp', 18, bias=.5)
+def beacon(b): b.disc((0, 0, 0), (0, 1, 0), 1.9, 1.6, .5, 'stone', 12); b.cone(uu(0, .5, 0), .9, .45, 3.2, 'can', 6, turn=False); b.ring((0, 1.4, 0), (0, 1, 0), .85, .2, .2, 'pinkw', 12, bias=.8); [b.rod([(math.cos(a) * .4, 3.5, math.sin(a) * .4), (math.cos(a) * 1.0, 4.4, math.sin(a) * 1.0), (math.cos(a) * .5, 5.3, math.sin(a) * .5)], [.12, .12, .04], 'cage', 5) for a in (0, 2.09, 4.19)]; b.egg((0, 4.5, 0), (.5, .5, .5), 'pinkw', 2, bias=1)
+def dome(b): b.jit = 0; b.egg((0, 0, 0), (1.3, 1.25, 1.3), 'dome', 3)
+
+ADV = {'StormStone': stormstone, 'StormMark': stormmark, 'SnipeTower': tower, 'TowerLeg': towerleg, 'CannonBase': cannonbase, 'CannonGun': cannongun, 'WalkerBody': walkerbody, 'WalkerLeg': walkerleg, 'WalkerArm': walkerarm, 'WalkerDome': dome, 'Vault': vault, 'VaultDoor': vaultdoor, 'Drain': drain, 'PowerCell': powercell, 'PowerSocket': powersocket, 'SlidePiece': slidepiece, 'Stalactite': stalactite, 'ShroomWall': shroomwall, 'WreckBeam': wreckbeam, 'Lookout': flagpole, 'WreckRib': wreckrib, 'SeaPiece': seapiece,
+       'GiantHead': gianthead, 'GiantEye': gianteye, 'GiantTorso': gianttorso, 'GiantArm': giantarm, 'GiantHand': gianthand, 'GiantLeg': giantleg, 'MoonMark': moonmark, 'MoonLit': moonlit, 'StoneFace': stoneface, 'MoonBridge': moonbridge, 'BigFrog': bigfrog, 'BigFrogJaw': bigfrogjaw, 'FrogParty': frogparty, 'Pike': pike, 'PikeJaw': pikejaw, 'BubbleFlower': bubbleflower, 'Kelp': kelp, 'OwlEgg': owlegg, 'Knot': knot, 'Perch': perch,
+       'Scooter': scooter, 'Meteor': meteor, 'Bell': bell, 'BellPost': bellpost, 'WaveWall': wavewall, 'Drawing': drawing, 'DigMark': digmark, 'HeartPiece': heartpiece, 'Beacon': beacon}
+if __name__ == '__main__':
+    out, pal = sys.argv[1:3]; only = sys.argv[3].split(',') if len(sys.argv) > 3 else None; P.NAMES[:] = list(P.COL); P.write_palette(pal); rep = {}
+    for i, (name, fn) in enumerate(ADV.items()):
+        if only and name not in only: continue
+        P.reset(); b = Ship(seed=70 + i); fn(b); rep[name] = b.export(name, out)[0]
+    print(json.dumps(rep))

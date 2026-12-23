@@ -12,7 +12,7 @@ namespace FlexNyx.Gameplay.Realm
     /// </summary>
     public partial class RealmLevel
     {
-        enum Place { Out, Cave, Ship, Grove }
+        enum Place { Out, Cave, Ship, Grove, Frog }
         Place place; static readonly Vector3 CaveO = new Vector3(0f, 600f, 0f), ShipO = new Vector3(320f, 600f, 0f); Vector3 CaveDoorAt => new Vector3(-395f, land.Height(-395f, -209f), -209f); Vector3 comeBack; float comeYaw;
 
         // ---------------------------------------------------------------- black fade, a look at something, lamps
@@ -27,7 +27,7 @@ namespace FlexNyx.Gameplay.Realm
         void Glance(Vector3 from, System.Func<Vector3> to, float time, string words, System.Action then = null) { glance = glanceLong = time; glanceFrom = from; glanceTo = to; glanceWords = words; glanceThen = then; }
         void StepGlance(float dt)
         {
-            glance -= dt; float t = glanceLong - glance; if (input.TalkPressed && t > 0.7f) glance = 0f; Vector3 to = glanceTo(), side = Vector3.Cross(Vector3.up, to - glanceFrom).normalized; cam.transform.SetPositionAndRotation(glanceFrom + side * (t - glanceLong * 0.5f) * 2.2f, Quaternion.LookRotation(to - glanceFrom)); cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, cam.aspect < 1f ? 60f : 44f, 6f * dt); StepShipOut(dt);
+            glance -= dt; float t = glanceLong - glance; if (input.TalkPressed && t > 0.7f) glance = 0f; Vector3 to = glanceTo(), side = Vector3.Cross(Vector3.up, to - glanceFrom).normalized; cam.transform.SetPositionAndRotation(glanceFrom + side * (t - glanceLong * 0.5f) * 2.2f, Quaternion.LookRotation(to - glanceFrom)); cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, cam.aspect < 1f ? 60f : 44f, 6f * dt); StepShipOut(dt); GiantInGlance(dt);
             if (glance > 0f) return; glance = 0f; var a = glanceThen; glanceThen = null; a?.Invoke(); if (glance > 0f) return; cam.fieldOfView = Fov; if (mode == Mode.Walk) camPos = WalkCameraWant(); else camPos = sim.Position - sim.Forward * tuning.camBack + Vector3.up * tuning.camUp;
         }
 
@@ -50,7 +50,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         void LeaveInside()
         {
-            if (place == Place.Out) return; DropLoad(); place = Place.Out; if (caveRoot != null) caveRoot.SetActive(false); if (shipRoot != null) shipRoot.SetActive(false); if (groveRoot != null) groveRoot.SetActive(false); marks.RemoveAll(m => m.inside); ClearLoose(true); foreach (var d in walls) solids.Remove(d); walls.Clear(); for (int i = greys.all.Count - 1; i >= 0; i--) if (greys.all[i].group >= 200) { Undress(greys.all[i]); greys.all.RemoveAt(i); } while (beasts.Count > 0) Forget(beasts[0]); for (int i = picks.Count - 1; i >= 0; i--) if (picks[i].pos.y > 500f) Remove(picks[i]); swarmOn = false; InsideLook(false); SendLamps();
+            if (place == Place.Out) return; DropLoad(); place = Place.Out; if (caveRoot != null) caveRoot.SetActive(false); if (shipRoot != null) shipRoot.SetActive(false); if (groveRoot != null) groveRoot.SetActive(false); if (partyRoot != null) partyRoot.gameObject.SetActive(false); marks.RemoveAll(m => m.inside); ClearLoose(true); foreach (var d in walls) solids.Remove(d); walls.Clear(); for (int i = greys.all.Count - 1; i >= 0; i--) if (greys.all[i].group >= 200) { Undress(greys.all[i]); greys.all.RemoveAt(i); } while (beasts.Count > 0) Forget(beasts[0]); for (int i = picks.Count - 1; i >= 0; i--) if (picks[i].pos.y > 500f) Remove(picks[i]); swarmOn = false; InsideLook(false); SendLamps();
         }
         void StepOut() { Vector3 at = comeBack; float yaw = comeYaw; Through(() => { LeaveInside(); at.y = land.Height(at.x, at.z); StandAt(at, yaw); land.Update(at, true); }); }
         void InsideLook(bool on)
@@ -72,7 +72,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 float d = Vector3.Distance(me, CaveDoorAt); if (d < 60f) StepCaveMouth(dt, d); if (d < 14f && mode == Mode.Fly && toastT <= 0f && !Racing) Toast("Land to go into the cave"); if (foot && me.z > CaveDoorAt.z - 1.5f && Mathf.Abs(me.x + 395f) < 5.5f && d < 7f) Through(() => GoInside(Place.Cave, new Vector3(0f, 0f, 2.5f), 0f)); StepBoarding(dt, me, foot); return;
             }
-            if (place == Place.Grove) StepGrove(dt, me - GroveO, foot); else if (place == Place.Cave) StepCave(dt, me - CaveO, foot); else StepShipIn(dt, me - ShipO, foot);
+            if (place == Place.Frog) StepParty(dt, me - PartyO, foot); else if (place == Place.Grove) StepGrove(dt, me - GroveO, foot); else if (place == Place.Cave) StepCave(dt, me - CaveO, foot); else StepShipIn(dt, me - ShipO, foot);
         }
         void StepCaveMouth(float dt, float d) { if (d < 34f && Mathf.Repeat(Time.time, 1.1f) < dt) fx.Mote(CaveDoorAt + new Vector3(Random.Range(-4f, 4f), Random.Range(1f, 5f), 2f), new Vector3(0f, 0.4f, -0.8f), new Color(0.4f, 1f, 0.95f), 0.4f, 2.2f); }
 
@@ -117,7 +117,7 @@ namespace FlexNyx.Gameplay.Realm
             if (l.z > 60f && !cavePeople) { cavePeople = true; foreach (var p in new[] { new Vector3(-7f, 0f, 76f), new Vector3(6f, 0f, 79f), new Vector3(0f, 0f, 87f) }) AddBeast(p.z > 86f ? Critter.Beetle : Critter.Wisp, CaveO + p + (p.z > 86f ? Vector3.zero : Vector3.up * 2f), null).life = 9999f; }
             if (l.z > 70f && !toldDoor && !doorOpen) { toldDoor = true; Say("Nyx", "Three mushrooms on the door, and three in this room. All of them at the same time, I think. Look behind you, too."); }
             if (partView != null && (partView.position - Me - Vector3.up).sqrMagnitude < 5f) TakePart();
-            if (l.z < 1.2f || l.x > 24.5f) { StepOut(); if (save.beam && l.x > 24f) Say("Flex", "Fresh air. Now let's see what else this can lift."); }
+            if (l.x > 24.5f) CaveSlide(); if (l.z < 1.2f) { StepOut(); if (save.beam && l.x > 24f) Say("Flex", "Fresh air. Now let's see what else this can lift."); }
         }
         float shroomUnit; float ShroomUnit(GlowShroom s) { if (shroomUnit == 0f) { var p = props.Get("LightShroomC"); shroomUnit = p != null ? p.transform.localScale.x : 1f; } return shroomUnit; }
 

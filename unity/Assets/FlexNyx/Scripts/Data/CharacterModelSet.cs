@@ -25,6 +25,9 @@ namespace FlexNyx.Data
         [Tooltip("The night people, light copies: Mystic Fox, Elder, Granny, Trickster, Little Sprout, Siren.")]
         public GameObject[] night = new GameObject[0];
 
+        [Tooltip("The thunderbird, light copy.")]
+        public GameObject thunder;
+
         static CharacterModelSet cached;
         static bool looked;
 

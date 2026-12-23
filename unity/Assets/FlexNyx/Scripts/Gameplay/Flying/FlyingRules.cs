@@ -125,7 +125,7 @@ namespace FlexNyx.Gameplay.Flying
         int slowT, magnetT, slowSpawnT, slowEvery = 2200, ghostSpawnT, ghostEvery = 3000, magSpawnT, magEvery = 2200;
 
         const int WindDuration = 420, ComboWindow = 180;
-        const float DiffSpeed = 0.95f, DiffRamp = 0.85f, DiffGap = 1.08f;   // DIFF_SET.normal
+        const float DiffRamp = 0.85f; static float DiffSpeed => 0.95f * Difficulty.FlySpeed; static float DiffGap => 1.08f * Difficulty.Room;   // DIFF_SET, see Core/Difficulty.cs
 
         public FlyingRules(string levelId, float seconds, float gameH, float gameW, FlyingTuning tuning, int lives, int seed)
         {
@@ -584,10 +584,10 @@ namespace FlexNyx.Gameplay.Flying
 
         void LoseLife(string why)
         {
-            if (God) { Invincible = t.invincibleFrames; return; }
+            if (God) { Invincible = (int)(t.invincibleFrames * Difficulty.Safe); return; }
             Lives--;
             NoDamage = false;
-            Invincible = t.invincibleFrames;
+            Invincible = (int)(t.invincibleFrames * Difficulty.Safe);
             Hurt?.Invoke(why);
             if (Course && Lives > 0) sendBack = true;
         }

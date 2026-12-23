@@ -169,9 +169,11 @@ namespace FlexNyx.EditorTools
             bool same = set.greys != null && set.greys.Length == greys.Length; for (int i = 0; same && i < greys.Length; i++) same = set.greys[i] == greys[i];
             var night = System.Array.ConvertAll(new[] { "MysticFox", "FolkElder", "FolkGranny", "FolkTrickster", "FolkSprout", "Siren" }, k => AssetDatabase.LoadAssetAtPath<GameObject>(Folder + k + "Lite.fbx"));
             same = same && set.night != null && set.night.Length == night.Length; for (int i = 0; same && i < night.Length; i++) same = set.night[i] == night[i];
+            var thunder = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "ThunderbirdLite.fbx"); same = same && set.thunder == thunder;
             if (same && set.flex == flex && set.nyx == nyx && set.flexHD == flexHD && set.nyxHD == nyxHD) return;
             set.greys = greys;
             set.night = night;
+            set.thunder = thunder;
             set.flex = flex;
             set.nyx = nyx;
             set.flexHD = flexHD;

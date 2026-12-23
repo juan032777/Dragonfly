@@ -39,7 +39,7 @@ namespace FlexNyx.Gameplay.Realm
         };
         /// <summary>The first Light Drop's three waves.</summary>
         public static readonly GreyKind[][] Waves = { new[] { GreyKind.Scout, GreyKind.Scout, GreyKind.Scout }, new[] { GreyKind.Scout, GreyKind.Scout, GreyKind.Trooper, GreyKind.Trooper }, new[] { GreyKind.Shield, GreyKind.Trooper, GreyKind.Scout, GreyKind.Scout } };
-        public const int MaxShooting = 4; public const float Body = 0.42f, Sees = 27f;
+        public static int MaxShooting => Difficulty.Shooters; public const float Body = 0.42f, Sees = 27f;
 
         public readonly List<Grey> all = new List<Grey>(); public readonly List<GreyShot> shots = new List<GreyShot>();
         readonly RealmSolids world; readonly System.Random rnd;

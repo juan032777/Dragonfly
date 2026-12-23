@@ -1032,7 +1032,7 @@ namespace FlexNyx.Gameplay.OnFoot
 #if UNITY_EDITOR
                 AutoNote("fall");
 #endif
-                if (Hurt() && phase != Phase.Playing) return;
+                if (Difficulty.FallCostsLife && Hurt() && phase != Phase.Playing) return;     // on Easy a fall only sends him back
                 flex.Respawn();
             }
 
@@ -1307,11 +1307,11 @@ namespace FlexNyx.Gameplay.OnFoot
 #if UNITY_EDITOR
             AutoNote("hit");
 #endif
-            if (god) { invincible = tuning.invincibleFrames; return false; }
+            if (god) { invincible = (int)(tuning.invincibleFrames * Difficulty.Safe); return false; }
             lives--;
             fx.Play("Hurt", 0.85f, 0.02f); fx.Burst(W(flex.X, flex.Y - 30f), new Color(1f, 0.35f, 0.4f), 14, 2.4f, 0.12f, 0.45f);
-            invincible = tuning.invincibleFrames;
-            if (lives <= 0) { phase = Phase.GameOver; fx.Play("GameOver", 0.9f, 0f); fx.StopMusic(0.8f); }
+            invincible = (int)(tuning.invincibleFrames * Difficulty.Safe);
+            if (lives <= 0) { Difficulty.Lost("foot" + (level != null ? level.name : "")); phase = Phase.GameOver; fx.Play("GameOver", 0.9f, 0f); fx.StopMusic(0.8f); }
             else if (map.checkpoints.Count > 0) BackToCheckpoint();
             return true;
         }
@@ -1507,7 +1507,7 @@ namespace FlexNyx.Gameplay.OnFoot
             if (toastT > 0f) GUI.Label(new Rect(0, 110, w, 30), toast, center);
             BogGUI(w);
             if (phase == Phase.Goal) GUI.Label(new Rect(0, H * 0.4f, w, 80), "GOAL!\n<size=16>tap jump to play again</size>", big);
-            if (phase == Phase.GameOver) GUI.Label(new Rect(0, H * 0.4f, w, 80), "GAME OVER\n<size=16>tap jump to try again</size>", big);
+            if (phase == Phase.GameOver) { GUI.Label(new Rect(0, H * 0.4f, w, 80), "GAME OVER\n<size=16>tap jump to try again</size>", big); DifficultyCard.Offer(w, H * 0.4f + 96f); }
         }
     }
 }

@@ -68,7 +68,7 @@ namespace FlexNyx.Gameplay.Flight3D
                 ShotSpawned = MakeShotView, ShotRemoved = sh => { if (sh.view != null) Destroy(sh.view.gameObject); },
                 ForkMode = !OpenAir && !OwlChase && !Lava, DeliverMode = Lava,   // Hollow Tree Run: the tree splits every third ring (HTML mode 'fork')
                 River = River, Sky = Sky, Climb = Climb,
-                SpeedMultiplier = level != null && ((Sky && level.theme == "sky") || (Climb && level.theme == "climb")) && level.flightSpeedMultiplier > 0f ? level.flightSpeedMultiplier : 1f,
+                SpeedMultiplier = level != null && ((Sky && level.theme == "sky") || (Climb && level.theme == "climb")) && level.flightSpeedMultiplier > 0f ? level.flightSpeedMultiplier * Difficulty.FlySpeed : Difficulty.FlySpeed,
                 ForkAhead = () => { Toast("↔ PICK A PATH!"); fx.Play("Whoosh", 0.5f, 0.05f); },
             };
             fire = new FlexFire(new FlyingTuning()); // same heat / overheat rules as side-scroll (ffTryFire)
@@ -565,15 +565,15 @@ namespace FlexNyx.Gameplay.Flight3D
                 if (o.view != null) o.view.gameObject.SetActive(false);
             }
             if (burned) hits.Add(null);
-            if (hits.Count > 0 && invincible <= 0 && god) invincible = tuning.invincibleFrames;
+            if (hits.Count > 0 && invincible <= 0 && god) invincible = (int)(tuning.invincibleFrames * Difficulty.Safe);
             if (hits.Count > 0 && invincible <= 0)
             {
                 if (Lava) LavaHit();
                 flash = 0.45f; fx.Play("Hurt", 0.85f, 0.02f);
                 if (OpenAir) { fx.Play("Pop", 0.6f, 0.2f); fx.Burst(nyxView.position, new Color(0.85f, 0.95f, 1f), 24, 3.5f, 0.12f, 0.7f); }
                 lives--;
-                invincible = tuning.invincibleFrames;
-                if (lives <= 0) { phase = Phase.GameOver; fx.Play("GameOver", 0.9f, 0f); fx.StopMusic(0.8f); return; }
+                invincible = (int)(tuning.invincibleFrames * Difficulty.Safe);
+                if (lives <= 0) { Difficulty.Lost("3d" + (level != null ? level.name : "")); phase = Phase.GameOver; fx.Play("GameOver", 0.9f, 0f); fx.StopMusic(0.8f); return; }
             }
             frames++;
             sim.Progress = Mathf.Min(1f, frames / (LevelSeconds * 60f));
@@ -666,7 +666,7 @@ namespace FlexNyx.Gameplay.Flight3D
             if (toastT > 0f) { if (Event.current.type == EventType.Repaint) toastT -= Time.deltaTime; GUI.Label(new Rect(12, h * (OwlChase ? 0.24f : 0.2f), w - 24, 52), toast, center); }
             if (phase != Phase.Playing) { var pc = GUI.color; GUI.color = new Color(0f, 0f, 0f, 0.55f); GUI.DrawTexture(new Rect(0, h * 0.4f - 10, w, 100), Texture2D.whiteTexture); GUI.color = pc; }
             if (phase == Phase.Cleared) GUI.Label(new Rect(0, h * 0.4f, w, 80), "LEVEL CLEAR\n<size=16>tap to fly again</size>", big);
-            if (phase == Phase.GameOver) GUI.Label(new Rect(0, h * 0.4f, w, 80), "GAME OVER\n<size=16>tap to try again</size>", big);
+            if (phase == Phase.GameOver) { GUI.Label(new Rect(0, h * 0.4f, w, 80), "GAME OVER\n<size=16>tap to try again</size>", big); DifficultyCard.Offer(w, h * 0.4f + 96f); }
         }
     }
 }

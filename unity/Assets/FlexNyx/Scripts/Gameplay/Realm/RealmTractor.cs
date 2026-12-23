@@ -9,7 +9,7 @@ namespace FlexNyx.Gameplay.Realm
     /// </summary>
     public partial class RealmLevel
     {
-        class Mark { public Vector3 pos; public float r = 1f; public bool inside, heavy; public System.Func<bool> live = () => true; public System.Action<float, Vector3> hit; public Transform view; }
+        class Mark { public Vector3 pos; public float r = 1f; public bool inside, heavy, foe; public System.Func<bool> live = () => true; public System.Action<float, Vector3> hit; public Transform view; }
         readonly List<Mark> marks = new List<Mark>(); Mark aimMark;
         bool HitMark(Vector3 p, float power, Vector3 dir, bool heavy) { for (int i = 0; i < marks.Count; i++) { var m = marks[i]; float r = m.r + (heavy ? 0.9f : 0f); if ((m.pos - p).sqrMagnitude > r * r || !m.live()) continue; if (m.heavy && !heavy) { fx.Play("Ting", 0.5f, 0.1f, 0.1f); if (toastT <= 0f) Toast(save.beam ? "Throw something heavy at it" : "Too strong to shoot"); return true; } m.hit(power, dir); return true; } return false; }
 
@@ -32,7 +32,7 @@ namespace FlexNyx.Gameplay.Realm
             foreach (var g in greys.all) if (g.Alive && g.kind == GreyKind.Scout && g.state != Grey.State.Hover) { float s = Score(g.Chest) - 1.5f; if (s < best) { best = s; grabLoose = null; grabBreak = null; grabGrey = g; } }
             return best < 1e8f;
         }
-        bool beamCan; bool BeamShown => save.beam && (Loaded || beamCan || PullReady);
+        bool beamCan; bool BeamShown => save.beam && !Seated && (Loaded || beamCan || PullReady);
 
         void StepTractor(float dt)
         {

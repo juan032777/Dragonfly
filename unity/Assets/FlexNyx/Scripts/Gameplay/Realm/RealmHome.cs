@@ -67,11 +67,11 @@ namespace FlexNyx.Gameplay.Realm
         static readonly Vector3[] HomeWay = { new Vector3(56f, 9f, -360f), new Vector3(30f, 34f, -372f), new Vector3(-40f, 46f, -424f), new Vector3(-110f, 40f, -452f), new Vector3(-168f, 46f, -392f), new Vector3(-150f, 58f, -290f), new Vector3(-84f, 66f, -190f), new Vector3(-20f, 72f, -96f), new Vector3(30f, 76f, -46f) };
         static Vector3 OnWay(float u) { float f = Mathf.Clamp(u, 0f, 0.9999f) * (HomeWay.Length - 1); int i = (int)f; float t = f - i; Vector3 a = HomeWay[Mathf.Max(0, i - 1)], b = HomeWay[i], c = HomeWay[i + 1], d = HomeWay[Mathf.Min(HomeWay.Length - 1, i + 2)]; return 0.5f * (2f * b + (c - a) * t + (2f * a - 5f * b + 4f * c - d) * t * t + (3f * b - a - 3f * c + d) * t * t * t); }
 
-        void FlyHome() => Through(() =>
+        void FlyHome() => Through(FlyHomeNow); void FlyHomeNow()
         {
             LeaveInside(); if (Clock > SunsetAt - 30f && Clock < SunriseAt + HalfTurn) MoveClock(SunriseAt + HalfTurn); save.awake = true; GameState.Save(); Hush(); scene = 0.001f; rumble = -1; shipGone = false; swarmOn = false; swarmCount = 360; fx.StopMusic(0.8f); greys.shots.ForEach(s => s.on = false); ClearHull();
             bubble.gameObject.SetActive(false); walk.Reset(new Vector3(30f, land.Height(30f, -396f), -396f), 0f); flexView.gameObject.SetActive(false); rider?.SetVisible(true); nyxView.position = HomeWay[0] + Vector3.down * 200f; land.Update(new Vector3(20f, 14f, -398f), true);
-        });
+        }
         void OpenEyes(float k)
         {
             for (int s = 0; s < 2; s++)

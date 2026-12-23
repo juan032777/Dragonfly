@@ -74,7 +74,7 @@ namespace FlexNyx.Gameplay.Realm
                 StepCamp(p, dt);
                 float d = Vector3.Distance(p.at, me); if (p.away > 0f) p.away -= dt;
                 if (!p.here && d < 140f && p.away <= 0f) { p.here = true; for (int i = 0; i < p.who.Length; i++) { float a = i * 2.4f, r = i == 0 ? 0f : 4f + i; Vector3 at = p.at + new Vector3(Mathf.Sin(a) * r, 1f, Mathf.Cos(a) * r); AddGrey(p.who[i], at, p.group, p.roam, false).asleep = Night && posts.IndexOf(p) == 1; } }
-                else if (p.here && greys.Alive(p.group) == 0) { p.here = false; p.away = 240f; CampBeaten(posts.IndexOf(p)); if (there && d < 90f) { fx.Play("Star", 0.6f); Drop(PickKind.Ammo, Gun.None, 0, p.at + Vector3.up); if (p.who.Length > 2) Drop(PickKind.Heart, Gun.None, 0, p.at + new Vector3(1.5f, 1f, 0.5f)); } }
+                else if (p.here && greys.Alive(p.group) == 0 && !CampBusy(posts.IndexOf(p), dt)) { p.here = false; p.away = 240f; CampBeaten(posts.IndexOf(p)); if (there && d < 90f) { fx.Play("Star", 0.6f); Drop(PickKind.Ammo, Gun.None, 0, p.at + Vector3.up); if (p.who.Length > 2) Drop(PickKind.Heart, Gun.None, 0, p.at + new Vector3(1.5f, 1f, 0.5f)); } }
                 else if (p.here && d > 185f) { p.here = false; for (int i = greys.all.Count - 1; i >= 0; i--) if (greys.all[i].group == p.group) { Undress(greys.all[i]); greys.all.RemoveAt(i); } }
             }
             if (place == Place.Out) StepLife(dt); else StepSmoke(dt);
@@ -102,7 +102,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>A camp has a small ship hanging over it and a tall green light. When the camp is beaten the ship flees.</summary>
         void StepCamp(Post p, float dt)
         {
-            bool busy = p.away <= 0f; p.up = Mathf.MoveTowards(p.up, busy ? 0f : 1f, dt * 0.3f); float eye = Vector3.Distance(p.at, cam.transform.position); bool on = p.up < 1f; if (p.ship.gameObject.activeSelf != on) p.ship.gameObject.SetActive(on);
+            bool busy = p.away <= 0f; p.up = Mathf.MoveTowards(p.up, busy && !(gunner != null && posts.IndexOf(p) == 2) ? 0f : 1f, dt * 0.3f); float eye = Vector3.Distance(p.at, cam.transform.position); bool on = p.up < 1f; if (p.ship.gameObject.activeSelf != on) p.ship.gameObject.SetActive(on);
             if (on) { p.ship.position = p.at + Vector3.up * (11f + Mathf.Sin(Time.time * 0.8f + p.at.x) * 0.5f + 160f * p.up * p.up); p.ship.Rotate(0f, 22f * dt, 0f); } bool lit = p.up < 0.05f && eye < 700f; if (p.beam.gameObject.activeSelf != lit) p.beam.gameObject.SetActive(lit); if (lit) { float wide = Mathf.Max(1.6f, eye * 0.010f); p.beam.localScale = new Vector3(wide, 95f, wide); }
         }
 

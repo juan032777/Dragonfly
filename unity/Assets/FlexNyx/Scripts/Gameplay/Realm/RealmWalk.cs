@@ -15,6 +15,8 @@ namespace FlexNyx.Gameplay.Realm
         public Vector3 Position; public Vector2 Velocity; public float VY, Yaw;
         public bool OnGround { get; private set; }
         public bool JustJumped, JustDoubled, JustBounced, JustLanded, LandedHard, InDeepWater;
+        /// <summary>He can glide: hold JUMP while falling. force = the first time, whatever he holds.</summary>
+        public bool glide, force; public bool Gliding { get; private set; }
         bool canDouble; float airTime, pressed = 9f;
         /// <summary>The last dry, flat place he stood: where Nyx puts him back.</summary>
         public Vector3 Safe { get; private set; }
@@ -27,7 +29,7 @@ namespace FlexNyx.Gameplay.Realm
         public void Step(Vector2 move, bool press, bool held, float dt)
         {
             JustJumped = JustDoubled = JustBounced = JustLanded = LandedHard = false; move = Vector2.ClampMagnitude(move, 1f);
-            Velocity = Vector2.MoveTowards(Velocity, move * runSpeed, (OnGround ? accel : airAccel) * dt);
+            Gliding = glide && (held || force) && !OnGround && VY < 0.5f && airTime > 0.22f && !canDouble || force && !OnGround && VY < 0f; Velocity = Vector2.MoveTowards(Velocity, Gliding && move.sqrMagnitude < 0.04f ? new Vector2(Mathf.Sin(Yaw * Mathf.Deg2Rad), Mathf.Cos(Yaw * Mathf.Deg2Rad)) * 8f : move * runSpeed * (Gliding ? 1.45f : 1f), (OnGround ? accel : airAccel) * dt);
             if (move.sqrMagnitude > 0.02f) Yaw = Mathf.MoveTowardsAngle(Yaw, Mathf.Atan2(move.x, move.y) * Mathf.Rad2Deg, turn * dt);
             pressed = press ? 0f : pressed + dt; airTime = OnGround ? 0f : airTime + dt;
             if (pressed < 0.12f && (OnGround || (airTime < 0.1f && VY <= 0f))) { VY = jump; OnGround = false; airTime = 1f; canDouble = true; pressed = 9f; JustJumped = true; }
@@ -41,13 +43,13 @@ namespace FlexNyx.Gameplay.Realm
             }
             Position.x += go.x; Position.z += go.y; world.Push(ref Position, Radius, Height);
 
-            VY -= gravity * (held && VY > 0f ? 0.78f : 1f) * dt; VY = Mathf.Max(VY, -42f); Position.y += VY * dt;
+            VY -= gravity * (held && VY > 0f ? 0.78f : 1f) * dt; VY = Mathf.Max(VY, Gliding ? Mathf.Min(VY + 60f * dt, -2.4f) : -42f); Position.y += VY * dt;
             float floor = world.Floor(Position.x, Position.z, Mathf.Max(y0, Position.y), out float bounce);
             if (Position.y <= floor || (OnGround && VY <= 0f && Position.y - floor < 0.7f))
             {
                 bool was = OnGround; float fall = -VY; Position.y = floor;
                 if (bounce > 0f && !was) { Launch(bounce); return; }
-                VY = 0f; OnGround = true; canDouble = true; if (!was) { JustLanded = true; LandedHard = fall > hardLanding && floor > 0f; }
+                VY = 0f; OnGround = true; canDouble = true; Gliding = force = false; if (!was) { JustLanded = true; LandedHard = fall > hardLanding && floor > 0f; }
                 bool earth = floor <= land.Height(Position.x, Position.z) + 0.02f; float s = earth ? land.Slope(Position.x, Position.z, out var up) : Zero(out up);
                 if (s > tooSteep) { var d = -up * (6f + 5f * s) * dt; Position.x += d.x; Position.z += d.y; Velocity *= 0.9f; }
                 else if (floor > 0.15f && s < 0.6f) Safe = Position;

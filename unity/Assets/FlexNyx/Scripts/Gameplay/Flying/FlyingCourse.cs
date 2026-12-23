@@ -174,7 +174,7 @@ namespace FlexNyx.Gameplay.Flying
             // 3. Set piece: the squeeze. Giant trunks closing in, ending in a corridor.
             Orb(5700f, 430f, PickupKind.Ghost);
             // They move: each pair starts wide open, groans and closes in as Nyx comes near, and the later ones crash shut behind her.
-            float[] mid = { 450f, 350f, 500f, 610f, 440f, 310f }, gap = SqueezeGaps;
+            float[] mid = { 450f, 350f, 500f, 610f, 440f, 310f }, gap = System.Array.ConvertAll(SqueezeGaps, g => g * Mathf.Lerp(1f, Difficulty.Room, 0.7f));
             for (int i = 0; i < mid.Length; i++)
             {
                 float w = 5960f + i * 340f;
@@ -225,7 +225,7 @@ namespace FlexNyx.Gameplay.Flying
             {
                 float w = 16620f + i * DashStep, from = i == 0 ? 450f : dashMid[i - 1];
                 Trail(w - DashStep * 0.7f, Mathf.Lerp(from, dashMid[i], 0.35f), w + 60f, dashMid[i], 8);
-                Moving(w, dashMid[i], DashGap, 60f, 0f, bend[i], false, 480f, 165f);
+                Moving(w, dashMid[i], DashGap * Mathf.Lerp(1f, Difficulty.Room, 0.7f), 60f, 0f, bend[i], false, 480f, 165f);
             }
             // Silk blown across two of the gaps: shoot it open at full speed, or slip past it.
             CocoonAt(16620f + DashStep * 2f, 560f, blocks: true); CocoonAt(16620f + DashStep * 4f, 600f, blocks: true);

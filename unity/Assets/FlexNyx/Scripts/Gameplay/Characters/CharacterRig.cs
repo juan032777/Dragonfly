@@ -54,6 +54,12 @@ namespace FlexNyx.Gameplay
             return Spawn(m.night[who], parent, Vector3.forward, Vector3.forward, height, height, b => b.size.y);
         }
 
+        /// <summary>Spawns the thunderbird this wide from wingtip to wingtip, facing forward.</summary>
+        public static CharacterRig SpawnThunder(Transform parent, float span)
+        {
+            var m = Models; return m == null || m.thunder == null ? null : Spawn(m.thunder, parent, Vector3.forward, Vector3.forward, span, span, b => b.size.x);
+        }
+
         /// <summary>Puts the model in the first frame of a clip right now (for fitting things into hands).</summary>
         public void Hold(string clip) { if (Anim == null || Anim[clip] == null) return; Anim.Play(clip); Anim[clip].time = 0f; Anim.Sample(); current = clip; }
 

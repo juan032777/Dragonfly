@@ -61,6 +61,10 @@ namespace FlexNyx.Save
         public int blooms, fliesCaught;                      // sleeping flowers woken (one bit each), and all fireflies caught
         public bool folkFriend, trickster, foxGift;          // the forest folk trust Flex, he has caught the Trickster once, the fox has shown him something
         public bool note, shell, pearl, sawFalls, groveChest;            // the scratched note, the siren's shell, the Moon Pearl, and he has seen the waterfall
+        public bool thunder, sawStorm, sawHunt, toldStone, stoneChest, softFlash; public int feathers, stones, heartPieces;      // the thunderbird has bowed to him, he has seen a storm, and storm feathers in the Bag
+        public int bigs;                                     // big adventures done, one bit each: see enum Big_ in RealmAdventure.cs
+        public List<int> explored = new List<int>();         // the map page: 32 rows of 32 squares, one bit each
+        public int looks, hearts9, drawings, waveMedal, saved, geraldFlights; public float hordeBest;   // lookouts, heart pieces and treasure drawings found (bits), best wave medal, creatures saved from the beam, Gerald's lessons, best Horde wave
         public bool sawNight;                                // Nyx has said her words about the first night
         public bool glow = true;                             // bloom on or off (pause card)
         public int flySpeed = 1, runSpeed = 1;               // the speeds being tried out (pause card)
@@ -226,6 +230,7 @@ namespace FlexNyx.Save
     {
         public string difficulty = "normal"; // fn_difficulty: easy, normal, hard
         public bool difficultyPicked;        // fn_diff_picked
+        public bool easyOffered;             // Easy has been offered after three game overs in one place
         public bool banter = true;           // fn_banter ('1' meant off in the HTML game)
         public bool sfx = true;              // not saved in the HTML game
         public bool music = true;
