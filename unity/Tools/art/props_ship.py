@@ -8,7 +8,7 @@ import bpy, bmesh
 from mathutils import Vector, Matrix
 import props_realm as P
 from props_realm import Build, PLC, uu, R, rooms, surf
-P.COL.update({'sw': '#c3cec7', 'sw2': '#adbbb4', 'sw3': '#94a59f', 'sdk': '#3a474c', 'sdk2': '#2c363c', 'sblk': '#15131f', 'sblk2': '#231f33', 'mothglow': ('#8f6bff', .85), 'mothdim': ('#5a45a8', .45), 'mothlit': ('#efe4ff', 1.0), 'wayg': ('#9dffc9', 1.0), 'wpan': '#a9b8b6', 'wpan2': '#97a8a7', 'wlow': '#55656a', 'fplate': '#66787c', 'fplate2': '#5a6b70', 'fgrate': '#404d53', 'rust': '#8a6a55', 'screen': ('#7fe8c4', .75), 'cloth': '#7d6b90', 'lampw': ('#f1f6ff', 1.0), 'scrg': ('#35c763', .75), 'scry': ('#ffe34a', 1.0), 'scrp': ('#a06bff', .85), 'scro': ('#ff8f35', .9)})
+P.COL.update({'sw': ('#dbe6de', .13), 'sw2': ('#c3d0c8', .11), 'sw3': ('#a5b5af', .07), 'sdk': '#3a474c', 'sdk2': '#2c363c', 'sblk': '#15131f', 'sblk2': '#231f33', 'mothglow': ('#8f6bff', .85), 'mothdim': ('#5a45a8', .45), 'mothlit': ('#efe4ff', 1.0), 'wayg': ('#3dffa0', 1.0), 'wpan': '#a9b8b6', 'wpan2': '#97a8a7', 'wlow': '#55656a', 'fplate': '#66787c', 'fplate2': '#5a6b70', 'fgrate': '#404d53', 'rust': '#8a6a55', 'screen': ('#7fe8c4', .75), 'cloth': '#7d6b90', 'lampw': ('#f1f6ff', 1.0), 'scrg': ('#35c763', .75), 'scry': ('#ffe34a', 1.0), 'scrp': ('#a06bff', .85), 'scro': ('#ff8f35', .9)})
 P.NAMES[:] = list(P.COL)
 
 class Ship(Build):

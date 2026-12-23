@@ -55,7 +55,7 @@ namespace FlexNyx.Gameplay.Realm
         void StepOut() { Vector3 at = comeBack; float yaw = comeYaw; Through(() => { LeaveInside(); at.y = land.Height(at.x, at.z); StandAt(at, yaw); land.Update(at, true); }); }
         void InsideLook(bool on)
         {
-            sky.gameObject.SetActive(!on); cam.farClipPlane = on ? 170f : 1700f; mood = 0f; if (!on) { RealmLight.Clock(Clock); RealmLight.Mood(cam, 0f); RealmLight.Fog(260f, 1500f); fx.PlayMusic(RealmMusic, 2f); return; }
+            sky.gameObject.SetActive(!on); cam.farClipPlane = on ? 170f : 1700f; mood = 0f; Shader.SetGlobalVector("_RealmOut", Vector4.zero); if (on) { float g = place == Place.Ship ? 0.6f : 1f; still.SetFloat("_Glow", g); glowMat.SetFloat("_Glow", 1.15f); } if (!on) { RealmLight.Clock(Clock); RealmLight.Mood(cam, 0f); RealmLight.Fog(260f, 1500f); fx.PlayMusic(RealmMusic, 2f); return; }
             if (place == Place.Grove) RealmLight.Inside(cam, new Color(0.50f, 0.60f, 0.78f), new Color(0.32f, 0.44f, 0.52f), new Color(0.05f, 0.12f, 0.18f), 22f, 95f, 0.7f); else if (place == Place.Cave) RealmLight.Inside(cam, new Color(0.34f, 0.32f, 0.48f), new Color(0.20f, 0.19f, 0.32f), new Color(0.035f, 0.03f, 0.07f), 14f, 75f, 0.42f); else RealmLight.Inside(cam, new Color(0.40f, 0.47f, 0.50f), new Color(0.24f, 0.29f, 0.32f), new Color(0.05f, 0.08f, 0.10f), 30f, 130f, 0.75f);
         }
         /// <summary>Walls that can open: doors, the cracked wall, floor panels that fall.</summary>

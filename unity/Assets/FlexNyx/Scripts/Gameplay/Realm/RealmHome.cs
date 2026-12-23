@@ -53,7 +53,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             if (mothMesh == null) return; if (swarmOn && place == Place.Ship) { Vector3 want = Me + Vector3.up * 3f; swarmAt = (swarmAt - want).sqrMagnitude > 1600f ? want : Vector3.Lerp(swarmAt, want, 1f - Mathf.Exp(-1.6f * dt)); swarmWide = 6f; }
             int n = swarmOn ? Mathf.Min(swarmCount, swarmM.Length) : 0; if (n > 0) SendMoths(n, swarmAt, swarmWide, swarmWide * 0.55f, place == Place.Ship ? 0.42f : 0.62f, 0);
-            if (place != Place.Ship) return; int per = 26; foreach (var t in tanks) if (!t.open && (t.pos - Me).sqrMagnitude < 55f * 55f) SendMoths(per, t.pos + Vector3.up * 3.8f, 1.2f, 2.3f, 0.36f, (int)t.pos.z);
+            if (place != Place.Ship) return;
         }
         void SendMoths(int n, Vector3 c, float wide, float high, float size, int seed)
         {
@@ -69,7 +69,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void FlyHome() => Through(() =>
         {
-            LeaveInside(); if (Clock > SunsetAt - 30f && Clock < SunriseAt + HalfTurn) MoveClock(SunriseAt + HalfTurn); save.awake = true; GameState.Save(); Hush(); scene = 0.001f; rumble = -1; shipGone = false; swarmOn = false; swarmCount = 360; fx.StopMusic(0.8f); greys.shots.ForEach(s => s.on = false); if (shipHull != null) { solids.Remove(shipHull); shipHull = null; }
+            LeaveInside(); if (Clock > SunsetAt - 30f && Clock < SunriseAt + HalfTurn) MoveClock(SunriseAt + HalfTurn); save.awake = true; GameState.Save(); Hush(); scene = 0.001f; rumble = -1; shipGone = false; swarmOn = false; swarmCount = 360; fx.StopMusic(0.8f); greys.shots.ForEach(s => s.on = false); ClearHull();
             bubble.gameObject.SetActive(false); walk.Reset(new Vector3(30f, land.Height(30f, -396f), -396f), 0f); flexView.gameObject.SetActive(false); rider?.SetVisible(true); nyxView.position = HomeWay[0] + Vector3.down * 200f; land.Update(new Vector3(20f, 14f, -398f), true);
         });
         void OpenEyes(float k)

@@ -344,14 +344,14 @@ namespace FlexNyx.Gameplay.Realm
         {
             if (UnityEngine.InputSystem.Keyboard.current.shiftKey.isPressed && place == Place.Ship && alarm) { FlyHome(); return; }
             if (UnityEngine.InputSystem.Keyboard.current.shiftKey.isPressed && place != Place.Out) { Vector3 on = Me + Vector3.forward * 12f; StandAt(on, 0f); return; }     // shift+V: 12 m further inside
-            Hush(); glance = 0f; introDone = toldHow = true; save.welcomed = true; int s = skip++ % 7; void Fly(Vector3 p, float yaw) { LeaveInside(); flexView.gameObject.SetActive(false); rider?.SetVisible(true); sim.Reset(p, yaw); camPos = p - sim.Forward * 7f + Vector3.up * 3f; Set(Mode.Fly); land.Update(p, true); }
+            Hush(); glance = 0f; introDone = toldHow = true; save.welcomed = true; int s = skip++ % 8; void Fly(Vector3 p, float yaw) { LeaveInside(); flexView.gameObject.SetActive(false); rider?.SetVisible(true); sim.Reset(p, yaw); camPos = p - sim.Forward * 7f + Vector3.up * 3f; Set(Mode.Fly); land.Update(p, true); }
             if (s == 0) { LeaveInside(); StandAt(CaveDoorAt + new Vector3(0f, 0f, -9f), 0f); land.Update(Me, true); } if (s == 1) { LeaveInside(); GoInside(Place.Cave, new Vector3(0f, 0f, 72f), 0f); }
-            if (s == 2) { LeaveInside(); save.shipDown = save.awake = false; pull = 0f; if (shipHull != null) { solids.Remove(shipHull); shipHull = null; } cargoShip.gameObject.SetActive(true); save.beam = true; save.campsBeaten = 15; save.frogs = 7; save.raceMedal = Mathf.Max(1, save.raceMedal); foreach (var p in posts) { p.away = 99999f; p.here = false; SendAway(p.group); } prisoners.Clear(); Fly(new Vector3(-4f, ShipHigh, -400f), 60f); } if (s == 3) { pull = 0.995f; save.beam = true; }
-            if (s == 4) { save.shipDown = true; LandShip(); if (place != Place.Ship) GoInside(Place.Ship, new Vector3(0f, 0f, 2.5f), 0f); } if (s == 5) { stage = 1; SendAway(GuardGroup); SendAway(HallGroup); StandAt(ShipO + new Vector3(0f, 0f, 64f), 0f); } if (s == 6) foreach (var t in tanks.ToArray()) { HitTank(t, 99f); SendAway(HoldGroup); }
+            if (s == 2) { LeaveInside(); save.shipDown = save.awake = false; pull = 0f; ClearHull(); cargoShip.gameObject.SetActive(true); save.beam = true; save.campsBeaten = 15; save.frogs = 7; save.raceMedal = Mathf.Max(1, save.raceMedal); foreach (var p in posts) { p.away = 99999f; p.here = false; SendAway(p.group); } prisoners.Clear(); Fly(new Vector3(-4f, ShipHigh, -400f), 60f); } if (s == 3) { pull = 0.995f; save.beam = true; }
+            if (s == 4) { LeaveInside(); save.shipDown = true; LandShip(); StandAt(new Vector3(24f, land.Height(24f, -364f), -364f), 84f); land.Update(Me, true); } if (s == 5) { save.shipDown = true; LandShip(); if (place != Place.Ship) GoInside(Place.Ship, new Vector3(0f, 0f, 2.5f), 0f); } if (s == 6) { stage = 1; SendAway(GuardGroup); SendAway(HallGroup); StandAt(ShipO + new Vector3(0f, 0f, 64f), 0f); } if (s == 7) foreach (var t in tanks.ToArray()) { HitTank(t, 99f); SendAway(HoldGroup); }
         }
 
         void OnApplicationPause(bool p) { if (p) GameState.SaveIfDirty(); }
-        void OnDestroy() { Time.timeScale = 1f; Pale(0f, 0f); Shader.SetGlobalFloat("_RealmLamps", 0f); if (cam != null) { RealmLight.Clock(0f); RealmLight.Mood(cam, 0f); } GameState.SaveIfDirty(); }
+        void OnDestroy() { Time.timeScale = 1f; Pale(0f, 0f); Shader.SetGlobalVector("_RealmOut", Vector4.zero); Shader.SetGlobalFloat("_RealmLamps", 0f); if (cam != null) { RealmLight.Clock(0f); RealmLight.Mood(cam, 0f); } GameState.SaveIfDirty(); }
 
         bool testKeys;
         int tour = -1, spot = -1, patrolTour, crateTour, chestTour, frogTour, geraldTour;
