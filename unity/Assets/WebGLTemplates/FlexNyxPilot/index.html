@@ -35,7 +35,8 @@ try { delete WebAssembly.promising; delete WebAssembly.Suspending; } catch (e) {
 // Phones only allow sound after a tap. The game's sound is made here and woken in that same tap, so the title music can start by itself.
 (function () {
   try {
-    var AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), F = function () { return ac; }; F.prototype = AC.prototype; window.AudioContext = window.webkitAudioContext = F;
+    var AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), F = function () { setTimeout(function () { if (ac.state === 'running' && ac.onstatechange) ac.onstatechange(); }, 0); return ac; };      // the film already woke the sound, so tell the game: it waits for this signal and holds every sound until it comes
+    F.prototype = AC.prototype; window.AudioContext = window.webkitAudioContext = F;
     var wake = function () { if (ac.state !== 'running' && ac.resume) ac.resume(); }; ['touchend', 'mousedown', 'keydown'].forEach(function (e) { document.addEventListener(e, wake, true); });
   } catch (e) {}
   var load = document.getElementById('load'), tap = document.getElementById('tap'), film = document.getElementById('film'), logo = document.getElementById('logo'), wait = document.getElementById('wait'), stage = 0, since = 0, ready = false;
