@@ -794,7 +794,7 @@ namespace FlexNyx.Gameplay.Flying
                 else if (nyx.VY < -0.5f || phase == Phase.Ready) nyxRig.Play("Fly", 0.08f, 1.4f);
                 else nyxRig.Play("Glide", 0.25f);
             }
-            if (flexRig != null) flexRig.Play(fire.Held || fire.Shots.Count > 0 ? "Fire" : "Ride", 0.12f);
+            if (flexRig != null) { flexRig.Play("Ride", 0.12f); if (fire.Held || fire.Shots.Count > 0) GloveAim.On(flexRig).Point(Vector3.right, 0.3f); }
 
             for (int i = 0; i < fireflies.Count; i++)
             {

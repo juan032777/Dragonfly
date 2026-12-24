@@ -1,6 +1,295 @@
 {
  "materials": [
   {
+   "name": "Flex_suit",
+   "color": [
+    0.0902,
+    0.102,
+    0.1294
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.255,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Flex_gun",
+   "color": [
+    0.2627,
+    0.2902,
+    0.3451
+   ],
+   "metallic": 0.85,
+   "smoothness": 0.561,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Flex_green",
+   "color": [
+    0.1451,
+    0.6588,
+    0.3059
+   ],
+   "metallic": 0.45,
+   "smoothness": 0.657,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Flex_dgreen",
+   "color": [
+    0.0431,
+    0.2275,
+    0.1412
+   ],
+   "metallic": 0.45,
+   "smoothness": 0.657,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Flex_gold",
+   "color": [
+    0.8863,
+    0.6588,
+    0.1961
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.646,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Flex_glow",
+   "color": [
+    1.0,
+    0.4784,
+    0.1098
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.68,
+   "emission": [
+    1.0,
+    0.4157,
+    0.0627
+   ],
+   "emissionStrength": 1.15,
+   "alpha": 1.0
+  },
+  {
+   "name": "Flex_gem0",
+   "color": [
+    0.0706,
+    0.0863,
+    0.1098
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.793,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Flex_gem1",
+   "color": [
+    0.0706,
+    0.0863,
+    0.1098
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.793,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Flex_gem2",
+   "color": [
+    0.0706,
+    0.0863,
+    0.1098
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.793,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Flex_gem3",
+   "color": [
+    0.0706,
+    0.0863,
+    0.1098
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.793,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Flex_gem4",
+   "color": [
+    0.0706,
+    0.0863,
+    0.1098
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.793,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Flex_water",
+   "color": [
+    0.2471,
+    0.8471,
+    1.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.765,
+   "emission": [
+    0.1333,
+    0.749,
+    1.0
+   ],
+   "emissionStrength": 1.5,
+   "alpha": 1.0
+  },
+  {
+   "name": "Flex_scar",
+   "color": [
+    0.7059,
+    0.7608,
+    0.7137
+   ],
+   "metallic": 0.8,
+   "smoothness": 0.51,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Flex_mark",
+   "color": [
+    0.902,
+    1.0,
+    0.9412
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.34,
+   "emission": [
+    0.749,
+    1.0,
+    0.8471
+   ],
+   "emissionStrength": 0.35,
+   "alpha": 1.0
+  },
+  {
+   "name": "Flex_wing",
+   "color": [
+    0.5529,
+    1.0,
+    0.7059
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.765,
+   "emission": [
+    0.302,
+    1.0,
+    0.5882
+   ],
+   "emissionStrength": 0.35,
+   "alpha": 0.42
+  },
+  {
+   "name": "Flex_visor",
+   "color": [
+    0.0275,
+    0.0353,
+    0.051
+   ],
+   "metallic": 0.2,
+   "smoothness": 0.857,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "alpha": 1.0
+  },
+  {
+   "name": "Flex_eye",
+   "color": [
+    1.0,
+    0.8471,
+    0.2902
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.68,
+   "emission": [
+    1.0,
+    0.7765,
+    0.1804
+   ],
+   "emissionStrength": 1.5,
+   "alpha": 1.0
+  },
+  {
    "name": "Nyx_dviolet",
    "color": [
     0.1686,
@@ -373,295 +662,6 @@
    ],
    "emissionStrength": 0.42,
    "alpha": 0.5
-  },
-  {
-   "name": "Flex_suit",
-   "color": [
-    0.0902,
-    0.102,
-    0.1294
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.255,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emissionStrength": 0.0,
-   "alpha": 1.0
-  },
-  {
-   "name": "Flex_gun",
-   "color": [
-    0.2627,
-    0.2902,
-    0.3451
-   ],
-   "metallic": 0.85,
-   "smoothness": 0.561,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emissionStrength": 0.0,
-   "alpha": 1.0
-  },
-  {
-   "name": "Flex_green",
-   "color": [
-    0.1451,
-    0.6588,
-    0.3059
-   ],
-   "metallic": 0.45,
-   "smoothness": 0.657,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emissionStrength": 0.0,
-   "alpha": 1.0
-  },
-  {
-   "name": "Flex_dgreen",
-   "color": [
-    0.0431,
-    0.2275,
-    0.1412
-   ],
-   "metallic": 0.45,
-   "smoothness": 0.657,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emissionStrength": 0.0,
-   "alpha": 1.0
-  },
-  {
-   "name": "Flex_gold",
-   "color": [
-    0.8863,
-    0.6588,
-    0.1961
-   ],
-   "metallic": 1.0,
-   "smoothness": 0.646,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emissionStrength": 0.0,
-   "alpha": 1.0
-  },
-  {
-   "name": "Flex_glow",
-   "color": [
-    1.0,
-    0.4784,
-    0.1098
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.68,
-   "emission": [
-    1.0,
-    0.4157,
-    0.0627
-   ],
-   "emissionStrength": 1.15,
-   "alpha": 1.0
-  },
-  {
-   "name": "Flex_gem0",
-   "color": [
-    0.0706,
-    0.0863,
-    0.1098
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.793,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emissionStrength": 0.0,
-   "alpha": 1.0
-  },
-  {
-   "name": "Flex_gem1",
-   "color": [
-    0.0706,
-    0.0863,
-    0.1098
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.793,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emissionStrength": 0.0,
-   "alpha": 1.0
-  },
-  {
-   "name": "Flex_gem2",
-   "color": [
-    0.0706,
-    0.0863,
-    0.1098
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.793,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emissionStrength": 0.0,
-   "alpha": 1.0
-  },
-  {
-   "name": "Flex_gem3",
-   "color": [
-    0.0706,
-    0.0863,
-    0.1098
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.793,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emissionStrength": 0.0,
-   "alpha": 1.0
-  },
-  {
-   "name": "Flex_gem4",
-   "color": [
-    0.0706,
-    0.0863,
-    0.1098
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.793,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emissionStrength": 0.0,
-   "alpha": 1.0
-  },
-  {
-   "name": "Flex_water",
-   "color": [
-    0.2471,
-    0.8471,
-    1.0
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.765,
-   "emission": [
-    0.1333,
-    0.749,
-    1.0
-   ],
-   "emissionStrength": 1.5,
-   "alpha": 1.0
-  },
-  {
-   "name": "Flex_scar",
-   "color": [
-    0.7059,
-    0.7608,
-    0.7137
-   ],
-   "metallic": 0.8,
-   "smoothness": 0.51,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emissionStrength": 0.0,
-   "alpha": 1.0
-  },
-  {
-   "name": "Flex_mark",
-   "color": [
-    0.902,
-    1.0,
-    0.9412
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.34,
-   "emission": [
-    0.749,
-    1.0,
-    0.8471
-   ],
-   "emissionStrength": 0.35,
-   "alpha": 1.0
-  },
-  {
-   "name": "Flex_wing",
-   "color": [
-    0.5529,
-    1.0,
-    0.7059
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.765,
-   "emission": [
-    0.302,
-    1.0,
-    0.5882
-   ],
-   "emissionStrength": 0.35,
-   "alpha": 0.42
-  },
-  {
-   "name": "Flex_visor",
-   "color": [
-    0.0275,
-    0.0353,
-    0.051
-   ],
-   "metallic": 0.2,
-   "smoothness": 0.857,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emissionStrength": 0.0,
-   "alpha": 1.0
-  },
-  {
-   "name": "Flex_eye",
-   "color": [
-    1.0,
-    0.8471,
-    0.2902
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.68,
-   "emission": [
-    1.0,
-    0.7765,
-    0.1804
-   ],
-   "emissionStrength": 1.5,
-   "alpha": 1.0
   },
   {
    "name": "Grey_suit",

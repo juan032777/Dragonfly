@@ -103,34 +103,57 @@ namespace FlexNyx.Gameplay.Realm
         void CloseRing() { ringOpen = false; ringPick = -1; Time.timeScale = 1f; }
         Vector2 RingAt(int i) { float a = (88f + i * 47f) * Mathf.Deg2Rad; return GunAt + new Vector2(Mathf.Cos(a), -Mathf.Sin(a)) * 92f; }
 
-        void GunChanged(bool loud = true) { if (loud) { fx.Play("GunFlip", 0.7f); flipT = 0.25f; } armWalk?.Show(this, arms.Current); armRide?.Show(this, arms.Current); SaveGuns(); }
+        void GunChanged(bool loud = true) { if (loud) { fx.Play("GunFlip", 0.7f); flipT = 0.25f; } armWalk?.Show(this, arms.Current, arms.Second); armRide?.Show(this, arms.Current, arms.Second); SaveGuns(); }
 
         // ---------------------------------------------------------------- holding and aiming
 
-        /// <summary>Turns Flex's upper body and arm toward what he aims at, after his normal animation has moved him.</summary>
+        /// <summary>
+        /// Flex's two hands: turns his upper body and arms toward what he aims at, after his normal animation has moved him.
+        /// Glove blaster = the right arm. One small gun = right hand, two small ones = one in each, a big gun = both hands on it.
+        /// </summary>
         class Arms
         {
-            readonly CharacterRig rig; readonly float scale; readonly Transform spine, chest, upN, foreN, handN, foreP, upP; readonly Vector3 cannonAxis, handAxis; readonly Transform hold; Gun held = Gun.None; GameObject model;
+            readonly CharacterRig rig; readonly float scale; readonly Transform spine, chest; readonly Transform[] up = new Transform[2], fore = new Transform[2], hand = new Transform[2], hold = new Transform[2]; readonly Gun[] held = { Gun.None, Gun.None }; readonly GameObject[] model = new GameObject[2]; readonly float[] pull = new float[2];
             public Arms(CharacterRig rig, float scale)
             {
-                this.rig = rig; this.scale = scale; if (rig == null) return; spine = rig.Bone("spine"); chest = rig.Bone("chest"); upN = rig.Bone("upper_n"); foreN = rig.Bone("fore_n"); handN = rig.Bone("hand_n"); foreP = rig.Bone("fore_p"); upP = rig.Bone("upper_p");
-                // Bones made in Blender point along their own Y.
-                cannonAxis = handAxis = Vector3.up; hold = new GameObject("Gun in hand").transform; hold.SetParent(rig.transform.parent != null ? rig.transform.parent : rig.transform, false);
+                this.rig = rig; this.scale = scale; if (rig == null) return; spine = rig.Bone("spine"); chest = rig.Bone("chest");
+                // Bones made in Blender point along their own Y. 0 = right, 1 = left.
+                for (int i = 0; i < 2; i++) { string s = i == 0 ? "_p" : "_n"; up[i] = rig.Bone("upper" + s); fore[i] = rig.Bone("fore" + s); hand[i] = rig.Bone("hand" + s); hold[i] = new GameObject(i == 0 ? "Gun in right hand" : "Gun in left hand").transform; hold[i].SetParent(rig.transform.parent != null ? rig.transform.parent : rig.transform, false); }
             }
-            public void Show(RealmLevel l, Gun g) { if (rig == null || g == held) return; held = g; if (model != null) Destroy(model); model = g == Gun.Cannon ? null : l.GunModel(g, hold, 1f); if (model != null) model.transform.localRotation = (l.guns.Get(GunInfo.Of(g).model) ?? l.props.Get(GunInfo.Of(g).model)).transform.localRotation; }
-            public void Visible(bool on) { if (hold != null) hold.gameObject.SetActive(on); }
+            public void Show(RealmLevel l, Gun g, Gun second)
+            {
+                if (rig == null) return; for (int i = 0; i < 2; i++) { var w = i == 0 ? g : second; if (w == held[i]) continue; held[i] = w; if (model[i] != null) Destroy(model[i]); model[i] = w == Gun.Cannon || w == Gun.None ? null : l.GunModel(w, hold[i], 1f); if (model[i] != null) model[i].transform.localRotation = (l.guns.Get(GunInfo.Of(w).model) ?? l.props.Get(GunInfo.Of(w).model)).transform.localRotation; }
+            }
+            public void Visible(bool on) { foreach (var h in hold) if (h != null) h.gameObject.SetActive(on); }
+            public void Kick(int i) => pull[i] = 1f;
+            /// <summary>Where a shot leaves: past the glove, or the end of the gun.</summary>
+            public Vector3 Muzzle(int i, Vector3 aim, Vector3 or) => rig == null || hand[i] == null ? or : hand[i].position + aim * (scale * (held[i] == Gun.Cannon || held[i] == Gun.None ? 0.15f : GunInfo.Of(held[i]).big ? 0.95f : 0.55f));
 
-            static void Point(Transform b, Vector3 axis, Vector3 to, float w) { if (b == null) return; b.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(b.rotation * axis, to), w) * b.rotation; }
-
+            static void Point(Transform b, Vector3 to, float w) { if (b == null) return; b.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(b.up, to), w) * b.rotation; }
+            /// <summary>Bends an arm so the hand reaches a place; the elbow goes down and out.</summary>
+            void Reach(int i, Vector3 to, Vector3 pole, float w)
+            {
+                if (up[i] == null || fore[i] == null || hand[i] == null) return; Vector3 s = up[i].position; float a = Vector3.Distance(s, fore[i].position), b = Vector3.Distance(fore[i].position, hand[i].position); Vector3 d = to - s; float l = Mathf.Clamp(d.magnitude, Mathf.Abs(a - b) + 0.001f, a + b - 0.001f); d.Normalize();
+                float cos = Mathf.Clamp((a * a + l * l - b * b) / (2f * a * l), -1f, 1f), sin = Mathf.Sqrt(1f - cos * cos); Vector3 p = Vector3.ProjectOnPlane(pole, d).normalized, elbow = s + d * (a * cos) + p * (a * sin); Point(up[i], (elbow - s).normalized, w); Point(fore[i], (s + d * l - fore[i].position).normalized, w);
+            }
+            void Place(int i, Vector3 body, Vector3 aim, float w, float flip)
+            {
+                if (model[i] == null || hand[i] == null) return; Vector3 along = hand[i].up, at = hand[i].position + along * 0.05f * scale; var low = Quaternion.LookRotation(along, Mathf.Abs(Vector3.Dot(along, body)) < 0.96f ? body : Vector3.up); var r = Quaternion.Slerp(low, Quaternion.LookRotation(aim, Vector3.up), w); if (flip > 0f) r *= Quaternion.Euler(-360f * flip, 0f, 0f); hold[i].SetPositionAndRotation(at, r); var ls = hold[i].parent != null ? hold[i].parent.lossyScale.x : 1f; hold[i].localScale = Vector3.one * (scale * GunInfo.Of(held[i]).scale * 1.12f / Mathf.Max(1e-4f, ls));
+            }
             public void Pose(Vector3 body, Vector3 aim, float w, float twist, float kick, float flip)
             {
                 if (rig == null) return; if (Mathf.Abs(twist) > 0.1f) { var q = Quaternion.AngleAxis(twist * 0.5f, Vector3.up); if (spine != null) spine.rotation = q * spine.rotation; if (chest != null) chest.rotation = q * chest.rotation; }
-                Vector3 side = Vector3.Cross(Vector3.up, aim).normalized, up = Vector3.up;
-                if (held == Gun.Cannon) { Point(upP, Vector3.up, (aim * 0.55f - up * 0.8f + side * 0.12f).normalized, w * 0.7f); Point(foreP, cannonAxis, (aim + up * 0.10f * kick).normalized, w); return; }
-                if (handN == null || model == null) return;
-                Vector3 back = up * 0.16f * kick; Point(upN, Vector3.up, (aim * 0.75f - up * 0.55f - side * 0.05f).normalized, w); Point(foreN, Vector3.up, (aim * 0.92f + up * 0.22f + back - side * 0.06f).normalized, w); Point(handN, handAxis, (aim + back).normalized, w);
-                Vector3 along = handN.up, at = handN.position + along * 0.05f * scale; var low = Quaternion.LookRotation(along, Mathf.Abs(Vector3.Dot(along, body)) < 0.96f ? body : up); var high = Quaternion.LookRotation((aim + back).normalized, up); var r = Quaternion.Slerp(low, high, w);
-                if (flip > 0f) r *= Quaternion.Euler(-360f * flip, 0f, 0f); hold.SetPositionAndRotation(at, r); var ls = hold.parent != null ? hold.parent.lossyScale.x : 1f; hold.localScale = Vector3.one * (scale * GunInfo.Of(held).scale * 1.12f / Mathf.Max(1e-4f, ls));
+                Vector3 u = Vector3.up, side = Vector3.Cross(u, aim).normalized; for (int i = 0; i < 2; i++) pull[i] = Mathf.Max(0f, pull[i] - Time.deltaTime * 9f); bool big = held[0] != Gun.None && GunInfo.Of(held[0]).big;
+                if (big)
+                {
+                    // Both hands on it, always: across his chest while he moves, at the shoulder when he shoots.
+                    float s = scale; Vector3 right = Vector3.Cross(u, body).normalized, carry = (body * 0.42f - right * 0.8f + u * 0.36f).normalized, dir = Vector3.Slerp(carry, (aim + u * 0.1f * pull[0]).normalized, w), mid = up[0] != null && up[1] != null ? (up[0].position + up[1].position) * 0.5f : rig.transform.position;
+                    Vector3 grip = mid + Vector3.Slerp(body * 0.27f + right * 0.2f - u * 0.46f, aim * (0.34f - 0.05f * pull[0]) + side * 0.17f - u * 0.17f, w) * s; Reach(0, grip, -u + right * 0.5f, 1f); Point(hand[0], dir, 1f); Place(0, body, dir, 1f, flip); Reach(1, hold[0].position + dir * (0.4f * s) - u * (0.04f * s), -u - right * 0.4f, 1f); Point(hand[1], (dir + right * 0.5f).normalized, 1f); return;
+                }
+                bool two = model[1] != null; for (int i = 0; i < (two ? 2 : 1); i++)
+                {
+                    float o = i == 0 ? 1f : -1f; Vector3 back = u * 0.16f * pull[i]; Point(up[i], (aim * 0.75f - u * 0.55f + side * 0.1f * o).normalized, w); Point(fore[i], (aim * 0.92f + u * 0.2f + back - side * 0.03f * o).normalized, w); Point(hand[i], (aim + back).normalized, w); Place(i, body, (aim + back).normalized, w, flip);
+                }
             }
         }
         Arms armWalk, armRide; float bodyYaw, twistNow;

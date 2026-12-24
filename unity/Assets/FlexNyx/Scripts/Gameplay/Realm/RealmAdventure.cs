@@ -85,7 +85,8 @@ namespace FlexNyx.Gameplay.Realm
                 () => { save.frogs = 7; for (int i = 0; i < 3; i++) AddSinger(i); MoveClock(SunsetAt - 20f); concertWait = 0f; sur = Sur.None; surWait = 99f; Go(singers[1].position + new Vector3(0f, 0f, -6f), singers[1].position); },
                 () => TestDrawing(0), () => TestDrawing(1), () => TestDrawing(2), () => TestDrawing(3), () => TestDrawing(4),
                 () => { MoveClock(500f); Go(pieces[0].at + new Vector3(5f, 0f, 0f), pieces[0].at); }, () => { paused = true; tab = 1; areaPage = true; }, () => { paused = areaPage = false; save.dropsWon = 5; dropWait = 999f; BuildBeacon(); Go(beaconAt + new Vector3(0f, 0f, 9f), beaconAt); },
-                () => { save.gunsKnown = 1022; Go(rackAt + Dir_(rackYaw) * 6f, rackAt); }, () => TestGun(Gun.Bubble), () => TestGun(Gun.Acorn), () => TestGun(Gun.Storm), () => { for (int i = 0; i < 4; i++) GiveItem(i); paused = true; tab = 3; } };
+                () => { save.gunsKnown = 1022; Go(rackAt + Dir_(rackYaw) * 6f, rackAt); }, () => TestGun(Gun.Bubble), () => TestGun(Gun.Acorn), () => TestGun(Gun.Storm), () => { for (int i = 0; i < 4; i++) GiveItem(i); paused = true; tab = 3; bagPage = 0; },
+                () => { paused = false; foreach (var s in new[] { "riptide", "fizzwing", "voltage" }) if (!GameState.Data.cosmetics.flexSkins.Contains(s)) GameState.Data.cosmetics.flexSkins.Add(s); atMirror = true; Go(mirrorAt + Quaternion.Euler(0f, mirror.eulerAngles.y, 0f) * new Vector3(0f, 0f, 3.6f), mirrorAt); } };
             void TestGun(Gun g) { save.dropsWon = 5; dropWait = 999f; BuildBeacon(); Go(beaconAt + new Vector3(0f, 0f, 9f), beaconAt); arms.Use(1); arms.Swap(g, 90); if (horde == 0) { horde = 4; hordeWait = 0.5f; } }
             if (mount != null) ToggleFrog(); Debug.Log("[Adv] stop " + (advStop % stops.Length)); stops[advStop % stops.Length]();
         }

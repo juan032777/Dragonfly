@@ -198,6 +198,17 @@ namespace FlexNyx.Gameplay.OnFoot
             return m;
         }
 
+        /// <summary>
+        /// Difficulty: fewer (Easy) or more (Hard) of the walking and flying foes than the layout has. 1 = as laid out. Puzzle creatures are left alone.
+        /// </summary>
+        public void Crowd(float many)
+        {
+            if (many < 0.99f) { int k = 0; beetles.RemoveAll(b => ++k % 3 == 0); k = 0; wasps.RemoveAll(w => ++k % 3 == 0); k = 0; owlets.RemoveAll(o => ++k % 3 == 0); return; } if (many < 1.01f) return;
+            bool Floor(float at, float y) { foreach (var s in solids) if (s.kind == SolidKind.Ground && at - 70f > s.x && at + 70f < s.x + s.w && Mathf.Abs(s.y - y) < 60f) return true; return false; }
+            int n = beetles.Count; for (int i = 0; i < n; i += 2) { var b = beetles[i]; float at = b.x + 110f; if (!Floor(at, b.y)) continue; beetles.Add(new Beetle { x = at, y = b.y, vx = -b.vx, minX = b.minX, maxX = b.maxX, crab = b.crab }); }
+            n = wasps.Count; for (int i = 0; i < n; i += 2) { var w = wasps[i]; wasps.Add(new Wasp { x = w.x + 130f, y = w.y - 26f, hx = w.hx + 130f, hy = w.hy - 26f, ph = w.ph + 1.7f, state = w.state }); }
+        }
+
         void Ground(float len, float? y = null)
         {
             float gy = y ?? groundY;

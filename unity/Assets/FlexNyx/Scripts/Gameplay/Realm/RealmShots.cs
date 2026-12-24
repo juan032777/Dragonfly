@@ -5,7 +5,7 @@ using UnityEngine;
 namespace FlexNyx.Gameplay.Realm
 {
     /// <summary>
-    /// FIRE in the realm, on foot and from Nyx's back, with the arm cannon or a found gun (numbers in RealmArms.cs). Shots go where Flex faces
+    /// FIRE in the realm, on foot and from Nyx's back, with the glove blaster or a found gun (numbers in RealmArms.cs). Shots go where Flex faces
     /// and lean toward the nearest thing worth hitting; he keeps running the way the joystick says and only his upper body turns to aim.
     /// Crates, pots, rotten logs and puffballs break and come back a few minutes after you leave.
     /// </summary>
@@ -62,24 +62,26 @@ namespace FlexNyx.Gameplay.Realm
         Vector3 Lead(Vector3 at, bool foot) { var b = aimBeast; Vector3 v = b.air && b.doing != Doing.Attack ? sim.Forward * sim.Speed : b.doing == Doing.Attack && Sorts[(int)b.kind].way == Way.Air ? b.vel : Vector3.zero; return b.Mid + v * (Vector3.Distance(at, b.Mid) / (62f + (foot ? 0f : sim.Speed))); }
         Vector3 FlyAim => Hub.HubFlight.Dir(sim.Yaw + flyLook, sim.Pitch * 0.8f);
 
+        /// <summary>One bolt from this hand toward what he aims at.</summary>
+        void OneShot(GunInfo gun, Gun which, Vector3 from, Vector3 at, bool foot)
+        {
+            Bolt b = null; foreach (var q in bolts) if (!q.on) { b = q; break; } if (b == null) return; float speed = 62f + (foot ? 0f : sim.Speed), range = foot ? gun.range : gun.range * 2.1f; Vector3 to = at + aimDir * range - from; if ((from - at).sqrMagnitude > 9f) from = at + aimDir; float near = aimGrey != null ? Vector3.Distance(at, aimGrey.Chest) : aimBeast != null ? Vector3.Distance(at, aimBeast.Mid) : aimBreak != null ? Vector3.Distance(at, aimBreak.mid) : aimMark != null ? Vector3.Distance(at, aimMark.pos) : range; to = at + aimDir * Mathf.Max(2f, near) - from;
+            b.on = true; b.pos = from; b.dir = (to.sqrMagnitude > 0.5f ? to.normalized : aimDir) * speed; b.left = (aimBird ? 95f : aimShip ? CargoRange(range, foot) * 1.15f : range) / speed; b.power = gun.power; b.orange = gun.orange; b.look.sharedMaterial = gun.orange ? boltOrange : which == Gun.Cannon ? GloveBolt : boltBlue;
+            float big = (foot ? 1f : 1.6f) * (which == Gun.Cannon ? 0.8f : 1f); b.view.localScale = new Vector3(0.26f, 0.26f, 1.2f) * big; b.view.gameObject.SetActive(true); Turn(b); fx.Play(gun.sound, 0.5f, 0.07f, 0.05f); fx.Burst(from, gun.orange ? new Color(1f, 0.6f, 0.2f) : new Color(0.4f, 0.95f, 1f), 3, 1.4f, 0.16f, 0.16f); kick = 1f;
+        }
+
         void StepShots(float dt)
         {
             sinceShot += dt; sinceThrow = Loaded ? 0f : sinceThrow + dt; if (tapT > 0f) tapT -= dt; if (fireHeldT > 0f) fireHeldT -= dt; bool foot = mode == Mode.Walk, can = (foot || mode == Mode.Fly && !BirdHas) && gunner == null; if (input.FirePressed) tapT = 0.15f;
             aimBlend = Mathf.MoveTowards(aimBlend, Aiming ? 1f : 0f, dt * 7f);
             if (can && (input.Fire || tapT > 0f) && !ringOpen && !Loaded && !(foot && save.beam && loadT < 0.3f && sinceThrow < 0.35f))
             {
-                var gun = GunInfo.Of(arms.Current); bool moving = foot && input.Steer.magnitude > 0.15f; Vector3 at = foot ? walk.Position + Vector3.up * 1.1f : sim.Position + Vector3.up * 0.5f; fireHeldT = 0.4f;
+                var gun = GunInfo.Of(arms.Current); var act = arms.Current == Gun.Cannon ? GloveAs : arms.Current; float slow_ = act != arms.Current ? GunInfo.Of(act).holdEvery * 1.6f : 0f; bool moving = foot && input.Steer.magnitude > 0.15f; Vector3 at = foot ? walk.Position + Vector3.up * 1.1f : sim.Position + Vector3.up * 0.5f; fireHeldT = 0.4f;
                 FindTarget(at, foot ? gun.range : gun.range * 2.1f, foot, moving); Vector3 dir = aimShip ? cargoAt + cargoDir * CargoSpeed * Vector3.Distance(at, cargoAt) / (62f + (foot ? 0f : sim.Speed)) - at : aimBird ? BirdLead(at, foot) - at : aimGrey != null ? aimGrey.Chest - at : aimBeast != null ? Lead(at, foot) - at : aimBreak != null ? aimBreak.mid - at : aimMark != null ? aimMark.pos - at : foot ? Quaternion.Euler(0f, walk.Yaw, 0f) * Vector3.forward : FlyAim; aimDir = dir.normalized;
-                if (tapT > 0f && sinceShot >= gun.every || input.Fire && sinceShot >= gun.holdEvery)
+                if (sinceShot >= slow_ && (tapT > 0f && sinceShot >= gun.every || input.Fire && sinceShot >= gun.holdEvery))
                 {
-                    tapT = 0f; sinceShot = 0f; Bolt b = null; foreach (var q in bolts) if (!q.on) { b = q; break; }
-                    if (Special(arms.Current, at, foot)) b = null;
-                    if (b != null)
-                    {
-                        Vector3 from = at + aimDir * (foot ? 0.9f : 1.8f); float speed = 62f + (foot ? 0f : sim.Speed); b.on = true; b.pos = from; b.dir = aimDir * speed; b.left = (aimBird ? 95f : aimShip ? CargoRange(foot ? gun.range : gun.range * 2.1f, foot) * 1.15f : foot ? gun.range : gun.range * 2.1f) / speed; b.power = gun.power; b.orange = gun.orange; b.look.sharedMaterial = gun.orange ? boltOrange : boltBlue;
-                        float big = (foot ? 1f : 1.6f) * (arms.Current == Gun.Cannon ? 0.8f : 1f); b.view.localScale = new Vector3(0.26f, 0.26f, 1.2f) * big; b.view.gameObject.SetActive(true); Turn(b);
-                        fx.Play(gun.sound, 0.5f, 0.07f, 0.05f); fx.Burst(from, gun.orange ? new Color(1f, 0.6f, 0.2f) : new Color(0.4f, 0.95f, 1f), 3, 1.4f, 0.16f, 0.16f); kick = 1f;
-                    }
+                    tapT = 0f; sinceShot = 0f; var held = foot ? armWalk : armRide; held?.Kick(0); if (!Special(act, at, foot)) OneShot(gun, arms.Current, held != null ? held.Muzzle(0, aimDir, at + aimDir * (foot ? 0.9f : 1.8f)) : at, at, foot); var other = arms.Second;
+                    if (other != Gun.None) { held?.Kick(1); if (!Special(other, at, foot)) OneShot(GunInfo.Of(other), other, held != null ? held.Muzzle(1, aimDir, at) : at, at, foot); arms.SpendSecond(); if (arms.Second == Gun.None) GunChanged(false); }
                     if (arms.Spend()) { Toast(GunInfo.Of(emptied).name + " is empty"); fx.Play("GunFlip", 0.7f); GunChanged(); }
                     if (arms.Current != Gun.Cannon) emptied = arms.Current;
                 }

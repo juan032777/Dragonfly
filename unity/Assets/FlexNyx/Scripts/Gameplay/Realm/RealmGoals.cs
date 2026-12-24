@@ -115,7 +115,7 @@ namespace FlexNyx.Gameplay.Realm
                 if (!done && !locked && Tap(r)) { save.follow = g; fx.Play("Chime", 0.4f); GameState.MarkDirty(); }
             }
         }
-        static readonly string[] DoneText = { "The ship's shield is gone.", "It's part of Flex's arm cannon now: the Tractor Beam.", "The choir is complete. The frogs gave you their whistle.", "The wind gave Nyx a sky feather.", "The moths are home." };
+        static readonly string[] DoneText = { "The ship's shield is gone.", "It's part of Flex's glove now: the Tractor Beam.", "The choir is complete. The frogs gave you their whistle.", "The wind gave Nyx a sky feather.", "The moths are home." };
         GUIStyle note;
 
         void CluesTab(float x, float y, float w, float h)
@@ -133,7 +133,7 @@ namespace FlexNyx.Gameplay.Realm
         int bagPage;
         void BagTab(float x, float y, float w, float h)
         {
-            FillBag(); { var r = new Rect(x + w - 128f, y - 2f, 128f, 32f); Box(r, new Color(0.85f, 0.6f, 0.18f), 16f); button.fontSize = 13; Label(r, bagPage == 0 ? "Treasures >" : "< Items", button, Color.white); if (Tap(r)) { bagPage = 1 - bagPage; fx.Play("Pop", 0.3f); } } y += Wide ? 0f : 10f; h -= Wide ? 0f : 10f; int section = 0;
+            FillBag(); { var r = new Rect(x + w - 128f, y - 2f, 128f, 32f); Box(r, new Color(0.85f, 0.6f, 0.18f), 16f); button.fontSize = 13; Label(r, bagPage == 0 ? "Treasures >" : bagPage == 1 ? "Outfits >" : "< Items", button, Color.white); if (Tap(r)) { bagPage = (bagPage + 1) % 3; fx.Play("Pop", 0.3f); return; } } if (bagPage == 2) { OutfitPage(x, y, w, h); return; } y += Wide ? 0f : 10f; h -= Wide ? 0f : 10f; int section = 0;
             int cols = Wide ? 3 : 2, n = 0; float cw = (w - 10f * (cols - 1)) / cols; float top = y; float rowH = Mathf.Min(58f, (h - 66f) / (Wide ? 5.7f : 8.6f));
             void Head(string s) { section = s == "Power-ups" || s == "Treasures" ? 1 : 0; if (section != bagPage) return; n = (n + cols - 1) / cols; top += n * (rowH + 6f); n = 0; words.fontSize = 14; words.alignment = TextAnchor.UpperLeft; Plain(new Rect(x + 4f, top, w, 20f), s, words, new Color(1f, 0.86f, 0.5f)); top += 21f; }
             void Item(System.Action<Vector2> icon, string name, string line, bool have = true, System.Action tap = null) { if (section != bagPage) return; var r = new Rect(x + n % cols * (cw + 10f), top + n / cols * (rowH + 6f), cw, rowH); Box(r, have ? new Color(0.12f, 0.2f, 0.3f) : new Color(0.1f, 0.14f, 0.2f)); if (have) icon(new Vector2(r.x + 25f, r.center.y)); words.fontSize = 13; words.alignment = TextAnchor.UpperLeft; words.wordWrap = false; Plain(new Rect(r.x + 50f, r.center.y - 19f, cw - 54f, 18f), have ? name : "?", words, Color.white); note.fontSize = 11; note.wordWrap = true; Plain(new Rect(r.x + 50f, r.center.y - 2f, cw - 56f, 28f), have ? line : "Not found yet", note, new Color(0.78f, 0.88f, 0.97f)); words.wordWrap = true; n++; if (tap != null && Tap(r)) tap(); }
