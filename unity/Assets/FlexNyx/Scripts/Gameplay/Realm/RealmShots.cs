@@ -75,7 +75,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             sinceShot += dt; sinceThrow = Loaded ? 0f : sinceThrow + dt; if (tapT > 0f) tapT -= dt; if (fireHeldT > 0f) fireHeldT -= dt; bool foot = mode == Mode.Walk, can = (foot || mode == Mode.Fly && !BirdHas) && gunner == null; if (input.FirePressed) tapT = 0.15f;
             aimBlend = Mathf.MoveTowards(aimBlend, Aiming ? 1f : 0f, dt * 7f);
-            if (can && (input.Fire || tapT > 0f) && !ringOpen && !Loaded && !(foot && save.beam && loadT < 0.3f && sinceThrow < 0.35f))
+            if (can && (input.Fire || tapT > 0f) && !ringOpen && !Loaded && !(foot && HasBeam && loadT < 0.3f && sinceThrow < 0.35f))
             {
                 var gun = GunInfo.Of(arms.Current); var act = arms.Current == Gun.Cannon ? GloveAs : arms.Current; bool outfit = act != arms.Current;      // an outfit's special is an extra: the glove never gets weaker
                 bool moving = foot && input.Steer.magnitude > 0.15f; Vector3 at = foot ? walk.Position + Vector3.up * 1.1f : sim.Position + Vector3.up * 0.5f; fireHeldT = 0.4f;

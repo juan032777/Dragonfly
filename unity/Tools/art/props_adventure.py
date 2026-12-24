@@ -251,9 +251,87 @@ def seatreasure(b):
     b.jit = .2; b.bx((0, 0, 0), (1.2, .6, .8), 'gwood2', .05); b.bx((0, .72, .42), (1.2, .22, .8), 'gwood', .06, R(0, 'Z') @ R(52, 'X')); [b.bx((x, -.01, 0), (.1, .64, .84), 'gbrass', .01) for x in (-.42, .42)]; b.blob(uu(0, .58, 0), (.5, .32, .22), 'goldp', 2, .1); b.egg((.2, .78, -.05), (.13, .13, .13), 'white', 2, bias=1); coins(b, .1, -.08, -.75, .26, 9, 5); b.rod([(-.7, 0, -.4), (-.5, .5, -.3), (-.1, .72, -.36), (.3, .5, -.44)], [.05, .08, .07, .02], 'vine', 5)
 def dome(b): b.jit = 0; b.egg((0, 0, 0), (1.3, 1.25, 1.3), 'dome', 3)
 
+# ---------------------------------------------------------------- level 1: Mossy Trail to Hollow Tree Run (sizes and places must match TrailRoute.cs)
+P.COL.update({'sap': ('#ffb62e', .95), 'termi': '#d9a66a', 'termi2': '#a86a3a', 'bkin': '#6f4d30', 'bkin2': '#5a3d26', 'bkin3': '#83603c', 'ringl': '#cfa468', 'ringd': '#ab7d49', 'waspn': '#dcbd80', 'waspn2': '#b98f50', 'silk': ('#f4fbff', .4), 'sunny': ('#fff0b8', 1.0)})
+LOG_R, LOG_L, END_L = 33, 570, 40
+def _bark(b, z0, z1, a0, a1, nu, nv, cols, seed=0, r=LOG_R, inward=False):
+    rn = random.Random(seed)
+    def f(u, v): a = a0 + (a1 - a0) * u; z = z0 + (z1 - z0) * v; k = r + (1.5 * math.sin(a * 13 + z * .03) + 1.6 * noise.noise(Vector((math.sin(a) * 4, math.cos(a) * 4, z * .02 + seed))) if not inward else 0); return uu(math.sin(a) * k, math.cos(a) * k, z)
+    b.grid(f, nu, nv, lambda c, n: ('moss' if n.z > .55 and rn.random() < .75 else 'moss2' if n.z > .35 and rn.random() < .5 else rn.choice(cols), 0), flip=inward)
+def _cap(b, z, face, hole, hy, rmax=LOG_R, a0=0, a1=6.28318, nu=36):
+    """A cut end with year rings and a dark round opening."""
+    def f(u, v): a = a0 + (a1 - a0) * u; q = v ** .9; h = Vector((math.sin(a) * hole, hy + math.cos(a) * hole)); o = Vector((math.sin(a), math.cos(a))) * (rmax + .8 * math.sin(a * 13)); p = h.lerp(o, q); return uu(p.x, p.y, z + face * (.5 * noise.noise(Vector((p.x * .2, p.y * .2, 3))) - 1.2 * (1 - q)))
+    b.grid(f, nu, 9, lambda c, n: (('ringl', 'ringd', 'ringl', 'ringl', 'ringd')[int(math.hypot(c.x, c.z - hy * .5) * .62) % 5], .2), wrap=abs(a1 - a0 - 6.28318) < .01, flip=face > 0)
+def traillog(b):
+    b.jit = .5; _bark(b, 0, LOG_L, 0, 6.28318, 40, 34, ['bark', 'bark2', 'bark'], 1); _cap(b, 0, -1, 11.4, 4)
+    for z, a, L, r in ((60, .5, 26, 5), (150, -.7, 34, 6), (240, .9, 22, 4.5), (330, -.3, 30, 5.5), (420, .6, 26, 5)): d = Vector((math.sin(a), math.cos(a), .35)).normalized(); o = Vector((math.sin(a) * LOG_R * .8, math.cos(a) * LOG_R * .8, z)); b.rod([tuple(o), tuple(o + d * L * .5 + Vector((0, 2, 0))), tuple(o + d * L)], [r, r * .8, r * .55], 'bark', 9); b.blob(uu(*(o + d * L * .3 + Vector((0, r * .8, 0)))), (r * 1.3, r * 1.3, r * .6), 'moss2', 1, .2)
+    rn = random.Random(4)
+    for k in range(26): a, z = rn.uniform(-1.0, 1.0), rn.uniform(4, 200); q = rn.uniform(1.6, 4.4); b.blob(uu(math.sin(a) * LOG_R, math.cos(a) * LOG_R, z), (q * 1.6, q * 1.4, q), ['moss', 'moss2', 'light'], 1, .25)
+    for x, y, r, h, c in ((-22, 16, 5, 9, 'capp'), (-27, 6, 3.4, 6, 'capc'), (24, 12, 4.4, 8, 'capv'), (19, -6, 3, 5, 'capp')): b.cone(uu(x, y - 1, -h * .4), r * .3, r * .24, h * .6, 'stem', 7); b.blob(uu(x, y + h * .42, -h * .4), (r, r, r * .55), c, 2, .04, .4, cut=-.1)
+    for k in range(14): a = -1.2 + k * .185; y = math.cos(a) * LOG_R; b.rod([(math.sin(a) * LOG_R, y, -.6), (math.sin(a) * (LOG_R - 2), y - 7 - 5 * rn.random(), -1.4), (math.sin(a) * (LOG_R - 3), y - 13 - 9 * rn.random(), -1.2)], [.45, .35, .12], 'vine', 5)
+def logend(s):
+    def f(b):
+        """One half of the far end. Splits off sideways: hinge along the bottom, at the origin's height -33."""
+        b.jit = .5; a0, a1 = (0, math.pi) if s > 0 else (math.pi, 2 * math.pi); _bark(b, 0, END_L, a0, a1, 20, 5, ['bark', 'bark2', 'bark'], 7); _bark(b, 0, END_L, a0, a1, 12, 5, ['bkin', 'bkin2', 'bkin3'], 9, 12.5, True); _cap(b, END_L, 1, 12.0, 1, LOG_R, a0, a1, 18)
+        for e in ((0, 12.5, 33), (0, -33, -12.5)): b.f += []; n0 = len(b.v); k = 7; b.v += [tuple(uu(s * (.3 + .8 * (i % 2)), e[1] + (e[2] - e[1]) * j / 3, END_L * i / k)) for j in range(4) for i in range(k + 1)]; b.f += [([n0 + j * (k + 1) + i + q for q in ((0, 1, k + 2, k + 1) if s < 0 else (0, k + 1, k + 2, 1))], ('ringl', 'ringd')[(i + j) % 2], 1) for j in range(3) for i in range(k)]
+    return f
+def millhouse(b):
+    b.jit = .25; b.bx((0, -4, 0), (8, 5, 7), 'stone', .2); b.bx((0, 1, 0), (7.4, 4.6, 6.4), 'plaster', .1); [b.bx((x, 1, z), (.5, 4.7, .5), 'wooddk', .05) for x in (-3.6, 3.6) for z in (-3.1, 3.1)]; b.bx((0, 3.2, -3.25), (7.4, .4, .2), 'wooddk', .03)
+    for s in (-1, 1): b.bx((s * 2.4, 5.2, 0), (5.6, .5, 8), ('red2', 'red')[s > 0], .1, R(s * -38, 'Y')); 
+    b.blob(uu(-2.6, 6.6, 1), (2, 2.2, .5), 'moss2', 1, .2); b.bx((0, 1, -3.3), (1.8, 3, .2), 'wood2', .05); b.bx((2.3, 2.4, -3.3), (1.2, 1.2, .16), 'window', .04); b.bx((-2.3, 2.4, -3.3), (1.2, 1.2, .16), 'window', .04); b.rod([(3.6, 1.2, 0), (6.4, 1.2, 0)], .28, 'wooddk', 7)
+def millwheel(b):
+    """Turns round the x axis; 9.6 m across."""
+    b.jit = .3; [b.ring((s * .9, 0, 0), (1, 0, 0), 4.6, .5, .25, 'wood2', 22) for s in (-1, 1)]; b.disc((-1.2, 0, 0), (1, 0, 0), .7, .7, 2.4, 'wooddk', 10)
+    for k in range(12): a = k * .5236; c, s = math.cos(a), math.sin(a); b.rod([(0, 0, 0), (0, c * 4.4, s * 4.4)], .16, 'wood', 5) if k % 2 == 0 else None; b.bx((0, c * 4.4, s * 4.4), (1.9, .16, 1.3), 'plank', .03, R(-math.degrees(a), 'X'))
+def stumpstep(b): b.jit = .4; b.cone(uu(0, -9, 0), 2.1, 1.75, 9, ['bark', 'bark2'], 10, rough=.12); b.disc((0, -.05, 0), (0, 1, 0), 1.8, 1.72, .12, 'ringl', 14); b.ring((0, .05, 0), (0, 1, 0), 1.1, .16, .05, 'ringd', 14); b.blob(uu(1.2, -.1, .8), (.8, .7, .3), 'moss2', 1, .2)
+def floatlog(b): b.jit = .4; b.rod([(-5, -.8, 0), (0, -.8, .1), (5, -.8, 0)], [1.05, 1.15, 1.0], 'bark', 10); [b.disc((s * 5, -.8, 0), (s, 0, 0), .95, .95, .1, 'ringl', 10) for s in (-1, 1)]; b.blob(uu(0, .12, 0), (3.6, .85, .2), 'moss', 1, .15); b.rod([(2.4, -.2, .3), (3.0, 1.0, .9)], [.25, .12], 'bark2', 6)
+def climbvine(b):
+    b.jit = .5; rn = random.Random(3)
+    for x, z in ((-.45, 0), (0, -.2), (.45, .05)): b.rod([(x, 0, z), (x + .3, 4, z), (x - .2, 8, z + .1), (x, 13, z)], [.22, .18, .17, .14], 'vine', 6)
+    for k in range(34): y = .4 + k * .37; b.blob(uu(rn.uniform(-.9, .9), y, rn.uniform(-.7, .1)), (.42, .3, .24), ['light', 'light2', 'moss2'], 1, .25); 
+    [b.egg((rn.uniform(-.7, .7), 1.5 + k * 2.2, -.55), (.24, .24, .24), 'yelfl', 1) for k in range(5)]
+def bigbranch(b): b.jit = .4; b.rod([(0, -1.5, -7), (.6, -1.4, 0), (0, -1.5, 7)], [1.7, 1.9, 1.6], 'bark', 9); b.bx((0, -.42, 0), (4.4, .42, 13.4), 'moss', .2); [b.blob(uu(x, -.1, z), (1.5, 1.7, .16), 'moss2', 1, .2) for x, z in ((-1, -4), (1, 1), (-.6, 5))]; [b.blob(uu(s * 3.6, -.6, z), (1.7, 1.9, 1.3), ['light', 'oak2', 'light2'], 1, .25) for s, z in ((-1, -5), (1, -2), (-1, 3), (1, 6))]
+def mossgate(b):
+    """A wall across the path, 7 m opening, 6 high."""
+    b.jit = .3; c = ['stone', 'stone2', 'stonelt']
+    for s in (-1, 1):
+        for i in range(5):
+            for j in range(4 - (i > 2)): b.blob(uu(s * (4.9 + i * 2.7), 1.0 + j * 2.1, .2 * ((i + j) % 2)), (1.6, 1.25, 1.18), c, 2, .12, flat_top='moss2' if j == 3 - (i > 2) else None)
+        b.bx((s * 4.3, -.5, 0), (1.7, 8.6, 2.6), 'stone', .2); b.blob(uu(s * 4.3, 8.3, 0), (1.3, 1.6, .6), 'moss', 1, .2); b.disc((s * 4.3, 6.4, -1.35), (0, 0, -1), .62, .5, .2, 'moss2', 12)
+    b.bx((0, 6.6, 0), (9.2, 1.5, 2.0), 'stone2', .25); b.egg((0, 7.4, -1.05), (.6, .6, .2), 'capglow', 2, bias=.6); b.blob(uu(1.6, 8.2, 0), (2.2, 1.0, .5), 'moss2', 1, .2)
+def gatedoor(b): b.jit = .2; [b.bx((-3 + k * 1.0, 0, 0), (.62, 6.6, .4), 'wood', .06) for k in range(7)]; [b.bx((0, y, -.05), (7.0, .55, .55), 'wooddk', .05) for y in (.9, 3.2, 5.5)]; [b.egg((-3 + k * 1.0, y, -.38), (.12, .12, .1), 'iron', 1) for k in range(7) for y in (1.17, 3.47, 5.77)]
+def stoneplate(b): b.jit = .15; b.disc((0, -.1, 0), (0, 1, 0), 2.5, 2.3, .28, 'stone2', 16); b.disc((0, .18, 0), (0, 1, 0), 1.75, 1.6, .16, 'stonelt', 16); b.ring((0, .33, 0), (0, 1, 0), 1.2, .2, .05, 'capglow', 18, bias=.6)
+def hollowpillar(b): b.jit = .5; b.cone(uu(0, -28, 0), 6.6, 4.3, 28, ['rock', 'rock2', 'stone2'], 11, rough=.5, flat_top='moss'); b.blob(uu(0, -.18, 0), (4.4, 4.4, .3), ['moss', 'moss2'], 2, .08); [b.blob(uu(math.cos(a) * 3.9, -.5, math.sin(a) * 3.9), (1.2, 1.2, .8), 'moss2', 1, .3) for a in (.4, 1.7, 3.0, 4.2, 5.4)]
+def bough(b):
+    """The great bough over the wasp hollow: the swings hang from it. Along +z, 84 m."""
+    b.jit = .5; b.rod([(math.sin(k * .9) * 1.6, math.sin(k * .7) * 1.2, k * 7.0) for k in range(13)], [3.4 - .13 * k for k in range(13)], 'bark', 10); rn = random.Random(8); [b.blob(uu(rn.uniform(-1, 1), 2.6, k * 6 + 2), (2.4, 3.2, .9), ['moss', 'moss2'], 1, .2) for k in range(13)]
+    for k in range(6): s = (-1) ** k; z = 8 + k * 13; b.rod([(0, 0, z), (s * 7, 3.5, z + 3), (s * 13, 6, z + 5)], [1.3, .9, .4], 'bark', 6); [b.blob(uu(s * (10 + 3 * j), 6 + j, z + 4 + 2 * j), (4.2, 4.2, 3.2), ['light', 'oak2', 'light2'], 1, .22) for j in range(2)]
+def silkrope(b): b.jit = .1; b.rod([(0, 0, 0), (0, 1, 0)], .06, 'silk', 5, bias=.5)
+def silkseat(b): b.jit = .1; b.rod([(0, 1.7, 0), (-.7, .3, 0), (-.62, 0, 0), (.62, 0, 0), (.7, .3, 0), (0, 1.7, 0)], .075, 'silk', 6, bias=.6); b.egg((0, 1.72, 0), (.18, .18, .18), 'silk', 1, bias=.8); b.rod([(-.62, 0, 0), (.62, 0, 0)], .12, 'silk', 6, bias=.5)
+def waspnest(b): b.jit = .2; [b.egg((0, -k * .62, 0), (.75 + .42 * math.sin((k + 1) * .62), .46, .75 + .42 * math.sin((k + 1) * .62)), ('waspn', 'waspn2')[k % 2], 2) for k in range(5)]; b.disc((0, -2.55, .75), (0, -.5, 1), .34, .3, .12, 'dark', 10); b.rod([(0, .3, 0), (0, 4, 0)], .12, 'vine', 5)
+def termite(b):
+    """Walks along +x like the beetle (Unity turns it)."""
+    b.jit = .15; b.egg((-.42, .26, 0), (.42, .26, .26), 'termi', 2); b.egg((-.72, .27, 0), (.2, .2, .2), 'termi2', 1); b.egg((.02, .24, 0), (.2, .17, .17), 'termi2', 2); b.egg((.32, .28, 0), (.25, .22, .23), 'termi2', 2); [b.rod([(.5, .22, s * .12), (.72, .2, s * .16), (.84, .2, s * .03)], [.05, .05, .015], 'dark', 5) for s in (-1, 1)]; [b.egg((.42, .38, s * .14), (.06, .07, .05), 'white', 1) for s in (-1, 1)]; [b.egg((.465, .385, s * .15), (.03, .04, .03), 'facedk', 1) for s in (-1, 1)]
+    for s in (-1, 1): [b.rod([(x, .2, s * .12), (x + dx * .5, .3, s * .38), (x + dx, 0, s * .52)], .03, 'termi2', 4) for x, dx in ((-.15, -.2), (.02, 0), (.18, .2))]; b.rod([(.42, .45, s * .08), (.62, .62, s * .2)], .02, 'termi2', 4)
+def sapdrip(b): b.jit = .15; b.blob(uu(0, 0, 0), (.55, .5, .3), 'sap', 2, .1, .6); [b.rod([(x, 0, z), (x, -h, z)], [.14, .1], 'sap', 6, bias=.6) or b.egg((x, -h, z), (.15, .2, .15), 'sap', 1, bias=.9) for x, z, h in ((-.25, 0, 1.1), (.1, .1, 1.8), (.32, -.1, .7))]
+def thornbar(b):
+    """A twisted thorn branch across a tunnel, 11 m, along x."""
+    b.jit = .3; p = [(-5.5, -.4, 0), (-2.6, .5, .3), (0, -.2, -.2), (2.7, .5, .2), (5.5, -.3, 0)]; b.rod(p, [.5, .42, .4, .42, .5], 'thorn', 7); rn = random.Random(2)
+    for k in range(22): x = -5 + k * .46; a = rn.uniform(0, 6.28); b.cone(uu(x, .1 + .3 * math.sin(a), .3 * math.cos(a)), .13, .01, .75, 'thorn2', 4, 1, R(math.degrees(a) - 90, 'X'))
+def woodplug(b): b.jit = .4; b.blob(uu(0, 0, 0), (1.5, 1.5, 1.45), ['ringl', 'ringd', 'bkin3'], 2, .16); b.rod([(-.5, .2, -1.2), (0, .5, -1.5), (.5, .2, -1.2)], .12, 'bark2', 5)
+def mound(b): b.jit = .4; [b.cone(uu(x, 0, z), r, r * .35, h, ['bkin3', 'ringd'], 8, rough=.12) for x, z, r, h in ((0, 0, 1.4, 3.6), (1.3, .6, .9, 2.2), (-1.2, .5, .8, 1.7))]; [b.disc((x, y, z), (0, .1, -1), .24, .24, .1, 'dark', 8) for x, y, z in ((0, 1.6, -.95), (.4, .7, -1.2), (1.35, 1.0, -.1))]
+def woodpecker(b):
+    """Head and neck, looks along +z out of its hole."""
+    b.jit = .15; b.rod([(0, -.3, -2.6), (0, 0, -1.0), (0, .25, 0)], [.62, .5, .46], 'white', 10); b.egg((0, .42, .1), (.62, .6, .66), 'white', 3); b.egg((0, .62, -.05), (.6, .5, .62), 'red', 3); [b.cone(uu(0, 1.0 + .1 * k, -.1 - k * .24), .2, .02, .55, 'red', 5, 0, R(-30 - 12 * k, 'X')) for k in range(3)]; b.rod([(0, .36, .55), (0, .28, 1.9)], [.2, .03], 'iron', 7); [b.egg((s * .42, .56, .42), (.17, .2, .14), 'yelfl', 2) for s in (-1, 1)]; [b.egg((s * .49, .55, .50), (.08, .11, .07), 'facedk', 1) for s in (-1, 1)]; [b.bx((s * .42, .70, .44), (.34, .13, .3), 'red2', .04, R(s * 12, 'Y')) for s in (-1, 1)]
+def knothole(b): b.jit = .2; b.ring((0, 0, 0), (0, 0, 1), 1.75, .55, .7, 'bkin3', 14); b.disc((0, 0, -.1), (0, 0, 1), 1.75, 1.75, .06, 'sunny', 14, bias=1)
+def splinter(b): b.jit = .4; b.rod([(-6, .3, 0), (0, 0, 0), (6, -.4, .2)], [.35, .9, .5], 'bkin3', 6); [b.rod([(x, 0, 0), (x + d, h, .3)], [.3, .02], 'ringl', 5) for x, d, h in ((-3, -1.4, 1.6), (1, 1.2, 1.9), (3.4, .9, -1.4), (-1, -.8, -1.6))]
+def carving(b): b.jit = .1; b.bx((0, 0, 0), (1.3, 1.5, .28), 'ringl', .1); b.ring((0, .78, -.17), (0, 0, -1), .5, .1, .06, 'goldp', 16, bias=.6); [b.rod([(0, .8, -.18), (s * .42, .8 + h, -.18)], [.06, .03], 'goldp', 5, bias=.6) for s in (-1, 1) for h in (.22, .02)]; b.rod([(0, 1.12, -.18), (0, .42, -.18)], [.07, .04], 'goldp', 6, bias=.6)
+TRAIL = {'TrailLog': traillog, 'TrailLogEndL': logend(-1), 'TrailLogEndR': logend(1), 'MillHouse': millhouse, 'MillWheel': millwheel, 'StumpStep': stumpstep, 'FloatLog': floatlog, 'ClimbVine': climbvine, 'BigBranch': bigbranch, 'MossGate': mossgate, 'GateDoor': gatedoor, 'StonePlate': stoneplate, 'HollowPillar': hollowpillar, 'Bough': bough, 'SilkRope': silkrope, 'SilkSeat': silkseat, 'WaspNest': waspnest, 'Termite': termite, 'SapDrip': sapdrip, 'ThornBar': thornbar, 'WoodPlug': woodplug, 'TermiteMound': mound, 'Woodpecker': woodpecker, 'KnotHole': knothole, 'Splinter': splinter, 'Carving': carving}
+
 ADV = {'StormStone': stormstone, 'StormMark': stormmark, 'SnipeTower': tower, 'TowerLeg': towerleg, 'CannonBase': cannonbase, 'CannonGun': cannongun, 'WalkerBody': walkerbody, 'WalkerLeg': walkerleg, 'WalkerArm': walkerarm, 'WalkerDome': dome, 'Mirror': mirror, 'Vault': vault, 'VaultDoor': vaultdoor, 'Drain': drain, 'PowerCell': powercell, 'PowerSocket': powersocket, 'SlidePiece': slidepiece, 'Stalactite': stalactite, 'ShroomWall': shroomwall, 'WreckBeam': wreckbeam, 'Lookout': flagpole, 'WreckRib': wreckrib, 'SeaPiece': seapiece,
        'GiantHead': gianthead, 'GiantEye': gianteye, 'GiantTorso': gianttorso, 'GiantArm': giantarm, 'GiantHand': gianthand, 'GiantLeg': giantleg, 'MoonMark': moonmark, 'MoonLit': moonlit, 'StoneFace': stoneface, 'MoonBridge': moonbridge, 'BigFrog': bigfrog, 'BigFrogJaw': bigfrogjaw, 'FrogParty': frogparty, 'Pike': pike, 'PikeJaw': pikejaw, 'BubbleFlower': bubbleflower, 'Kelp': kelp, 'OwlEgg': owlegg, 'Knot': knot, 'Perch': perch,
        'Scooter': scooter, 'Meteor': meteor, 'Bell': bell, 'BellPost': bellpost, 'WaveWall': wavewall, 'Drawing': drawing, 'DigMark': digmark, 'HeartPiece': heartpiece, 'Beacon': beacon, 'BubbleGun': bubblegun, 'AcornGun': acorngun, 'StormGun': stormgun, 'GunRack': gunrack, 'CrabCave': crabcave, 'CrabTide': crabtide, 'CrabWall': crabwall, 'CrabSlab': crabslab, 'SeaTreasure': seatreasure}
+ADV.update(TRAIL)
 if __name__ == '__main__':
     out, pal = sys.argv[1:3]; only = sys.argv[3].split(',') if len(sys.argv) > 3 else None; P.NAMES[:] = list(P.COL); P.write_palette(pal); rep = {}
     for i, (name, fn) in enumerate(ADV.items()):

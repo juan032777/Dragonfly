@@ -33,7 +33,7 @@ namespace FlexNyx.Gameplay.Realm
 
         // ---------------------------------------------------------------- difficulty
 
-        bool diffOpen; bool PageOpen => noteOpen || featherOpen || diffOpen || drawOpen >= 0;
+        bool diffOpen; bool PageOpen => noteOpen || trailPage > 0 || featherOpen || diffOpen || drawOpen >= 0;
         void SetHearts() { int was = maxHearts; maxHearts = Mathf.Min(8, Difficulty.RealmHearts + save.heartPieces / 3); if (maxHearts > was) hearts += maxHearts - was; hearts = Mathf.Clamp(hearts, 0, maxHearts); }
         /// <summary>The first time you play, and once after three game overs.</summary>
         void DifficultyPage(float w, float h)

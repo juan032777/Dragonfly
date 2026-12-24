@@ -12,7 +12,7 @@ namespace FlexNyx.Gameplay.Realm
     /// </summary>
     public partial class RealmLevel
     {
-        enum Critter { Beetle, Wasp, Frog, HopOwl, BabyOwl, Crab, Spider, Wisp, Drone, GlowBat, NightOwl }
+        enum Critter { Beetle, Wasp, Frog, HopOwl, BabyOwl, Crab, Spider, Wisp, Drone, GlowBat, NightOwl, Termite }
         enum Way { Walk, Hop, Air }
         class Sort { public string set, model; public Way way; public float size, hp, speed, turn, tall; }
         static readonly Sort[] Sorts =
@@ -28,6 +28,7 @@ namespace FlexNyx.Gameplay.Realm
             new Sort { way = Way.Air, size = 0.075f, hp = 1.5f, speed = 15f, turn = 0f, tall = 0.8f },
             new Sort { way = Way.Air, size = 0.85f, hp = 0.5f, speed = 13f, turn = 0f, tall = 0.8f },
             new Sort { way = Way.Air, size = 2.3f, hp = 1.5f, speed = 17f, turn = 180f, tall = 1.2f },
+            new Sort { model = "Termite", way = Way.Walk, size = 1.5f, hp = 1f, speed = 6.5f, turn = -90f, tall = 0.7f },
         };
         /// <summary>Who lives where: the same creatures as in the finished level with that name.</summary>
         static readonly Dictionary<string, Critter[]> Locals = new Dictionary<string, Critter[]>
@@ -80,6 +81,7 @@ namespace FlexNyx.Gameplay.Realm
                 v.root = new GameObject("Creature " + k).transform; v.root.SetParent(transform, false); v.body = new GameObject("body").transform; v.body.SetParent(v.root, false);
                 if (k == Critter.GlowBat) { Part("BatBody", v.body, Vector3.zero, so.size, glowMat); Transform Wing(float s) { var w = new GameObject("wing").transform; w.SetParent(v.body, false); w.localPosition = new Vector3(s * 0.18f, 0.08f, 0.02f) * so.size; var f = new GameObject("flip").transform; f.SetParent(w, false); f.localScale = new Vector3(s, 1f, 1f); Part("BatWing", f, Vector3.zero, so.size, glowMat); return w; } v.wingL = Wing(-1f); v.wingR = Wing(1f); }
                 else if (k == Critter.Drone) { var g = Spawn("GreyShip", Vector3.zero, Quaternion.identity, so.size); if (g != null) { var turn = g.transform.localRotation; g.transform.SetParent(v.body, false); g.transform.localPosition = Vector3.zero; g.transform.localRotation = turn; } }
+                else if (k == Critter.Termite) { var turn = new GameObject("turn").transform; turn.SetParent(v.body, false); turn.localRotation = Quaternion.Euler(0f, so.turn, 0f); Part(so.model, turn, Vector3.zero, so.size); }
                 else { var p = PropSet.Load(so.set)?.Get(so.model); if (p != null) { var g = Instantiate(p, v.body); g.transform.localPosition = Vector3.zero; g.transform.localRotation = Quaternion.Euler(0f, so.turn, 0f) * p.transform.localRotation; g.transform.localScale = p.transform.localScale * so.size; foreach (var q in g.GetComponentsInChildren<Renderer>()) { q.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; q.receiveShadows = false; } } }
             }
             v.glow = fx.Glow(transform, Pink, 0.2f); v.glow.enabled = false; return v;

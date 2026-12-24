@@ -11,7 +11,7 @@ namespace FlexNyx.Gameplay.Realm
     {
         class Mark { public Vector3 pos; public float r = 1f; public bool inside, heavy, foe; public System.Func<bool> live = () => true; public System.Action<float, Vector3> hit; public Transform view; }
         readonly List<Mark> marks = new List<Mark>(); Mark aimMark;
-        bool HitMark(Vector3 p, float power, Vector3 dir, bool heavy) { for (int i = 0; i < marks.Count; i++) { var m = marks[i]; float r = m.r + (heavy ? 0.9f : 0f); if ((m.pos - p).sqrMagnitude > r * r || !m.live()) continue; if (m.heavy && !heavy) { fx.Play("Ting", 0.5f, 0.1f, 0.1f); if (toastT <= 0f) Toast(save.beam ? "Throw something heavy at it" : "Too strong to shoot"); return true; } m.hit(power, dir); return true; } return false; }
+        bool HitMark(Vector3 p, float power, Vector3 dir, bool heavy) { for (int i = 0; i < marks.Count; i++) { var m = marks[i]; float r = m.r + (heavy ? 0.9f : 0f); if ((m.pos - p).sqrMagnitude > r * r || !m.live()) continue; if (m.heavy && !heavy) { fx.Play("Ting", 0.5f, 0.1f, 0.1f); if (toastT <= 0f) Toast(HasBeam ? "Throw something heavy at it" : "Too strong to shoot"); return true; } m.hit(power, dir); return true; } return false; }
 
         class Loose { public string model; public Vector3 pos, vel, home; public Transform view; public float r, size, t; public bool held, flying, breaks, inside, gone; }
         readonly List<Loose> looses = new List<Loose>(); Loose load; Grey loadGrey; float loadT, pullT; Transform tractor; Renderer tractorLook; static readonly Color BeamBlue = new Color(0.35f, 0.9f, 1f); const float Reach = 15f;
@@ -25,19 +25,20 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>The best thing to grab: near, and near the middle of the picture.</summary>
         bool FindGrab()
         {
-            grabLoose = null; grabBreak = null; grabGrey = null; if (!save.beam || mode != Mode.Walk) return false; Vector3 at = walk.Position + Vector3.up, view = Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward; float best = 1e9f;
+            grabLoose = null; grabBreak = null; grabGrey = null; if (!HasBeam || mode != Mode.Walk) return false; Vector3 at = walk.Position + Vector3.up, view = Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward; float best = 1e9f;
             float Score(Vector3 p) { Vector3 d = p - at; float m = d.magnitude; if (m > Reach) return 1e9f; d.y = 0f; float a = Vector3.Angle(view, d); return a > (m < 3.5f ? 110f : 42f) ? 1e9f : m + a * 0.16f; }
             foreach (var l in looses) if (!l.gone && !l.held && !l.flying) { float s = Score(l.pos); if (s < best) { best = s; grabLoose = l; } }
             foreach (var b in breaks) if (!b.item.gone && (b.item.kind == "Crate" || b.item.kind == "Pot")) { float s = Score(b.mid); if (s < best) { best = s; grabLoose = null; grabBreak = b; } }
             foreach (var g in greys.all) if (g.Alive && g.kind == GreyKind.Scout && g.state != Grey.State.Hover) { float s = Score(g.Chest) - 1.5f; if (s < best) { best = s; grabLoose = null; grabBreak = null; grabGrey = g; } }
             return best < 1e8f;
         }
-        bool beamCan; bool BeamShown => save.beam && !Seated && (Loaded || beamCan || PullReady);
+        /// <summary>In level 1 his glove can grab from the start, whatever he found outside.</summary>
+        bool HasBeam => save.beam || place == Place.Trail; bool beamCan; bool BeamShown => HasBeam && !Seated && (Loaded || beamCan || PullReady);
 
         void StepTractor(float dt)
         {
             if (tractor == null) { tractor = Beam("Tractor Beam", 0.3f, 1f, BeamBlue, out tractorLook); tractorLook.enabled = false; }
-            bool foot = mode == Mode.Walk; beamCan = false; if (!save.beam) return; if (!foot && Loaded) DropLoad(); if (foot && !Loaded) beamCan = FindGrab(); tractorLook.enabled = false;
+            bool foot = mode == Mode.Walk; beamCan = false; if (!HasBeam) return; if (!foot && Loaded) DropLoad(); if (foot && !Loaded) beamCan = FindGrab(); tractorLook.enabled = false;
             if (foot && input.BeamPressed)
             {
                 if (Loaded) { Throw(); return; }

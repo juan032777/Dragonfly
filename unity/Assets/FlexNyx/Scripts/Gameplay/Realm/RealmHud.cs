@@ -77,7 +77,7 @@ namespace FlexNyx.Gameplay.Realm
         void Markers(float w, float h)
         {
             if (mode == Mode.Rescue) return; Vector3 me = Me; Pick gun = null; float best = 420f; if (!arms.Full) foreach (var p in picks) { if (p.kind != PickKind.Gun || p.gone || p.carried || arms.Holds(p.gun)) continue; float d = Vector3.Distance(p.pos, me); if (d < best) { best = d; gun = p; } }
-            FindSigns(me, w, h); if (Racing || place != Place.Out) return; LifeSigns(me, w, h); GoalSign(me, w, h); SurSigns(me, w, h); TalkSigns(me, w, h);
+            FindSigns(me, w, h); if (Racing || place != Place.Out) return; LifeSigns(me, w, h); DoorSign(me, w, h); GoalSign(me, w, h); SurSigns(me, w, h); TalkSigns(me, w, h);
             if (gun != null && !arms.HasGun) Sign(gun.pos, me, new Color(0.16f, 0.36f, 0.62f, 0.92f), GI(gun.gun), null, w, h);
             if (drop == DropState.Warn || drop == DropState.Fight || drop == DropState.Win && crate != null && Vector3.Distance(me, dropAt) < 220f || calling || cameToYou && save.dropsWon == 0) Sign(dropAt + Vector3.up * 4f, me, new Color(0.36f, 0.85f, 0.5f, 0.95f), -1, "!", w, h);
         }
@@ -109,7 +109,7 @@ namespace FlexNyx.Gameplay.Realm
             if (heart == null) return; float s = UiScale; GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f)); float w = W, h = H;
             if (big == null) { big = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }; mid = new GUIStyle(big) { fontSize = 17, wordWrap = true }; small = new GUIStyle(big) { fontSize = 13, alignment = TextAnchor.MiddleLeft }; button = new GUIStyle(big) { fontSize = 14 }; words = new GUIStyle(big) { fontSize = 14, alignment = TextAnchor.UpperLeft, wordWrap = true, padding = new RectOffset(0, 0, 0, 0) }; note = new GUIStyle(words) { fontStyle = FontStyle.Normal }; }
             if (scene > 0f || glance > 0f) { if (!paused) SceneHud(w, h); Black(w, h); return; }
-            if (noteOpen) { NotePage(w, h); return; } if (featherOpen) { FeatherPage(w, h); return; } if (diffOpen) { DifficultyPage(w, h); return; } if (drawOpen >= 0) { DrawingPage(w, h); return; } if (results) { ResultsPage(w, h); return; } if (paused) { PauseScreen(w, h); return; }
+            if (noteOpen) { NotePage(w, h); return; } if (featherOpen) { FeatherPage(w, h); return; } if (diffOpen) { DifficultyPage(w, h); return; } if (drawOpen >= 0) { DrawingPage(w, h); return; } if (results) { ResultsPage(w, h); return; } if (trailPage > 0 && inBlack == null) { TrailPage(w, h); Black(w, h); return; } if (paused) { PauseScreen(w, h); return; }
             for (int i = 0; i < maxHearts; i++) { bool full = i < hearts; float k = heartShake > 0f ? Mathf.Sin(heartShake * 60f) * 2.5f : 0f; GUI.color = full ? new Color(1f, 0.27f, 0.38f) : new Color(0.18f, 0.27f, 0.42f, 0.85f); GUI.DrawTexture(new Rect(14f + i * 33f + k, HeartsY, 34f, 34f), heart); }
             ZHud(w, h); SoulHud(); if (ride == null) Compass(); if (gunner == null && ride == null && !WalkerFights) GoalText();
             GUI.color = Color.white; if (mothFlash > 0f) Label(new Rect(16f, HeartsY + 83f, 200f, 24f), "+ moths   " + GameState.Data.wallet.moths, small, new Color(0.9f, 0.84f, 1f), Mathf.Clamp01(mothFlash * 2f));
