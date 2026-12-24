@@ -154,7 +154,7 @@ namespace FlexNyx.Gameplay.Realm
             if (Btn(x, y, save.softFlash ? "Lightning: soft glow" : "Lightning: normal", new Color(0.3f, 0.5f, 0.72f))) { save.softFlash = !save.softFlash; GameState.MarkDirty(); } y += step;
             if (Btn(x, y, "Back to the village", new Color(0.25f, 0.5f, 0.9f))) { paused = settings = false; EndDrop(20f); LeaveInside(); StandAt(new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z), map.start.yaw); land.Update(walk.Position, true); } y += step;
             if (Btn(x, y, "Start over", new Color(0.7f, 0.3f, 0.3f))) { if (sureT > Time.unscaledTime) { NewRun(); GameState.Save(); SceneManager.LoadScene(SceneManager.GetActiveScene().name); } else sureT = Time.unscaledTime + 4f; } if (sureT > Time.unscaledTime) Label(new Rect(0f, y + 48f, w, 20f), "Tap again to start over from the beginning", button, new Color(1f, 0.75f, 0.7f)); y += step + (sureT > Time.unscaledTime ? 16f : 0f);
-            if (WebPilot.Active && Btn(x, y, "Start page", new Color(0.4f, 0.45f, 0.55f))) { GameState.Save(); SceneManager.LoadScene(WebPilot.MenuScene); }
+            if (WebPilot.Active && Btn(x, y, "Title screen", new Color(0.4f, 0.45f, 0.55f))) { GameState.Save(); SceneManager.LoadScene(WebPilot.MenuScene); }
         }
         float sureT;
     }

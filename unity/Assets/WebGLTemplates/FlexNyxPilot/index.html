@@ -7,22 +7,53 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Flex &amp; Nyx: test build</title>
 <style>
-html,body{margin:0;height:100%;background:#071714;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{position:absolute;top:0;left:env(safe-area-inset-left,0px);width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:100%;display:block;touch-action:none;outline:none;-webkit-tap-highlight-color:transparent}
-#load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#cfe8da;font:600 16px -apple-system,system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
-#load h1{margin:0;font-size:30px;color:#ffdc80;letter-spacing:1px}
-#bar{width:min(260px,70vw);height:8px;border-radius:4px;background:#17332b;overflow:hidden}
-#fill{width:0;height:100%;background:#7fe0a0}
+#load{position:absolute;inset:0;background:#000;overflow:hidden;transition:opacity .45s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#cfe8da;font:600 16px -apple-system,system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+#tap{font:700 21px Georgia,"Times New Roman",serif;letter-spacing:4px;color:#fff6dc;animation:breathe 3.4s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.25}50%{opacity:1}}
+/* Upright the film fills the width; sideways its middle square fills the height. */
+#film{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100vw;height:auto;display:none;pointer-events:none}
+#logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:80vmin;height:auto;opacity:0;transition:opacity .4s;display:none}
+@media (orientation:landscape){#film{width:100vh;width:100dvh}}
+#wait{position:absolute;left:0;right:0;bottom:calc(9vh + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:12px;font-size:14px;color:#cbb994;opacity:0;transition:opacity .5s;padding:0 24px}
+#bar{width:min(220px,60vw);height:5px;border-radius:3px;background:#2a2118;overflow:hidden}
+#fill{width:0;height:100%;background:#f0b457}
 </style>
 </head>
 <body>
 <canvas id="unity-canvas" tabindex="-1"></canvas>
 <div id="safe" style="position:fixed;top:0;left:0;width:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px)"></div>
-<div id="load"><h1>Flex &amp; Nyx</h1><div id="bar"><div id="fill"></div></div><div id="msg">Loading. The first time takes a little longer.</div></div>
+<div id="load"><div id="tap">TAP TO START</div><video id="film" playsinline webkit-playsinline preload="auto" disablepictureinpicture></video><img id="logo" alt=""><div id="wait"><div id="bar"><div id="fill"></div></div><div id="msg">Loading. The first time takes a little longer.</div></div></div>
 <script>
 // Unity's touch code can stop with "trying to suspend without WebAssembly.promising" in browsers
 // that have this newer feature. Hiding it makes Unity use its own older, safe way.
 try { delete WebAssembly.promising; delete WebAssembly.Suspending; } catch (e) {}
+</script>
+<script>
+// The opening (claude/opening-and-logo.md): a tap, then the logo film with sound while the game loads behind it, then the game's title screen.
+// Phones only allow sound after a tap. The game's sound is made here and woken in that same tap, so the title music can start by itself.
+(function () {
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), F = function () { return ac; }; F.prototype = AC.prototype; window.AudioContext = window.webkitAudioContext = F;
+    var wake = function () { if (ac.state !== 'running' && ac.resume) ac.resume(); }; ['touchend', 'mousedown', 'keydown'].forEach(function (e) { document.addEventListener(e, wake, true); });
+  } catch (e) {}
+  var load = document.getElementById('load'), tap = document.getElementById('tap'), film = document.getElementById('film'), logo = document.getElementById('logo'), wait = document.getElementById('wait'), stage = 0, since = 0, ready = false;
+  var me = window.flexOpening = { done: false, ready: function () { ready = true; open(); }, stop: function () { me.broken = true; tap.style.display = film.style.display = logo.style.display = 'none'; wait.style.opacity = 1; } };
+  film.src = 'StreamingAssets/4e_labs_opening.mp4'; logo.src = 'StreamingAssets/logo.jpg';
+  // The curtain goes when the film is over and the title screen is drawn. If the game needs longer, a small bar shows how far it is.
+  function open() { if (me.broken) return; if (!me.done) return; if (!ready) { wait.style.opacity = 1; return; } load.style.opacity = 0; setTimeout(function () { load.style.display = 'none'; }, 460); }
+  function finish() { if (me.done) return; me.done = true; try { film.pause(); film.removeAttribute('src'); film.load(); } catch (e) {} film.style.display = 'none'; logo.style.opacity = 0; open(); }
+  function still() { if (stage !== 1 || me.done) return; stage = 2; since = Date.now(); film.style.display = 'none'; logo.style.display = 'block'; setTimeout(function () { logo.style.opacity = 1; }, 30); setTimeout(function () { logo.style.opacity = 0; }, 1600); setTimeout(finish, 2050); }
+  function begin() {
+    stage = 1; since = 0; tap.style.display = 'none'; film.style.display = 'block'; var t = setTimeout(function () { if (!since) still(); }, 3500);
+    film.addEventListener('playing', function () { if (!since) since = Date.now(); clearTimeout(t); }); film.addEventListener('timeupdate', function () { if (film.duration && film.currentTime > film.duration - 0.3) finish(); }); film.addEventListener('ended', finish); film.addEventListener('error', still);
+    setTimeout(function () { finish(); }, 14000);      // whatever happens, never stuck on black
+    try { var p = film.play(); if (p && p.catch) p.catch(still); } catch (e) { still(); }
+  }
+  function press(e) { if (me.broken || me.done) return; if (stage === 0) begin(); else if (since && Date.now() - since > 500) finish(); }
+  load.addEventListener('touchend', function (e) { e.preventDefault(); press(); }); load.addEventListener('click', press); document.addEventListener('keydown', function (e) { if (!me.done && (e.key === ' ' || e.key === 'Enter')) press(); });
+})();
 </script>
 <script>
 // Every build has its own number (the build script writes it here and in version.txt). The files are asked for with that number, so a
@@ -30,7 +61,7 @@ try { delete WebAssembly.promising; delete WebAssembly.Suspending; } catch (e) {
 var V = 'BUILDSTAMP', q = new URLSearchParams(location.search), again = q.get('r'), msg = document.getElementById('msg'), tag = '?v=' + V + (again ? '-' + again : '');
 var tried = again && Date.now() - parseInt(again, 36) < 60000;      // just reloaded for this: don't go round in circles
 function fresh() { q.set('r', Date.now().toString(36)); location.replace(location.pathname + '?' + q.toString().replace('dev=', 'dev')); }
-function broken(text) { if (!tried) return fresh(); document.getElementById('load').style.display = 'flex'; msg.textContent = 'It could not start. Close this tab and open the link again. (' + ('' + text).slice(0, 160) + ')'; }
+function broken(text) { if (!tried) return fresh(); document.getElementById('load').style.display = 'flex'; document.getElementById('load').style.opacity = 1; if (window.flexOpening) window.flexOpening.stop(); msg.textContent = 'It could not start. Close this tab and open the link again. (' + ('' + text).slice(0, 160) + ')'; }
 document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
 var playing = false;
@@ -49,7 +80,12 @@ function start() {
       devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       showBanner: function (text, type) { if (type === 'error' && !playing) broken(text); }
     }, function (p) { document.getElementById('fill').style.width = Math.round(p * 100) + '%'; })
-    .then(function () { playing = true; document.getElementById('load').style.display = 'none'; })
+    .then(function (unity) {
+      playing = true;
+      // Phones often don't tell the game that it is being closed: the page does, and the game saves at once.
+      function save() { try { unity.SendMessage('SaveKeeper', 'PageHidden'); } catch (e) {} }
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') save(); }); window.addEventListener('pagehide', save);
+    })
     .catch(broken);
   };
   document.body.appendChild(s);

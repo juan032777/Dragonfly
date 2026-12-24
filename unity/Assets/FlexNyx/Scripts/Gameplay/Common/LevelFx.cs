@@ -42,7 +42,7 @@ namespace FlexNyx.Gameplay
         public void Play(string name, float vol = 1f, float pitchJitter = 0.04f, float minGap = 0.03f)
         {
             var clip = Clip(name);
-            if (clip == null) return;
+            if (clip == null || !FlexNyx.Save.GameState.Data.settings.sfx) return;
             float now = Time.unscaledTime;
             if (lastPlayed.TryGetValue(name, out var t) && now - t < minGap) return;
             lastPlayed[name] = now;
@@ -94,7 +94,7 @@ namespace FlexNyx.Gameplay
         void Update()
         {
             if (music == null || music.clip == null) return;
-            float full = musicVolume;
+            float full = FlexNyx.Save.GameState.Data.settings.music ? musicVolume : 0f;
             float step = full / musicFade * Time.unscaledDeltaTime;
             music.volume = Mathf.MoveTowards(music.volume, musicTarget * full, step);
             if (musicTarget > 0f && music.isPlaying) { MusicCarry.Track = music.clip.name; MusicCarry.Seconds = music.time; MusicCarry.At = Time.realtimeSinceStartup; }

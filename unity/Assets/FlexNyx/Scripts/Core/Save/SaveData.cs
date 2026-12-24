@@ -16,6 +16,7 @@ namespace FlexNyx.Save
         public const int CurrentVersion = 1;
         public int version = CurrentVersion;
         public long savedAtUnixMs;
+        public double playSeconds;            // time played, all of it, not counting the menus
 
         public Progress progress = new Progress();
         public Wallet wallet = new Wallet();
@@ -55,6 +56,7 @@ namespace FlexNyx.Save
         public int gun0 = -1, gun1 = -1, ammo0, ammo1;      // found guns he carries
         public int dropsWon;                                 // Light Drops beaten
         public int build;                                    // which test version this save was made in; a new version starts a fresh run
+        public int percent = -1;                             // how much of this world is done, for the save spots; -1 = not counted yet
         public float runTime;                                // seconds played in this run
         public int follow;                                   // the objective on the compass: 0 camps, 1 accelerator, 2 frogs, 3 race, 4 the ship
         public int clues;                                    // clues heard, one bit each (0-10 the talking plants, 16-20 Nyx's own clearer hints)

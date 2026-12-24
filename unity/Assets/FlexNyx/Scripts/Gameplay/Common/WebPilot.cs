@@ -23,15 +23,19 @@ namespace FlexNyx.Gameplay
         public Font font;
         public string version = "";
 
+        /// <summary>The old list of levels, opened from the main menu (test version only).</summary>
+        public static bool ShowLevels;
+
         static WebPilot root;
         Texture2D white;
         GUIStyle title, small, name_, blurb;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetForPlay() { Active = false; root = null; }
+        static void ResetForPlay() { Active = ShowLevels = false; root = null; }
 
         void Awake()
         {
+            ShowLevels = false; new GameObject("Title screen").AddComponent<Realm.TitleScreen>();      // every time this scene opens
             if (root != null) { Destroy(gameObject); return; }   // the first one stays for the whole visit
             root = this; Active = true;
             DontDestroyOnLoad(gameObject);
@@ -51,7 +55,8 @@ namespace FlexNyx.Gameplay
         {
             // Browsers have no system fonts for Unity to fall back on, so the page brings one with stars, hearts and arrows.
             if (font != null && GUI.skin.font != font) GUI.skin.font = font;
-            if (!OnMenu) return;
+            if (!OnMenu || !ShowLevels) return;
+            GUI.color = new Color(0.03f, 0.09f, 0.08f, 0.94f); GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = Color.white;
             bool wide = Screen.width > Screen.height;                       // phone held sideways: cards side by side
             float s = Screen.height / (wide ? 430f : 932f);
             int cards = levels.Length + (realm != "" ? 1 : 0); if (wide && Screen.width / s < cards * 316f) s = Screen.width / (cards * 316f);
@@ -84,7 +89,7 @@ namespace FlexNyx.Gameplay
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { if (open) UnityEngine.SceneManagement.SceneManager.LoadScene("Test_Realm"); else HubSession.EnterFromWebPilot(levels[q]); }
             }
             y += gap * (wide ? 1 : cards); { float rw = Mathf.Min(360f, w - 40f); DifficultyCard.Row(new Rect((w - rw) / 2f, y, rw, 40f)); DifficultyCard.Line(new Rect((w - rw) / 2f, y + 42f, rw, 20f)); y += 60f; }
-            GUI.Label(new Rect(x, y + 8, cw, 48), "Turn your sound on. Works upright or sideways.", small);
+            { var b = new Rect(w / 2f - 70f, y + 8f, 140f, 38f); GUI.color = new Color(0.3f, 0.38f, 0.5f); GUI.DrawTexture(b, white); GUI.color = Color.white; GUI.Label(b, "Back", small); if (GUI.Button(b, GUIContent.none, GUIStyle.none)) ShowLevels = false; }
         }
     }
 }

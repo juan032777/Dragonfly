@@ -39,7 +39,7 @@ namespace FlexNyx.Gameplay.Realm
             var sun = new GameObject("Sun").AddComponent<Light>(); sun.transform.SetParent(transform, false); RealmLight.Day(cam, sun); shine = new RealmShine(cam, transform, save.glow);
             MakeMaterials(); land.Build(transform, ground); BuildWaterAndSky(); BuildLandmarks();
             plants = new RealmPlants(); var single = new HashSet<string>(map.breaks) { "Moth" }; plants.Load(props, still, sway, bob, single);
-            SetUpBreakables(); SetUpMoths(); BuildLanterns(); BuildPlayer(); SetUpGreys(); SetUpBeasts(); SetUpGuns(); SetUpDrop(); SetUpHome(); SetUpLife(); SetUpFinds(); SetUpShip(); SetUpTalkers(); SetUpTime(); SetUpNight(); SetUpStorm(); SetUpMap(); SetUpCamps(); SetUpGiant(); SetUpTree(); SetUpBog(); SetUpWeapons(); SetUpOutfits(); SetUpFun(); SetUpExtras(); SetUpSurprises(); SetUpTrail();
+            SetUpBreakables(); SetUpMoths(); BuildLanterns(); BuildPlayer(); SetUpGreys(); SetUpBeasts(); SetUpGuns(); SetUpDrop(); SetUpHome(); SetUpLife(); SetUpFinds(); SetUpShip(); SetUpTalkers(); SetUpTime(); SetUpNight(); SetUpStorm(); SetUpMap(); SetUpCamps(); SetUpGiant(); SetUpTree(); SetUpBog(); SetUpWeapons(); SetUpOutfits(); SetUpFun(); SetUpExtras(); SetUpSurprises(); SetUpTrail(); GameState.Saving += CountAll; GameState.CanAutosave = CalmNow;
 
             sim = new HubFlight(tuning) { GroundHeight = (x, z) => solids.Floor(x, z, sim.Position.y + 0.6f) };
             walk = new RealmWalk(solids, land) { glide = Did(Big_.Glide) }; input = new RealmInput { UiScale = () => UiScale, RoleAt = RoleAt };
@@ -353,7 +353,9 @@ namespace FlexNyx.Gameplay.Realm
         }
 
         void OnApplicationPause(bool p) { if (p) GameState.SaveIfDirty(); }
-        void OnDestroy() { Time.timeScale = 1f; Pale(0f, 0f); Shader.SetGlobalVector("_RealmOut", Vector4.zero); Shader.SetGlobalFloat("_RealmLamps", 0f); if (cam != null) { RealmLight.Clock(0f); RealmLight.Mood(cam, 0f); } GameState.SaveIfDirty(); }
+        /// <summary>Not in a fall, a fade, a film or a fight with the ground far below.</summary>
+        bool CalmNow() => inBlack == null && black <= 0f && scene <= 0f && glance <= 0f && ride == null && (mode == Mode.Fly || mode == Mode.Walk && walk.OnGround);
+        void OnDestroy() { GameState.Saving -= CountAll; GameState.CanAutosave = null; Time.timeScale = 1f; Pale(0f, 0f); Shader.SetGlobalVector("_RealmOut", Vector4.zero); Shader.SetGlobalFloat("_RealmLamps", 0f); if (cam != null) { RealmLight.Clock(0f); RealmLight.Mood(cam, 0f); } GameState.SaveIfDirty(); }
 
         bool testKeys;
         int tour = -1, spot = -1, patrolTour, crateTour, chestTour, frogTour, geraldTour;

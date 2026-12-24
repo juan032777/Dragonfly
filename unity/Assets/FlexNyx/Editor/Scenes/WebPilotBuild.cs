@@ -38,7 +38,7 @@ namespace FlexNyx.EditorTools
             EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.ASTC;   // what iPhones and Android phones read directly
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { MenuPath, "Assets/FlexNyx/Scenes/Test_Realm.unity", "Assets/FlexNyx/Scenes/Test_Flying.unity", "Assets/FlexNyx/Scenes/Test_OnFoot.unity" },
+                scenes = new[] { MenuPath, "Assets/FlexNyx/Scenes/Test_Realm.unity", "Assets/FlexNyx/Scenes/Test_Flying.unity", "Assets/FlexNyx/Scenes/Test_OnFoot.unity", "Assets/FlexNyx/Scenes/Test_CutsceneLook.unity" },
                 locationPathName = Output, target = BuildTarget.WebGL, targetGroup = BuildTargetGroup.WebGL, options = BuildOptions.None,
             });
             PlayerSettings.stripEngineCode = strip;

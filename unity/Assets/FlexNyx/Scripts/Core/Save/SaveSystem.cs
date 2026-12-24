@@ -11,6 +11,7 @@ namespace FlexNyx.Save
         bool TryRead(out string json);
         bool TryReadBackup(out string json);
         void Write(string json);
+        void Delete();
     }
 
     /// <summary>
@@ -21,12 +22,12 @@ namespace FlexNyx.Save
     {
         readonly string path, backupPath, tempPath;
 
-        public LocalFileStorage(string folder = null)
+        public LocalFileStorage(string folder = null, string name = "save")
         {
             folder = folder ?? Application.persistentDataPath;
-            path = Path.Combine(folder, "save.json");
-            backupPath = Path.Combine(folder, "save.bak");
-            tempPath = Path.Combine(folder, "save.tmp");
+            path = Path.Combine(folder, name + ".json");
+            backupPath = Path.Combine(folder, name + ".bak");
+            tempPath = Path.Combine(folder, name + ".tmp");
         }
 
         public bool TryRead(out string json) => TryReadFile(path, out json);
@@ -50,6 +51,7 @@ namespace FlexNyx.Save
             }
             File.Move(tempPath, path);
         }
+        public void Delete() { foreach (var p in new[] { path, backupPath, tempPath }) if (File.Exists(p)) File.Delete(p); }
     }
 
     /// <summary>
@@ -60,7 +62,6 @@ namespace FlexNyx.Save
     [NoAutoStaticsCleanup] // keep state across Play mode; nothing here should reset
     public static partial class GameState
     {
-        static ISaveStorage storage;
         static SaveData data;
         static bool dirty;
 
@@ -70,22 +71,12 @@ namespace FlexNyx.Save
         public static long NowMs => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
         /// <summary>Swap storage (tests, cloud). Call before first use.</summary>
-        public static void UseStorage(ISaveStorage s) { storage = s; data = null; }
+        public static void UseStorage(ISaveStorage s) { stores[0] = s; data = null; slot = 0; }
 
         static void EnsureLoaded()
         {
             if (data != null) return;
-            if (storage == null) storage = new LocalFileStorage();
-            data = Parse(storage.TryRead(out var json) ? json : null);
-            if (data == null && storage.TryReadBackup(out var bak))
-            {
-                data = Parse(bak);
-                LoadedFromBackup = data != null;
-                if (LoadedFromBackup) Debug.LogWarning("[Flex & Nyx] Save was damaged; restored the backup.");
-            }
-            if (data == null) data = new SaveData();
-            Migrate(data);
-            data.lives.Settle(NowMs);
+            PickSlot(); data = ReadSlot(slot) ?? new SaveData(); Migrate(data); ShareInto(data); data.lives.Settle(NowMs);
         }
 
         static SaveData Parse(string json)
@@ -119,11 +110,12 @@ namespace FlexNyx.Save
         public static void Save()
         {
             EnsureLoaded();
-            data.savedAtUnixMs = NowMs;
+            Saving?.Invoke(); data.savedAtUnixMs = NowMs;
             try
             {
-                storage.Write(JsonUtility.ToJson(data, true));
-                dirty = false;
+                ShareFrom(data); if (!Used(data)) { dirty = false; return; }      // nothing played yet: an empty spot stays empty
+                Store(slot).Write(JsonUtility.ToJson(data, true)); shared.last = slot; WriteShared();
+                dirty = false; Saved?.Invoke();
             }
             catch (Exception e) { Debug.LogError("[Flex & Nyx] Save failed: " + e.Message); }
         }

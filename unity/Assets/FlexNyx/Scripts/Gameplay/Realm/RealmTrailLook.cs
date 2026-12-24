@@ -12,7 +12,7 @@ namespace FlexNyx.Gameplay.Realm
 
         /// <summary>Numbers of the palette's colours (NAMES in props_realm.py).</summary>
         const int cGrass = 31, cGrass2 = 32, cMoss = 30, cMoss2 = 131, cDirt = 77, cDirt2 = 78, cRock = 28, cRock2 = 29, cWet = 142, cBark = 0, cIn = 239, cIn2 = 240, cIn3 = 241, cRing = 242, cRing2 = 243, cLight = 5, cSap = 236, cSand = 80;
-        class Soup
+        internal class Soup
         {
             readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(); readonly List<Vector2> uv = new List<Vector2>(); readonly List<int> t = new List<int>();
             public void Tri(Vector3 a, Vector3 b, Vector3 c, int color, float shade)
