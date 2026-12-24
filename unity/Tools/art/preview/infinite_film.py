@@ -117,7 +117,7 @@ def frame(fr):
     # ---- lightning on her
     n=0; col=hx('#6fb4ff'); amp=1
     if CATCH<t<SHELL+.9: n=3+int(6*sm(t,2.1,4.8)); amp=1-sm(t,SHELL+.2,SHELL+.9)
-    if gold: n=3; col=hx('#5fb8ff'); amp=g*.75
+    if gold: n=1; col=hx('#5fb8ff'); amp=g*.6
     if n and amp>0:
         V=NY.V[fr_][VERT]@M[:3,:3].T+M[:3,3]; px,py,z=proj(cm,V); L=np.zeros((H,W),F); w=max(1.6,3.0*6.5/center[2])
         for _ in range(n):
@@ -125,6 +125,29 @@ def frame(fr):
             if len(c): j=r.choice(c); bolt2(L,(px[i],py[i]),(px[j],py[j]),r,w*r.uniform(.6,1.1),.15,8,1,.25)
         f=f+glow(L,col)*amp
         if not gold and t<SHELL: f=f+al*hx('#4a80ff')*.16*sm(t,2.1,4.8)*(.5+.5*r.random())
+    # ---- small soft lightning close round her body, and sharp four-pointed stars that circle her (both from the HTML game)
+    if gold:
+        q=np.random.default_rng(1000+fr//2); L=np.zeros((H,W),F); fo=cm[12]/SS
+        for i in range(17):
+            a=i/17*6.283+t*.5; bx=[-2.1,-1.5,-.9,-.35,.2,.7,1.0][i%7]; p=np.array([bx+q.normal()*.12,math.cos(a*2.3+i)*(.62+.25*q.random()),.25+math.sin(a*2.3+i)*(.62+.25*q.random()),1],F)
+            if q.random()<.28: continue
+            x,y,z=proj(cm,(M@p)[:3]); 
+            if z<.6: continue
+            ln=fo/z*q.uniform(.20,.42); th=q.uniform(0,6.283); bolt2(L,(x-math.cos(th)*ln*.5,y-math.sin(th)*ln*.5),(x+math.cos(th)*ln*.5,y+math.sin(th)*ln*.5),q,max(1.5,2.2*6/z),.20,5,q.uniform(.55,1),.2)
+        f=f+(L[...,None]*np.array([.75,.9,1.0],F)+glow(L,hx('#4aa8ff'),0,((3,1.1),(8,.7),(20,.3))))*g
+        L=np.zeros((H,W),F); back=np.zeros((H,W),F); u_=t-BURST; con=1-sm(u_,.10,1.5); far=sm(u_,0,.28)*con
+        for i in range(15):
+            extra=i>=9
+            if extra and con<=.02 and t<BACK: continue
+            fs=t*60; ang=fs*(.020+(i%9)*.003)*.62+i*6.283/9+math.sin(fs*.015+i)*.4; rr=1.60+math.sin(fs*.045+i*1.2)*.42+(i%9)*.055+far*3.2; fl=.62+.38*math.sin(fs*.10+i*2.7); sz=(.095+.040*math.sin(fs*.08+i*1.6))*(1+far*.7)
+            p=np.array([math.cos(ang)*rr*1.05-.25,math.sin(ang)*rr,.45+math.sin(ang*1.0+i*1.9)*(.75+far*1.4),1],F)
+            if t>=BACK and extra: c=((t-BACK)*1.6+i*.37)%1; p=np.array([-.8-c*5.5,math.sin(i*2.1)*(.5+c*.9),.35+math.cos(i*2.9)*(.4+c*.7),1],F); fl*=(1-c)*min(1,c*6); sz*=1.15
+            x,y,z=proj(cm,(M@p)[:3]) if not(t>=BACK and extra) else proj(cm,(world(max(BACK,t-c*.35))@p)[:3])
+            if z<.8 or fl<=.03: continue
+            r0=min(64,fo/z*sz*1.9); ro=t*1.5+i*.7; pt=[]
+            for k in range(8): a=ro+k*math.pi/4; w=r0 if k%2==0 else r0*.115*1.41; pt.append((x+math.cos(a)*w,y+math.sin(a)*w))
+            xi,yi=int(x),int(y); hid=0<=xi<W and 0<=yi<H and dp[yi*SS,xi*SS]<z-.1; tgt=back if hid else L; lay=np.zeros((H,W),np.uint8); cv2.fillPoly(lay,[np.round(np.array(pt)*16).astype(np.int32)],255,cv2.LINE_AA,4); np.maximum(tgt,lay.astype(F)/255*fl*(1.0),out=tgt)
+        L=L+back*(1-al[...,0]); f=f*(1-L[...,None]*.7)+L[...,None]*np.array([1.15,1.10,.92],F)*g+glow(L,hx('#ffd050'),0,((3,.8),(9,.6),(24,.35)))*g
     # ---- sparks rising round the gold one
     if gold and t<DASH+.2:
         L=np.zeros((H,W),F); q=np.random.default_rng(9)
