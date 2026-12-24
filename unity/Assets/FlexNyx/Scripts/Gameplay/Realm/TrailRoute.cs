@@ -11,15 +11,15 @@ namespace FlexNyx.Gameplay.Realm
     public class TrailRoute
     {
         public static readonly Vector3 O = new Vector3(0f, 900f, -510f);
-        public const float WaterY = 7.4f, CliffZ = 296f, MouthZ = 352f, NestIn = 622f, NestOut = 720f, EndZ = 962f, DoorZ = 1014f;
+        public const float WaterY = 7.4f, CliffZ = 296f, MouthZ = 352f, NestIn = 512f, NestOut = 562f, EndZ = 962f, DoorZ = 1014f;
 
         // ---------------------------------------------------------------- where you walk: z, x of the middle, height, half width
 
         static readonly float[][] Valley = { new[] { -14f, 0f, 26f, 7f }, new[] { 4f, 0f, 26f, 7f }, new[] { 22f, 3f, 24f, 7f }, new[] { 40f, 7f, 19f, 7f }, new[] { 58f, 1f, 13.6f, 9f }, new[] { 72f, -1f, 10.4f, 11f }, new[] { 112f, -1f, 10.6f, 11f }, new[] { 126f, 1f, 12f, 12f }, new[] { 148f, 2f, 12.6f, 12f }, new[] { 156f, 2f, 12.6f, 8f }, new[] { 168f, 0f, 13.4f, 9f }, new[] { 180f, 0f, 14f, 18f }, new[] { 242f, 0f, 14f, 18f }, new[] { 254f, 1f, 15f, 9f }, new[] { 276f, 2f, 20f, 8f }, new[] { 290f, 0f, 23f, 8f }, new[] { 310f, 0f, 23.4f, 8f } };
-        static readonly float[][] Nest = { new[] { 600f, 0f, 4f, 9f }, new[] { 624f, 0f, 4f, 7f }, new[] { 632f, -2f, 4f, 4.6f }, new[] { 642f, -9f, 4f, 4.8f }, new[] { 654f, -11f, 4.4f, 9f }, new[] { 666f, -5f, 4.8f, 4.8f }, new[] { 678f, 6f, 5f, 4.6f }, new[] { 688f, 8f, 5f, 7f }, new[] { 697f, 6f, 5f, 10f }, new[] { 707f, 2f, 5f, 5.4f }, new[] { 718f, 0f, 5f, 7f }, new[] { 734f, 0f, 5f, 8f } };
+        static readonly float[][] Nest = { new[] { 500f, 0f, 4f, 9f }, new[] { 520f, 0f, 4f, 8f }, new[] { 534f, 0f, 4.2f, 5.6f }, new[] { 545f, 0f, 4.6f, 3f }, new[] { 552f, 0f, 4.8f, 1.3f }, new[] { 566f, 0f, 4.8f, 1.1f } };
         static readonly float[][] Meadow = { new[] { 950f, 0f, -1f, 20f }, new[] { 972f, 0f, 0f, 16f }, new[] { 990f, 1f, 0.2f, 15f }, new[] { 1006f, 0f, 0.6f, 9f }, new[] { 1024f, 0f, 0.6f, 8f } };
         public enum Zone { None, Valley, Nest, Meadow }
-        public static Zone At(float z) => z > -14f && z < 306f ? Zone.Valley : z > 612f && z < 732f ? Zone.Nest : z > 956f && z < 1030f ? Zone.Meadow : Zone.None;
+        public static Zone At(float z) => z > -14f && z < 306f ? Zone.Valley : z > NestIn && z < NestOut ? Zone.Nest : z > 956f && z < 1030f ? Zone.Meadow : Zone.None;
 
         /// <summary>The middle of the way at z: x, height and half width.</summary>
         public static void Way(float z, out float x, out float y, out float w)
@@ -56,8 +56,8 @@ namespace FlexNyx.Gameplay.Realm
         {
             Add("air", true, 26f, V(0, 26, 292), V(0, 20, 326), V(0, 14, 356)); Add("mouth", false, 9.8f, V(0, 14, 348), V(0, 12, 368), V(0, 12, 390));
             Add("safeA", false, 7.6f, V(0, 12, 380), V(-13, 13, 404), V(-20, 15, 430), V(-12, 13, 456), V(0, 11, 480)); Add("riskA", false, 5.8f, V(0, 12, 380), V(14, 10, 402), V(23, 5, 428), V(14, 4, 454), V(0, 11, 480));
-            Add("mid", false, 8.6f, V(0, 11, 474), V(4, 11, 491), V(0, 11, 508)); Add("safeB", false, 7.2f, V(0, 11, 504), V(15, 14, 526), V(2, 20, 554), V(-14, 17, 582), V(0, 12, 606)); Add("riskB", false, 5.8f, V(0, 11, 504), V(-15, 8, 526), V(0, 3.4f, 554), V(14, 6, 582), V(0, 12, 606)); Add("window", false, 3.4f, V(1, 16, 553), V(1, 7, 555));
-            Add("land", false, 8.8f, V(0, 12, 600), V(0, 11, 614), V(0, 10, 626)); Add("run", false, 8.2f, V(0, 11, 716), V(0, 11, 730), V(11, 12, 758), V(-10, 13, 794), V(9, 10, 830), V(0, 12, 866));
+            Add("mid", false, 8.6f, V(0, 11, 474), V(4, 11, 491), V(0, 11, 508)); 
+            Add("land", false, 8.8f, V(0, 11, 502), V(0, 11, 516), V(0, 10, 528)); Add("run", false, 8.2f, V(0, 11, 716), V(0, 11, 730), V(11, 12, 758), V(-10, 13, 794), V(9, 10, 830), V(0, 12, 866));
             Add("lastL", false, 6.8f, V(0, 12, 858), V(-15, 15, 884), V(-12, 13, 912), V(0, 11, 938)); Add("lastR", false, 6.8f, V(0, 12, 858), V(14, 9, 884), V(12, 11, 912), V(0, 11, 938)); Add("out", false, 9.4f, V(0, 11, 932), V(0, 11, 966)); Add("sun", true, 26f, V(0, 14, 962), V(0, 18, 1000));
         }
         void Add(string name, bool open, float r, params Vector3[] p)
@@ -70,11 +70,11 @@ namespace FlexNyx.Gameplay.Realm
         public static Vector3 Along(Tube t, float u) { float f = Mathf.Clamp01(u) * (t.at.Length - 1); int i = Mathf.Min(t.at.Length - 2, (int)f); return Vector3.Lerp(t.at[i], t.at[i + 1], f - i); }
 
         /// <summary>The way not taken at the fork she is in: it no longer counts, so she can't hang on the wood between the two.</summary>
-        public Tube avoid; static readonly string[,] ForkNames = { { "safeA", "riskA" }, { "riskB", "safeB" }, { "lastL", "lastR" } }; static readonly float[] ForkFrom = { 384f, 508f, 862f }, ForkTo = { 476f, 602f, 934f };
+        public Tube avoid; static readonly string[,] ForkNames = { { "safeA", "riskA" }, { "lastL", "lastR" } }; static readonly float[] ForkFrom = { 384f, 862f }, ForkTo = { 476f, 934f };
         /// <summary>At a fork, side below 0 goes left, above 0 right; about 0 takes the wide one.</summary>
         public void Choose(float z, float side)
         {
-            for (int i = 0; i < 3; i++) if (z > ForkFrom[i] && z < ForkTo[i]) { if (avoid != null) return; bool left = Mathf.Abs(side) < 0.8f ? i != 1 : side < 0f; avoid = Get(ForkNames[i, left ? 1 : 0]); return; }
+            for (int i = 0; i < 2; i++) if (z > ForkFrom[i] && z < ForkTo[i]) { if (avoid != null) return; bool left = Mathf.Abs(side) < 0.8f ? true : side < 0f; avoid = Get(ForkNames[i, left ? 1 : 0]); return; }
             avoid = null;
         }
 
@@ -108,7 +108,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>True inside wood or earth: for shots and the camera.</summary>
         public bool Solid(Vector3 world)
         {
-            Vector3 p = world - O; if (p.z > 312f && p.z < 612f || p.z > 732f && p.z < 950f) return Outside(p, out _, out _) > -0.35f; if (At(p.z) != Zone.Nest) return false; Way(p.z, out float x, out float y, out float w); float s = (p.x - x) / (w + 0.3f), up = (p.y - y) / RoofAt(w); return s * s + up * up * up > 1f && Outside(p, out _, out _) > -0.3f;
+            Vector3 p = world - O; if (p.z > 312f && p.z < NestIn || p.z > 716f && p.z < 950f) return Outside(p, out _, out _) > -0.35f; if (At(p.z) != Zone.Nest) return false; Way(p.z, out float x, out float y, out float w); float s = (p.x - x) / (w + 0.3f), up = (p.y - y) / RoofAt(w); return s * s + up * up * up > 1f && Outside(p, out _, out _) > -0.3f;
         }
         /// <summary>How high the termite nest is where it is this wide.</summary>
         public static float RoofAt(float w) => 6.2f + (w - 4.6f) * 0.55f;

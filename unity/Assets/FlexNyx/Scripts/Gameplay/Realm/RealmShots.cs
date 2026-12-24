@@ -26,14 +26,14 @@ namespace FlexNyx.Gameplay.Realm
             for (int i = 0; i < 24; i++) { var t = Piece("Shot", mesh, boltBlue); t.gameObject.SetActive(false); bolts.Add(new Bolt { view = t, look = t.GetComponent<Renderer>() }); }
         }
 
-        bool Clear(Vector3 a, Vector3 b) { int n = Mathf.CeilToInt(Vector3.Distance(a, b) / 1.5f); for (int i = 1; i < n; i++) if (solids.Inside(Vector3.Lerp(a, b, i / (float)n), 0.2f)) return false; return true; }
+        bool Clear(Vector3 a, Vector3 b) { if (sideOn) return SideClear(a, b); int n = Mathf.CeilToInt(Vector3.Distance(a, b) / 1.5f); for (int i = 1; i < n; i++) if (solids.Inside(Vector3.Lerp(a, b, i / (float)n), 0.2f)) return false; return true; }
 
         /// <summary>
         /// Finds what to aim at. On foot: aliens almost anywhere you can see or face, crates only straight ahead. Flying: near the middle.
         /// </summary>
         void FindTarget(Vector3 at, float range, bool foot, bool moving)
         {
-            Vector3 face = foot ? Quaternion.Euler(0f, walk.Yaw, 0f) * Vector3.forward : FlyAim, view = foot ? Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward : FlyAim; var keep = aimGrey; var keepB = aimBeast; aimGrey = null; aimBeast = null; aimBreak = null; aimShip = aimBird = false; aimMark = null; float score = float.MaxValue;
+            if (sideOn) { SideTarget(at, range); return; } Vector3 face = foot ? Quaternion.Euler(0f, walk.Yaw, 0f) * Vector3.forward : FlyAim, view = foot ? Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward : FlyAim; var keep = aimGrey; var keepB = aimBeast; aimGrey = null; aimBeast = null; aimBreak = null; aimShip = aimBird = false; aimMark = null; float score = float.MaxValue;
             foreach (var g in greys.all)
             {
                 if (!g.Alive) continue; Vector3 d = g.Chest - at; float m = d.magnitude; if (m > range) continue; float a = Vector3.Angle(face, d), b = Vector3.Angle(view, d), open = foot ? (m < 13f ? 180f : 75f) : 22f; if (Mathf.Min(a, b) > open) continue;
@@ -59,7 +59,7 @@ namespace FlexNyx.Gameplay.Realm
             }
         }
         /// <summary>Where a flying creature will be when the shot gets there.</summary>
-        Vector3 Lead(Vector3 at, bool foot) { var b = aimBeast; Vector3 v = b.air && b.doing != Doing.Attack ? sim.Forward * sim.Speed : b.doing == Doing.Attack && Sorts[(int)b.kind].way == Way.Air ? b.vel : Vector3.zero; return b.Mid + v * (Vector3.Distance(at, b.Mid) / (62f + (foot ? 0f : sim.Speed))); }
+        Vector3 Lead(Vector3 at, bool foot) { var b = aimBeast; if (b.side_ != null) return b.Mid; Vector3 v = b.air && b.doing != Doing.Attack ? sim.Forward * sim.Speed : b.doing == Doing.Attack && Sorts[(int)b.kind].way == Way.Air ? b.vel : Vector3.zero; return b.Mid + v * (Vector3.Distance(at, b.Mid) / (62f + (foot ? 0f : sim.Speed))); }
         Vector3 FlyAim => Hub.HubFlight.Dir(sim.Yaw + flyLook, sim.Pitch * 0.8f);
 
         /// <summary>One bolt from this hand toward what he aims at.</summary>
@@ -82,8 +82,8 @@ namespace FlexNyx.Gameplay.Realm
                 FindTarget(at, foot ? gun.range : gun.range * 2.1f, foot, moving); Vector3 dir = aimShip ? cargoAt + cargoDir * CargoSpeed * Vector3.Distance(at, cargoAt) / (62f + (foot ? 0f : sim.Speed)) - at : aimBird ? BirdLead(at, foot) - at : aimGrey != null ? aimGrey.Chest - at : aimBeast != null ? Lead(at, foot) - at : aimBreak != null ? aimBreak.mid - at : aimMark != null ? aimMark.pos - at : foot ? Quaternion.Euler(0f, walk.Yaw, 0f) * Vector3.forward : FlyAim; aimDir = dir.normalized;
                 if ((tapT > 0f && sinceShot >= gun.every || input.Fire && sinceShot >= gun.holdEvery))
                 {
-                    tapT = 0f; sinceShot = 0f; var held = foot ? armWalk : armRide; held?.Kick(0); if (outfit && Time.time - outfitShot > GunInfo.Of(act).holdEvery * 2f) { outfitShot = Time.time; Special(act, at, foot); } if (outfit || !Special(act, at, foot)) OneShot(gun, arms.Current, held != null ? held.Muzzle(0, aimDir, at + aimDir * (foot ? 0.9f : 1.8f)) : at, at, foot); var other = arms.Second;
-                    if (other != Gun.None) { held?.Kick(1); if (!Special(other, at, foot)) OneShot(GunInfo.Of(other), other, held != null ? held.Muzzle(1, aimDir, at) : at, at, foot); arms.SpendSecond(); if (arms.Second == Gun.None) GunChanged(false); }
+                    tapT = 0f; sinceShot = 0f; var held = foot ? armWalk : armRide; held?.Kick(0); if (outfit && !sideOn && Time.time - outfitShot > GunInfo.Of(act).holdEvery * 2f) { outfitShot = Time.time; Special(act, at, foot); } if (outfit || sideOn || !Special(act, at, foot)) OneShot(gun, arms.Current, held != null ? held.Muzzle(0, aimDir, at + aimDir * (foot ? 0.9f : 1.8f)) : at, at, foot); var other = arms.Second;
+                    if (other != Gun.None) { held?.Kick(1); if (sideOn || !Special(other, at, foot)) OneShot(GunInfo.Of(other), other, held != null ? held.Muzzle(1, aimDir, at) : at, at, foot); arms.SpendSecond(); if (arms.Second == Gun.None) GunChanged(false); }
                     if (arms.Spend()) { Toast(GunInfo.Of(emptied).name + " is empty"); fx.Play("GunFlip", 0.7f); GunChanged(); }
                     if (arms.Current != Gun.Cannon) emptied = arms.Current;
                 }
@@ -102,7 +102,7 @@ namespace FlexNyx.Gameplay.Realm
                     if (!hit) for (int q = supplies.Count - 1; q >= 0; q--) if (!supplies[q].gone && (supplies[q].pos + Vector3.up * 0.7f - p).sqrMagnitude < 1.7f) { OpenSupply(supplies[q]); hit = true; break; }
                     if (!hit && HitMark(p, b.power, b.dir, false)) hit = true;
                     if (!hit) foreach (var k in breaks) if (!k.item.gone && (k.mid - p).sqrMagnitude < (k.size + 0.35f) * (k.size + 0.35f)) { BreakOpen(k); hit = true; break; }
-                    if (!hit && (solids.Inside(p, 0.2f) || p.y < 0f)) { fx.Burst(p, p.y < 0f ? new Color(0.8f, 1f, 1f) : new Color(1f, 0.85f, 0.55f), 7, 2.2f, 0.2f, 0.3f); hit = true; }
+                    if (!hit && (sideOn ? SideInside(p) : solids.Inside(p, 0.2f) || p.y < 0f)) { fx.Burst(p, p.y < 0f ? new Color(0.8f, 1f, 1f) : new Color(1f, 0.85f, 0.55f), 7, 2.2f, 0.2f, 0.3f); hit = true; }
                 }
                 b.pos += step; Turn(b); if (hit || b.left <= 0f) { b.on = false; b.view.gameObject.SetActive(false); }
             }

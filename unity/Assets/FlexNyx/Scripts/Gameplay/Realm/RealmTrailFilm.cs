@@ -12,12 +12,12 @@ namespace FlexNyx.Gameplay.Realm
     {
         class Film { public float t, time; public System.Action<float, float> step; public System.Action end; } Film film; const int SeenFilm = 64;
         /// <summary>number: 0 to 3; seen before and it plays faster.</summary>
-        void Roll(int number, float time, System.Action<float, float> step, System.Action end) { bool seen = (save.trail & SeenFilm << number) != 0; save.trail |= SeenFilm << number; film = new Film { time = time, step = step, end = end, t = seen && number != 1 && number != 3 ? time * 0.55f : 0f }; glance = glanceLong = time + 1f; glanceWords = ""; glanceThen = null; shadow.gameObject.SetActive(false); foreach (var b in beasts.ToArray()) Forget(b); step(film.t, 0f); }
+        void Roll(int number, float time, System.Action<float, float> step, System.Action end) { bool seen = (save.trail & SeenFilm << number) != 0; save.trail |= SeenFilm << number; film = new Film { time = time, step = step, end = end, t = seen && number == 0 ? time * 0.55f : 0f }; glance = glanceLong = time + 1f; glanceWords = ""; glanceThen = null; shadow.gameObject.SetActive(false); foreach (var b in beasts.ToArray()) Forget(b); step(film.t, 0f); }
         /// <summary>Called instead of the usual glance while a film runs.</summary>
         void StepFilm(float dt)
         {
-            var f = film; f.t += dt; glance = 1f; float z = cam.transform.position.z - TrailRoute.O.z; TrailLight(z < 338f || z > 958f ? 0f : z < 374f ? Mathf.SmoothStep(0f, 1f, (z - 338f) / 36f) : z > 930f ? 1f - Mathf.SmoothStep(0f, 1f, (z - 930f) / 28f) : 1f); bool skip = input.TalkPressed && f.t > 0.7f || trailAuto && f.t > 1.5f && autoSkips; if (f.t < f.time && !skip) { f.step(f.t, dt); if (film == f) return; }
-            f.step(f.time, 0f); glance = 0f; if (film == f) film = null; cam.fieldOfView = Fov; f.end(); if (mode == Mode.Walk) camPos = WalkCameraWant();
+            var f = film; f.t += dt; glance = 1f; float z = cam.transform.position.z - TrailRoute.O.z; if (!sideOn) TrailLight(z < 338f || z > 958f ? 0f : z < 374f ? Mathf.SmoothStep(0f, 1f, (z - 338f) / 36f) : z > 930f ? 1f - Mathf.SmoothStep(0f, 1f, (z - 930f) / 28f) : 1f); bool skip = input.TalkPressed && f.t > 0.7f || trailAuto && f.t > 1.5f && autoSkips; if (f.t < f.time && !skip) { f.step(f.t, dt); if (film == f) return; }
+            f.step(f.time, 0f); glance = 0f; if (film == f) film = null; cam.fieldOfView = Fov; f.end(); if (sideOn) { SideCamera(0f, true); return; } if (mode == Mode.Walk) camPos = WalkCameraWant();
         }
         void Shot(Vector3 eye, Vector3 look, float fov) { cam.transform.SetPositionAndRotation(eye + (shake > 0f ? new Vector3(Mathf.Sin(Time.time * 61f), Mathf.Sin(Time.time * 53f), 0f) * 0.14f * shake : Vector3.zero), Quaternion.LookRotation(look - eye)); if (shake > 0f) shake -= Time.deltaTime; cam.fieldOfView = fov + (cam.aspect < 1f ? 14f : 0f); camPos = eye; }
         static float S(float a, float b, float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a, b, t));
@@ -45,20 +45,41 @@ namespace FlexNyx.Gameplay.Realm
                 Vector3 see = her ? nyxView.position : p + Vector3.up * 0.9f; if (t < 3.3f) Shot(TRP(Vector3.Lerp(new Vector3(-9f, 24f, 312f), new Vector3(-7f, 20f, 322f), S(0f, 3.3f, t))), see, 48f); else Shot(Vector3.Lerp(TRP(new Vector3(-7f, 20f, 322f)), c - Vector3.forward * 8f + Vector3.up * 3f, S(4f, 6.2f, t)), see + Vector3.forward * 5f * S(4.4f, 6.2f, t), Mathf.Lerp(48f, Fov - (cam.aspect < 1f ? 14f : 0f), S(4.4f, 6.2f, t)));
             }, () =>
             {
-                logMusic = true; fx.PlayMusic("HollowRun", 1f); save.trail |= TrailSaved; GameState.Save(); FlyAt(c, 0f); sim.Pitch = 8f; Save_(0f, 20f, 326f, true); hearts = maxHearts; Big("Hollow Tree Run"); Say("Flex", "You were cutting it close."); Say("Nyx", "I was enjoying the view.");
+                fx.PlayMusic("HollowRun", 1f); save.trail |= TrailSaved; GameState.Save(); FlyAt(c, 0f); sim.Pitch = 8f; Save_(0f, 20f, 326f, true); hearts = maxHearts; Big("Hollow Tree Run"); Say("Flex", "You were cutting it close."); Say("Nyx", "I was enjoying the view.");
             });
         }
 
-        /// <summary>3. The nest falls in behind them; Nyx picks him up at a run.</summary>
-        void FilmCrack()
+        /// <summary>The squeeze: he pushes through a crack too narrow for Nyx, the view swings round to his side, dark bark slides past, and he runs on.</summary>
+        void FilmSqueeze()
         {
-            Vector3 a = walk.Position, b = TRP(new Vector3(0f, 5f, 724f)), c = TRP(new Vector3(0f, 11f, 736f)); shake = 1.2f; fx.Play("Boom", 1f); fx.Play("Crack", 1f); DropLoad(); fx.StopMusic(0.4f); Roll(2, 4.6f, (t, dt) =>
+            Vector3 a = walk.Position, crackAt = TRP(new Vector3(0f, 4.8f, 551f)), c = TRP(new Vector3(0f, 4.8f, 560f)); DropLoad(); fx.Play("Crack", 0.6f); bool in_ = false; film3 = 0f; Vector3 nyxWas = nyxView.position; Roll(2, 3.3f, (t, dt) =>
             {
-                if (dt > 0f) { shake = Mathf.Max(shake, 0.7f); if (Mathf.Repeat(t, 0.09f) < dt) { Vector3 q = TRP(TrailRoute.OnWay(Mathf.Lerp(686f, 712f, t / 2.6f) + Random.Range(-3f, 3f), Random.Range(-6f, 6f), Random.Range(1f, 7f))); fx.Burst(q, new Color(0.85f, 0.6f, 0.35f), 16, 6f, 0.7f, 0.9f); Smoke(q, Vector3.forward * 4f, 4.2f, 1.4f); } if (Mathf.Repeat(t, 0.8f) < dt) fx.Play("Crack", 0.9f, 0.2f); }
-                if (t < 2.7f) { float u = t / 2.7f; walk.Position = Vector3.Lerp(a, b, u); bodyYaw = 0f; flexView.gameObject.SetActive(true); rider?.SetVisible(false); SyncFlex(); flexRig?.SetVisible(true); flexRig?.Play("Run", 0.15f, 1.9f); nyxView.SetPositionAndRotation(Vector3.Lerp(a + new Vector3(2f, 4f, 3f), b + new Vector3(0f, 1.4f, 0f), S(0.4f, 1f, u)), Quaternion.identity); nyxRig?.Play("Fly", 0.2f, 1.5f); Shot(TRP(new Vector3(-1.8f, 7.4f, 727f)), Vector3.Lerp(TRP(new Vector3(2f, 7f, 700f)), walk.Position + Vector3.up, S(1.2f, 2.5f, t)), 52f); }
-                else { float u = S(2.7f, 4.6f, t); Vector3 p = Vector3.Lerp(b + Vector3.up * 1.5f, c, u); PoseRide(p, 0f, 16f, 0f, "Fly", 1.8f); Shot(Vector3.Lerp(TRP(new Vector3(-1.8f, 7.4f, 727f)), c + new Vector3(0f, 3f, -7.6f), u), p + Vector3.forward * 5f * u, 54f); }
-            }, () => { fx.PlayMusic("HollowEscape", 0.3f); point = new Point_ { at = c, yaw = 0f, fly = true }; checkpoint = c; StartCrack(); FlyAt(c, 0f); Big("Get out!"); tip = "BOOST! The log is closing behind you"; tipT = 4f; });
+                if (t < 1.75f)
+                {
+                    float u = Mathf.Clamp01(t / 1.0f); walk.Position = u < 1f ? Vector3.Lerp(a, crackAt, u) : Vector3.Lerp(crackAt, c, (t - 1.0f) / 0.75f); bodyYaw = 0f; SyncFlex(); flexRig?.SetVisible(true); flexRig?.Play("Run", 0.12f, 1.7f); nyxView.SetPositionAndRotation(Vector3.Lerp(nyxWas, crackAt + new Vector3(-1.7f, 2.0f, -5.5f), S(0f, 0.9f, t)), Quaternion.Euler(0f, 8f, 0f)); nyxRig?.Play("Hover", 0.2f); float k = S(0.25f, 1.7f, t), ang = Mathf.Lerp(0f, 88f, k), dist = Mathf.Lerp(6.4f, 9f, k); Vector3 look = walk.Position + Vector3.up * 1.2f; Shot(look + Quaternion.Euler(0f, -ang, 0f) * new Vector3(0f, Mathf.Lerp(1.5f, 0.6f, k), -dist), look, Mathf.Lerp(Fov, 50f, k) - (cam.aspect < 1f ? 14f * (1f - k) + 14f * k : 0f)); if (dt > 0f && Mathf.Repeat(t, 0.1f) < dt) fx.Burst(walk.Position + new Vector3(0f, Random.Range(0f, 2f), 0f), new Color(0.7f, 0.5f, 0.3f), 4, 2f, 0.2f, 0.5f);
+                }
+                else { if (!in_) { in_ = true; EnterSide(1, 40f, 0f); } film3 = t; float u = Mathf.Clamp01((t - 1.75f) / 1.55f); sf.X = Mathf.Lerp(40f, 260f, u); sf.VX = 160f; sf.SafeX = sf.X; SyncSide(dt); flexRig?.Play("Run", 0.12f, 1.7f); SideCamera(dt, dt <= 0f); float z = 1f - S(1.75f, 3.2f, t); cam.fieldOfView = SideFov * (1f - 0.30f * z); SideLight(); SideLook(dt); }
+                film3 = t;
+            }, () => { if (!in_) EnterSide(1, 260f, 0f); film3 = -1f; sideAcc = 0f; cam.fieldOfView = SideFov; save.trail |= SideBit; point = new Point_ { at = SW(260f, 0f), side = 1 }; GameState.Save(); Big("Inside the Hollow Tree"); });
         }
+        float film3 = -1f;
+        /// <summary>The dark bark that slides past between the two views.</summary>
+        void SqueezeHud(float w, float h) { if (film3 < 1.35f || film3 > 2.2f || film == null) return; float u = (film3 - 1.35f) / 0.85f, x = Mathf.Lerp(w * 1.05f, -w * 2.1f, u); GUI.color = new Color(0.075f, 0.043f, 0.03f, 1f); GUI.DrawTexture(new Rect(x, 0f, w * 2f, h), Texture2D.whiteTexture); for (int i = 0; i < 16; i++) { GUI.color = new Color(0.13f, 0.08f, 0.05f, 1f); GUI.DrawTexture(new Rect(x + w * 2f * (i + 0.3f) / 16f, 0f, w * (0.02f + 0.02f * (i % 3)), h), Texture2D.whiteTexture); } GUI.color = Color.white; }
+
+        /// <summary>The Queen bites through her own wall. The log starts to break, and Nyx bursts in to fetch him.</summary>
+        void FilmBreakout()
+        {
+            const float H = TrailSideMap.TopH; float q0 = queenX, x0 = Mathf.Clamp(SX, 14420f, 14900f), x1 = SX; HashOff(); CloseBossLights(); fx.StopMusic(0.6f); bool bit = false, burst = false, got = false; float qx = 15120f; Vector3 c = TRP(new Vector3(0f, 11f, 736f)); sf.Climb = null; sf.SwingOn = null; float y0 = SH; Roll(4, 7.4f, (t, dt) =>
+            {
+                queenX = Mathf.Lerp(q0, qx, S(0.2f, 1.2f, t)); queenFace = t < 2.3f ? 1f : t < 4f ? -1f : 1f; queenWalk += dt * (t < 1.2f ? 20f : 0f); queenSoft = t > 2.2f && t < 4f ? 0.7f : 0f; queenOpen = t > 1.2f && t < 1.9f ? 44f * Mathf.Abs(Mathf.Sin((t - 1.2f) * 9f)) : 4f; if (!bit && t > 1.85f && dt > 0f) { bit = true; fx.Play("Crack", 1f); fx.Play("Shatter", 0.8f); shake = 0.8f; fx.Burst(SW(15205f, H + 60f, 1f), DayIn, 50, 7f, 0.5f, 1f); fx.Burst(SW(15205f, H + 60f, 1f), new Color(0.8f, 0.55f, 0.3f), 30, 6f, 0.5f, 1f); }
+                if (dt > 0f && t > 2.6f) { shake = Mathf.Max(shake, 0.5f); if (Mathf.Repeat(t, 0.11f) < dt) { Vector3 p = SW(Random.Range(14350f, 15150f), H + Random.Range(200f, 430f), 1f); fx.Burst(p, new Color(0.85f, 0.6f, 0.35f), 12, 5f, 0.5f, 0.9f); Smoke(p, Vector3.down * 3f, 2.6f, 1.2f); } if (Mathf.Repeat(t, 0.7f) < dt) fx.Play("Crack", 0.9f, 0.2f); if (Mathf.Repeat(t, 1.3f) < dt) fx.Play("Boom", 0.6f, 0.2f); }
+                float fx_ = Mathf.Lerp(x1, x0, S(0f, 0.8f, t)); if (t < 5.2f) { sf.X = fx_; sf.Y = -Mathf.Lerp(y0, H, S(0f, 0.35f, t)); sf.OnGround = t > 0.35f; sf.VX = t < 0.8f && Mathf.Abs(x1 - x0) > 20f ? 200f * Mathf.Sign(x0 - x1) : 0f; sf.VY = 0f; sf.Face = 1; SyncSide(dt); }
+                if (t > 4.3f) { if (!burst && dt > 0f) { burst = true; fx.Play("Boom", 1f); fx.Play("Shatter", 1f); shake = 1.4f; Vector3 p = SW(x0 - 120f, H + 330f, 0.5f); fx.Burst(p, DayIn, 90, 10f, 0.6f, 1.2f); fx.Burst(p, new Color(0.85f, 0.6f, 0.35f), 40, 8f, 0.6f, 1.2f); nyxRig?.Face("Shout", 1.5f); } float u = S(4.3f, 5.2f, t), v = S(5.2f, 7.2f, t); Vector3 from_ = SW(x0 - 260f, H + 520f, -1f), pick = SW(x0, H + 34f), away = SW(x0 + 620f, H + 250f, 4f), p2 = t < 5.2f ? Vector3.Lerp(from_, pick, u) + Vector3.down * 0f : Vector3.Lerp(pick, away, v * v); if (t < 5.2f) { nyxView.SetPositionAndRotation(p2, Quaternion.Euler(24f * (1f - u), 0f, 0f)); nyxRig?.Play("Fly", 0.1f, 1.8f); } else { if (!got) { got = true; fx.Play("Flap", 1f); fx.Play("Star", 0.7f); } PoseRide(p2, 0f, 20f * (1f - v), 0f, "Fly", 1.9f); } }
+                else nyxView.position = SideO + Vector3.down * 200f;
+                float hx = t < 2.2f ? Mathf.Lerp((x0 + queenX) * 0.5f, 15060f, S(0.6f, 1.4f, t)) : t < 4.2f ? Mathf.Lerp(15060f, 14960f, S(2.2f, 4f, t)) : Mathf.Lerp(14960f, x0 + 60f + 500f * S(5.4f, 7.2f, t), S(4.2f, 4.9f, t)); Vector3 look = SW(hx, H + 95f), eye = look + new Vector3(SideFar, 2.4f, 0f) * (t < 4.2f ? 0.74f : 0.95f); if (shake > 0f) eye += new Vector3(0f, Mathf.Sin(Time.time * 53f), Mathf.Sin(Time.time * 61f)) * 0.16f * shake; if (shake > 0f) shake -= dt; cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(look - eye)); cam.fieldOfView = SideFov; SideLight(); SideLook(dt);
+            }, () => { LeaveSide(); queen = Queen_.Gone; TrailLight(1f); fx.PlayMusic("HollowEscape", 0.3f); point = new Point_ { at = c, yaw = 0f, fly = true }; checkpoint = c; StartCrack(); FlyAt(c, 0f); Big("Get out!"); tip = "BOOST! The log is closing behind you"; tipT = 4f; Say("Nyx", "What did you do to her house?"); Say("Flex", "She did it herself!"); });
+        }
+        void HashOff() { foreach (var f in sideFoes.ToArray()) if (beasts.Contains(f.b)) Forget(f.b); sideFoes.Clear(); }
 
         /// <summary>4. The log splits, they burst out into the sun, and land in the clearing.</summary>
         void FilmSunlight()

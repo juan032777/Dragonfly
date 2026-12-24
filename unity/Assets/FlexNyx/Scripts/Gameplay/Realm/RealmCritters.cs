@@ -47,7 +47,7 @@ namespace FlexNyx.Gameplay.Realm
         };
 
         enum Doing { Calm, Warn, Attack, Back, Leave }
-        class Beast { public Critter kind; public Doing doing; public Vector3 pos, home, vel; public float yaw, hp, t, wait, side, hurtT, hop, age, life; public Nest nest; public BeastView view; public bool air, asleep, grounded = true; public Vector3 Mid => pos + Vector3.up * (Sorts[(int)kind].way == Way.Air ? 0f : Sorts[(int)kind].tall * 0.5f); }
+        class Beast { public object side_; public Critter kind; public Doing doing; public Vector3 pos, home, vel; public float yaw, hp, t, wait, side, hurtT, hop, age, life; public Nest nest; public BeastView view; public bool air, asleep, grounded = true; public Vector3 Mid => pos + Vector3.up * (Sorts[(int)kind].way == Way.Air ? 0f : Sorts[(int)kind].tall * 0.5f); }
         class BeastView { public Critter kind; public Transform root, body, wingL, wingR; public OwletView owl; public Renderer glow; }
         class Nest { public Vector3 at; public Critter kind; public int count; public float away; public bool here, asleep; }
         readonly List<Beast> beasts = new List<Beast>(); readonly List<Nest> dayNests = new List<Nest>(), nightNests = new List<Nest>(); List<Nest> nests => Night ? nightNests : dayNests; readonly Dictionary<Critter, Stack<BeastView>> spareBeasts = new Dictionary<Critter, Stack<BeastView>>(); Beast aimBeast; float airWait = 9f; int airPack;
@@ -86,7 +86,7 @@ namespace FlexNyx.Gameplay.Realm
             }
             v.glow = fx.Glow(transform, Pink, 0.2f); v.glow.enabled = false; return v;
         }
-        void Forget(Beast b) { b.view.root.gameObject.SetActive(false); b.view.glow.enabled = false; if (!spareBeasts.TryGetValue(b.kind, out var s)) spareBeasts[b.kind] = s = new Stack<BeastView>(); s.Push(b.view); beasts.Remove(b); }
+        void Forget(Beast b) { b.view.root.gameObject.SetActive(false); if (b.view.body != null) b.view.body.localScale = Vector3.one; b.view.glow.enabled = false; if (!spareBeasts.TryGetValue(b.kind, out var s)) spareBeasts[b.kind] = s = new Stack<BeastView>(); s.Push(b.view); beasts.Remove(b); }
         Beast AddBeast(Critter k, Vector3 at, Nest n) { var b = new Beast { kind = k, pos = at, home = at, nest = n, hp = Sorts[(int)k].hp, yaw = Random.Range(0f, 360f), side = Random.value < 0.5f ? -1f : 1f, wait = Random.Range(0.8f, 2.4f), view = BeastLook(k), life = 22f }; beasts.Add(b); return b; }
         int AliveGreys { get { int n = 0; foreach (var g in greys.all) if (g.Alive) n++; return n; } }
 
@@ -102,7 +102,7 @@ namespace FlexNyx.Gameplay.Realm
             bool pack = place != Place.Out || tractorPull; foreach (var b in beasts) if (b.air) pack = true; if (fly && !busy && !pack) { airWait -= dt; if (airWait <= 0f && room >= 2 && sim.Position.y - Mathf.Max(0f, land.Height(sim.Position.x, sim.Position.z)) > 5f) SendPack(); }
             for (int i = beasts.Count - 1; i >= 0; i--)
             {
-                var b = beasts[i]; b.t += dt; b.age += dt; if (b.hurtT > 0f) b.hurtT -= dt; float d = Vector3.Distance(b.pos, me);
+                var b = beasts[i]; if (b.side_ != null) continue; b.t += dt; b.age += dt; if (b.hurtT > 0f) b.hurtT -= dt; float d = Vector3.Distance(b.pos, me);
                 if (b.air ? d > 95f || b.doing == Doing.Leave && b.t > 2.5f : d > 105f || place == Place.Out && d > 34f && b.doing == Doing.Calm && Vector3.Dot((b.pos - me).normalized, ahead) < -0.2f) { if (b.nest != null) b.nest.here = false; bool last = true; foreach (var q in beasts) if (q != b && q.nest == b.nest && b.nest != null) last = false; if (!last && b.nest != null) b.nest.here = true; Forget(b); continue; }
                 if (b.asleep) { if (Sorts[(int)b.kind].way != Way.Air) b.pos.y = Mathf.MoveTowards(b.pos.y, solids.Floor(b.pos.x, b.pos.z, b.pos.y + 0.3f), 6f * dt); b.doing = Doing.Calm; b.grounded = true; if (d < 30f) Zzz(b.pos + Vector3.up * (Sorts[(int)b.kind].tall + 0.5f), dt, b.home.x); Show(b, dt); continue; }
                 if (Sorts[(int)b.kind].way == Way.Air) StepFlyer(b, dt, me, go, there, fly); else StepWalker(b, dt, me, there && foot);
@@ -170,11 +170,12 @@ namespace FlexNyx.Gameplay.Realm
         {
             if (!foot && !fly || b.doing == Doing.Leave) return; Vector3 d = b.Mid - me; float reach = foot ? 0.95f : 1.7f; if (new Vector2(d.x, d.z).sqrMagnitude > reach * reach || Mathf.Abs(d.y) > (foot ? 1.35f : 1.5f)) return;
             if (foot && !walk.OnGround && walk.VY < -1f && walk.Position.y > b.Mid.y - 0.1f) { walk.Launch(9.5f); fx.Play("Pop", 0.8f, 0.1f); HitBeast(b, 99f, Vector3.down); return; }
-            if (safeT > 0f || noHurt) return; fightT = 6f; Vector3 off = d; off.y = 0f; b.vel = (off.sqrMagnitude > 0.01f ? off.normalized : Vector3.forward) * 6f + Vector3.up * 2f; if (Sorts[(int)b.kind].way == Way.Air) { b.doing = Doing.Back; b.t = 0f; } else { b.doing = Doing.Calm; b.wait = 1.4f; } if (fly) sim.Speed *= 0.65f; fx.Burst(me, new Color(1f, 0.8f, 0.4f), 14, 3f, 0.25f, 0.35f); Hurt(null); if (fly) { safeT = Mathf.Max(safeT, 2.6f); foreach (var q in beasts) if (q.air) { q.wait = Mathf.Max(q.wait, 2.4f); if (q == b && q.kind != Critter.Drone) { q.doing = Doing.Leave; q.t = 0f; } } }     // one bump, then room to breathe
+            if (safeT > 0f || noHurt) return; fightT = 6f; Vector3 off = d; off.y = 0f; b.vel = (off.sqrMagnitude > 0.01f ? off.normalized : Vector3.forward) * 6f + Vector3.up * 2f; if (Sorts[(int)b.kind].way == Way.Air) { b.doing = Doing.Back; b.t = 0f; } else { b.doing = Doing.Calm; b.wait = 1.4f; } if (fly) sim.Speed *= 0.65f; fx.Burst(me, new Color(1f, 0.8f, 0.4f), 14, 3f, 0.25f, 0.35f); Hurt(null); if (foot && mode == Mode.Walk) { walk.Velocity = new Vector2(-off.x, -off.z).normalized * 9f; } if (fly) { safeT = Mathf.Max(safeT, 2.6f); foreach (var q in beasts) if (q.air) { q.wait = Mathf.Max(q.wait, 2.4f); if (q == b && q.kind != Critter.Drone) { q.doing = Doing.Leave; q.t = 0f; } } }     // one bump, then room to breathe
         }
 
         void HitBeast(Beast b, float power, Vector3 dir)
         {
+            if (b.side_ != null && !SideHit(b, power)) return;
             if (b.asleep) { b.asleep = false; b.wait = 1.6f; b.hurtT = 0.14f; fx.Play("Pop", 0.6f); fx.Burst(b.Mid, new Color(1f, 0.95f, 0.7f), 8, 2.4f, 0.2f, 0.3f); return; }      // that only wakes it up
             fightT = 6f; b.hp -= power; b.hurtT = 0.14f; if (b.hp > 0.001f) { fx.Play("Armor", 0.4f, 0.12f, 0.05f); fx.Burst(b.Mid, new Color(1f, 0.95f, 0.7f), 6, 2.2f, 0.2f, 0.25f); if (b.doing == Doing.Warn) { b.doing = Doing.Calm; b.wait = 0.9f; } return; }
             save.creatures++; AddSoul(b.Mid, b.kind == Critter.Drone, b.air); bool drone = b.kind == Critter.Drone; fx.Play(drone ? "Boom" : "Pop", drone ? 0.5f : 0.7f, 0.12f); fx.Burst(b.Mid, drone ? BeamGreen : new Color(1f, 0.85f, 0.45f), 20, 3.4f, 0.3f, 0.55f); Moths(2, b.Mid); sinceHeart++; if (hearts < maxHearts && (sinceHeart >= 6 || Random.value < 0.08f)) { sinceHeart = 0; if (b.air) Heal("A heart!"); else Drop(PickKind.Heart, Gun.None, 0, b.Mid + Vector3.up * 0.5f); }

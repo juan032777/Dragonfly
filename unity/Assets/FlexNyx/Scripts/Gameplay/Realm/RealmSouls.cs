@@ -34,7 +34,8 @@ namespace FlexNyx.Gameplay.Realm
             for (int i = souls.Count - 1; i >= 0; i--)
             {
                 var s = souls[i]; s.t += dt; float d = Vector3.Distance(s.pos, nyxView.position);
-                if (fly && s.t > 0.25f && d < 15f) s.pos = Vector3.MoveTowards(s.pos, nyxView.position, (sim.Speed + 6f + 14f * s.t) * dt);     // close by, it is drawn to her
+                if (sideOn) { Vector3 to = walk.Position + Vector3.up; s.pos = s.t < 0.35f ? s.pos + s.vel * dt : Vector3.MoveTowards(s.pos, to, (5f + 14f * s.t) * dt); if (s.t > 0.35f && (s.pos - to).sqrMagnitude < 0.5f) { EatSoul(s); continue; } }
+                else if (fly && s.t > 0.25f && d < 15f) s.pos = Vector3.MoveTowards(s.pos, nyxView.position, (sim.Speed + 6f + 14f * s.t) * dt);     // close by, it is drawn to her
                 else { s.vel *= Mathf.Exp(-1.6f * dt); s.pos += s.vel * dt; float low = (place != Place.Out ? checkpoint.y : Mathf.Max(solids.Ground(s.pos.x, s.pos.z), 0f)) + 1.5f; if (s.pos.y < low) s.pos.y = Mathf.MoveTowards(s.pos.y, low, 3f * dt); }
                 s.view.SetPositionAndRotation(s.pos + Vector3.up * Mathf.Sin(s.t * 3f) * 0.12f, Quaternion.Euler(Mathf.Sin(s.t * 6f) * 14f, s.t * 70f, Mathf.Sin(s.t * 9f) * 12f)); s.view.localScale = new Vector3(1.25f, 1.25f, 1.25f + 0.14f * Mathf.Sin(s.t * 11f)) * Mathf.Clamp01(s.t * 5f);
                 if (fly && s.t > 0.25f && d < 2.2f) { EatSoul(s); continue; } if (s.t > 45f || (s.pos - Me).sqrMagnitude > 130f * 130f) RemoveSoul(s);
@@ -44,7 +45,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>On foot: she hangs a moment, drops in a curve, and eats it. Pressing her button calls her away at once.</summary>
         bool NyxEats(float dt)
         {
-            if (job != Job.Eat)
+            if (sideOn) return false; if (job != Job.Eat)
             {
                 if (job != Job.None && job != Job.Home || nyxDizzy > 0f) return false; Soul near = null; float best = 26f; foreach (var s in souls) { if (s.t < 0.7f) continue; float d = Vector3.Distance(s.pos, walk.Position); if (d < best) { best = d; near = s; } } if (near == null) return false;
                 meal = near; mealFrom = nyxView.position; mealT = 0f; job = Job.Eat; jobPick = null; fx.Play("Whoosh", 0.3f, 0.1f);

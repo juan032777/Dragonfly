@@ -159,7 +159,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             if (map.gerald != null) foreach (var g in map.gerald)
             {
-                var at = new Vector3(g.x, land.Height(g.x, g.z), g.z); Spawn("Stump", at, Quaternion.Euler(0f, g.x * 31f, 0f), 1.1f); var o = new Owlet { i = geralds.Count, top = at + Vector3.up * 1.05f, view = new OwletView(transform, true, fx) }; o.pos = o.top; Part("GeraldGear", o.view.root.GetChild(0), Vector3.zero); o.view.root.name = "Gerald"; o.view.root.gameObject.SetActive(false); geralds.Add(o);
+                var at = new Vector3(g.x, land.Height(g.x, g.z), g.z); Spawn("Stump", at, Quaternion.Euler(0f, g.x * 31f, 0f), 1.1f); var o = new Owlet { i = geralds.Count, top = at + Vector3.up * 1.05f, view = new OwletView(transform, true, fx) }; o.pos = o.top; Dress_(o.view); o.view.root.name = "Tumble"; o.view.root.gameObject.SetActive(false); geralds.Add(o);
             }
         }
 
@@ -168,7 +168,7 @@ namespace FlexNyx.Gameplay.Realm
             foreach (var g in geralds)
             {
                 float d = Vector3.Distance(g.top, me); bool near = d < 90f; if (g.view.root.gameObject.activeSelf != near) g.view.root.gameObject.SetActive(near); if (!near) continue; bool foot = mode == Mode.Walk; g.t += dt; float lift = 0f, squash = 1f, roll = 0f, pitch = 0f; if (g.state <= 1) g.yaw = Mathf.MoveTowardsAngle(g.yaw, Bearing(g.top, me), 260f * dt);
-                if (foot && d < 11f && !g.met) { g.met = true; tip = "That's Gerald. He copies everything Flex does. Try jumping!"; tipT = 5f; fx.Play("Hoot", 0.7f); }
+                if (foot && d < 11f && !g.met) { g.met = true; tip = "That's Tumble. He copies everything Flex does. Try jumping!"; tipT = 5f; fx.Play("Hoot", 0.7f); }
                 switch (g.state)
                 {
                     case 0:      // watching
@@ -178,7 +178,7 @@ namespace FlexNyx.Gameplay.Realm
                     case 3:      // nearly...
                         roll = Mathf.Sin(g.t * 13f) * 26f * Mathf.Clamp01(g.t * 2f); lift = 40f * Mathf.Sin(g.t * 34f); if (g.t > 0.95f) { g.state = 4; g.t = 0f; g.side = Quaternion.Euler(0f, g.yaw, 0f) * Vector3.right * (g.copies % 2 == 0 ? 1f : -1f); fx.Play("Hoot", 0.8f, 0.2f); } break;
                     case 4:      // ...and off
-                        { float k = Mathf.Clamp01(g.t / 0.5f); Vector3 low = g.top + g.side * 1.75f; low.y = land.Height(low.x, low.z) + 0.22f; g.pos = Vector3.Lerp(g.top, low, k); g.pos.y = Mathf.Lerp(g.top.y, low.y, k * k) + Mathf.Sin(k * Mathf.PI) * 0.35f; roll = -(g.copies % 2 == 0 ? 1f : -1f) * 95f * k; lift = 60f; if (k >= 1f) { g.state = 5; g.t = 0f; g.copies++; fx.Play("Pop", 0.8f, 0.1f); fx.Burst(low, new Color(1f, 0.95f, 0.6f), 12, 2.4f, 0.28f, 0.6f); if (g.copies == 3 && (save.gerald & 1 << g.i) == 0) { save.gerald |= 1 << g.i; Toast("Gerald is very proud of himself"); Moths(15, low + Vector3.up); fx.Play("Star", 0.7f); GameState.MarkDirty(); } } break; }
+                        { float k = Mathf.Clamp01(g.t / 0.5f); Vector3 low = g.top + g.side * 1.75f; low.y = land.Height(low.x, low.z) + 0.22f; g.pos = Vector3.Lerp(g.top, low, k); g.pos.y = Mathf.Lerp(g.top.y, low.y, k * k) + Mathf.Sin(k * Mathf.PI) * 0.35f; roll = -(g.copies % 2 == 0 ? 1f : -1f) * 95f * k; lift = 60f; if (k >= 1f) { g.state = 5; g.t = 0f; g.copies++; fx.Play("Pop", 0.8f, 0.1f); fx.Burst(low, new Color(1f, 0.95f, 0.6f), 12, 2.4f, 0.28f, 0.6f); if (g.copies == 3 && (save.gerald & 1 << g.i) == 0) { save.gerald |= 1 << g.i; Toast("Tumble is very proud of himself"); Moths(15, low + Vector3.up); fx.Play("Star", 0.7f); GameState.MarkDirty(); } } break; }
                     case 5: roll = -((g.copies - 1) % 2 == 0 ? 1f : -1f) * 95f; lift = 55f + 5f * Mathf.Sin(g.t * 9f); if ((int)(g.t * 5f) != (int)((g.t - dt) * 5f)) fx.Mote(g.pos + new Vector3(Mathf.Sin(g.t * 7f) * 0.5f, 0.9f, Mathf.Cos(g.t * 7f) * 0.5f), Vector3.up * 0.2f, Gold, 0.35f, 0.5f); if (g.t > 1.5f) { g.state = 6; g.t = 0f; g.side = g.pos; fx.Play("Flap", 0.4f, 0.2f); } break;      // seeing stars
                     case 6: { float k = Mathf.Clamp01(g.t / 0.7f); g.pos = Vector3.Lerp(g.side, g.top, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 1.1f; lift = 50f * Mathf.Sin(g.t * 40f); if (k >= 1f) { g.pos = g.top; g.state = 0; g.t = 0f; } break; }
                 }

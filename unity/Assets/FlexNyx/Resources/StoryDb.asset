@@ -553,7 +553,7 @@ MonoBehaviour:
     - art: owlets
       world: earth
       speaker: NYX
-      text: Owlets! The Great Owl's little ones. I'm naming that one Gerald.
+      text: Owlets! The Great Owl's little ones. I'm naming that one Tumble.
       bond: 0
     - art: owlets2
       world: earth
@@ -563,7 +563,7 @@ MonoBehaviour:
     - art: owlets2
       world: earth
       speaker: NYX
-      text: Gerald disagrees. Watch for the little flyers, Flex!
+      text: Tumble disagrees. Watch for the little flyers, Flex!
       bond: 0
   - id: mid_e6
     title: The Owl's Shadow
@@ -686,7 +686,7 @@ MonoBehaviour:
     - art: serpents
       world: water
       speaker: NYX
-      text: Aww! That one's Gerald Two. Hey! Gerald Two just snapped at you!
+      text: Aww! That one's Tumble Two. Hey! Tumble Two just snapped at you!
       bond: 0
     - art: serpents2
       world: water

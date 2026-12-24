@@ -128,7 +128,10 @@ namespace FlexNyx.Gameplay.OnFoot
             foreach (var s in map.solids)
             {
                 if (!map.IsSolid(s) || !Overlaps(X, Y - 2f, s)) continue;
-                if (VX >= 0f && X < s.x + s.w / 2f) X = s.x - t.bodyWidth / 2f; else X = s.x + s.w + t.bodyWidth / 2f;
+                // Out on the side he came in by: the nearer one (moving left off a long ledge used to throw him to its far end). Deep inside a big block: up or down instead.
+                float inLeft = X + t.bodyWidth / 2f - s.x, inRight = s.x + s.w - (X - t.bodyWidth / 2f);
+                if (Mathf.Min(inLeft, inRight) > 40f && s.w > 90f) { if (Y - t.bodyHeight * 0.5f > s.y + s.h * 0.5f) { Y = s.y + s.h + t.bodyHeight + 1f; if (VY < 0f) VY = 0f; } else { Y = s.y; VY = 0f; } continue; }
+                if (inLeft <= inRight) X = s.x - t.bodyWidth / 2f; else X = s.x + s.w + t.bodyWidth / 2f;
                 VX = 0f;
             }
 

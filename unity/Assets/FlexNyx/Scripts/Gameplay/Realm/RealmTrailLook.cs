@@ -50,10 +50,10 @@ namespace FlexNyx.Gameplay.Realm
             return s.Bake(t.name);
         }
         /// <summary>Is a local point inside the nest's open space (by more than this)?</summary>
-        static bool NestHas(Vector3 p, float grow) { if (p.z < 616f || p.z > 730f) return false; TrailRoute.Way(p.z, out float x, out float y, out float w); float s = (p.x - x) / (w + 0.3f + grow), up = (p.y - y) / (TrailRoute.RoofAt(w) + grow); return p.y > y - 0.3f && s * s + up * up * up < 1f; }
+        static bool NestHas(Vector3 p, float grow) { if (p.z < TrailRoute.NestIn + 3f || p.z > TrailRoute.NestOut - 1f) return false; TrailRoute.Way(p.z, out float x, out float y, out float w); float s = (p.x - x) / (w + 0.3f + grow), up = (p.y - y) / (TrailRoute.RoofAt(w) + grow); return p.y > y - 0.3f && s * s + up * up * up < 1f; }
         Mesh NestWall()
         {
-            var s = new Soup(); var r = new System.Random(9); float R() => (float)r.NextDouble(); const int N = 14; var z = new List<float>(); for (float q = 614f; q <= 731f; q += 2.2f) z.Add(q);
+            var s = new Soup(); var r = new System.Random(9); float R() => (float)r.NextDouble(); const int N = 14; var z = new List<float>(); for (float q = 510f; q <= 561f; q += 2.2f) z.Add(q);
             Vector3 P(int j, int k) { TrailRoute.Way(z[j], out float x, out float y, out float w); float a = Mathf.Lerp(-Mathf.PI * 0.5f, Mathf.PI * 0.5f, k / (float)N), b = 1f + 0.07f * Mathf.Sin(k * 4.7f + j * 0.9f); return new Vector3(x + Mathf.Sin(a) * (w + 0.55f) * b, y + Mathf.Pow(Mathf.Max(0f, Mathf.Cos(a)), 0.72f) * TrailRoute.RoofAt(w) * b + (k == 0 || k == N ? -0.4f : 0f), z[j]); }
             for (int j = 0; j + 1 < z.Count; j++)
             {
@@ -105,7 +105,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             if (mothMesh == null) return; float reach = mode == Mode.Fly ? 3.6f : 1.8f, t = Time.time; Vector3 body = me + Vector3.up * (mode == Mode.Fly ? 0f : 0.9f); int n = 0; for (int i = 0; i < bits.Count; i++)
             {
-                var b = bits[i]; if (b.got || Mathf.Abs(b.at.z - me.z) > 90f) continue; if ((mode == Mode.Walk || mode == Mode.Fly) && (b.at - body).sqrMagnitude < reach * reach) { b.got = true; bitsGot++; GameState.AddMoths(1); mothCount++; save.runMoths++; mothFlash = 1.4f; fx.Play("Moth", 0.7f, 0.08f); fx.Burst(b.at, new Color(0.8f, 0.7f, 1f), 8, 2f, 0.25f, 0.45f); continue; }
+                var b = bits[i]; if (b.got || Mathf.Abs(b.at.z - me.z) > 90f || Mathf.Abs(b.at.x - me.x) > 200f || Mathf.Abs(b.at.y - me.y) > 80f) continue; if ((mode == Mode.Walk || mode == Mode.Fly) && (b.at - body).sqrMagnitude < reach * reach) { b.got = true; bitsGot++; GameState.AddMoths(1); mothCount++; save.runMoths++; mothFlash = 1.4f; fx.Play("Moth", 0.7f, 0.08f); fx.Burst(b.at, new Color(0.8f, 0.7f, 1f), 8, 2f, 0.25f, 0.45f); continue; }
                 if (n < swarmM.Length) swarmM[n++] = Matrix4x4.TRS(b.at + Vector3.up * 0.16f * Mathf.Sin(t * 2.4f + i), Quaternion.Euler(0f, t * 70f + i * 40f, 0f), Vector3.one * 0.85f) * mothLocal;
             }
             if (n > 0) Graphics.RenderMeshInstanced(new RenderParams(still) { worldBounds = new Bounds(me, Vector3.one * 260f), shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off }, mothMesh, 0, swarmM, n);

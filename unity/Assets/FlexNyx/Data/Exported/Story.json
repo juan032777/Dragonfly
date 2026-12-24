@@ -692,7 +692,7 @@
           "art": "owlets",
           "w": "earth",
           "sp": "NYX",
-          "tx": "Owlets! The Great Owl's little ones. I'm naming that one Gerald."
+          "tx": "Owlets! The Great Owl's little ones. I'm naming that one Tumble."
         },
         {
           "art": "owlets2",
@@ -704,7 +704,7 @@
           "art": "owlets2",
           "w": "earth",
           "sp": "NYX",
-          "tx": "Gerald disagrees. Watch for the little flyers, Flex!"
+          "tx": "Tumble disagrees. Watch for the little flyers, Flex!"
         }
       ]
     },
@@ -853,7 +853,7 @@
           "art": "serpents",
           "w": "water",
           "sp": "NYX",
-          "tx": "Aww! That one's Gerald Two. Hey! Gerald Two just snapped at you!"
+          "tx": "Aww! That one's Tumble Two. Hey! Tumble Two just snapped at you!"
         },
         {
           "art": "serpents2",
@@ -1406,7 +1406,7 @@
         [
           [
             "NYX",
-            "That's Gerald's cousin."
+            "That's Tumble's cousin."
           ],
           [
             "FLEX",
@@ -1552,11 +1552,11 @@
         [
           [
             "NYX",
-            "That fish is Gerald Three."
+            "That fish is Tumble Three."
           ],
           [
             "FLEX",
-            "The Geralds are taking over."
+            "The Tumbles are taking over."
           ]
         ],
         [
@@ -1636,11 +1636,11 @@
         [
           [
             "NYX",
-            "That stormling is Gerald Four."
+            "That stormling is Tumble Four."
           ],
           [
             "FLEX",
-            "How many Geralds are there?"
+            "How many Tumbles are there?"
           ]
         ],
         [
@@ -1700,11 +1700,11 @@
         [
           [
             "NYX",
-            "That UFO is Gerald Five."
+            "That UFO is Tumble Five."
           ],
           [
             "FLEX",
-            "Gerald Five is shooting at us."
+            "Tumble Five is shooting at us."
           ]
         ],
         [

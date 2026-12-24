@@ -328,10 +328,36 @@ def splinter(b): b.jit = .4; b.rod([(-6, .3, 0), (0, 0, 0), (6, -.4, .2)], [.35,
 def carving(b): b.jit = .1; b.bx((0, 0, 0), (1.3, 1.5, .28), 'ringl', .1); b.ring((0, .78, -.17), (0, 0, -1), .5, .1, .06, 'goldp', 16, bias=.6); [b.rod([(0, .8, -.18), (s * .42, .8 + h, -.18)], [.06, .03], 'goldp', 5, bias=.6) for s in (-1, 1) for h in (.22, .02)]; b.rod([(0, 1.12, -.18), (0, .42, -.18)], [.07, .04], 'goldp', 6, bias=.6)
 TRAIL = {'TrailLog': traillog, 'TrailLogEndL': logend(-1), 'TrailLogEndR': logend(1), 'MillHouse': millhouse, 'MillWheel': millwheel, 'StumpStep': stumpstep, 'FloatLog': floatlog, 'ClimbVine': climbvine, 'BigBranch': bigbranch, 'MossGate': mossgate, 'GateDoor': gatedoor, 'StonePlate': stoneplate, 'HollowPillar': hollowpillar, 'Bough': bough, 'SilkRope': silkrope, 'SilkSeat': silkseat, 'WaspNest': waspnest, 'Termite': termite, 'SapDrip': sapdrip, 'ThornBar': thornbar, 'WoodPlug': woodplug, 'TermiteMound': mound, 'Woodpecker': woodpecker, 'KnotHole': knothole, 'Splinter': splinter, 'Carving': carving}
 
+# ---------------------------------------------------------------- level 1, the side view inside the Hollow Tree (Dec 24)
+def queenbody(b):
+    """The Termite Queen's body without head and legs: looks along +z, feet at y 0, neck at (0, 1.75, 1.35)."""
+    b.jit = .3; b.egg((0, 1.75, -1.9), (1.55, 1.5, 2.15), ['termi', 'termi', 'termi2'], 3); [b.ring((0, 1.75, -1.0 - k * .62), (0, 0, 1), 1.42 - .03 * k * k, .22, .20, 'ringl', 18) for k in range(4)]; b.egg((0, 1.75, .25), (1.1, 1.05, 1.0), 'termi2', 2)
+    for k in range(4): b.egg((0, 2.55 - .1 * k, .55 - k * .75), (.95 - .06 * k, .55, .55), ['bkin3', 'ringd'], 2)      # her shell, scales of bark
+    for s in (-1, 1): [b.cone(uu(s * (.75 + .1 * k), 2.6 - .12 * k, .2 - k * .8), .16, .02, .55, 'ringl', 5, 0, R(s * 28, 'Y')) for k in range(3)]
+    b.jit = .1; [b.egg((s * .98, 1.35, .75), (.2, .2, .2), 'goldp', 1, bias=.4) for s in (-1, 1)]
+def queenhead(b):
+    """Origin at the neck, looks along +z. Heavy brows, big eyes, a crown of golden splinters."""
+    b.jit = .15; b.egg((0, .1, .75), (.98, .92, .95), 'termi2', 3); b.egg((0, -.35, 1.25), (.62, .38, .5), 'termi', 2)
+    for s in (-1, 1):
+        b.egg((s * .46, .32, 1.42), (.33, .36, .24), 'white', 2, bias=1); b.egg((s * .40, .28, 1.62), (.14, .18, .08), 'dark', 2); b.rod([(s * .10, .52, 1.70), (s * .50, .74, 1.62), (s * .86, .86, 1.36)], [.10, .15, .08], 'dark', 6); b.rod([(s * .3, .9, .9), (s * .75, 1.5, 1.35), (s * 1.0, 1.55, 1.9)], [.07, .05, .03], 'termi', 5)
+        b.egg((s * .72, -.15, 1.35), (.16, .13, .1), 'red', 1)
+    b.ring((0, .92, .45), (0, 1, -.15), .62, .12, .22, 'goldp', 16, bias=.5); [b.cone(uu(.62 * math.sin(a), 1.0, .45 + .62 * math.cos(a)), .15, .02, .62 if i % 2 == 0 else .4, 'goldp', 5, .5) for i, a in enumerate([k * .785 for k in range(8)])]; b.egg((0, 1.05, 1.08), (.13, .16, .08), 'red', 1, bias=.6)
+def queenjaw(b): b.jit = .1; b.rod([(0, 0, 0), (.45, -.02, .55), (.42, 0, 1.15), (.02, .02, 1.55)], [.24, .21, .15, .03], 'dark', 7); [b.cone(uu(.36 - .05 * k, 0, .55 + .3 * k), .08, .01, .24, 'ringl', 4, 0, R(-90, 'Y')) for k in range(3)]
+def queenleg(b): b.jit = .15; b.rod([(0, 0, 0), (.95, .55, 0), (1.45, -1.25, .05)], [.20, .17, .06], 'termi2', 7); b.egg((.95, .55, 0), (.22, .22, .22), 'termi', 1); b.egg((1.47, -1.32, .1), (.16, .1, .22), 'dark', 1)
+def bigacorn(b): b.jit = .2; b.egg((0, -.15, 0), (1.0, 1.12, 1.0), ['ringl', 'ringd'], 3); b.cone(uu(0, -1.3, 0), .02, .16, .22, 'dark', 6); b.egg((0, .52, 0), (1.1, .62, 1.1), 'bark', 3); [b.ring((0, .32 + .2 * k, 0), (0, 1, 0), 1.08 - .16 * k * k, .1, .1, 'bark2', 16) for k in range(3)]; b.rod([(0, 1.05, 0), (.08, 1.45, 0)], [.13, .1], 'bark2', 6)
+def saplump(b): b.jit = .3; b.blob(uu(0, 0, 0), (.95, .55, 1.15), 'sap', 2, .18, .9); b.blob(uu(.1, -.95, 0), (.5, .4, .4), 'ringd', 1, .2); b.egg((-.3, .35, -.45), (.2, .26, .1), 'sunny', 1, bias=1)
+def tumbleface(b):
+    """Over the hopping owlet's angry brows: big round friendly eyes and a tiny green helmet with a horn like Flex's. Same origin as the owlet; Blender axes as in geraldgear, its face looks along +y."""
+    E = lambda x, y, z: (x, z, -y) if False else (x, z, y)
+    b.jit = .1
+    for s in (-1, 1): b.egg((s * .215, 1.02, -.40), (.215, .235, .10), 'white', 3, bias=1); b.egg((s * .185, 1.0, -.485), (.115, .14, .05), 'dark', 2); b.egg((s * .225, 1.07, -.525), (.04, .045, .02), 'white', 1, bias=1); b.egg((s * .235, 1.255, -.35), (.21, .05, .12), 'uyel', 1)
+    b.egg((0, 1.30, -.02), (.40, .24, .38), 'light', 3); b.ring((0, 1.24, -.02), (0, 1, 0), .385, .06, .07, 'goldp', 16, bias=.4); b.rod([(0, 1.44, -.16), (0, 1.66, -.26), (0, 1.86, -.20)], [.10, .065, .015], 'oak2', 7)
+SIDE = {'QueenBody': queenbody, 'QueenHead': queenhead, 'QueenJaw': queenjaw, 'QueenLeg': queenleg, 'BigAcorn': bigacorn, 'SapLump': saplump, 'TumbleFace': tumbleface}
+
 ADV = {'StormStone': stormstone, 'StormMark': stormmark, 'SnipeTower': tower, 'TowerLeg': towerleg, 'CannonBase': cannonbase, 'CannonGun': cannongun, 'WalkerBody': walkerbody, 'WalkerLeg': walkerleg, 'WalkerArm': walkerarm, 'WalkerDome': dome, 'Mirror': mirror, 'Vault': vault, 'VaultDoor': vaultdoor, 'Drain': drain, 'PowerCell': powercell, 'PowerSocket': powersocket, 'SlidePiece': slidepiece, 'Stalactite': stalactite, 'ShroomWall': shroomwall, 'WreckBeam': wreckbeam, 'Lookout': flagpole, 'WreckRib': wreckrib, 'SeaPiece': seapiece,
        'GiantHead': gianthead, 'GiantEye': gianteye, 'GiantTorso': gianttorso, 'GiantArm': giantarm, 'GiantHand': gianthand, 'GiantLeg': giantleg, 'MoonMark': moonmark, 'MoonLit': moonlit, 'StoneFace': stoneface, 'MoonBridge': moonbridge, 'BigFrog': bigfrog, 'BigFrogJaw': bigfrogjaw, 'FrogParty': frogparty, 'Pike': pike, 'PikeJaw': pikejaw, 'BubbleFlower': bubbleflower, 'Kelp': kelp, 'OwlEgg': owlegg, 'Knot': knot, 'Perch': perch,
        'Scooter': scooter, 'Meteor': meteor, 'Bell': bell, 'BellPost': bellpost, 'WaveWall': wavewall, 'Drawing': drawing, 'DigMark': digmark, 'HeartPiece': heartpiece, 'Beacon': beacon, 'BubbleGun': bubblegun, 'AcornGun': acorngun, 'StormGun': stormgun, 'GunRack': gunrack, 'CrabCave': crabcave, 'CrabTide': crabtide, 'CrabWall': crabwall, 'CrabSlab': crabslab, 'SeaTreasure': seatreasure}
-ADV.update(TRAIL)
+ADV.update(TRAIL); ADV.update(SIDE)
 if __name__ == '__main__':
     out, pal = sys.argv[1:3]; only = sys.argv[3].split(',') if len(sys.argv) > 3 else None; P.NAMES[:] = list(P.COL); P.write_palette(pal); rep = {}
     for i, (name, fn) in enumerate(ADV.items()):

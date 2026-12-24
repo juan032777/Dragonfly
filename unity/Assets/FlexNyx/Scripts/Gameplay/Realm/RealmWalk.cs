@@ -24,6 +24,8 @@ namespace FlexNyx.Gameplay.Realm
         public RealmWalk(RealmSolids world, RealmLand land) { this.world = world; this.land = land; }
 
         public void Reset(Vector3 at, float yaw) { Position = at; Position.y = world.Floor(at.x, at.z, at.y + 1.5f); Velocity = Vector2.zero; VY = 0f; Yaw = yaw; OnGround = true; canDouble = true; Safe = Position; InDeepWater = false; airTime = 0f; }
+        /// <summary>The side view of level 1 moves him; this only says where he is.</summary>
+        public void Puppet(Vector3 at, bool ground, float vy) { Position = at; OnGround = ground; VY = vy; Velocity = Vector2.zero; Safe = at; JustJumped = JustDoubled = JustBounced = JustLanded = LandedHard = InDeepWater = false; }
         public void Launch(float up) { VY = up; OnGround = false; canDouble = true; JustBounced = true; }
 
         public void Step(Vector2 move, bool press, bool held, float dt)
