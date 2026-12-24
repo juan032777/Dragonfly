@@ -174,11 +174,86 @@ def stormgun(b): b.jit = .1; b.bx((0, -.18, -.02), (.055, .19, .09), 'gstorm', .
 def gunrack(b): [b.bx((x, 0, 0), (.22, 1.5, .5), 'wood2', .04) for x in (-3.2, 0, 3.2)]; b.bx((0, .55, 0), (6.8, .14, .62), 'plank', .03); b.bx((0, 1.42, 0), (6.8, .14, .5), 'plank', .03); b.bx((0, 1.7, -.02), (3.2, .5, .08), 'wood', .03); [b.disc((x, 1.95, .03), (0, 0, 1), .13, .13, .04, c, 8, bias=.4) for x, c in ((-1, 'cellc'), (0, 'lamp'), (1, 'pinkw'))]
 P.COL.update({'glassy': ('#bfeaf5', .35)})
 def mirror(b): b.jit = .1; b.disc((0, 0, 0), (0, 1, 0), .95, .8, .18, 'wood2', 14); [b.rod([(s * .72, .15, 0), (s * .84, 1.5, 0), (s * .62, 2.6, 0)], [.09, .1, .07], 'gwood', 7) for s in (-1, 1)]; b.disc((0, 1.62, -.05), (0, 0, 1), .8, .8, .08, 'gwood2', 20); b.disc((0, 1.62, .035), (0, 0, 1), .68, .68, .02, 'glassy', 22, bias=.4); b.ring((0, 1.62, .03), (0, 0, 1), .69, .13, .1, 'gbrass', 22); b.egg((0, 2.5, .04), (.2, .15, .1), 'gfrog', 2); [b.egg((s * .12, 2.63, .08), (.065, .065, .065), 'eyey', 1) for s in (-1, 1)]
+# ---------------------------------------------------------------- the secret crab cave (rooms, stones and pools must match RealmCrab.cs)
+import props_realm as _P; from mathutils import noise
+P.COL.update({'crk': '#3c4c80', 'crk2': '#2f3c6b', 'crk3': '#485a94', 'crfl': '#6c6a84', 'crfl2': '#5e5b76', 'aqp': ('#2bb9d6', .75), 'aqp2': ('#46d2e6', .85), 'aqr': '#a9e6ea', 'shelp': '#f2a7a0', 'shelc': '#efe3c6', 'shelg': '#74b9b2', 'starf': '#f08a4a', 'aqcap': ('#4fe3f2', .8)})
+CRAB_ROOMS = [dict(n='in', x=(-4.5, 4.5), z=(0, 14), h=7), dict(n='pools', x=(-11, 11), z=(14, 40), h=10), dict(n='tide', x=(-10, 10), z=(40, 84), h=11, pit=1), dict(n='gap', x=(-4.5, 4.5), z=(84, 89), h=7.5)]
+CRAB_STONES = [(0, 44.5, 2.0, .45), (2.2, 48.9, 1.7, -.75), (-.6, 53.0, 1.7, -.75), (-3.2, 57.2, 2.2, .45), (-.6, 61.4, 1.7, -.75), (2.6, 65.2, 1.7, -.75), (1.0, 69.6, 1.7, -.75), (-1.8, 73.6, 2.2, .45), (.8, 77.8, 1.7, -.75), (0, 81.6, 1.5, .1)]
+HALL_Z, HALL_R = 108, 20
+def starfish(b, x, y, z, r, nrm=(0, 1, 0), col='starf', roll=0):
+    n = Vector(nrm).normalized(); a = n.cross(Vector((0, 1, 0)) if abs(n.y) < .9 else Vector((1, 0, 0))).normalized(); c = n.cross(a); o = Vector((x, y, z))
+    for k in range(5): t = k * 1.25664 + roll; d = a * math.cos(t) + c * math.sin(t); b.rod([tuple(o + n * .1 * r), tuple(o + d * r * .55 + n * .1 * r), tuple(o + d * r)], [r * .26, r * .2, r * .05], col, 5)
+def scallop(b, x, y, z, r, yaw=0, tip=20, col='shelp'):
+    m = Matrix.Rotation(math.radians(yaw), 3, 'Y') @ Matrix.Rotation(math.radians(-tip), 3, 'X'); o = Vector((x, y, z)); n = 7
+    for k in range(n): a = (k - 3) * .4; d = Vector((math.sin(a), math.cos(a), 0)) * r * (1 - .02 * abs(k - 3) ** 2); b.rod([tuple(o), tuple(o + m @ (d * .55 + Vector((0, 0, .10 * r)))), tuple(o + m @ d)], [r * .06, r * .16, r * .19], (col, 'shelc')[k % 2], 5)
+def conch(b, x, y, z, r, yaw=0, col='shelc'):
+    m = Matrix.Rotation(math.radians(yaw), 3, 'Y'); [b.egg(tuple(Vector((x, y + r * (.8 - .1 * k), z)) + m @ Vector((0, 0, k * r * .55))), (r * (1 - .2 * k), r * (.85 - .17 * k), r * .5), (col, 'shelp')[k % 2], 2) for k in range(4)]
+def pool(b, x, z, rx, rz, seed=1, y=0):
+    r = random.Random(seed); P0 = [(x + math.cos(a) * rx * q, z + math.sin(a) * rz * q) for a, q in ((k / 14 * 6.28318, r.uniform(.86, 1.08)) for k in range(14))]
+    n0 = len(b.v); b.v += [tuple(uu(x, y + .05, z))] + [tuple(uu(px, y + .05, pz)) for px, pz in P0]; b.f += [([n0, n0 + 1 + (k + 1) % 14, n0 + 1 + k], ('aqp', 'aqp2')[k % 2], 1.5) for k in range(14)]
+    b.f = [([f[0], f[2], f[1]], n, 2) if i >= len(b.f) - 14 and False else (f, n, int(sh)) for i, (f, n, sh) in enumerate(b.f)]
+    for k, (px, pz) in enumerate(P0): q = r.uniform(.28, .6); b.blob(uu(px + (px - x) * .06, y, pz + (pz - z) * .06), (q * 1.2, q * 1.2, q * .5), ('crfl', 'crk3', 'aqr')[0 if k % 4 else 1], 1, .3)
+def barrel(b, x, y, z, yaw=0, lie=True):
+    m = Matrix.Rotation(math.radians(yaw), 3, 'Y'); d = m @ Vector((0, 0, 1)) if lie else Vector((0, 1, 0)); o = Vector((x, y + (.45 if lie else 0), z)); b.rod([tuple(o), tuple(o + d * .6), tuple(o + d * 1.2)], [.36, .47, .36], 'wood', 9); [b.ring(tuple(o + d * t), tuple(d), .42, .05, .08, 'iron', 10) for t in (.25, .95)]
+def coins(b, x, y, z, r, n, seed=2):
+    rr = random.Random(seed); b.blob(uu(x, y, z), (r, r * .8, r * .4), 'goldp', 1, .15); [b.disc((x + rr.uniform(-1, 1) * r * 1.5, y + .02, z + rr.uniform(-1, 1) * r * 1.4), (rr.uniform(-.3, .3), 1, rr.uniform(-.3, .3)), .13, .13, .04, 'goldp', 8) for _ in range(n)]
+def anchor(b, x, y, z, yaw=0):
+    m = Matrix.Rotation(math.radians(yaw), 3, 'Y') @ Matrix.Rotation(math.radians(24), 3, 'X'); q = lambda *p: tuple(Vector((x, y, z)) + m @ Vector(p)); b.rod([q(0, 0, 0), q(0, 3.0, 0)], .15, 'iron', 7); b.rod([q(-.8, 2.4, 0), q(.8, 2.4, 0)], .12, 'iron', 6); b.rod([q(-1.2, 1.0, 0), q(-.8, .2, 0), q(0, -.1, 0), q(.8, .2, 0), q(1.2, 1.0, 0)], [.05, .17, .2, .17, .05], 'iron', 7); b.ring(q(0, 3.25, 0), tuple(m @ Vector((0, 0, 1))), .28, .08, .1, 'iron', 10)
+def crabcave(b):
+    """Everything that doesn't move: the way in, the pools, the tide room, the king's hall. z = 0 is the door."""
+    b.jit = .45; rn = random.Random(11); wall, floor = ['crk', 'crk2', 'crk', 'crk3'], ['crfl', 'crfl2']
+    was = P.PLC.walls; fake = dict(n='hall', x=(-20, 20), z=(89, 128), h=7.5)
+    try:
+        P.PLC.walls = lambda R_: [w for w in was(list(R_) + [fake]) if w[0] is not fake]
+        P.rooms(b, CRAB_ROOMS, wall, floor, ['crk2', 'crk'], 1.7, 2.4, ['crk2'])
+    finally: P.PLC.walls = was
+    def rock(a, y, amp): p = Vector((math.sin(a) * 3.1, y * .30, math.cos(a) * 3.1)); return (noise.noise(p) * 1.3 + noise.noise(p * 2.3) * .6) * amp
+    dl = math.asin(4.7 / HALL_R); H0 = 7.5
+    def low(u, v): a = -math.pi + dl + u * (2 * math.pi - 2 * dl); e = min(1, 7 * min(u, 1 - u)); r = HALL_R + 1.0 * max(-.4, rock(a, v * H0, 1.2)) * e; return uu(math.sin(a) * r, v * H0, HALL_Z + math.cos(a) * r)
+    def high(u, v):
+        a = -math.pi + u * 2 * math.pi; e = min(1, 7 * min(abs(u), abs(1 - u)) + v * 3); q = math.cos(v * 1.5708); r = (HALL_R + 1.0 * max(-.4, rock(a, H0 + v * 6, 1.2)) * e) * max(0, q) ** .75; return uu(math.sin(a) * r, H0 + 5.6 * math.sin(v * 1.5708) + rock(a, 9 + v * 5, .8) * v * (v < .99), HALL_Z + math.cos(a) * r)
+    col = lambda c, n: (rn.choice(wall), .15 + (.5 if c.z > 9 else 0)); b.grid(low, 44, 4, col, flip=False); b.grid(high, 48, 6, col, flip=False)
+    b.grid(lambda u, v: uu(math.sin(u * 6.28318) * HALL_R * 1.06 * v, (.10 * noise.noise(Vector((math.sin(u * 6.28318) * v * 5, math.cos(u * 6.28318) * v * 5, 2))) if v > .5 else 0) - .06, HALL_Z + math.cos(u * 6.28318) * HALL_R * 1.06 * v), 30, 9, lambda c, n: (rn.choice(floor), 0), wrap=True, flip=True)
+    for x, z, r, y in CRAB_STONES: b.cone(uu(x, -4, z), r * 1.15, r * 1.03, 4 + y, ['crfl', 'crk3'] if y < 0 else ['crfl', 'crfl2'], seg=10, rough=.05, flat_top='aqr' if y < 0 else 'moss2')
+    for i, (x, z, a, c) in enumerate(((-7.4, 20, 2.4, 3.0), (7.6, 25, 2.2, 3.6), (-7.2, 33, 2.8, 2.8), (6.8, 35.6, 2.2, 1.9))): pool(b, x, z, a, c, 20 + i)
+    for i, (x, z, a, c) in enumerate(((-9.5, 99, 3.6, 4.6), (10.5, 101, 2.8, 3.6), (-14, 111, 2.6, 3.4), (14.5, 111, 2.4, 3.8), (-5.5, 93, 1.8, 1.4))): pool(b, x, z, a, c, 40 + i)
+    # shells and starfish on the walls, mushrooms with glowing caps, stalactites
+    for x, y, z, r, s in ((-10.6, 3.2, 18, .9, 1), (-10.7, 5.0, 23.5, .6, 1), (10.7, 3.0, 20, .8, -1), (10.6, 5.4, 27, 1.0, -1), (-10.7, 3.6, 30, 1.0, 1), (10.7, 2.8, 32, .6, -1), (-4.2, 2.6, 6, .6, 1), (4.2, 3.6, 9, .7, -1), (-9.7, 3.5, 48, .9, 1), (9.7, 4.0, 60, 1.0, -1), (-9.7, 3.0, 70, .8, 1)): starfish(b, x, y, z, r, (s, 0, 0), ('starf', 'shelp', 'coral')[int(z) % 3], z)
+    for x, z, h, r in ((-9.4, 26.5, 3.2, 1.7), (9.6, 16.4, 2.4, 1.3), (9.4, 30.5, 4.2, 2.1), (-9.6, 37.6, 2.2, 1.2), (-16.5, 105, 5.0, 2.8), (16.8, 104.5, 5.8, 3.1), (-11.5, 121, 6.4, 3.0), (12, 121.5, 5.4, 2.7), (-13.5, 95.6, 2.2, 1.2), (13.8, 96, 2.6, 1.4)): P.ushroom(b, x, z, h, r, 'aqcap')
+    for k in range(9): a = k * 2.4; P.ushroom(b, math.sin(a) * 17.6, HALL_Z + math.cos(a) * 17.6 if abs(math.sin(a)) > .35 else HALL_Z + abs(math.cos(a)) * 17.6, rn.uniform(.6, 1.3), rn.uniform(.35, .6), rn.choice(['capv', 'capp', 'aqcap']))
+    for r in CRAB_ROOMS[1:3]:
+        for k in range(int((r['z'][1] - r['z'][0]) / 2.4)): P.spike(b, rn.uniform(*r['x']) * .92, r['h'] + .5, rn.uniform(r['z'][0] + 1, r['z'][1] - 1), rn.uniform(.4, .9), rn.uniform(1.2, 3.0), 'crk', True)
+    for k in range(16): a, q = rn.uniform(0, 6.28), rn.uniform(4, 17); P.spike(b, math.sin(a) * q, 13.6 - q * q * .012, HALL_Z + math.cos(a) * q, rn.uniform(.5, 1.0), rn.uniform(1.6, 3.2), 'crk', True)
+    for x, z, r, y, t, c in ((-3.4, 3.4, .7, 30, 40, 'shelp'), (9.2, 21.4, 1.1, -60, 30, 'shelg'), (-9.4, 16.2, .9, 60, 30, 'shelp'), (3.6, 87, .7, -40, 40, 'shelg'), (-7.6, 90.6, 1.2, 20, 35, 'shelp'), (8.2, 91.4, 1.3, -20, 35, 'shelg'), (17, 116, 1.2, -90, 30, 'shelp')): scallop(b, x, 0, z, r, y, t, c)
+    for x, z, r, y in ((9.4, 38.3, .55, 120), (-3.6, 11.4, .45, 40), (-17.4, 100, .7, 80), (6.6, 90.6, .45, 200)): conch(b, x, 0, z, r, y)
+    # what the sea washed in
+    barrel(b, 8.6, 0, 18.6, 70); barrel(b, 9.4, 0, 19.8, 0, False); anchor(b, -9.6, 0, 28.6, 60); barrel(b, 15.6, 0, 107, 30); coins(b, 14.6, 0, 106, .5, 16, 3); barrel(b, -16.4, 0, 116.5, 100); [b.bx((x, y, z), (.22, .16, 4.2), 'wood2', .02, R(q, 'Z')) for x, y, z, q in ((9.6, .3, 24.2, 20), (9.2, .5, 23.6, -30))]
+    b.f = [(q, n, s) for f, n, s in b.f for q in ([f] if len(f) != 4 else [[f[0], f[1], f[2]], [f[0], f[2], f[3]]])]
+def crabtide(b):
+    """The sea in the tide room, 20.4 x 44, origin in its middle; the game moves it up and down."""
+    b.jit = .12; b.grid(lambda u, v: uu((u - .5) * 23, .09 * math.sin(u * 19 + v * 23), (v - .5) * 44), 12, 24, lambda c, n: ('aqp', .3 * math.sin(c.x * 1.7 + c.y * .9)), flip=False)
+def crabwall(b):
+    """The rocks at Crab Cove around the hidden door. You come from the front (-z); the opening is 7 wide and 6.2 high. Origin on the ground in the doorway."""
+    b.jit = .5; c = ['stone', 'stone2', 'stone']; rn = random.Random(3)
+    for s in (-1, 1):
+        for y, z, r in ((-.6, 1.4, 2.9), (2.6, 1.8, 2.7), (5.4, 2.2, 2.6), (.4, 4.6, 3.6), (4.4, 5.2, 3.6)): b.blob(uu(s * (3.75 + r), y + .4, z), (r, r * 1.05, r * .95), c, 2, .16, flat_top='moss')
+        b.blob(uu(s * 10.4, -.4, 3.4), (3.0, 3.2, 2.6), c, 2, .2, flat_top='moss')
+    for x, y, r in ((-3.2, 8.6, 2.5), (0, 8.9, 2.75), (3.2, 8.5, 2.5)): b.blob(uu(x, y, 2.6), (r, 2.6, r * .95), c, 2, .14, flat_top='moss2')
+    b.blob(uu(0, 6.6, 6.4), (6.6, 3.4, 4.0), c, 2, .16, flat_top='moss'); b.bx((0, -1.2, 3.2), (8.6, 8.6, .3), 'dark', 0)
+    [b.disc((x, y, z), (nx, .3, -1), r * 1.2, r, .16, 'shelc', 8) for x, y, z, r, nx in ((-4.4, 1.1, -1.0, .22, .3), (-4.9, 1.7, -1.1, .16, .3), (4.6, .9, -1.1, .2, -.3), (5.1, 2.6, -1.0, .18, -.3), (4.4, 1.6, -1.0, .14, -.3))]; starfish(b, 5.2, 3.6, -.95, .55, (-.2, .1, -1)); starfish(b, -5.4, 2.7, -1.2, .42, (.2, .1, -1), 'shelp')
+def crabslab(b):
+    """The door: one smooth slab. Its shells only look like a pattern once you know. Origin on the ground."""
+    b.jit = .3; b.bx((0, -.4, 0), (7.7, 7.0, .8), ['stone2'][0], .22)
+    for k in range(9): a = math.pi * (k + .5) / 9; b.disc((math.cos(a) * 2.5, 1.7 + math.sin(a) * 2.9, -.42), (0, 0, -1), .27, .22, .12, ('shelp', 'shelc')[k % 2], 9)
+    b.egg((0, 2.3, -.42), (.95, .62, .16), 'shelp', 2); [b.rod([(s * .8, 2.5, -.45), (s * 1.35, 2.95, -.45), (s * 1.2, 3.5, -.45)], [.13, .16, .05], 'shelp', 5) for s in (-1, 1)]; [b.rod([(s * .55, 2.0, -.45), (s * (1.0 + .25 * k), 1.75 - .3 * k, -.45), (s * (1.1 + .3 * k), 1.35 - .3 * k, -.45)], .06, 'shelp', 4) for s in (-1, 1) for k in range(3)]; [b.egg((s * .3, 3.0, -.45), (.13, .17, .1), 'shelc', 1) for s in (-1, 1)]
+def seatreasure(b):
+    """A small chest the sea brought, half open, with coins, a pearl and seaweed."""
+    b.jit = .2; b.bx((0, 0, 0), (1.2, .6, .8), 'gwood2', .05); b.bx((0, .72, .42), (1.2, .22, .8), 'gwood', .06, R(0, 'Z') @ R(52, 'X')); [b.bx((x, -.01, 0), (.1, .64, .84), 'gbrass', .01) for x in (-.42, .42)]; b.blob(uu(0, .58, 0), (.5, .32, .22), 'goldp', 2, .1); b.egg((.2, .78, -.05), (.13, .13, .13), 'white', 2, bias=1); coins(b, .1, -.08, -.75, .26, 9, 5); b.rod([(-.7, 0, -.4), (-.5, .5, -.3), (-.1, .72, -.36), (.3, .5, -.44)], [.05, .08, .07, .02], 'vine', 5)
 def dome(b): b.jit = 0; b.egg((0, 0, 0), (1.3, 1.25, 1.3), 'dome', 3)
 
 ADV = {'StormStone': stormstone, 'StormMark': stormmark, 'SnipeTower': tower, 'TowerLeg': towerleg, 'CannonBase': cannonbase, 'CannonGun': cannongun, 'WalkerBody': walkerbody, 'WalkerLeg': walkerleg, 'WalkerArm': walkerarm, 'WalkerDome': dome, 'Mirror': mirror, 'Vault': vault, 'VaultDoor': vaultdoor, 'Drain': drain, 'PowerCell': powercell, 'PowerSocket': powersocket, 'SlidePiece': slidepiece, 'Stalactite': stalactite, 'ShroomWall': shroomwall, 'WreckBeam': wreckbeam, 'Lookout': flagpole, 'WreckRib': wreckrib, 'SeaPiece': seapiece,
        'GiantHead': gianthead, 'GiantEye': gianteye, 'GiantTorso': gianttorso, 'GiantArm': giantarm, 'GiantHand': gianthand, 'GiantLeg': giantleg, 'MoonMark': moonmark, 'MoonLit': moonlit, 'StoneFace': stoneface, 'MoonBridge': moonbridge, 'BigFrog': bigfrog, 'BigFrogJaw': bigfrogjaw, 'FrogParty': frogparty, 'Pike': pike, 'PikeJaw': pikejaw, 'BubbleFlower': bubbleflower, 'Kelp': kelp, 'OwlEgg': owlegg, 'Knot': knot, 'Perch': perch,
-       'Scooter': scooter, 'Meteor': meteor, 'Bell': bell, 'BellPost': bellpost, 'WaveWall': wavewall, 'Drawing': drawing, 'DigMark': digmark, 'HeartPiece': heartpiece, 'Beacon': beacon, 'BubbleGun': bubblegun, 'AcornGun': acorngun, 'StormGun': stormgun, 'GunRack': gunrack}
+       'Scooter': scooter, 'Meteor': meteor, 'Bell': bell, 'BellPost': bellpost, 'WaveWall': wavewall, 'Drawing': drawing, 'DigMark': digmark, 'HeartPiece': heartpiece, 'Beacon': beacon, 'BubbleGun': bubblegun, 'AcornGun': acorngun, 'StormGun': stormgun, 'GunRack': gunrack, 'CrabCave': crabcave, 'CrabTide': crabtide, 'CrabWall': crabwall, 'CrabSlab': crabslab, 'SeaTreasure': seatreasure}
 if __name__ == '__main__':
     out, pal = sys.argv[1:3]; only = sys.argv[3].split(',') if len(sys.argv) > 3 else None; P.NAMES[:] = list(P.COL); P.write_palette(pal); rep = {}
     for i, (name, fn) in enumerate(ADV.items()):

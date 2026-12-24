@@ -94,6 +94,7 @@ namespace FlexNyx.Gameplay.Realm
             // The nearest sleeping nest wakes up; far ones go back to sleep.
             Nest pick = null; float near = 999f, most = fly ? 85f : 60f; Vector3 ahead = fly ? sim.Forward : Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward; bool busy = drop == DropState.Warn || drop == DropState.Fight || calmed;
             foreach (var n in nests) { if (n.away > 0f) n.away -= dt; if (n.here || n.away > 0f || busy) continue; float d = Vector3.Distance(n.at, me); if (d > most) continue; d *= 1.35f - 0.35f * Vector3.Dot((n.at - me).normalized, ahead); if (d < near) { near = d; pick = n; } }
+            if (pick != null && pick.kind == Critter.Crab && CoveFriend && Vector3.Distance(pick.at, cove) < 170f) pick = null;
             if (pick != null && room >= pick.count) { pick.here = true; for (int i = 0; i < pick.count; i++) { float a = i * 2.4f; Vector3 at = pick.at + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * (i == 0 ? 0f : 3f); at.y = solids.Floor(at.x, at.z, at.y + 2f); if (at.y < 0.2f) at = pick.at; if (Sorts[(int)pick.kind].way == Way.Air) at.y += 2.4f + i * 0.6f; AddBeast(pick.kind, at, pick).asleep = pick.asleep; } }
             // Up in the air something comes to meet you.
             bool pack = place != Place.Out || tractorPull; foreach (var b in beasts) if (b.air) pack = true; if (fly && !busy && !pack) { airWait -= dt; if (airWait <= 0f && room >= 2 && sim.Position.y - Mathf.Max(0f, land.Height(sim.Position.x, sim.Position.z)) > 5f) SendPack(); }

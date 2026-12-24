@@ -75,6 +75,7 @@ namespace FlexNyx.Save
         public int gunsKnown; public bool gunGift; public int itemPick;     // guns ever found (bits), Nyx has given him the Spark Pistol, and which power-up is on the item button
         public int bigs;                                     // big adventures done, one bit each: see enum Big_ in RealmAdventure.cs
         public List<int> explored = new List<int>();         // the map page: 32 rows of 32 squares, one bit each
+        public int crab, crabBest, crabTune, crabDay; public bool crabGift;        // the crab cave: door open, song played, chest taken and small treasures (bits), most notes right the first time, which tune he plays and the day he last played
         public int looks, hearts9, drawings, waveMedal, saved, geraldFlights; public float hordeBest;   // lookouts, heart pieces and treasure drawings found (bits), best wave medal, creatures saved from the beam, Gerald's lessons, best Horde wave
         public bool sawNight;                                // Nyx has said her words about the first night
         public bool glow = true;                             // bloom on or off (pause card)

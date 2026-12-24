@@ -63,6 +63,7 @@ namespace FlexNyx.Gameplay.Realm
         Vector3 FlyAim => Hub.HubFlight.Dir(sim.Yaw + flyLook, sim.Pitch * 0.8f);
 
         /// <summary>One bolt from this hand toward what he aims at.</summary>
+        float outfitShot;
         void OneShot(GunInfo gun, Gun which, Vector3 from, Vector3 at, bool foot)
         {
             Bolt b = null; foreach (var q in bolts) if (!q.on) { b = q; break; } if (b == null) return; float speed = 62f + (foot ? 0f : sim.Speed), range = foot ? gun.range : gun.range * 2.1f; Vector3 to = at + aimDir * range - from; if ((from - at).sqrMagnitude > 9f) from = at + aimDir; float near = aimGrey != null ? Vector3.Distance(at, aimGrey.Chest) : aimBeast != null ? Vector3.Distance(at, aimBeast.Mid) : aimBreak != null ? Vector3.Distance(at, aimBreak.mid) : aimMark != null ? Vector3.Distance(at, aimMark.pos) : range; to = at + aimDir * Mathf.Max(2f, near) - from;
@@ -76,11 +77,12 @@ namespace FlexNyx.Gameplay.Realm
             aimBlend = Mathf.MoveTowards(aimBlend, Aiming ? 1f : 0f, dt * 7f);
             if (can && (input.Fire || tapT > 0f) && !ringOpen && !Loaded && !(foot && save.beam && loadT < 0.3f && sinceThrow < 0.35f))
             {
-                var gun = GunInfo.Of(arms.Current); var act = arms.Current == Gun.Cannon ? GloveAs : arms.Current; float slow_ = act != arms.Current ? GunInfo.Of(act).holdEvery * 1.6f : 0f; bool moving = foot && input.Steer.magnitude > 0.15f; Vector3 at = foot ? walk.Position + Vector3.up * 1.1f : sim.Position + Vector3.up * 0.5f; fireHeldT = 0.4f;
+                var gun = GunInfo.Of(arms.Current); var act = arms.Current == Gun.Cannon ? GloveAs : arms.Current; bool outfit = act != arms.Current;      // an outfit's special is an extra: the glove never gets weaker
+                bool moving = foot && input.Steer.magnitude > 0.15f; Vector3 at = foot ? walk.Position + Vector3.up * 1.1f : sim.Position + Vector3.up * 0.5f; fireHeldT = 0.4f;
                 FindTarget(at, foot ? gun.range : gun.range * 2.1f, foot, moving); Vector3 dir = aimShip ? cargoAt + cargoDir * CargoSpeed * Vector3.Distance(at, cargoAt) / (62f + (foot ? 0f : sim.Speed)) - at : aimBird ? BirdLead(at, foot) - at : aimGrey != null ? aimGrey.Chest - at : aimBeast != null ? Lead(at, foot) - at : aimBreak != null ? aimBreak.mid - at : aimMark != null ? aimMark.pos - at : foot ? Quaternion.Euler(0f, walk.Yaw, 0f) * Vector3.forward : FlyAim; aimDir = dir.normalized;
-                if (sinceShot >= slow_ && (tapT > 0f && sinceShot >= gun.every || input.Fire && sinceShot >= gun.holdEvery))
+                if ((tapT > 0f && sinceShot >= gun.every || input.Fire && sinceShot >= gun.holdEvery))
                 {
-                    tapT = 0f; sinceShot = 0f; var held = foot ? armWalk : armRide; held?.Kick(0); if (!Special(act, at, foot)) OneShot(gun, arms.Current, held != null ? held.Muzzle(0, aimDir, at + aimDir * (foot ? 0.9f : 1.8f)) : at, at, foot); var other = arms.Second;
+                    tapT = 0f; sinceShot = 0f; var held = foot ? armWalk : armRide; held?.Kick(0); if (outfit && Time.time - outfitShot > GunInfo.Of(act).holdEvery * 2f) { outfitShot = Time.time; Special(act, at, foot); } if (outfit || !Special(act, at, foot)) OneShot(gun, arms.Current, held != null ? held.Muzzle(0, aimDir, at + aimDir * (foot ? 0.9f : 1.8f)) : at, at, foot); var other = arms.Second;
                     if (other != Gun.None) { held?.Kick(1); if (!Special(other, at, foot)) OneShot(GunInfo.Of(other), other, held != null ? held.Muzzle(1, aimDir, at) : at, at, foot); arms.SpendSecond(); if (arms.Second == Gun.None) GunChanged(false); }
                     if (arms.Spend()) { Toast(GunInfo.Of(emptied).name + " is empty"); fx.Play("GunFlip", 0.7f); GunChanged(); }
                     if (arms.Current != Gun.Cannon) emptied = arms.Current;

@@ -20,7 +20,7 @@ namespace FlexNyx.EditorTools
         const string Folder = "Assets/FlexNyx/Art/Characters/";
         const string MaterialTable = Folder + "CharacterMaterials.json";
         const string SetPath = "Assets/FlexNyx/Resources/CharacterModels.asset";
-        static readonly HashSet<string> Loops = new HashSet<string> { "Idle", "Run", "Fall", "Ride", "Fly", "Hover", "Dive", "Glide", "Walk", "Aim", "Sing", "Talk", "Sleepwalk", "Sit", "Party", "Lurk", "Swim", "Chase", "AimOne", "AimTwo", "AimBig" };
+        static readonly HashSet<string> Loops = new HashSet<string> { "Idle", "Run", "Fall", "Ride", "Fly", "Hover", "Dive", "Glide", "Walk", "Aim", "Sing", "Talk", "Sleepwalk", "Sit", "Party", "Lurk", "Swim", "Chase", "AimOne", "AimTwo", "AimBig", "Nap", "Play", "Listen", "Dance" };
 
         [System.Serializable] class MatEntry { public string name; public float[] color; public float metallic, smoothness; public float[] emission; public float emissionStrength, alpha; }
         [System.Serializable] class MatTable { public MatEntry[] materials; }
@@ -170,7 +170,7 @@ namespace FlexNyx.EditorTools
             var night = System.Array.ConvertAll(new[] { "MysticFox", "FolkElder", "FolkGranny", "FolkTrickster", "FolkSprout", "Siren" }, k => AssetDatabase.LoadAssetAtPath<GameObject>(Folder + k + "Lite.fbx"));
             same = same && set.night != null && set.night.Length == night.Length; for (int i = 0; same && i < night.Length; i++) same = set.night[i] == night[i];
             var thunder = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "ThunderbirdLite.fbx"); same = same && set.thunder == thunder;
-            var bigs = System.Array.ConvertAll(new[] { "Walker", "StoneGiant", "GiantFrog", "ElderPike" }, k => AssetDatabase.LoadAssetAtPath<GameObject>(Folder + k + "Lite.fbx")); same = same && set.bigs != null && set.bigs.Length == bigs.Length; for (int i = 0; same && i < bigs.Length; i++) same = set.bigs[i] == bigs[i];
+            var bigs = System.Array.ConvertAll(new[] { "Walker", "StoneGiant", "GiantFrog", "ElderPike", "CrabKing", "CrabThrone" }, k => AssetDatabase.LoadAssetAtPath<GameObject>(Folder + k + "Lite.fbx")); same = same && set.bigs != null && set.bigs.Length == bigs.Length; for (int i = 0; same && i < bigs.Length; i++) same = set.bigs[i] == bigs[i];
             if (same && set.flex == flex && set.nyx == nyx && set.flexHD == flexHD && set.nyxHD == nyxHD) return;
             set.greys = greys;
             set.night = night;

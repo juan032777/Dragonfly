@@ -53,8 +53,8 @@ namespace FlexNyx.Gameplay.Realm
         void SetUpHeartPieces()
         {
             Vector3 A(int i) { var a = map.areas[i]; return new Vector3(a.x, land.Height(a.x, a.z), a.z); }
-            foreach (var at in new[] { FlatNear(A(0), 56f, 76f, Nowhere), FlatNear(A(1), 56f, 82f, Nowhere), HighSpot(-372f, -66f, 50f), FlatNear(A(3), 62f, 90f, Nowhere), FlatNear(A(4), 88f, 112f, Nowhere), branch[8].at, FlatNear(A(6), 60f, 90f, Nowhere), HighSpot(-452f, -330f, 46f), new Vector3(546f, 19f, -292f) }) pieces.Add(new HeartBit { at = at + Vector3.up * 1.5f });
-            for (int i = 0; i < pieces.Count; i++) if ((save.hearts9 & 1 << i) == 0) pieces[i].view = Spawn("HeartPiece", pieces[i].at, Quaternion.identity, 1.25f)?.transform;
+            foreach (var at in new[] { FlatNear(A(0), 56f, 76f, Nowhere), FlatNear(A(1), 56f, 82f, Nowhere), HighSpot(-372f, -66f, 50f), FlatNear(A(3), 62f, 90f, Nowhere), FlatNear(A(4), 88f, 112f, Nowhere), branch[8].at, FlatNear(A(6), 60f, 90f, Nowhere), HighSpot(-452f, -330f, 46f), crabDoor }) pieces.Add(new HeartBit { at = at + Vector3.up * 1.5f });
+            for (int i = 0; i < pieces.Count; i++) if (i != HeartInCave && (save.hearts9 & 1 << i) == 0) pieces[i].view = Spawn("HeartPiece", pieces[i].at, Quaternion.identity, 1.25f)?.transform;
         }
 #if UNITY_EDITOR
         int snap = -1, snapT; float snapFov; RenderTexture snapTo;
@@ -69,12 +69,13 @@ namespace FlexNyx.Gameplay.Realm
         int snap, snapT; void StepSnap() { }
 #endif
         void TestDrawing(int i) { if (Clock > 900f) MoveClock(500f); var s = sketches[i]; LeaveInside(); StandAt(s.dig, Bearing(s.dig, s.see)); camPitch = 0f; land.Update(s.dig, true); snap = i; snapT = 0; surWait = 99f; tip = null; tipT = toastT = 0f; Debug.Log($"[Adv] drawing {i} at {s.dig}, sees {s.see}"); }
+        void TakeHeart(int i, Vector3 at) { save.hearts9 |= 1 << i; save.heartPieces++; int n = save.heartPieces % 3; SetHearts(); fx.Play("Star", 0.9f); fx.Burst(at, new Color(1f, 0.45f, 0.55f), 50, 6f, 0.4f, 1f); if (n == 0) { hearts = maxHearts; fx.Play("LevelClear", 0.9f); Big("A new heart!"); } else { Big("Heart piece"); Toast($"{n} of 3 for a new heart"); } GameState.Save(); }
         void StepHeartPieces(float dt, Vector3 me)
         {
             for (int i = 0; i < pieces.Count; i++)
             {
                 var p = pieces[i]; if (p.view == null) continue; float d = Vector3.Distance(me + (mode == Mode.Walk ? Vector3.up * 0.9f : Vector3.zero), p.at); if (d > 90f) continue; p.view.SetPositionAndRotation(p.at + Vector3.up * 0.2f * Mathf.Sin(Time.time * 2f), Quaternion.Euler(0f, Time.time * 80f, 0f)); if (d < 26f && !p.told) { p.told = true; fx.Play("Chime", 0.35f); } if (Mathf.Repeat(Time.time + i, 0.3f) < dt) fx.Mote(p.at + Random.insideUnitSphere * 0.7f, Vector3.up * 0.5f, new Color(1f, 0.45f, 0.55f), 0.35f, 0.9f);
-                if (d > (mode == Mode.Fly ? 5f : 2.3f) || Racing) continue; save.hearts9 |= 1 << i; save.heartPieces++; Destroy(p.view.gameObject); p.view = null; int n = save.heartPieces % 3; SetHearts(); fx.Play("Star", 0.9f); fx.Burst(p.at, new Color(1f, 0.45f, 0.55f), 50, 6f, 0.4f, 1f); if (n == 0) { hearts = maxHearts; fx.Play("LevelClear", 0.9f); Big("A new heart!"); } else { Big("Heart piece"); Toast($"{n} of 3 for a new heart"); } GameState.Save();
+                if (d > (mode == Mode.Fly ? 5f : 2.3f) || Racing) continue; Destroy(p.view.gameObject); p.view = null; TakeHeart(i, p.at);
             }
         }
 
@@ -85,7 +86,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             for (int i = 0; i < Lands; i++) landDone[i] = landAll[i] = 0; void C(Vector3 p, bool got) { int best = 0; float near = 1e9f; for (int i = 0; i < Lands; i++) { float x = p.x - map.areas[i].x, z = p.z - map.areas[i].z; if (x * x + z * z < near) { near = x * x + z * z; best = i; } } landAll[best]++; if (got) landDone[best]++; }
             foreach (var c in chests) C(c.pos, c.open); for (int i = 0; i < 3; i++) C(FrogPlace(i), (save.frogs & 1 << i) != 0); for (int i = 0; i < posts.Count; i++) C(posts[i].at, (save.campsBeaten & 1 << i) != 0); for (int i = 0; i < looks.Count; i++) C(looks[i].at, (save.looks & 1 << i) != 0); for (int i = 0; i < pieces.Count; i++) C(pieces[i].at, (save.hearts9 & 1 << i) != 0); for (int i = 0; i < sketches.Count; i++) { C(sketches[i].at, Has(i)); C(sketches[i].dig, Dug(i)); } foreach (var g in geralds) C(g.top, (save.gerald & 1 << g.i) != 0); foreach (var l in lanterns) C(new Vector3(l.area.lx, 0f, l.area.lz), l.lit); for (int i = 0; i < stones.Count; i++) C(stones[i].pos, (save.stones & 1 << i) != 0);
-            void B(Big_ b, Vector3 p) => C(p, Did(b)); B(Big_.Tower, posts[3].at); B(Big_.Cannon, posts[2].at); B(Big_.Walker, posts[1].at); B(Big_.Slide, CaveDoorAt); B(Big_.Giant, poolAt); B(Big_.Glide, Tree); B(Big_.Egg, Tree); B(Big_.Gerald, Tree); B(Big_.Frog, frogAt); B(Big_.Conga, cove); C(bellAt, save.waveMedal > 0); Vector3 home = new Vector3(-98f, 0f, -482f); B(Big_.Concert, home); C(home, save.dropsWon >= 5); C(CaveDoorAt, save.beam); C(new Vector3(49f, 0f, 380f), save.raceMedal > 0); C(Vector3.zero, save.awake); C(Vector3.zero, save.thunder); allDone = allCount = 0; for (int i = 0; i < Lands; i++) { allDone += landDone[i]; allCount += landAll[i]; }
+            void B(Big_ b, Vector3 p) => C(p, Did(b)); B(Big_.Tower, posts[3].at); B(Big_.Cannon, posts[2].at); B(Big_.Walker, posts[1].at); B(Big_.Slide, CaveDoorAt); B(Big_.Giant, poolAt); B(Big_.Glide, Tree); B(Big_.Egg, Tree); B(Big_.Gerald, Tree); B(Big_.Frog, frogAt); B(Big_.Conga, cove); if ((save.crab & CrabOpen) != 0) C(crabDoor, (save.crab & CrabPrize) != 0); C(bellAt, save.waveMedal > 0); Vector3 home = new Vector3(-98f, 0f, -482f); B(Big_.Concert, home); C(home, save.dropsWon >= 5); C(CaveDoorAt, save.beam); C(new Vector3(49f, 0f, 380f), save.raceMedal > 0); C(Vector3.zero, save.awake); C(Vector3.zero, save.thunder); allDone = allCount = 0; for (int i = 0; i < Lands; i++) { allDone += landDone[i]; allCount += landAll[i]; }
         }
         /// <summary>Everything on the list makes 99. The last one is behind the night waterfall, and nothing here ever says so.</summary>
         int Percent => Mathf.FloorToInt(99f * allDone / Mathf.Max(1, allCount)) + (allDone >= allCount && save.pearl && save.groveChest ? 1 : 0);

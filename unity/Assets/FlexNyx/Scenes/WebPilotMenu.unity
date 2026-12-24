@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &74695044
+--- !u!1 &416304337
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,9 +127,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 74695047}
-  - component: {fileID: 74695046}
-  - component: {fileID: 74695045}
+  - component: {fileID: 416304340}
+  - component: {fileID: 416304339}
+  - component: {fileID: 416304338}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -137,21 +137,21 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!81 &74695045
+--- !u!81 &416304338
 AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 74695044}
+  m_GameObject: {fileID: 416304337}
   m_Enabled: 1
---- !u!20 &74695046
+--- !u!20 &416304339
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 74695044}
+  m_GameObject: {fileID: 416304337}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -196,13 +196,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &74695047
+--- !u!4 &416304340
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 74695044}
+  m_GameObject: {fileID: 416304337}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -211,7 +211,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1226866799
+--- !u!1 &2007181115
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -219,8 +219,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1226866801}
-  - component: {fileID: 1226866800}
+  - component: {fileID: 2007181117}
+  - component: {fileID: 2007181116}
   m_Layer: 0
   m_Name: Web test menu
   m_TagString: Untagged
@@ -228,13 +228,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1226866800
+--- !u!114 &2007181116
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1226866799}
+  m_GameObject: {fileID: 2007181115}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 74e67a8109f893eff08f52b538c576fb, type: 3}
@@ -242,22 +242,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: FlexNyx.Gameplay::FlexNyx.Gameplay.WebPilot
   levels:
   - {fileID: 11400000, guid: 766a421b4160d4f149a412b1a7b5f342, type: 2}
+  - {fileID: 11400000, guid: b7011a53376b54398a4a21cd0891cb10, type: 2}
   - {fileID: 11400000, guid: a1a4b60ef65ff4e2ea35b19fa20f0e8e, type: 2}
   blurbs:
   - 'Flying. Tap to flap, hold to dive, FIRE to shoot.
 
     3 lives, 2 lanterns, 3 hidden pages.'
+  - 'New. Flying: swinging vines, monkeys, parrots, a waterfall and a rope bridge that falls apart.'
   - On foot. Joystick on the left. Tap the right side to hop, hold to jump high, tap again in the air.
-  realm: 'New: storms and a thunderbird, a walking machine, a mushroom slide, a stone giant, a frog party, gliding, a map and three difficulties.'
+  realm: 'New: Flex with two real hands, outfits for Flex and Nyx, and something the crabs of Crab Cove want to show you.'
   font: {fileID: 12800000, guid: d0fc5fb5ae68d848881bd59326f9e40f, type: 3}
   version: Dec 23
---- !u!4 &1226866801
+--- !u!4 &2007181117
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1226866799}
+  m_GameObject: {fileID: 2007181115}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -270,5 +272,5 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 74695047}
-  - {fileID: 1226866801}
+  - {fileID: 416304340}
+  - {fileID: 2007181117}
