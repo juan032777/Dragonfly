@@ -94,7 +94,7 @@ def ground(c1='#24563a',c2='#2d6644',R=140,h=1.2,seed=0,flatr=6):
     for v in bm.verts: r=math.hypot(v.co.x,v.co.y); v.co.z=min(1,max(0,(r-flatr)/20))*(h*noise.noise(v.co*.04+Vector((seed,0,0)))+.3*h*noise.noise(v.co*.2))
     me=bpy.data.meshes.new('g'); bm.to_mesh(me); me.materials.append(M(c1,0,.9)); me.materials.append(M(c2,0,.9))
     for p in me.polygons: p.material_index=noise.noise(p.center*.12)>.05
-    Q().link(bpy.data.objects.new('g',me))
+    o=bpy.data.objects.new('g',me); Q().link(o); return o
 def lib(*n): return {x:put(x,(0,-900,0),seed=11+i) for i,x in enumerate(n)}
 # ---------- new designs ----------
 MOM=dict(dviolet='#0a3a5c',violet='#1286a8',lilac='#8fe6ea',dark='#041019',wing0='#ffd98a',wing1='#b8f0d0',wing2='#6fe0d8',wing3='#4fc4ea',wing4='#4a94f0',wing5='#7fb0ff',saddle='#12506a',saddle2='#1c7690',beetle='#1286a8')
