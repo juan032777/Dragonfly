@@ -67,6 +67,7 @@ if mode!='pair':
     Lw=shape('WINGS OF THE WILD',0,-1.33,.385,1.08,0); text(Lw,.045,.0,.14,.015,mat('sd','#160c2a',.35,.35,.05)); text(Lw,.004,-.08,.05,.011,mat('sf','#ffffff',.5,.2,.48,[(0,'#e8a033'),(.5,'#fff3c4'),(1,'#ffffff')],(-1.47,-1.19)))
 def area(p,t,e,c,s): l=bpy.data.lights.new('a','AREA'); l.energy=e; l.color=lin(c)[:3]; l.size=s; o=bpy.data.objects.new('a',l); S.collection.objects.link(o); o.location=p; o.rotation_euler=(Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler()
 area((-4,-6,6),(0,0,1.5),620,'#fff0d8',3); area((5,-5,2),(0,0,1),260,'#b8d0ff',3); area((-3,4,5),(0,.8,2.8),900,'#ffb45a',2.5); area((3.5,4,4.5),(0,.8,2.8),900,'#9a6bff',2.5); area((-1.2,-7,3.6),(0,.6,3.2),330,'#fff4e4',1.6); area((0,-5,-3),(0,0,0),150,'#ffc890',4)
+if mode=='letters': nyx.hide_render=fx.hide_render=True
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=lin('#8090b8'); w.node_tree.nodes['Background'].inputs[1].default_value=.55
 c=bpy.data.cameras.new('c'); o=bpy.data.objects.new('c',c); S.collection.objects.link(o); S.camera=o; o.location=(0,-15,.7); T=Vector((0,0,1.02)); 
 if mode=='pair': T=Vector((0,.9,3.1)); o.location=(0,-14,2.6)
