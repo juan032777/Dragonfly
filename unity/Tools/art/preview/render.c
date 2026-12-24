@@ -1,0 +1,29 @@
+// tiny software renderer: shadow map, soft occlusion, flat colours. gcc -O3 -march=native -ffast-math -shared -fPIC r.c -o r.so -lm
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+typedef float F;
+static inline F mn(F a,F b){return a<b?a:b;} static inline F mx(F a,F b){return a>b?a:b;}
+// P: tri verts (n*9) world, N: normals (n*9), M: material per tri; C: mats *8 (r,g,b, er,eg,eb, shine, unused)
+void draw(int n,const F*P,const F*N,const int*M,const F*C,const F*cam /*eye3,right3,up3,fwd3,focal(px),cx,cy*/,int W,int H,const F*L /*3 lights: dir3 col3*/,const F*A /*sky3 ground3*/,F floorY,int SM,F ext,const F*ctr,F*out,F*depth,F*shcatch){
+  const F*e=cam,*r=cam+3,*u=cam+6,*f=cam+9; F fo=cam[12],cx=cam[13],cy=cam[14]; int*id=malloc(sizeof(int)*W*H); F*b1=malloc(4*W*H),*b2=malloc(4*W*H),*sm=malloc(4*SM*SM);
+  for(int i=0;i<W*H;i++){depth[i]=1e9;id[i]=-1;} for(int i=0;i<SM*SM;i++)sm[i]=1e9;
+  F ld[3]={L[0],L[1],L[2]}; F up[3]={0,0,1}; F lr[3]={ld[1]*up[2]-ld[2]*up[1],ld[2]*up[0]-ld[0]*up[2],ld[0]*up[1]-ld[1]*up[0]}; F q=1/sqrtf(lr[0]*lr[0]+lr[1]*lr[1]+lr[2]*lr[2]); for(int k=0;k<3;k++)lr[k]*=q; F lu[3]={lr[1]*ld[2]-lr[2]*ld[1],lr[2]*ld[0]-lr[0]*ld[2],lr[0]*ld[1]-lr[1]*ld[0]}; F sc=SM/(2*ext);
+  #define SPX(p) (((p[0]-ctr[0])*lr[0]+(p[1]-ctr[1])*lr[1]+(p[2]-ctr[2])*lr[2])*sc+SM*.5f)
+  #define SPY(p) (((p[0]-ctr[0])*lu[0]+(p[1]-ctr[1])*lu[1]+(p[2]-ctr[2])*lu[2])*sc+SM*.5f)
+  #define SPZ(p) (-((p[0]-ctr[0])*ld[0]+(p[1]-ctr[1])*ld[1]+(p[2]-ctr[2])*ld[2]))
+  for(int pass=0;pass<2;pass++)for(int t=0;t<n;t++){ F s[3][3]; int bad=0,w=pass?W:SM,h=pass?H:SM; for(int k=0;k<3;k++){const F*p=P+t*9+k*3; if(!pass){s[k][0]=SPX(p);s[k][1]=SPY(p);s[k][2]=SPZ(p);} else {F d[3]={p[0]-e[0],p[1]-e[1],p[2]-e[2]};F z=d[0]*f[0]+d[1]*f[1]+d[2]*f[2]; if(z<.2f)bad=1; s[k][0]=cx+fo*(d[0]*r[0]+d[1]*r[1]+d[2]*r[2])/z; s[k][1]=cy-fo*(d[0]*u[0]+d[1]*u[1]+d[2]*u[2])/z; s[k][2]=z;}} if(bad)continue;
+    F ar=(s[1][0]-s[0][0])*(s[2][1]-s[0][1])-(s[2][0]-s[0][0])*(s[1][1]-s[0][1]); if(fabsf(ar)<1e-9f)continue; F ia=1/ar; int x0=mx(0,floorf(mn(s[0][0],mn(s[1][0],s[2][0])))),x1=mn(w-1,ceilf(mx(s[0][0],mx(s[1][0],s[2][0])))),y0=mx(0,floorf(mn(s[0][1],mn(s[1][1],s[2][1])))),y1=mn(h-1,ceilf(mx(s[0][1],mx(s[1][1],s[2][1]))));
+    for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){ F X=x+.5f,Y=y+.5f; F w1=((X-s[0][0])*(s[2][1]-s[0][1])-(s[2][0]-s[0][0])*(Y-s[0][1]))*ia,w2=((s[1][0]-s[0][0])*(Y-s[0][1])-(X-s[0][0])*(s[1][1]-s[0][1]))*ia,w0=1-w1-w2; if(w0<-1e-4f||w1<-1e-4f||w2<-1e-4f)continue;
+      if(!pass){F z=w0*s[0][2]+w1*s[1][2]+w2*s[2][2]; int i=y*SM+x; if(z<sm[i])sm[i]=z;} else {F iz=w0/s[0][2]+w1/s[1][2]+w2/s[2][2],z=1/iz; int i=y*W+x; if(z<depth[i]){depth[i]=z;id[i]=t;b1[i]=w1/s[1][2]*z;b2[i]=w2/s[2][2]*z;}}}}
+  static const F ko[16][2]={{-.94,-.40},{.95,-.77},{-.09,-.93},{.34,.29},{-.92,.46},{-.82,-.88},{-.38,.28},{.97,.76},{.44,-.98},{.54,-.47},{-.26,-.42},{.79,.19},{-.24,.99},{-.81,.91},{.20,.79},{.14,-.14}};
+  #define SHAD(p,bias,res) {F a=SPX(p),b=SPY(p),z=SPZ(p)-bias; res=0; for(int k=0;k<16;k++){int i=(int)(a+ko[k][0]*3.2f),j=(int)(b+ko[k][1]*3.2f); res+=(i<0||j<0||i>=SM||j>=SM||sm[j*SM+i]>z)?1:0;} res/=16;}
+  for(int y=0;y<H;y++)for(int x=0;x<W;x++){ int i=y*W+x,t=id[i]; F*o=out+i*4; F dx=(x+.5f-cx)/fo,dy=-(y+.5f-cy)/fo; F v[3]={f[0]+r[0]*dx+u[0]*dy,f[1]+r[1]*dx+u[1]*dy,f[2]+r[2]*dx+u[2]*dy}; shcatch[i]=1;
+    if(floorY>-100&&v[2]<-1e-4f){F z=(floorY-e[2])/v[2]; if(z<depth[i]&&z>0){F p[3]={e[0]+v[0]*z,e[1]+v[1]*z,e[2]+v[2]*z}; F s; SHAD(p,.02f,s); F oc=0; for(int k=0;k<16;k++){int a=(int)(SPX(p)+ko[k][0]*26),b=(int)(SPY(p)+ko[k][1]*26); oc+=(a<0||b<0||a>=SM||b>=SM||sm[b*SM+a]>SPZ(p)-.02f)?1:0;} shcatch[i]=(.55f+.45f*s)*(.6f+.4f*oc/16);}}
+    if(t<0){o[0]=o[1]=o[2]=o[3]=0;continue;} F w1=b1[i],w2=b2[i],w0=1-w1-w2; const F*p0=P+t*9,*n0=N+t*9,*c=C+M[t]*8; F p[3],m[3]; for(int k=0;k<3;k++){p[k]=w0*p0[k]+w1*p0[3+k]+w2*p0[6+k];m[k]=w0*n0[k]+w1*n0[3+k]+w2*n0[6+k];} F l=1/sqrtf(m[0]*m[0]+m[1]*m[1]+m[2]*m[2]+1e-12f); for(int k=0;k<3;k++)m[k]*=l; F vl=1/sqrtf(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]); F nv=-(m[0]*v[0]+m[1]*v[1]+m[2]*v[2])*vl; if(nv<0){for(int k=0;k<3;k++)m[k]=-m[k];nv=-nv;}
+    F ps[3]={p[0]+m[0]*.05f,p[1]+m[1]*.05f,p[2]+m[2]*.05f},s; SHAD(ps,.03f,s);
+    F ao=0,wt=0,R0=fo*.75f/depth[i]; int ang=(x*7+y*13)&7; F ca=cosf(ang*.785f),sa=sinf(ang*.785f); for(int k=0;k<16;k++){F ox=(ko[k][0]*ca-ko[k][1]*sa)*R0,oy=(ko[k][0]*sa+ko[k][1]*ca)*R0;int a=x+(int)ox,b=y+(int)oy; if(a<0||b<0||a>=W||b>=H)continue; F dz=depth[b*W+a]; wt+=1; if(dz>1e8f)continue; F ex=(a+.5f-cx)/fo,ey=-(b+.5f-cy)/fo; F q_[3]={e[0]+(f[0]+r[0]*ex+u[0]*ey)*dz-p[0],e[1]+(f[1]+r[1]*ex+u[1]*ey)*dz-p[1],e[2]+(f[2]+r[2]*ex+u[2]*ey)*dz-p[2]}; F L2=sqrtf(q_[0]*q_[0]+q_[1]*q_[1]+q_[2]*q_[2])+1e-6f; F h=(q_[0]*m[0]+q_[1]*m[1]+q_[2]*m[2])/L2; ao+=mx(0,h-.08f)*mx(0,1-L2/1.8f);} ao=mx(0,1-1.9f*ao/(wt+1e-6f)*1.3f);
+    F hm=.5f+.5f*m[2]; for(int k=0;k<3;k++){F li=(A[3+k]*(1-hm)+A[k]*hm)*ao; for(int j=0;j<3;j++){const F*Lj=L+j*6; F d=mx(0,m[0]*Lj[0]+m[1]*Lj[1]+m[2]*Lj[2]); li+=d*Lj[3+k]*(j==0?s:(.35f+.65f*ao));} o[k]=c[k]*li+c[3+k];}
+    if(c[6]>0)for(int j=0;j<3;j++){const F*Lj=L+j*6; F hx=Lj[0]-v[0]*vl,hy=Lj[1]-v[1]*vl,hz=Lj[2]-v[2]*vl,hl=1/sqrtf(hx*hx+hy*hy+hz*hz+1e-9f); F d=mx(0,(m[0]*hx+m[1]*hy+m[2]*hz)*hl); d*=d;d*=d;d*=d;d*=d;d*=d; F sp=d*c[6]*(j==0?s:1); for(int k=0;k<3;k++)o[k]+=sp*Lj[3+k];}
+    o[3]=1;}
+  free(id);free(b1);free(b2);free(sm);}

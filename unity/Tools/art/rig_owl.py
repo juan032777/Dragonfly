@@ -11,7 +11,7 @@ from rig_common import *
 import rig_giants as R
 from rig_giants import put, loft, rod, egg, box, disc, ring, frame, R3, finish, MM, PARTS, M
 V = Vector
-R.COL.update({'f1': '#7a5030', 'f2': '#94653c', 'f3': '#b58450', 'f4': '#5a3a26', 'cr1': '#dcc293', 'cr2': '#c6a56c', 'cr3': '#eadbb8', 'dkf': '#3d2820', 'beak': '#e0a23a', 'beakd': '#8a5a22', 'claw': '#2b2430', 'leg': '#c79a58', 'eye': '#ffb52e', 'eyer': '#3a1a10', 'opupil': '#120c10', 'owhite': '#ffffff',
+R.COL.update({'f1': '#7a5030', 'f2': '#94653c', 'f3': '#b58450', 'f4': '#5a3a26', 'cr1': '#dcc293', 'cr2': '#c6a56c', 'cr3': '#eadbb8', 'cr4': '#e4cfa4', 'f5': '#a5794a', 'dkf': '#3d2820', 'beak': '#e0a23a', 'beakd': '#8a5a22', 'claw': '#2b2430', 'leg': '#c79a58', 'eye': '#ffb52e', 'eyer': '#3a1a10', 'opupil': '#120c10', 'owhite': '#ffffff',
               'crack': '#ff5a3a', 'omoon': '#d8f6ff', 'twig': '#6a4a34', 'lf1': '#5c9438', 'lf2': '#79ab42', 'omoss': '#5b8a36', 'hg': '#8dffb0', 'cm1': '#8b96a8', 'cm2': '#4b5464', 'cml': '#ff4a3a'})
 R.GLOW.update({'eye': ('#ff9a1c', .75), 'crack': ('#ff2a18', 2.2), 'omoon': ('#a9e8ff', .9), 'hg': ('#3dff7a', 2.4), 'cml': ('#ff2a18', 2.4)})
 MOOD = {'wrong': {'eye': ('#ff5a38', '#ff2410', 1.7), 'crack': ('#ff5a3a', '#ff2a18', 2.2)}, 'free': {'eye': ('#ffc23a', '#ff9a1c', .75), 'crack': ('#ffe2a0', '#ffc860', .55)}}
@@ -31,14 +31,14 @@ BC, BR = V((0, .15, 4.35)), V((2.05, 1.75, 2.75)); HC, HR = V((0, -.10, 8.05)), 
 def build():
     MM.clear(); PARTS.clear(); rn = random.Random(5)
     egg(BC, tuple(BR * .93), 'f1', 'body', sub=3); egg((0, .05, 6.55), (1.45, 1.30, 1.0), 'f1', 'body', sub=2)
-    def bodyrow(z, L, w, bone='body'):
-        zz = (z - BC.z) / BR.z; k = math.sqrt(max(.03, 1 - zz * zz)); rx, ry = BR.x * k, BR.y * k; n = max(9, int(math.tau * (rx + ry) / 2 / (w * .66))); off = rn.random()
+    def bodyrow(z, L, w, row, bone='body'):
+        zz = (z - BC.z) / BR.z; k = math.sqrt(max(.03, 1 - zz * zz)); rx, ry = BR.x * k, BR.y * k; n = max(9, int(math.tau * (rx + ry) / 2 / (w * .66))); off = .5 * (row % 2)
         for i in range(n):
             a = (i + off) / n * math.tau; c, s = math.cos(a), math.sin(a); p = V((BC.x + rx * c, BC.y + ry * s, z)); nr = V((c / BR.x, s / BR.y, zz / BR.z * .9)).normalized(); front = -s; d = V((-nr.x * nr.z, -nr.y * nr.z, 1 - nr.z ** 2)) * -1 + nr * .16
-            if front > .42: m, t = rn.choice(('cr1', 'cr1', 'cr3', 'cr2')), rn.choice(('f2', 'f2', 'f3'))
+            if front > .42: m, t = rn.choice(('cr1', 'cr1', 'cr4')), (rn.choice(('f3', 'f5')) if (i + 2 * row) % 4 == 0 and row < 8 else rn.choice(('cr1', 'cr4', 'cr2')))      # soft, scattered marks
             else: m, t = rn.choice(('f1', 'f2', 'f2', 'f4')), rn.choice(('f3', 'f3', 'cr2'))
             feather(p, d, nr, L * rn.uniform(.92, 1.1), w, m, bone, t, bend=-.05)
-    for i in range(9): bodyrow(2.35 + i * .56, 1.12, .78)
+    for i in range(9): bodyrow(2.35 + i * .56, 1.12, .78, i)
     for i, (z, r) in enumerate(((6.75, 1.50), (7.05, 1.42))):       # ruff
         for k in range(19): a = (k + .5 * i) / 19 * math.tau; c, s = math.cos(a), math.sin(a); feather((r * c, .0 + r * .95 * s, z), (c * .55, s * .55, -1), (c, s, .4), 1.15, .62, 'cr1' if -s > .35 else 'f2', 'body', 'cr3' if -s > .35 else 'f3', bend=-.06)
     for k in range(9): a = (k - 4) * 11; feather((math.sin(math.radians(a)) * .8, 1.45, 2.75), (math.sin(math.radians(a)) * .9, .85, -1), (0, 1, .85), 3.7 - abs(k - 4) * .16, .74, ('f4', 'f2')[k % 2], 'tail', 'cr2', bend=.02, th=.06)
@@ -123,16 +123,16 @@ def wings(ax=0, ay=0, az=0, fx=0, fy=0, fz=0, hx=0, hy=0, hz=0):
 def face(lid=0, brow=0, jaw=0, soft=0): return {'bup_p': ('loc', 0, soft * 3.4, 0), 'bup_n': ('loc', 0, soft * 3.4, 0), 'pup_p': ('loc', 0, soft, 0), 'pup_n': ('loc', 0, soft, 0), 'lid_p': ('w', -lid, 0, 0), 'lid_n': ('w', -lid, 0, 0), 'brow_p': ('w', 0, -brow, 0), 'brow_n': ('w', 0, brow, 0), 'jaw': ('w', jaw, 0, 0)}
 def owl_actions(arm):
     S = lambda f, n, k=1, o=0: math.sin(math.tau * k * f / n + o); w3 = lambda x=0, y=0, z=0: ('w', x, y, z); up = lambda z, y=0: ('loc', 0, z, y)
-    mantle = lambda f, n: {**wings(0, 8 + 2 * S(f, n), 26, 0, 22 + 2 * S(f, n, 1, -.6), 20, 0, 10 + 3 * S(f, n, 1, -1.2), 14), **face(0, 6, 0), 'body': w3(3 + 1 * S(f, n)), 'root': up(.05 * S(f, n)), 'head': w3(2, 0, 5 * S(f, n, 1, 1)), 'tail': w3(3 * S(f, n))}
+    mantle = lambda f, n: {**wings(0, 1 + 2 * S(f, n), 26, 0, 17 + 2 * S(f, n, 1, -.6), 20, 0, 6 + 3 * S(f, n, 1, -1.2), 14), **face(0, 6, 0), 'body': w3(3 + 1 * S(f, n)), 'root': up(.05 * S(f, n)), 'head': w3(2, 0, 5 * S(f, n, 1, 1)), 'tail': w3(3 * S(f, n))}
     action(arm, 'Idle', 80, {f: mantle(f, 80) for f in range(0, 81, 10)})
-    wide = {**wings(0, -24, 6, 0, -10, 6, 0, 4, 4), **face(-4, -4, 34), 'body': w3(-8), 'root': up(.25), 'head': w3(10), 'tail': w3(-14)}
-    action(arm, 'Screech', 50, {0: mantle(0, 80), 10: {**mantle(0, 80), **wings(0, 40, 40, 0, 26, 30, 0, 20, 20), 'body': w3(14), 'root': up(-.3), 'head': w3(12)}, 18: wide, 24: {**wide, 'head': w3(6, 5, 0)}, 32: {**wide, 'head': w3(10, -5, 0)}, 50: mantle(0, 80)}, loop=False)
-    cloak = lambda f, n: {**wings(0, 4, 62, 0, 4, 58, 0, 58, 26), **face(0, 8, 0), 'body': w3(10 + S(f, n)), 'root': up(-.12 + .05 * S(f, n)), 'head': w3(8, 0, 14 * S(f, n)), 'tail': w3(0)}
+    wide = {**wings(0, -24, 6, 0, -10, 6, 0, 4, 4), **face(-4, -4, 34), 'body': w3(-8), 'root': up(.25), 'head': w3(10), 'tail': w3(10)}
+    action(arm, 'Screech', 50, {0: mantle(0, 80), 10: {**mantle(0, 80), **wings(0, 2, 44, 0, 8, 34, 0, 4, 22), 'body': w3(16), 'root': up(0), 'head': w3(12)}, 18: wide, 24: {**wide, 'head': w3(6, 5, 0)}, 32: {**wide, 'head': w3(10, -5, 0)}, 50: mantle(0, 80)}, loop=False)
+    cloak = lambda f, n: {**wings(0, 4, 62, 0, 4, 58, 0, 48, 26), **face(0, 8, 0), 'body': w3(10 + S(f, n)), 'root': up(.04 + .04 * S(f, n)), 'head': w3(8, 0, 14 * S(f, n)), 'tail': w3(0)}
     action(arm, 'Cloak', 80, {f: cloak(f, 80) for f in range(0, 81, 10)})      # wings folded round herself: the moon goes out
-    rest = lambda f, n: {**wings(0, 14, -62, 0, 34, -40, 0, 30, -22), **face(4, -24, 0, .125), 'body': w3(0 + 1 * S(f, n)), 'root': up(.05 * S(f, n)), 'head': w3(4 + 1.5 * S(f, n), 8 * S(f, n, 1, .8), 0), 'tail': w3(0)}
+    rest = lambda f, n: {**wings(0, 16, -74, 0, 6, 146, 0, 66, -40), **face(4, -24, 0, .125), 'body': w3(0 + 1 * S(f, n)), 'root': up(.08 + .05 * S(f, n)), 'head': w3(4 + 1.5 * S(f, n), 8 * S(f, n, 1, .8), 0), 'tail': w3(0)}
     r = {f: rest(f, 120) for f in range(0, 121, 10)}; r[63] = {**rest(63, 120), **face(74, -24, 0, .125)}; r[60] = rest(60, 120); r[67] = rest(67, 120); action(arm, 'Calm', 120, r)      # wings folded back, soft brows
-    action(arm, 'Shoot', 40, {0: mantle(0, 80), 12: {**wide, **wings(0, -34, -22, 0, -12, -10, 0, 0, -10), **face(0, -6, 10), 'body': w3(-12)}, 18: {**wings(0, 8, 58, 0, 8, 40, 0, 10, 34), **face(0, -6, 26), 'body': w3(16), 'root': up(-.15), 'head': w3(4)}, 26: {**wings(0, 10, 54, 0, 10, 38, 0, 12, 30), **face(0, -4, 8), 'body': w3(13), 'head': w3(4)}, 40: mantle(0, 80)}, loop=False)
-    action(arm, 'Stomp', 44, {0: mantle(0, 80), 14: {**wide, 'root': up(3.2), 'leg_p': w3(-42), 'leg_n': w3(-42), 'body': w3(-10)}, 20: {**wide, 'root': up(3.6), 'leg_p': w3(-50), 'leg_n': w3(-50), 'body': w3(-6)}, 25: {**mantle(0, 80), **wings(0, -30, 20, 0, -14, 14, 0, -8, 8), 'root': up(-.35), 'body': w3(16), 'head': w3(6)}, 32: {**mantle(0, 80), 'root': up(-.2), 'body': w3(10)}, 44: mantle(0, 80)}, loop=False)
+    action(arm, 'Shoot', 40, {0: mantle(0, 80), 12: {**wide, **wings(0, -34, -22, 0, -12, -10, 0, 0, -10), **face(0, -6, 10), 'body': w3(-12)}, 18: {**wings(0, 4, 58, 0, 4, 40, 0, 2, 34), **face(0, -6, 26), 'body': w3(16), 'root': up(0), 'head': w3(4)}, 26: {**wings(0, 5, 54, 0, 5, 38, 0, 3, 30), **face(0, -4, 8), 'body': w3(13), 'head': w3(4)}, 40: mantle(0, 80)}, loop=False)
+    action(arm, 'Stomp', 44, {0: mantle(0, 80), 14: {**wide, 'root': up(3.2), 'leg_p': w3(-42), 'leg_n': w3(-42), 'body': w3(-10)}, 20: {**wide, 'root': up(3.6), 'leg_p': w3(-50), 'leg_n': w3(-50), 'body': w3(-6)}, 25: {**mantle(0, 80), **wings(0, -30, 20, 0, -14, 14, 0, -8, 8), 'root': up(0), 'body': w3(16), 'head': w3(6)}, 32: {**mantle(0, 80), 'root': up(0), 'body': w3(10)}, 44: mantle(0, 80)}, loop=False)
     def fly(f, n, a=1.0, pitch=62): q, q2, q3 = S(f, n, 1, .3), S(f, n, 1, -.5), S(f, n, 1, -1.2); return {**wings(0, -8 - 34 * a * q, 4, 0, 6 - 22 * a * q2, 2, 0, 8 - 26 * a * q3, 0), **face(0, -4, 0), 'root': up(-.45 * a * S(f, n, 1, -.9)), 'body': w3(pitch), 'head': w3(-pitch * .86), 'tail': w3(-18 + 6 * q2), 'leg_p': w3(70), 'leg_n': w3(70), 'toe_p': w3(40), 'toe_n': w3(40)}
     action(arm, 'Fly', 32, {f: fly(f, 32) for f in range(0, 33, 4)}); action(arm, 'Glide', 60, {f: fly(f, 60, .16) for f in range(0, 61, 10)})
     action(arm, 'Dive', 24, {f: {**fly(f, 24, .06, 74), **wings(0, 46 + 2 * S(f, 24), 4, 0, 22, 0, 0, 14 + 3 * S(f, 24, 2), 0)} for f in range(0, 25, 4)})
