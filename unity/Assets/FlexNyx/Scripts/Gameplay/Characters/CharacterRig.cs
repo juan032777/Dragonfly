@@ -20,6 +20,9 @@ namespace FlexNyx.Gameplay
         public Transform Model { get; private set; }
         /// <summary>Unity units per Blender metre inside the model, before fitting.</summary>
         public float UnitsPerMetre { get; private set; }
+        /// <summary>Who this is, for the skins (Outfits).</summary>
+        public bool IsFlex { get; private set; }
+        public bool IsNyx { get; private set; }
         string current;
 
         public static CharacterModelSet Models => CharacterModelSet.Load();
@@ -29,7 +32,7 @@ namespace FlexNyx.Gameplay
         {
             var m = Models;
             if (m == null || m.flex == null) return null;
-            var rig = Spawn(closeUp && m.flexHD != null ? m.flexHD : m.flex, parent, Vector3.forward, forward, height, FlexBlenderHeight, b => b.size.y); rig.LightGems(); return rig;
+            var rig = Spawn(closeUp && m.flexHD != null ? m.flexHD : m.flex, parent, Vector3.forward, forward, height, FlexBlenderHeight, b => b.size.y); rig.LightGems(); rig.IsFlex = true; Outfits.Dress(rig, true); return rig;
         }
 
         /// <summary>Spawns Nyx so her body is `length` units long and her head points along `forward`.</summary>
@@ -37,7 +40,7 @@ namespace FlexNyx.Gameplay
         {
             var m = Models;
             if (m == null || m.nyx == null) return null;
-            var rig = Spawn(closeUp && m.nyxHD != null ? m.nyxHD : m.nyx, parent, Vector3.left, forward, length, NyxBlenderLength, b => b.size.x); NyxFace.Add(rig); return rig;
+            var rig = Spawn(closeUp && m.nyxHD != null ? m.nyxHD : m.nyx, parent, Vector3.left, forward, length, NyxBlenderLength, b => b.size.x); NyxFace.Add(rig); rig.IsNyx = true; Outfits.Dress(rig, false); return rig;
         }
 
         /// <summary>Spawns a Grey soldier (0 Scout, 1 Trooper, 2 Shield, 3 Sniper, 4 Captain) this tall, facing forward.</summary>
@@ -195,7 +198,7 @@ namespace FlexNyx.Gameplay
             rig.Renderers = model.GetComponentsInChildren<Renderer>();
             foreach (var r in rig.Renderers) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (rig.Anim != null) { rig.Anim.playAutomatically = false; rig.Anim.cullingType = AnimationCullingType.AlwaysAnimate; }
-            rig.LightGems();
+            rig.LightGems(); rig.IsFlex = true; Outfits.Dress(rig, true);
             rig.Play("Ride", 0f);
             return rig;
         }

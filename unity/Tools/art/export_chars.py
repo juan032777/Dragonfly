@@ -1,11 +1,11 @@
 # Build both rigged characters, write FBX files and a material table into the Unity project.
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rig_common import *; from kit import reset
-import rig_flex, rig_flex_d, rig_nyx_d
+import rig_flex, rig_flex_d, rig_flex_e, rig_nyx_d
 
 def nyx_d(tri_target=0): arm, mesh = rig_nyx_d.build(); return arm, mesh, 0           # Nyx is Design D too
 
-def flex_d(tri_target=0): arm, mesh = rig_flex_d.build(); return arm, mesh, 0        # Flex is Design D now (rig_flex.py keeps the skeleton's clips)
+def flex_e(tri_target=0): arm, mesh = rig_flex_e.build(); return arm, mesh, 0        # Flex is Design E now: two real hands (rig_flex_e.py; rig_flex.py keeps the skeleton's clips)
 
 def srgb(c):
     return [round((12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055), 4) for v in c[:3]]
@@ -27,8 +27,8 @@ only = set(os.environ.get('ONLY', '').split(',')) - {''}   # e.g. ONLY=Flex_HD,N
 table = []
 # Gameplay models plus close-up (HD) models for cutscenes: same rig, clips and materials, more triangles.
 seen = set()
-for name, who, build, anim, tris in (('Flex', 'Flex', flex_d, rig_flex_d.flex_d_actions, 38000),
-                                     ('Flex_HD', 'Flex', flex_d, rig_flex_d.flex_d_actions, 120000),
+for name, who, build, anim, tris in (('Flex', 'Flex', flex_e, rig_flex_e.flex_e_actions, 38000),
+                                     ('Flex_HD', 'Flex', flex_e, rig_flex_e.flex_e_actions, 120000),
                                      ('Nyx', 'Nyx', nyx_d, rig_nyx_d.nyx_d_actions, 40000),
                                      ('Nyx_HD', 'Nyx', nyx_d, rig_nyx_d.nyx_d_actions, 90000)):
     if only and name not in only: continue

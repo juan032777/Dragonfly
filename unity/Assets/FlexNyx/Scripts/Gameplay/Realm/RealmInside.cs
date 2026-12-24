@@ -123,7 +123,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void TakePart()
         {
-            Hush(); save.beam = true; Destroy(partView.gameObject); partView = null; fx.Burst(Me + Vector3.up * 1.3f, new Color(0.75f, 0.55f, 1f), 90, 7f, 0.5f, 1.2f); fx.Play("LevelClear", 1f); fx.Play("Magnet", 0.8f); shake = 0.4f; Big("Tractor Beam!"); GoalFinished(ThePart); Say("Flex", "The accelerator fits my arm cannon. I can move things with it!"); Say("Nyx", "Then move us out of here. That wall over there looks cracked."); tip = "BEAM grabs a boulder. Press it again to throw it at the cracked wall"; tipT = 9f; GameState.Save();
+            Hush(); save.beam = true; Destroy(partView.gameObject); partView = null; fx.Burst(Me + Vector3.up * 1.3f, new Color(0.75f, 0.55f, 1f), 90, 7f, 0.5f, 1.2f); fx.Play("LevelClear", 1f); fx.Play("Magnet", 0.8f); shake = 0.4f; Big("Tractor Beam!"); GoalFinished(ThePart); Say("Flex", "The accelerator fits my glove blaster. I can move things with it!"); Say("Nyx", "Then move us out of here. That wall over there looks cracked."); tip = "BEAM grabs a boulder. Press it again to throw it at the cracked wall"; tipT = 9f; GameState.Save();
         }
     }
 }

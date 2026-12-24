@@ -272,6 +272,7 @@ namespace FlexNyx.Gameplay.OnFoot
             bolts.Clear(); snacks.Clear(); diving = null;
 
             map = OnFootMap.Build(Lair ? lairChunks : FromLevel ? LevelChunks : testLayout == 1 ? frogBogChunks : testLayout == 2 ? crabCoveChunks : testLayout == 3 ? glowshroomChunks : testLayout == 4 ? enchantedChunks : testLayout == 5 ? cinderChunks : testLayout == 6 ? dunesChunks : testLayout == 7 ? obsidianChunks : testLayout == 8 ? minesChunks : testLayout == 9 ? magmaChunks : defaultChunks, tuning, practicePyramid: false, bog: Bog, beach: Beach, cave: Cave, ench: Ench, fire: Cinder, dunes: Dunes, obsidian: Obsidian, mines: Mines, magma: Magma, lair: Lair);
+            if (!Lair) map.Crowd(Difficulty.Foes);
             ApplyLook();
             frogViews.Clear(); skimViews.Clear(); splashed = false; cocoViews.Clear(); waveViews.Clear();
             if (map.skipped.Count > 0) Debug.LogWarning("[Flex & Nyx] On-foot test skipped unknown chunks: " + string.Join(", ", map.skipped));
@@ -1263,6 +1264,7 @@ namespace FlexNyx.Gameplay.OnFoot
                     b.view.localScale = new Vector3(0.24f, 0.1f, 0.1f);
                     bolts.Add(b);
                 }
+                GloveAim.On(flexRig)?.Point(flex.Face < 0 ? Vector3.left : Vector3.right, 0.35f, true);
             }
             for (int i = bolts.Count - 1; i >= 0; i--)
             {

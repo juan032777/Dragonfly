@@ -17,7 +17,7 @@ namespace FlexNyx.Gameplay.Flight3D
         {
             fire.Fired += () =>
             {
-                fx.Play("Shot", 0.55f, 0.08f, 0.05f);
+                fx.Play("Shot", 0.55f, 0.08f, 0.05f); glove?.Point(Climb ? Tangent(sim.ClimbPA) : Vector3.forward, 0.4f, true);
                 fx.Burst(nyxView.position + (Climb ? Tangent(sim.ClimbPA) : Vector3.forward) * 0.6f, new Color(1f, 0.75f, 0.3f), 3, 1.2f, 0.08f, 0.15f);
             };
         }

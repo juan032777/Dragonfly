@@ -301,6 +301,8 @@ namespace FlexNyx.Gameplay.Flight3D
             return go.transform;
         }
 
+        GloveAim glove;
+
         void BuildNyx()
         {
             nyxView = new GameObject("Nyx").transform;
@@ -309,7 +311,7 @@ namespace FlexNyx.Gameplay.Flight3D
             nyxRig = CharacterRig.SpawnNyx(nyxView, 1.0f, Vector3.forward);
             if (nyxRig != null)
             {
-                CharacterRig.SeatRider(nyxRig);
+                glove = GloveAim.On(CharacterRig.SeatRider(nyxRig));
                 nyxRig.Play("Fly", 0f, 1.3f);
                 nyxRenderers.AddRange(nyxView.GetComponentsInChildren<Renderer>());
                 AddNyxLight();
