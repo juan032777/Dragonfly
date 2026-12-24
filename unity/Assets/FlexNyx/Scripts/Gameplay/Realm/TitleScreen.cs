@@ -102,7 +102,7 @@ namespace FlexNyx.Gameplay.Realm
             }
             else
             {
-                float h = Tall, down = 0.03f + 0.32f * Mathf.Max(0f, h - 1.778f), n = Mathf.Max(0f, safeTop / Screen.width - 0.10f) + down; lettersAt = Spot.Mix(S_(0.5f, (0.86f + n) / h, 0.97f), S_(0.5f, (0.235f + n) / h, 0.60f), k); nyxAt = Spot.Mix(S_(0.5f, (0.30f + n) / h, 0.92f), S_(0.5f, (0.66f + n) / h, 0.74f), k); moonAt = Spot.Mix(S_(0.5f, (0.385f + n) / h, 0.556f), S_(0.5f, (0.66f + n) / h, 0.60f), k);
+                float h = Tall, down = 0.03f + 0.32f * Mathf.Max(0f, h - 1.778f), n = Mathf.Max(0f, safeTop / Screen.width - 0.10f) + down; lettersAt = Spot.Mix(S_(0.5f, (0.86f + n) / h, 0.97f), S_(0.5f, (0.235f + n) / h, 0.60f), k); nyxAt = Spot.Mix(S_(0.5f, (0.485f + n) / h, 0.92f), S_(0.5f, (0.70f + n) / h, 0.74f), k); moonAt = Spot.Mix(S_(0.5f, (0.385f + n) / h, 0.556f), S_(0.5f, (0.66f + n) / h, 0.60f), k);
             }
         }
         float HalfW => Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / Tall;
