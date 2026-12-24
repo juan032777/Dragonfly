@@ -63,11 +63,11 @@ namespace FlexNyx.Gameplay.Realm
             // Words, once each.
             if (l.z > 8f && TellOnce(0)) { Say("Nyx", "Mossy Trail. The old way to Hollow Tree Run."); } if (l.z > 70f && TellOnce(1)) { tip = "Hop across, or climb the vines on the left"; tipT = 5f; } if (l.z > 128f && gateT <= 0f && TellOnce(2)) { Say("Flex", "A gate, a stone plate, and one big rock."); tip = "BEAM lifts the rock. Put it on the round stone"; tipT = 8f; } if (l.z > 172f && TellOnce(3)) { tip = "JUMP grabs the silk. JUMP again lets go"; tipT = 7f; } if (l.z > 284f && TellOnce(4)) { Say("Flex", "The path just stops."); Say("Nyx", "So jump. I'm right behind you."); }
             // The vines.
-            Vector3 v = l - Vine; if (new Vector2(v.x, v.z).magnitude < 1.7f && v.y < 3f && (input.Steer.magnitude > 0.2f || input.MainPressed)) { fx.Play("Moth", 0.4f); Fling(TRP(new Vector3(Branches[0].x, Branches[0].y, 77.6f)), 1.2f, 1.7f, "Jump"); return; }
+            Vector3 v = l - Vine; if (vineWait > 0f) vineWait -= dt; if (vineWait <= 0f && Mathf.Abs(v.x) < 1.7f && v.z > -2.1f && v.z < 1.2f && v.y < 10f && v.y > -1f && (input.Steer.y > 0.2f || input.MainPressed || !walk.OnGround)) { StartClimb(); return; }
             for (int i = 0; i < 3; i++) if (l.z > SwingZ[i] - 17f && l.z < SwingZ[i] - 4f && Vector3.Distance(l + Vector3.up * 1.4f, Seat(i, ropeA[i]) - TrailRoute.O) < (walk.OnGround ? 7f : 4.4f) && (walk.JustJumped || walk.JustDoubled || !walk.OnGround && Vector3.Distance(l + Vector3.up * 1.4f, Seat(i, ropeA[i]) - TrailRoute.O) < 2.6f)) { Grab(i); return; }
             if (l.z > 289.5f && (walk.JustJumped || l.z > 296f)) FilmLeap();
         }
-        void LiftBack(string words) { DropLoad(); Toast(words); nyxRig?.Face("Happy", 1f); StartRescue(lastDry); }
+        void LiftBack(string words) { DropLoad(); if (!FallCost()) return; Toast(words); nyxRig?.Face("Happy", 1f); walk.Yaw = bodyYaw = dryYaw; StartRescue(lastDry); }
 
         // ---------------------------------------------------------------- silk swings: a tap grabs, a tap lets go
 

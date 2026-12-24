@@ -63,7 +63,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>Out of hearts with a golden one left: he gets back up right here.</summary>
         bool UseGolden()
         {
-            if (save.golden <= 0) return false; save.golden--; hearts = maxHearts; safeT = 3.2f; heartShake = 0.6f; FlexNyx.Save.GameState.Save(); Big("Golden heart!"); Toast("Flex gets back up"); fx.Play("LevelClear", 0.8f); fx.Burst(Me + Vector3.up, new Color(1f, 0.8f, 0.25f), 70, 6f, 0.5f, 1.2f); foreach (var s in greys.shots) s.on = false; return true;
+            if (save.golden <= 0) return false; save.golden--; halfGone = false; hearts = maxHearts; safeT = 3.2f; heartShake = 0.6f; FlexNyx.Save.GameState.Save(); Big("Golden heart!"); Toast("Flex gets back up"); fx.Play("LevelClear", 0.8f); fx.Burst(Me + Vector3.up, new Color(1f, 0.8f, 0.25f), 70, 6f, 0.5f, 1.2f); foreach (var s in greys.shots) s.on = false; return true;
         }
 
         void SoulHud()

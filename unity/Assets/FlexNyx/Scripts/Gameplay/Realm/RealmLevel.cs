@@ -285,7 +285,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             if (input.Looking) { camYaw += input.Look.x; camPitch = Mathf.Clamp(camPitch - input.Look.y, -28f, 42f); }
             else if (mode == Mode.Walk && Aiming && aimGrey != null) { float turn = Mathf.DeltaAngle(camYaw, Mathf.Atan2(aimDir.x, aimDir.z) * Mathf.Rad2Deg); if (Mathf.Abs(turn) > 9f) camYaw += Mathf.Clamp((turn - Mathf.Sign(turn) * 9f) * 2.6f, -110f, 110f) * dt; }     // keeps the alien he is shooting in the picture
-            else if (mode == Mode.Walk && !Aiming && walk.Velocity.magnitude > 1f) { float turn = Mathf.DeltaAngle(camYaw, walk.Yaw); if (Mathf.Abs(turn) < 150f) camYaw += Mathf.Clamp(turn * 0.8f, -42f, 42f) * dt; }     // swings round behind him, slowly enough to see him turn
+            else if (place != Place.Trail && mode == Mode.Walk && !Aiming && walk.Velocity.magnitude > 1f) { float turn = Mathf.DeltaAngle(camYaw, walk.Yaw); if (Mathf.Abs(turn) < 150f) camYaw += Mathf.Clamp(turn * 0.8f, -42f, 42f) * dt; }     // swings round behind him, slowly enough to see him turn
             if (!input.Looking && mode == Mode.Walk && treeAt >= 0 && !onTop && walk.Position.y > 111f) { float along = Bearing(Tree, walk.Position) + 78f; camYaw = Mathf.MoveTowardsAngle(camYaw, along, 95f * dt); }     // round the Giant Tree: always looking along the way up, never into the trunk
             Vector3 look = walk.Position + Vector3.up * 1.35f; Aim(WalkCameraWant(), look + Vector3.up * (0.25f + 1.35f * KingView), look, 11f, dt); cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Fov, 4f * dt);
         }

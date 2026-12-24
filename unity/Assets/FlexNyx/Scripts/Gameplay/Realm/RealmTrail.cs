@@ -77,22 +77,22 @@ namespace FlexNyx.Gameplay.Realm
         {
             Hush(); if (place != Place.Out) LeaveInside(); if (gunner != null) OffCannon(); place = Place.Trail; paused = false; DropLoad(); DropRide(); greys.shots.ForEach(s => s.on = false); while (beasts.Count > 0) { var b = beasts[0]; if (b.nest != null) b.nest.here = false; Forget(b); } while (souls.Count > 0) RemoveSoul(souls[0]); foreach (var v in pals) PutAway(v); pals.Clear(); lamps.Clear();
             foreach (var g in greys.all) { onHold.Add(g); if (views.TryGetValue(g, out var gv)) { gv.root.gameObject.SetActive(false); gv.beam.enabled = false; if (gv.glow != null) gv.glow.enabled = false; } } greys.all.Clear(); comeBack = doorIn.Spot(0f, 0f, -7f); comeYaw = doorIn.yaw + 180f; if (route == null) route = new TrailRoute(); solids.trail = route; route.flying = false; ceilingWas = tuning.ceiling; tuning.ceiling = 1400f; sky.gameObject.SetActive(true); Shader.SetGlobalVector("_RealmOut", Vector4.zero); if (trailRoot == null) BuildTrail(); trailRoot.SetActive(true); ResetTrail(); SaveGuns();
-            bool later = !fresh && (save.trail & TrailSaved) != 0 && !TrailBeaten; trailTime = 0f; bitsGot = 0; trailCarvings = 0; if (later) { logMusic = true; fx.PlayMusic("HollowRun", 1f); point = new Point_ { at = TL(0f, 21f, 322f), yaw = 0f, fly = true }; FlyAt(point.at, 0f); Toast("On from where Nyx caught you"); }
+            bool later = !fresh && (save.trail & TrailSaved) != 0 && !TrailBeaten; trailTime = 0f; trailFalls = 0; bitsGot = 0; trailCarvings = 0; if (later) { logMusic = true; fx.PlayMusic("HollowRun", 1f); point = new Point_ { at = TL(0f, 21f, 322f), yaw = 0f, fly = true }; FlyAt(point.at, 0f); Toast("On from where Nyx caught you"); }
             else { logMusic = false; fx.PlayMusic("AncientForest", 1f); point = new Point_ { at = TL(0f, 26f, 2f), yaw = 0f }; checkpoint = point.at; checkYaw = 0f; StandAt(point.at, 0f); FilmValley(); }
         }
         /// <summary>The open world's aliens wait here while you are in the level, and stand where they stood when you come back.</summary>
         readonly List<Grey> onHold = new List<Grey>();
-        void LeaveTrail() { if (trailRoot == null || solids.trail == null) return; foreach (var g in onHold) { greys.all.Add(g); if (views.TryGetValue(g, out var gv)) gv.root.gameObject.SetActive(true); } onHold.Clear(); solids.trail = null; tuning.ceiling = ceilingWas; tuning.cruiseSpeed = FlySpeeds[save.flySpeed]; trailRoot.SetActive(false); film = null; toss = null; swing = -1; logDark = 0f; rider?.SetVisible(mode == Mode.Fly); walk.runSpeed = RunSpeeds[save.runSpeed]; flexView.gameObject.SetActive(mode == Mode.Walk); foreach (var d in danglers) if (d.view != null) { PutAway(d.view); d.view = null; } Clock_(); }
+        void LeaveTrail() { if (trailRoot == null || solids.trail == null) return; foreach (var g in onHold) { greys.all.Add(g); if (views.TryGetValue(g, out var gv)) gv.root.gameObject.SetActive(true); } onHold.Clear(); solids.trail = null; tuning.ceiling = ceilingWas; tuning.cruiseSpeed = FlySpeeds[save.flySpeed]; trailRoot.SetActive(false); film = null; toss = null; climbing = false; climbPose?.Set(false, 0f); halfGone = false; swing = -1; logDark = 0f; rider?.SetVisible(mode == Mode.Fly); walk.runSpeed = RunSpeeds[save.runSpeed]; flexView.gameObject.SetActive(mode == Mode.Walk); foreach (var d in danglers) if (d.view != null) { PutAway(d.view); d.view = null; } Clock_(); }
         void Clock_() { RealmLight.Clock(Clock); RealmLight.Mood(cam, 0f); }
         void FlyAt(Vector3 at, float yaw) { route.flying = true; route.avoid = null; flexView.gameObject.SetActive(false); rider?.SetVisible(true); sim.Reset(at, yaw); flyLook = 0f; camPos = at - HubFlight.Dir(yaw, 0f) * 7f + Vector3.up * 3f; Set(Mode.Fly); }
 
         /// <summary>All hearts gone, or a fall you can't be lifted out of: back to the last safe point, quickly.</summary>
-        void TrailDown() { hearts = maxHearts; safeT = 3f; Difficulty.Lost("trail"); if (Difficulty.OfferEasy) diffOpen = true; fx.Play("GameOver", 0.6f); Through(BackToPoint); }
+        void TrailDown() { halfGone = false; hearts = maxHearts; safeT = 3f; Difficulty.Lost("trail"); if (Difficulty.OfferEasy) diffOpen = true; fx.Play("GameOver", 0.6f); Through(BackToPoint); }
         void BackToPoint()
         {
-            swing = -1; toss = null; DropLoad(); while (beasts.Count > 0) Forget(beasts[0]); foreach (var s in greys.shots) s.on = false; float z = point.at.z - TrailRoute.O.z; foreach (var s in foes) if (s.z > z) s.done = false; if (z < 712f) crack = -1f; else StartCrack(); if (point.fly) FlyAt(point.at, point.yaw); else { route.flying = false; StandAt(point.at, point.yaw); } Toast("Nyx has you. Try again from here");
+            climbing = false; climbPose?.Set(false, 0f); halfGone = false; swing = -1; toss = null; DropLoad(); while (beasts.Count > 0) Forget(beasts[0]); foreach (var s in greys.shots) s.on = false; float z = point.at.z - TrailRoute.O.z; foreach (var s in foes) if (s.z > z) s.done = false; if (z < 712f) crack = -1f; else StartCrack(); if (point.fly) FlyAt(point.at, point.yaw); else { route.flying = false; StandAt(point.at, point.yaw); } Toast("Nyx has you. Try again from here");
         }
-        void Save_(float x, float y, float z, bool fly = false, float yaw = 0f) { if (z <= point.at.z - TrailRoute.O.z + 1f) return; point = new Point_ { at = TL(x, y, z), yaw = yaw, fly = fly }; checkpoint = point.at; checkYaw = yaw; if (hearts < maxHearts && !fly) { hearts = maxHearts; heartShake = 0.4f; } }
+        void Save_(float x, float y, float z, bool fly = false, float yaw = 0f) { if (z <= point.at.z - TrailRoute.O.z + 1f) return; point = new Point_ { at = TL(x, y, z), yaw = yaw, fly = fly }; checkpoint = point.at; checkYaw = yaw; if ((hearts < maxHearts || halfGone) && !fly) { halfGone = false; hearts = maxHearts; heartShake = 0.4f; } }
 
         // ---------------------------------------------------------------- the order of things
 
@@ -126,10 +126,48 @@ namespace FlexNyx.Gameplay.Realm
         {
             trailTime += dt; float z_ = l.z; bool fly = mode == Mode.Fly; route.flying = fly; tuning.cruiseSpeed = FlySpeeds[save.flySpeed] * (z_ > 335f && z_ < 640f ? 0.84f : 1f); Vector3 me = Me; float z = l.z; TrailLight(z < 338f || z > 958f ? 0f : z < 374f ? Mathf.SmoothStep(0f, 1f, (z - 338f) / 36f) : z > 930f ? 1f - Mathf.SmoothStep(0f, 1f, (z - 930f) / 28f) : 1f); if (foot || fly) WakeFoes(z); DrawBits(me, dt); StepPrize(dt); StepGerald(dt, l, foot); StepFinds_(dt, me); StepDanglers(dt, me); if (z < 420f) StepValley(dt, l, foot); else StepLog(dt, l, foot, fly); if (z > 940f) StepClearing(dt, l, foot);
             // The camera turns along the path by itself while he runs on.
-            if (foot && !input.Looking && input.Steer.y > 0.25f && !Aiming && toss == null && swing < 0) { Vector3 on = TrailRoute.OnWay(z + 8f) - TrailRoute.OnWay(z - 1f); camYaw = Mathf.MoveTowardsAngle(camYaw, Mathf.Atan2(on.x, on.z) * Mathf.Rad2Deg, 85f * dt); }
-            if (fly && z > 300f && z < 660f || fly && z > 730f) StepLogFlight(dt, l); if (foot && walk.OnGround && toss == null && swing < 0 && l.y > TrailRoute.Ground(l.x, l.z) - 0.2f) { float g = l.y; if (z > 78f && z < 109f ? g > 9f : z > 177f && z < 245f ? g > 8f : true) lastDry = walk.Position; }
+            if (lookWait > 0f) lookWait -= dt; if (input.Looking) lookWait = 3f; bool hops = z > 70f && z < 118f || z > 172f && z < 250f || foot && solids.Floor(me.x, me.z, me.y + 0.3f) > solids.Ground(me.x, me.z) + 0.25f;      // never by itself where he jumps from place to place, in the air, or right after you turned the view
+            if (foot && lookWait <= 0f && !hops && walk.OnGround && input.Steer.y > 0.35f && Mathf.Abs(input.Steer.x) < 0.6f && !Aiming && toss == null && swing < 0 && !climbing) { Vector3 on = TrailRoute.OnWay(z + 8f) - TrailRoute.OnWay(z - 1f); camYaw = Mathf.MoveTowardsAngle(camYaw, Mathf.Atan2(on.x, on.z) * Mathf.Rad2Deg, 45f * dt); }
+            LandingHelp(dt, l, foot);
+            if (fly && z > 300f && z < 660f || fly && z > 730f) StepLogFlight(dt, l); if (foot && walk.OnGround && toss == null && swing < 0 && l.y > TrailRoute.Ground(l.x, l.z) - 0.2f) { float g = l.y; if (z > 78f && z < 109f ? g > 9f : z > 177f && z < 245f ? g > 8f : true) { lastDry = walk.Position; dryYaw = camYaw; if (l.y > 19f && z < 124f) foreach (var b in Branches) if (Mathf.Abs(z - b.z) < 6f) { lastDry = TRP(new Vector3(b.x, l.y, Mathf.Clamp(l.z, b.z - 4.5f, b.z + 4.5f))); dryYaw = 0f; } if (z > 78f && z < 109f && l.y > 9f) for (int i = 0; i < Stones.Length; i++) { var s = Stones[i]; if (new Vector2(l.x - s.x, l.z - s.y).magnitude < (s.w == 0f ? 2.3f : 5f) && l.y < 12f) { lastDry = TRP(new Vector3(s.x, s.z, s.y)); Vector3 to = i + 1 < Stones.Length ? new Vector3(Stones[i + 1].x, 0f, Stones[i + 1].y) : TrailRoute.OnWay(114f); dryYaw = Mathf.Atan2(to.x - s.x, to.z - s.y) * Mathf.Rad2Deg; } } } }
         }
-        Vector3 lastDry;
+        Vector3 lastDry; float dryYaw, lookWait;
+
+        /// <summary>Where a fall costs something: half a heart on Normal, a whole one on Hard, nothing on Easy. False when that was the last one.</summary>
+        bool halfGone; int trailFalls;
+        bool FallCost()
+        {
+            trailFalls++; if (noHurt || Difficulty.Level == 0) return true; heartShake = 0.5f; fx.Play("Hurt", 0.6f); if (Difficulty.Level == 1 && !halfGone) { halfGone = true; if (hearts > 1 || true) return true; } halfGone = false; hearts--; save.heartsLost++; if (hearts > 0 || UseGolden()) return true; TrailDown(); return false;
+        }
+
+        /// <summary>Over the stumps: a ring shows where he comes down, and close to one he is drawn onto it a little.</summary>
+        Transform landRing;
+        void LandingHelp(float dt, Vector3 l, bool foot)
+        {
+            bool on = foot && !walk.OnGround && !climbing && toss == null && l.z > 74f && l.z < 112f && l.y < 18f; if (landRing == null) { landRing = fx.Glow(trailRoot.transform, new Color(0.35f, 1f, 0.65f) * 0.8f, 2.6f).transform; } landRing.gameObject.SetActive(on); if (!on) return;
+            Vector3 v = new Vector3(walk.Velocity.x, 0f, walk.Velocity.y); int best = -1; float near = 9f, land_ = 0f; for (int i = 0; i < Stones.Length; i++)
+            {
+                var s = Stones[i]; float h = l.y - s.z, t = (walk.VY + Mathf.Sqrt(Mathf.Max(0f, walk.VY * walk.VY + 2f * walk.gravity * Mathf.Max(0f, h)))) / walk.gravity; Vector3 p = l + v * t; float dx = Mathf.Max(0f, Mathf.Abs(p.x - s.x) - (s.w == 0f ? 0f : 4f)), d = new Vector2(dx, p.z - s.y).magnitude; if (d < near) { near = d; best = i; land_ = t; }
+            }
+            if (best < 0) return; var q = Stones[best]; Vector3 want = new Vector3(q.w == 0f ? q.x : Mathf.Clamp(l.x, q.x - 4f, q.x + 4f), q.z, q.y); landRing.position = TRP(near < 3.2f ? want + Vector3.up * 0.12f : new Vector3(l.x + v.x * land_, TrailRoute.WaterY + 0.1f, l.z + v.z * land_)); landRing.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+            LevelFx.SetGlow(landRing.GetComponent<Renderer>(), (near < 3.2f ? new Color(0.35f, 1f, 0.65f) : new Color(1f, 0.45f, 0.35f)) * 0.8f);
+            if (near < 3.2f && walk.VY < 3f) { Vector3 to = want - l; to.y = 0f; float pull = (input.Steer.magnitude > 0.2f ? 2.2f : 3.4f) * dt; walk.Position += Vector3.ClampMagnitude(to, pull); if (to.magnitude < 1.4f) walk.Velocity = Vector2.MoveTowards(walk.Velocity, new Vector2(to.x, to.z) * 2f, 14f * dt); }
+        }
+
+        // ---------------------------------------------------------------- climbing vines: the joystick goes up and down, JUMP hops up
+
+        bool climbing; float climbT, climbHop; ClimbPose climbPose; const float ClimbTop = 21.5f;
+        void StartClimb() { climbing = true; climbT = climbHop = 0f; DropLoad(); walk.VY = 0f; walk.Velocity = Vector2.zero; fx.Play("Flap", 0.4f); flexRig?.Play("Idle", 0.15f); if (climbPose == null && flexRig != null) climbPose = ClimbPose.On(flexRig); if (TellOnce(11)) { tip = "Push the joystick up to climb. JUMP hops up"; tipT = 5f; } }
+        void StepClimb(float dt)
+        {
+            climbT += dt; Vector3 l = walk.Position - TrailRoute.O; float push = input.Steer.magnitude > 0.2f ? Mathf.Clamp(input.Steer.y + (Mathf.Abs(input.Steer.y) < 0.3f ? 0f : Mathf.Abs(input.Steer.x) * 0.3f * Mathf.Sign(input.Steer.y)), -1f, 1f) : 0f; if (trailAuto) push = 1f; if (climbHop > 0f) climbHop -= dt; else if (input.MainPressed) { climbHop = 0.28f; fx.Play("Flap", 0.5f, 0.1f); }
+            float up = push * 3.1f + (climbHop > 0f ? 5.4f : 0f); l.y += up * dt; l.x = Mathf.MoveTowards(l.x, Vine.x, 3f * dt); l.z = Mathf.MoveTowards(l.z, Vine.z - 1.25f, 4f * dt); float foot = TrailRoute.Ground(l.x, l.z); walk.Position = TRP(l); walk.Yaw = bodyYaw = Mathf.MoveTowardsAngle(bodyYaw, 0f, 600f * dt); SyncFlex(); climbPose?.Set(true, up);
+            if (Mathf.Abs(up) > 0.5f && Mathf.Repeat(climbT, 0.42f) < dt) { fx.Play("Moth", 0.25f, 0.2f); fx.Burst(walk.Position + new Vector3(Random.Range(-0.5f, 0.5f), 1.5f, 0.6f), new Color(0.4f, 0.75f, 0.3f), 4, 1.4f, 0.2f, 0.6f); }
+            Follow_(dt); camYaw = Mathf.MoveTowardsAngle(camYaw, 0f, 70f * dt); WalkCamera(dt); PutShadow(walk.Position + Vector3.up * 0.4f, 1.3f);
+            if (l.y > ClimbTop - 1.35f) { climbing = false; climbPose?.Set(false, 0f); fx.Play("Flap", 0.6f); Fling(TRP(new Vector3(l.x, ClimbTop, 77.2f)), 0.55f, 0.55f, "Jump"); return; }      // over the edge, from the outside
+            if (l.y < foot - 0.02f) { climbing = false; climbPose?.Set(false, 0f); walk.Reset(TRP(new Vector3(l.x, foot, l.z - 0.6f)), 0f); vineWait = 0.8f; }
+        }
+        float vineWait;
 
         // ---------------------------------------------------------------- short moves the game makes for him: a vine, a swing's throw
 
@@ -138,7 +176,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>True while a throw, a vine or a swing moves him instead of the joystick.</summary>
         bool TrailMoves(float dt)
         {
-            if (place != Place.Trail) return false; if (swing >= 0) { StepSwing(dt); return true; } if (toss == null) return false; var m = toss; m.t += dt; float u = Mathf.Clamp01(m.t / m.time); Vector3 p = Vector3.Lerp(m.from, m.to, u); p.y += m.high * 4f * u * (1f - u); Vector3 go = m.to - m.from; go.y = 0f; if (go.sqrMagnitude > 0.2f) bodyYaw = Mathf.MoveTowardsAngle(bodyYaw, Mathf.Atan2(go.x, go.z) * Mathf.Rad2Deg, 500f * dt); walk.Position = p; walk.Yaw = bodyYaw; SyncFlex(); if (u > 0.55f && m.clip == "DoubleJump") flexRig?.Play("Fall", 0.2f);
+            if (place != Place.Trail) return false; if (climbing) { StepClimb(dt); return true; } if (swing >= 0) { StepSwing(dt); return true; } if (toss == null) return false; var m = toss; m.t += dt; float u = Mathf.Clamp01(m.t / m.time); Vector3 p = Vector3.Lerp(m.from, m.to, u); p.y += m.high * 4f * u * (1f - u); Vector3 go = m.to - m.from; go.y = 0f; if (go.sqrMagnitude > 0.2f) bodyYaw = Mathf.MoveTowardsAngle(bodyYaw, Mathf.Atan2(go.x, go.z) * Mathf.Rad2Deg, 500f * dt); walk.Position = p; walk.Yaw = bodyYaw; SyncFlex(); if (u > 0.55f && m.clip == "DoubleJump") flexRig?.Play("Fall", 0.2f);
             Follow_(dt); camYaw = Mathf.MoveTowardsAngle(camYaw, 0f, 60f * dt); WalkCamera(dt); PutShadow(p + Vector3.up * 0.4f, 1.3f); if (u < 1f) return true; toss = null; walk.Reset(m.to, bodyYaw); fx.Burst(m.to + Vector3.up * 0.1f, new Color(0.5f, 0.8f, 0.4f), 10, 2f, 0.2f, 0.4f); m.end?.Invoke(); return true;
         }
         void Follow_(float dt) { Vector3 want = NyxSpot(); nyxView.position = Vector3.Lerp(nyxView.position, want, 1f - Mathf.Exp(-3.6f * dt)); nyxView.rotation = Quaternion.Slerp(nyxView.rotation, Quaternion.Euler(0f, bodyYaw, 0f), 5f * dt); nyxRig?.Play("Fly", 0.2f); }
