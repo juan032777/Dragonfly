@@ -136,17 +136,37 @@ def flexship(at,yaw=0,k=1,pitch=0,roll=0,open_=False,fire=False,dead=False):
     r=tube([(0,.0,1.85 if open_ else .95),(0,.35,1.7 if open_ else .8),(0,.60,.9 if open_ else 0),(0,.5,.3 if open_ else -.6),(0,0,-.05 if open_ else -.95)],.03,go); r.parent=hood
     end()
 def group_child(c,pitch): e=bpy.data.objects.new('h',None); Q().link(e); e.parent=G; e.matrix_local=Matrix.Translation(uu(*c))@Matrix.Rotation(math.radians(pitch),4,'X'); return e
-def bolt(at,yaw=0,k=1,roll=0,sing=True):
-    """Bolt, the little cleaning drone: a dented tin body, one good eye and one that flickers, a brush skirt, a mop arm and a tiny propeller. Faces +z."""
-    group(at,yaw,k,0,roll); w=M('#d8dccf',0,.4,.1); d=M('#5a626a',0,.5); y=M('#ffc03a',0,.4); eye=M('#6ff0ff',2.4); dim=M('#2f7f8c',.5); bk=M('#12161b',0,.3)
-    ball((0,.42,0),(.40,.34,.38),w); ring((0,.40,0),.405,.035,y); ball((0,.42,.17),(.30,.22,.25),bk)
-    ball((-.12,.45,.375),(.095,.105,.05),eye); ball((.14,.45,.37),(.07,.08,.045),dim)
-    tube([(-.09,.32,.40),(0,.295,.415),(.09,.32,.40)],.012,eye)
-    ring((0,.17,0),.33,.05,d); rr=random.Random(2)
-    for i in range(46): a=i*6.2832/46; tube([(math.cos(a)*.31,.17,math.sin(a)*.31),(math.cos(a)*.41,.0+rr.uniform(0,.03),math.sin(a)*.41)],[.022,.008],M(['#7fd0b0','#a8ecd0'][i%2],0,.8),5)
-    tube([(0,.74,0),(.02,.92,0)],.02,d); [ball((s*.17,.93,0),(.17,.012,.05),y,rot=(0,20,0)) for s in(-1,1)]; ball((.02,.94,0),.035,d)
-    tube([(-.37,.42,.05),(-.52,.55,.12),(-.56,.78,.18)],[.03,.028,.024],d); ball((-.56,.80,.18),.045,y); [ball((-.56+dx,.88+dy,.18),(.028,.05,.028),y) for dx,dy in((-.035,0),(.035,0),(0,.02))]
-    box((.22,.60,.22),(.12,.09,.012),d,rot=(-38,38,0),bev=.004)      # the patch over his dent
+def rbox(c,s,m,bev,seg=5,rot=(0,0,0)):      # a soft box
+    def f(bm):
+        bmesh.ops.create_cube(bm,size=1); bmesh.ops.scale(bm,vec=(s[0],s[2],s[1]),verts=bm.verts); bmesh.ops.bevel(bm,geom=bm.edges[:],offset=bev,segments=seg,affect='EDGES',profile=.5)
+    o=bm_(f,m); o.matrix_local=Matrix.Translation(uu(*c))@R3(rot); return o
+def toast(c,k=1,rot=(0,0,0)):
+    global G; old=G; e=bpy.data.objects.new('t',None); Q().link(e); e.parent=old; e.matrix_local=Matrix.Translation(uu(*c))@R3(rot)@Matrix.Scale(k,4); G=e
+    cr=M('#a8642a',0,.8); br=M('#e8b468',0,.9)
+    for w,m,t in((1,cr,.075),(.84,br,.095)): rbox((0,-.02,0),(.44*w,.40*w,t),m,.035,3); [ball((s*.125,.17*w,0),(.125*w,.095*w,t*.5),m) for s in(-1,1)]
+    G=old
+def bolt(at,yaw=0,k=1,roll=0,pop=0,wave=False,brave=False):
+    """Bolt: an Earth toaster the Greys took, didn't understand, and wired up as a cleaning robot. Butter-yellow enamel, dents, one good eye and one that flickers,
+    a brush skirt, a lever that is his arm on one side, a scrap arm with a mop on the other. Faces +z. pop: how far the toast is up."""
+    group(at,yaw,k,0,roll); w=M('#f4c84a',0,.28,.05); cream=M('#fff1cf',0,.35); d=M('#5a626a',0,.45,.3); st=M('#c9d2d4',0,.2,.75); eye=M('#6ff0ff',2.4); dim=M('#2f7f8c',.6); bk=M('#12161b',0,.25); hot=M('#ff7a1e',2.2); gr=M('#7dff4a',1.8)
+    rbox((0,.50,0),(.98,.62,.60),w,.17,6); rbox((0,.235,0),(1.02,.10,.64),st,.045,3); rbox((0,.785,0),(.84,.06,.46),st,.028,3)
+    for z in(-.105,.105): rbox((0,.80,z),(.62,.05,.11),hot,.02,2)
+    for z,q in((.105,1),(-.105,.55)): toast((0,.70+.34*pop*q,z),1.12,(0,0,5 if z>0 else -7))
+    rbox((0,.52,.285),(.66,.36,.06),bk,.028,4)      # his face: a dark glass panel
+    ball((-.15,.55,.315),(.10,.11,.03),eye); ball((.16,.545,.315),(.078,.088,.028),dim); ball((-.12,.59,.342),(.028,.028,.01),M('#ffffff',3)); 
+    if brave: box((-.15,.675,.33),(.17,.028,.02),eye,rot=(0,0,-16),bev=.005); box((.16,.655,.33),(.15,.026,.02),eye,rot=(0,0,18),bev=.005); tube([(-.07,.41,.325),(0,.42,.33),(.07,.41,.325)],.012,eye)
+    else: tube([(-.10,.42,.322),(-.04,.395,.33),(.04,.395,.33),(.10,.42,.322)],.012,eye)
+    for x in(-.40,.40): ball((x,.40,.27),(.035,.035,.03),st)
+    box((.30,.66,.302),(.15,.10,.012),d,rot=(0,0,-9),bev=.004); [ball((.30+dx,.66+dy,.31),.012,st,seg=8) for dx in(-.055,.055) for dy in(-.032,.032)]      # a patch over his dent
+    rbox((.505,.52,0),(.05,.36,.10),bk,.02,2); y=.64 if not pop else .69; tube([(.50,y,0),(.62,y,0)],.028,d); rbox((.68,y,0),(.15,.085,.20),M('#e2543a',0,.35),.035,3)      # the lever
+    ax=[(-.49,.50,.02),(-.66,.60,.06),(-.70,.86,.10)] if wave else [(-.49,.50,.02),(-.68,.40,.10),(-.72,.22,.18)]
+    ball(ax[0],.06,d); tube(ax,[.036,.032,.028],d); ball(ax[1],.045,st)
+    if wave: ball((-.70,.90,.10),.055,w); [ball((-.70+dx,1.0+dy,.10),(.03,.06,.03),w) for dx,dy in((-.052,-.01),(0,.015),(.052,-.01))]; ball((-.63,.92,.10),(.045,.026,.026),w)
+    else: tube([(-.72,.24,.18),(-.72,.08,.22)],.018,M('#8a5a34',0,.7)); [tube([(-.72,.13,.22),(-.72+math.cos(a)*.10,.0,.24+math.sin(a)*.11)],[.03,.012],M('#a8ecd0',0,.9),5) for a in[j*.7 for j in range(9)]]
+    tube([(-.30,.80,-.2),(-.32,1.02,-.24),(-.26,1.12,-.24)],.012,d); ball((-.26,1.13,-.24),.04,gr)      # the aliens' antenna, stuck on
+    rr=random.Random(2)
+    for i in range(64):
+        a=i*6.2832/64; ex,ez=math.cos(a),math.sin(a); q=1/max(abs(ex)/.46,abs(ez)/.27); q=min(q,.5); tube([(ex*q,.20,ez*q),(ex*q*1.14,-.0+rr.uniform(0,.025),ez*q*1.16)],[.024,.009],M(['#7fd0b0','#a8ecd0'][i%2],0,.8),5)
     end()
 def note(at,k,c,yaw=0,roll=0):
     group(at,yaw,k,0,roll); m=M(c,1.8); ball((0,0,0),(.16,.12,.06),m,rot=(0,0,20)); tube([(.14,.03,0),(.14,.62,0)],.022,m); tube([(.14,.62,0),(.26,.5,0),(.30,.34,0)],[.045,.04,.01],m); end()
