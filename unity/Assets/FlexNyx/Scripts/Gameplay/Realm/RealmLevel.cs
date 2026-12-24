@@ -151,7 +151,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void Update()
         {
-            float dt = Mathf.Min(Time.deltaTime, 0.05f); input.Poll(dt); if (input.PausePressed) paused = !paused; if (input.BagPressed && ride == null) OpenBag();
+            float dt = Mathf.Min(Time.deltaTime, 0.05f); input.Poll(dt); if (input.PausePressed && (paused || scene <= 0f && glance <= 0f)) paused = !paused; if (input.BagPressed && ride == null) OpenBag();
             if (testKeys) TestKeys();
             BotStep(dt); TrailBot(dt); StepBlack(dt); if (!paused) StepTalk(dt);
             if (scene > 0f) StepScene(dt);
