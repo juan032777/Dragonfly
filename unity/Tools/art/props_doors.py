@@ -1,5 +1,6 @@
 # The carved double doors that lead from the Earth open world into each level (Dec 23, see doors-between-worlds.md). First one: Mossy Trail / Hollow Tree Run.
 # Usage: python3 props_doors.py <folder>   writes DoorMossyL, DoorMossyR (hinges at the outer edge, on the ground), DoorMossyFrame, DoorMossyVines and Doors_Materials.json.
+# `python3 props_doors.py <folder> owl` writes the giant doors: DoorOwlL, DoorOwlR, DoorOwlFrame (scale 2.2 in the game).
 # Metres. Seen from the front: x right, y up, d towards you = Unity (x, y, -d). The opening is 6.6 wide and 8.5 high.
 # Closed: Doors_line dark, Doors_gem dark, vines on. Ready: vines off, Doors_line and Doors_gem glow. Same mesh for both.
 import sys, os, math, json, random
@@ -149,6 +150,56 @@ def mossy(rn=random.Random(4)):
     U = 'DoorMossyVines'       # over the closed doors only
     for P in ([(-3.4, 7.2, .5), (-2.0, 6.5, .42), (-.4, 5.2, .5), (1.2, 5.0, .46), (3.5, 5.0, .5)], [(3.3, 7.4, .5), (2.0, 5.9, .45), (.9, 4.2, .48), (-.2, 2.6, .5), (-1.6, 1.7, .5), (-3.5, 1.7, .5)], [(-3.5, 4.6, .5), (-2.2, 5.2, .5), (-.9, 6.6, .4), (.3, 8.3, .5)], [(3.5, 1.4, .5), (2.2, 1.7, .48), (.7, 1.0, .45), (-.8, .7, .4), (-2.4, 1.0, .45), (-3.5, .6, .5)], [(-1.4, 8.3, .5), (-1.35, 7.0, .4), (-1.5, 6.2, .45), (-1.4, 5.7, .4)], [(1.9, 8.0, .5), (1.95, 6.6, .4), (1.8, 5.6, .45)]): trail(U, P, rn.uniform(.06, .10), .2, (.30, .52))
 
+def owl(rn=random.Random(8)):
+    """The giant doors behind the Great Owl's nest: her face and wings across both, held shut by Earth's Heartglow. Build at this size and scale by 2.2 in the game."""
+    COL.update({'bark': '#6b4a33', 'bark2': '#7d5a3f', 'bark3': '#5a3d2b', 'shroom': '#5ff0e0', 'stem': '#e6dcc4', 'eye': '#6b5a2a'}); LIT['eye'] = ('#ffe9a0', '#ffc545', 2.6)
+    for s in (-1, 1):
+        L = 'DoorOwl' + ('L' if s < 0 else 'R'); leafdoor(L, s); X = lambda P: [(s * x, y) for x, y in P]; half = lambda cx, cy, rx, ry, a0=-90, a1=90, n=16, g=.05: [(max(g, x), y) for x, y in ell(cx, cy, rx, ry, 0, n, a0, a1)]
+        def feather(x, y, a, l, w, d, h=.10, veins=2):
+            A = math.radians(a); c, q = math.cos(A), math.sin(A); f = lambda t, k: (s * (x + (t * c - k * q) * l), y + (t * q + k * c) * l); U = [(0, .30), (.25, .46), (.6, .5), (.85, .36), (1, 0)]
+            lp = [f(t, k * w) for t, k in U] + [f(t, -k * w) for t, k in U[-2::-1]]; slab(L, [lp], d - .03, d + h, 'carve', .035); line(L, lp, d + h * .45, .022, closed=True, smooth=False); line(L, [f(.06, 0), f(.86, 0)], d + h + .005, .017, smooth=False)
+        arm = [(.95, 4.55), (1.55, 5.05), (2.15, 5.55), (2.55, 6.05)]
+        def at(t): i = min(2, int(t * 3)); f = t * 3 - i; return tuple(arm[i][k] + (arm[i + 1][k] - arm[i][k]) * f for k in (0, 1))
+        for i in range(7): t = 1 - i / 6.6; x, y = at(max(0, t)); feather(x - .02, y + .1, -88 - i * 1.6, 3.75 - i * .30, .135 + .012 * i, .02 + .012 * i, .08)           # long flight feathers
+        for i in range(6): t = 1 - i / 5.6; x, y = at(max(0, t)); feather(x, y + .12, -84 - i * 3, 1.75 - i * .10, .24, .13 + .01 * i, .09)
+        for i in range(6): t = 1 - i / 5.4; x, y = at(max(0, t)); feather(x, y + .16, -80 - i * 4, .88, .46, .24 + .008 * i, .09)
+        line(L, [(s * x, y + .16, .36) for x, y in arm], 0, .13, 'carve'); line(L, [(s * x, y + .19, .49) for x, y in arm], 0, .026)
+        B = [(.05, 1.92)] + half(0, 3.42, 1.0, 1.55) + [(.05, 4.97)]; slab(L, [X(B)], .02, .40, 'carve', .12, 3); line(L, X(half(0, 3.42, 1.0, 1.55, -84, 60, 18)), .22, .034, smooth=False)
+        for r in range(6):       # belly feathers
+            y = 4.10 - r * .37; n = 3 if r < 4 else 2
+            for k in range(n):
+                x = .16 + k * .30 + (.15 if r % 2 else 0)
+                if x > .92 * math.sqrt(max(0, 1 - ((y - 3.42) / 1.55) ** 2)) - .08: continue
+                line(L, X([(max(.05, x - .15), y + .10), (x - .09 if x > .2 else .07, y - .04), (x, y - .11), (x + .09, y - .04), (x + .15, y + .10)]), .425, .021)
+        hd = [(.05, 4.72), (.55, 4.80), (1.02, 5.10), (1.22, 5.62), (1.14, 6.15), (1.38, 7.10), (.86, 6.66), (.45, 6.50), (.05, 6.42)]; slab(L, [X(hd)], .30, .62, 'rim', .10, 3); line(L, X(hd[1:]), .50, .036, smooth=False)
+        slab(L, [X(ell(.60, 5.66, .50, .56, 0, 22))], .55, .72, 'carve', .06); line(L, X(ell(.60, 5.66, .50, .56, 0, 22)), .66, .028, closed=True, smooth=False)
+        for a in range(-160, 170, 30): A = math.radians(a); line(L, X([(.60 + math.cos(A) * .34, 5.66 + math.sin(A) * .38), (.60 + math.cos(A) * .44, 5.66 + math.sin(A) * .49)]), .725, .014, smooth=False)
+        dome(L, s * .58, 5.68, .27, .29, .14, .70, 'eye'); dome(L, s * .56, 5.68, .11, .15, .06, .82, 'dark', sub=2); slab(L, [X([(.10, 5.98), (.55, 6.16), (1.10, 6.34), (1.04, 6.16), (.60, 5.99), (.16, 5.82)])], .66, .86, 'rim', .04); line(L, X([(.10, 5.96), (.55, 6.12), (1.10, 6.30)]), .87, .022, smooth=False)
+        slab(L, [X([(.04, 5.62), (.17, 5.48), (.15, 5.25), (.04, 4.98)])], .60, .90, 'gemrim', .05)
+        # talons round Earth's Heartglow
+        gy = 1.30; slab(L, [X([(.04, gy - .62)] + half(0, gy, .50, .60, -88, 88, 16, .04) + [(.04, gy + .60)])], .10, .52, 'gem', .10, 3); slab(L, [X(half(0, gy, .62, .72, -87, 87, 18, .04)) + X(half(0, gy, .50, .60, -87, 87, 18, .04))[::-1]], .06, .34, 'gemrim', .04)
+        for a, l in ((62, .5), (28, .5), (-8, .46)): A = math.radians(a); x0, y0 = math.cos(A) * .74, gy + math.sin(A) * .86; line(L, [(s * (x0 + .12), y0 + .24, .30), (s * x0, y0, .55), (s * (x0 - .20), y0 - .16, .62), (s * (x0 - .32), y0 - .30, .52)], 0, .085, 'carve', taper=True)
+        for a in range(-80, 90, 20): A = math.radians(a); r1 = 1.15 if a % 40 else 1.45; line(L, X([(math.cos(A) * .78, gy + math.sin(A) * .84), (math.cos(A) * r1, gy + math.sin(A) * min(r1, 1.0))]), .03, .024, smooth=False) if a < 40 else None
+        for x, y, r in ((.62, 7.45, .13), (1.42, 7.38, .08), (1.72, 6.75, .11), (2.05, 7.0, .06), (2.45, 6.55, .07), (.95, 7.9, .07), (.30, 7.85, .05)):       # stars
+            st = [(x + math.cos(math.radians(90 + a * 45)) * (r * 1.5 if a % 2 == 0 else r * .5), y + math.sin(math.radians(90 + a * 45)) * (r * 1.5 if a % 2 == 0 else r * .5)) for a in range(8)]; slab(L, [X(st)], -.01, .10, 'carve', .015); line(L, X(st), .06, .016, closed=True, smooth=False)
+        for x, y, a, l in ((2.55, .75, 118, .62), (2.25, .68, 96, .5), (2.65, 1.25, 140, .5), (1.9, .62, 80, .4)): ang = math.radians(a); carved_leaf(L, s * x, y, a if s > 0 else 180 - a, l, .03)
+    # frame: the tree itself, roots wound round each other
+    Q = 'DoorOwlFrame'; C = ['bark', 'bark2', 'bark3']
+    for k in range(13):
+        ph, r0, R0 = k * .966, W + .98, .30 - .03 * (k % 3); P = []; n = 44
+        for i in range(n + 1):
+            u = -1 + 2 * i / n; b = abs(u); tw = u * 8.5 + ph * 2; amp = .62 if k < 9 else .40; r = r0 + math.cos(tw) * amp; d = math.sin(tw) * amp + .05
+            if b > .60: t = (b - .60) / .40; e = max(0, t - .66) / .34; x, y = r + e * e * (1.4 + 1.6 * (k % 4) / 3), SPR * (1 - t) - 1.0 * e * e; P.append((math.copysign(x, u), y, d + e * e * (1.9 * math.sin(k * 2.4))))
+            else: a = math.pi / 2 * (1 - u / .60); P.append((math.cos(a) * r, SPR + math.sin(a) * r, d))
+        line(Q, P, 0, R0, C[k % 3], res=2)
+    for s in (-1, 1):
+        for k in range(4): a = math.radians(90 - s * (8 + k * 17)); r = W + 1.25; x, y = math.cos(a) * r, SPR + math.sin(a) * r; l = 2.2 - k * .3; ux, uy = math.cos(a - s * .25), math.sin(a - s * .25); line(Q, [(x - ux * .5, y - uy * .5, 0), (x + ux * l * .45, y + uy * l * .45, .15), (x + ux * l * .75 + s * .25, y + uy * l + .1, .1), (x + ux * l + s * .1, y + uy * l * 1.35, .2)], 0, .20, C[k % 3], taper=True, res=4)
+        for k in range(5): x, y, d = s * (W + rn.uniform(.7, 1.35)), (.5, 1.1, 1.9, 2.9, 4.0)[k] + rn.uniform(-.2, .2), .80; h = rn.uniform(.25, .5); line(Q, [(x, y - .1, d), (x + .03, y + h, d + .12)], 0, .055, 'stem', smooth=False); dome(Q, x + .03, y + h, .24, .13, .24, d + .12, 'shroom', sub=2)
+    for i in range(46):
+        a = math.radians(rn.uniform(8, 172)); r = W + rn.uniform(1.0, 1.75); dome(Q, math.cos(a) * r, SPR + math.sin(a) * r, rn.uniform(.25, .55), rn.uniform(.10, .18), rn.uniform(.25, .4), rn.uniform(-.2, .8), rn.choice(['moss', 'moss2']), math.degrees(a) - 90, 2, .5)
+    for i in range(120): a = math.radians(rn.uniform(10, 170)); r = W + rn.uniform(1.3, 2.3); leaf(Q, (math.cos(a) * r, SPR + math.sin(a) * r, rn.uniform(-.3, .9)), rn.uniform(0, 360), rn.uniform(.3, .55), .34, rn.choice(['leaf', 'leaf2', 'moss2']), rn.uniform(.1, .6))
+    slab(Q, [[(-W - .8, -.3), (W + .8, -.3)] + arch(W + .8, 1, 16) + arch(W + .8, -1, 16)[::-1]], -.95, -.85, 'dark', .01, 1)
+
 def finish():
     """Joins each part, with the door hinges as origins."""
     out = {}
@@ -157,5 +208,5 @@ def finish():
         h = F @ V((-W, 0, 0)) if n.endswith('L') else F @ V((W, 0, 0)) if n.endswith('R') else V((0, 0, 0)); o.data.transform(Matrix.Translation(-h)); o.location = h; o.data.calc_loop_triangles(); print(n, len(o.data.loop_triangles)); out[n] = o
     return out
 if __name__ == '__main__':
-    out = sys.argv[1]; reset(); mossy(); P = finish(); json.dump({'colours': {'Doors_' + k: v for k, v in COL.items()}, 'lit': {'Doors_' + k: {'colour': v[0], 'glow': v[1], 'strength': v[2]} for k, v in LIT.items()}}, open(out + '/Doors_Materials.json', 'w'), indent=1)
+    out = sys.argv[1]; reset(); (owl if len(sys.argv) > 2 and sys.argv[2] == 'owl' else mossy)(); P = finish(); json.dump({'colours': {'Doors_' + k: v for k, v in COL.items()}, 'lit': {'Doors_' + k: {'colour': v[0], 'glow': v[1], 'strength': v[2]} for k, v in LIT.items()}}, open(out + '/Doors_Materials.json', 'w'), indent=1)
     for n, o in P.items(): bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); o.location = (0, 0, 0); bpy.ops.export_scene.fbx(filepath=f'{out}/{n}.fbx', use_selection=True, object_types={'MESH'}, axis_forward='-Z', axis_up='Y', apply_unit_scale=True, apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True)
