@@ -31,7 +31,7 @@ namespace FlexNyx.Gameplay.Flying
             public float Cy => bottom ? Tip + Ry : Tip - Ry;
         }
 
-        public enum FoeKind { Wasp, Beetle, Owlet, EmberBat, FireWisp, Magmite }
+        public enum FoeKind { Wasp, Beetle, Owlet, Parrot, EmberBat, FireWisp, Magmite }
         public class Foe
         {
             public FoeKind kind; public float x, y, y0, r, ph, vx, vy, ty, cool; public int hp, hurt; public bool diving, dead, rear; public Transform view;
@@ -136,7 +136,7 @@ namespace FlexNyx.Gameplay.Flying
             Lives = lives;
             TotalFrames = Mathf.Max(60, Mathf.RoundToInt(seconds * 60f));
             rng = new System.Random(seed);
-            if (IsE1) StartCourse();
+            if (IsE1 || IsJungle) StartCourse();
         }
 
         float R() => (float)rng.NextDouble();
@@ -481,6 +481,7 @@ namespace FlexNyx.Gameplay.Flying
                 else if (e.kind == FoeKind.Beetle) { e.x -= s * 0.85f; e.y = e.y0 + Mathf.Sin(e.ph * 0.5f) * 10f; }
                 else if (e.kind == FoeKind.Wasp) { e.x -= s * 1.25f; e.y = e.y0 + Mathf.Sin(e.ph) * 34f; }
                 else if (e.kind == FoeKind.Owlet) StepOwlet(e, s, nx, ny);
+                else if (e.kind == FoeKind.Parrot) { e.x -= s * 1.35f; e.y = e.y0 + Mathf.Sin(e.ph * 0.7f) * 9f; }
                 else MoveFireFoe(e, s, nx, ny);
             }
 

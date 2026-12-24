@@ -122,6 +122,10 @@ namespace FlexNyx.EditorTools
             Debug.Log("[Flex & Nyx] Built " + HubPath);
         }
 
+        [MenuItem("Flex and Nyx/Open Flying Test")] static void OpenFlying() => EditorSceneManager.OpenScene(FlyingPath);
+        [MenuItem("Flex and Nyx/Open On-Foot Test")] static void OpenOnFoot() => EditorSceneManager.OpenScene(OnFootPath);
+        [MenuItem("Flex and Nyx/Open 3D Flight Test")] static void Open3D() => EditorSceneManager.OpenScene(Flight3DPath);
+
         /// <summary>The Earth realm: everything in it is built by RealmLevel when it starts.</summary>
         [MenuItem("Flex and Nyx/Open Earth Realm")]
         static void BuildRealm()

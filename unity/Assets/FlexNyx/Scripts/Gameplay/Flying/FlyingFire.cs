@@ -13,7 +13,7 @@ namespace FlexNyx.Gameplay.Flying
     public partial class FlyingTestLevel
     {
         static string testLevel;
-        static readonly string[] TestCycle = { null, "f1", "f4", "f5", "f6" };
+        static readonly string[] TestCycle = { null, "e2", "f1", "f4", "f5", "f6" };
         PropSet fireArt;
         readonly List<Transform> embers = new List<Transform>();
 

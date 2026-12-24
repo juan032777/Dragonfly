@@ -38,7 +38,7 @@ namespace FlexNyx.Gameplay.Flying
             rules.PodOpened += (x, y, page) =>
             {
                 fx.Play("Crack", 0.7f, 0.1f);
-                fx.Burst(ToWorld(x, y, -0.3f), new Color(1f, 0.96f, 0.85f), 22, 2.8f, 0.15f, 0.7f);
+                fx.Burst(ToWorld(x, y, -0.3f), JungleId ? new Color(1f, 0.6f, 0.2f) : new Color(1f, 0.96f, 0.85f), 22, 2.8f, 0.15f, 0.7f);
             };
             backFade = 0f; backAtLantern = false;
             owletViews.Clear(); owletsMet = false;
@@ -139,16 +139,16 @@ namespace FlexNyx.Gameplay.Flying
             float wide = (g.w1 - g.w0) / tuning.pixelsPerUnit;
             var col = g.force < 0f ? UpCol : DownCol;
             // A soft column of light, so the wind reads as a place even before the streaks do.
-            for (int k = -1; k <= 1; k++)
+            for (int k = -1; k <= 1 && !JungleId; k++)
             {
                 var band = fx.Glow(root, col * 0.3f, 1f);
                 band.transform.localScale = new Vector3(wide * 0.9f, 22f, 1f);
                 band.transform.localPosition = new Vector3(k * wide * 0.28f, 0f, 0.1f);
             }
-            int n = Mathf.RoundToInt(wide * 9f);
+            int n = Mathf.RoundToInt(wide * (JungleId ? 2.5f : 9f));
             for (int i = 0; i < n; i++)
             {
-                var s = fx.Glow(root, col * (0.8f + 0.7f * Random.value), 1f);
+                var s = fx.Glow(root, JungleId ? new Color(0.10f, 0.16f, 0.17f) : col * (0.8f + 0.7f * Random.value), 1f);
                 s.name = "Streak";
                 s.transform.localScale = new Vector3(0.12f + Random.value * 0.08f, 1.3f + Random.value * 1.6f, 1f);
                 s.transform.localPosition = new Vector3((i + 0.5f) / n * wide - wide / 2f, Random.Range(-5f, 5f), -0.05f);
@@ -178,7 +178,7 @@ namespace FlexNyx.Gameplay.Flying
 
         Transform MakePod(FlyingRules.Pod p)
         {
-            var v = Model("Cocoon", dynamicRoot);
+            var v = Model(p.fruit ? "Fruit" : "Cocoon", dynamicRoot);
             if (v == null) v = Prim(PrimitiveType.Capsule, dynamicRoot, Mat(new Color(0.9f, 0.87f, 0.78f)));
             v.localScale = Vector3.one * (p.r * 2.25f / tuning.pixelsPerUnit);
             if (p.page >= 0) fx.Glow(v, PageCol * 0.55f, 2.1f);
@@ -396,7 +396,7 @@ namespace FlexNyx.Gameplay.Flying
         void SyncCourse(float now)
         {
             float dt = phase == Phase.Paused ? 0f : Time.deltaTime;
-            if (!FireWorldId) SyncSky(now, dt);
+            if (!FireWorldId && !JungleId) SyncSky(now, dt); SyncJungle(now);
             if (!rules.Course) return;
             if (backFade > 0f) backFade = Mathf.Max(0f, backFade - dt * 1.4f);
             SyncLanterns(now);

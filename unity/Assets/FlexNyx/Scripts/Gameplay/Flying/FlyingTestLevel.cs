@@ -74,8 +74,8 @@ namespace FlexNyx.Gameplay.Flying
         string LevelId => testLevel ?? (level != null ? level.id : "e1");
         // Each level's music (Resources/Music). Ancient Forest plays Bolt's lullaby as a forest waltz.
         // The Fire Realm has its own dark version, and the Inferno Drake a heavier one. Other levels are still silent.
-        string MusicTrack => IsBoss ? (Drake ? "InfernoDrake" : null) : LevelId == "e1" ? "AncientForest" : LevelId.StartsWith("f") ? "FireRealm" : null;
-        string LevelName => IsBoss ? BossName : testLevel == "f1" ? "Volcanic Hellscape" : testLevel == "f4" ? "Lava Cavern" : testLevel == "f5" ? "Firestorm"
+        string MusicTrack => IsBoss ? (Drake ? "InfernoDrake" : null) : LevelId == "e1" || LevelId == "e2" ? "AncientForest" : LevelId.StartsWith("f") ? "FireRealm" : null;
+        string LevelName => IsBoss ? BossName : LevelId == "e2" ? "Jungle Canopy" : testLevel == "f1" ? "Volcanic Hellscape" : testLevel == "f4" ? "Lava Cavern" : testLevel == "f5" ? "Firestorm"
                           : level != null ? level.displayName : "Ancient Forest";
         float LevelSeconds => level != null && level.durationSeconds > 0f ? level.durationSeconds : 80f;
 
@@ -189,6 +189,7 @@ namespace FlexNyx.Gameplay.Flying
         void BuildScenery()
         {
             if (FireWorldId) { BuildFireScenery(); return; }
+            if (JungleId) { BuildJungleScenery(); return; }
             var root = new GameObject("Scenery").transform;
             root.SetParent(transform, false);
             sceneryRoot = root;
@@ -323,9 +324,10 @@ namespace FlexNyx.Gameplay.Flying
         /// A Blender prop under a holder object, so the holder can be moved, turned and scaled freely while the
         /// model keeps its import rotation (Blender's axis change). Null when the props are not imported.
         /// </summary>
+        PropSet jungleSet;
         Transform Model(string name, Transform parent)
         {
-            var prefab = art != null ? art.Get(name) : null;
+            var prefab = art != null ? art.Get(name) : null; if (prefab == null && JungleId) prefab = (jungleSet ??= PropSet.Load("jungle"))?.Get(name);
             if (prefab == null) return null;
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
@@ -390,7 +392,7 @@ namespace FlexNyx.Gameplay.Flying
                 fx.Burst(ToWorld(x, y, -0.3f), InfCol, 14, 3.2f, 0.14f, 0.5f);
                 fx.Burst(ToWorld(x, y, -0.2f), new Color(0.45f, 0.8f, 0.35f), 10, 2.6f, 0.16f, 0.6f);
             };
-            WireCourse();
+            WireCourse(); if (JungleId) WireJungle();
             fx.SetMusicPitch(1f);
             fx.Play("LevelStart", 0.8f, 0f);
             fx.PlayMusic(MusicTrack);
@@ -635,7 +637,7 @@ namespace FlexNyx.Gameplay.Flying
             // Pivot at the crown centre; the trunk runs from there to the floor (or up to the canopy).
             float trunkLen = (o.bottom ? gameH - o.Cy : o.Cy) + 60f + (o.slideFrom > 0f ? 380f : 0f);   // moving trunks reach further past the edge
             float tw = o.TrunkW / ppu;
-            var trunk = Model("TreeTrunk", root);
+            var trunk = Model(JungleId ? "JungleTrunk" : "TreeTrunk", root);
             if (trunk == null) trunk = Prim(PrimitiveType.Cylinder, root, barkMat);
             else trunk.localScale = Vector3.one; // set below
             if (trunk.GetComponent<MeshFilter>() != null)
@@ -650,7 +652,7 @@ namespace FlexNyx.Gameplay.Flying
                 trunk.localPosition = new Vector3(0f, (o.bottom ? -1f : 1f) * trunkLen / ppu, 0.05f);
                 trunk.localRotation = o.bottom ? Quaternion.identity : Quaternion.Euler(180f, 0f, 0f);
             }
-            var crown = Model("TreeCrown", root);
+            var crown = Model(JungleId ? "JungleCrown" : "TreeCrown", root);
             if (crown == null)
             {
                 crown = Prim(PrimitiveType.Sphere, root, leafMat);
@@ -674,6 +676,7 @@ namespace FlexNyx.Gameplay.Flying
 
         Transform MakeFoe(FlyingRules.Foe e)
         {
+            if (e.kind == FlyingRules.FoeKind.Parrot) { var bird = new GameObject("Parrot").transform; bird.SetParent(dynamicRoot, false); var body = Model("Parrot", bird); if (body != null) { body.localRotation = Quaternion.identity; foreach (float z in new[] { -0.12f, 0.16f }) { var w = Model("ParrotWing", bird); w.name = "wing"; w.localPosition = new Vector3(0.05f, 0.08f, z); } } bird.localScale = Vector3.one * (e.r * 3.3f / tuning.pixelsPerUnit); return bird; }
             var v = Model(e.beetle ? "Beetle" : "Wasp", dynamicRoot);
             float size = e.r * 2.6f / tuning.pixelsPerUnit;
             if (v == null)
@@ -817,7 +820,7 @@ namespace FlexNyx.Gameplay.Flying
                 bool fireFoe = e.kind >= FlyingRules.FoeKind.EmberBat;
                 if (e.view == null) e.view = fireFoe ? MakeFireFoe(e) : MakeFoe(e);
                 if (fireFoe) { SyncFireFoe(e, now); continue; }
-                e.view.position = ToWorld(e.x, e.y, -0.1f);
+                e.view.position = ToWorld(e.x, e.y, -0.1f); if (e.kind == FlyingRules.FoeKind.Parrot) { float beat = Mathf.Sin(now * 15f + e.ph); for (int i = 1; i < e.view.childCount; i++) e.view.GetChild(i).localRotation = Quaternion.Euler((i == 1 ? -1f : 1f) * (35f + 60f * beat), 0f, 0f); }
                 float bob = e.hurt > 0 ? 25f : Mathf.Sin(e.ph * 3f) * 8f;
                 e.view.rotation = Quaternion.Euler(0f, 0f, bob * 0.6f);
             }
@@ -999,6 +1002,7 @@ namespace FlexNyx.Gameplay.Flying
             float w = Screen.width / s;
 
             // Top bar: name, time bar, lives, moths.
+            if (JungleId) GUI.DrawTexture(new Rect(6, 32, 338, 82), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(0.03f, 0.14f, 0.08f, 0.55f), 0f, 14f);
             GUI.Label(new Rect(16, 36, 300, 24), LevelName.ToUpperInvariant(), label);
             GUI.Box(new Rect(16, 60, 160, 8), GUIContent.none);
             var prev = GUI.color;
@@ -1077,7 +1081,8 @@ namespace FlexNyx.Gameplay.Flying
             }
             BossGUI(w);
             CourseGUI(w);
-            if (toastT > 0f) GUI.Label(new Rect(0, 152, w, 30), toast, hint);
+            if (toastT > 0f && JungleId) { float tw = Mathf.Min(w - 16f, hint.CalcSize(new GUIContent(toast)).x + 28f); GUI.DrawTexture(new Rect((w - tw) / 2f, 150, tw, 34), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(0.03f, 0.14f, 0.08f, 0.6f), 0f, 14f); }
+            if (toastT > 0f) GUI.Label(new Rect(0, 152, w, 30), toast, hint); if (JungleId && phase != Phase.Playing) GUI.DrawTexture(new Rect(12, RefScreenHeight * 0.38f + 4f, w - 24f, 112), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(0.03f, 0.14f, 0.08f, 0.6f), 0f, 18f);
 
             if (phase == Phase.Ready)
                 GUI.Label(new Rect(0, RefScreenHeight * 0.38f, w, 120), backAtLantern ? $"{rules.Lives} {(rules.Lives == 1 ? "life" : "lives")} left\n<size=16>Tap to fly on</size>" : IsBoss ? $"{LevelName}\n<size=16>{(Drake ? "Tap near the Drake to strike · FIRE knocks fireballs down" : "Tap near the Owl to strike · FIRE knocks her feathers down")}</size>" : $"{LevelName}\n<size=16>Tap to flap · hold to dive · FIRE to shoot</size>", big);

@@ -15,7 +15,7 @@ namespace FlexNyx.Gameplay.Flying
         /// <summary>A stretch of wind. force: added to Nyx's vertical speed each step (up is negative).</summary>
         public class Gust { public float w0, w1, x0, x1, force; public Transform view; }
         /// <summary>A silk cocoon: shoot it open. Blocking ones hurt to touch. Holds nothing, a golden moth or a page.</summary>
-        public class Pod { public float x, y, r = 34f, ph; public int hp = 2, hurt, page = -1; public bool blocks, golden; public Transform view; }
+        public class Pod { public float x, y, r = 34f, ph; public int hp = 2, hurt, page = -1; public bool blocks, golden, fruit; public Transform view; }
         public class Page { public float x, y, ph; public int index; public Transform view; }
         /// <summary>The running joke. act 0-2: on the ground, missing wasps. act 3: blown past above the treetops, tongue stuck to his wasp.</summary>
         public class JokeFrog { public float x, y; public int act, t; public Transform view; }
@@ -33,7 +33,7 @@ namespace FlexNyx.Gameplay.Flying
         public event System.Action<float, float, bool> PodOpened;
         public event System.Action<float> RearWarned;
 
-        public bool Course => IsE1 && !Boss;
+        public bool Course => (IsE1 || IsJungle) && !Boss;
         public float Dist { get; private set; }
         public float CourseLength { get; private set; }
         /// <summary>What the gusts are doing to Nyx this step (add to her vertical speed).</summary>
@@ -254,7 +254,7 @@ namespace FlexNyx.Gameplay.Flying
         void StartCourse()
         {
             plan = new List<(float, System.Action<float>)>();
-            PlanAncientForest();
+            if (IsJungle) PlanJungle(); else PlanAncientForest();
             plan.Sort((a, b) => a.w.CompareTo(b.w));
             planAt = 0; rearAt = 0;
         }
@@ -271,7 +271,7 @@ namespace FlexNyx.Gameplay.Flying
             Rise = Mathf.Clamp01((Dist - riseFrom) / (riseTo - riseFrom));
             Tailwind = Mathf.Clamp01((Dist - dashFrom) / 400f) * Mathf.Clamp01((dashTo + 900f - Dist) / 900f);
 
-            StepMovingTrunks(nx);
+            StepMovingTrunks(nx); if (IsJungle) StepJungle(s, nx, ny, shots);
             foreach (var c in lanterns) c.x = nx + c.w - Dist;
 
             // Wind.
@@ -301,7 +301,7 @@ namespace FlexNyx.Gameplay.Flying
                 if (p.hp <= 0)
                 {
                     PodOpened?.Invoke(p.x, p.y, p.page >= 0);
-                    if (p.golden) AddMoth(p.x, p.y, true);
+                    if (p.golden) AddMoth(p.x, p.y, true); if (p.fruit) for (int k = 0; k < (p.r > 45f ? 7 : 4); k++) AddMoth(p.x + 60f + k * 26f, p.y + Mathf.Sin(k * 1.7f) * 46f, false);
                     if (p.page >= 0 && (PagesFound & 1 << p.page) == 0) pageItems.Add(new Page { x = p.x, y = p.y - 30f, index = p.page });
                     Removed?.Invoke(p.view); pods.RemoveAt(i);
                     continue;
@@ -350,6 +350,7 @@ namespace FlexNyx.Gameplay.Flying
 
         void ClearCourse()
         {
+            ClearJungle();
             foreach (var o in gusts) Removed?.Invoke(o.view);
             foreach (var o in pods) Removed?.Invoke(o.view);
             foreach (var o in pageItems) Removed?.Invoke(o.view);
@@ -364,7 +365,7 @@ namespace FlexNyx.Gameplay.Flying
         public void SkipSection()
         {
             if (!Course) return;
-            foreach (float w in new[] { 2250f, 5650f, 8400f, 9800f, 12750f, 15900f, 18600f, 21400f })
+            foreach (float w in IsJungle ? new[] { 2650f, 5900f, 8300f, 10380f, 12700f, 15400f, 19500f } : new[] { 2250f, 5650f, 8400f, 9800f, 12750f, 15900f, 18600f, 21400f })
             {
                 if (w <= Dist + 50f) continue;
                 foreach (var o in trees) Removed?.Invoke(o.view);
@@ -400,7 +401,7 @@ namespace FlexNyx.Gameplay.Flying
             want = Mathf.Clamp(want, top, bottom);
             foreach (var a in warnings) if (Mathf.Abs(want - a.y) < 70f) want = Dodge();
             foreach (var e in foes) if (e.rear && e.x < nx + 30f && Mathf.Abs(want - e.y0) < 70f) want = Dodge();
-            return want;
+            return IsJungle ? BotJungle(nx, ny, want, top, bottom) : want;
 
             float Dodge()
             {

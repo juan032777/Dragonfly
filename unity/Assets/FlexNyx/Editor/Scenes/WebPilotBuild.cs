@@ -57,10 +57,10 @@ namespace FlexNyx.EditorTools
             camGo.AddComponent<AudioListener>();
             var db = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/FlexNyx/Data/GameDatabase.asset");   // after NewScene, which unloads it
             var p = new GameObject("Web test menu").AddComponent<WebPilot>();
-            p.levels = new[] { db.FindLevel("e1"), db.FindLevel("e3") };
-            p.blurbs = new[] { "Flying. Tap to flap, hold to dive, FIRE to shoot.\n3 lives, 2 lanterns, 3 hidden pages.", "On foot. Joystick on the left. Tap the right side to hop, hold to jump high, tap again in the air." };
+            p.levels = new[] { db.FindLevel("e1"), db.FindLevel("e2"), db.FindLevel("e3") };
+            p.blurbs = new[] { "Flying. Tap to flap, hold to dive, FIRE to shoot.\n3 lives, 2 lanterns, 3 hidden pages.", "New. Flying: swinging vines, monkeys, parrots, a waterfall and a rope bridge that falls apart.", "On foot. Joystick on the left. Tap the right side to hop, hold to jump high, tap again in the air." };
             p.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/FlexNyx/Art/Fonts/DejaVuSansCondensed-Bold.ttf");
-            p.realm = "New: storms and a thunderbird, a walking machine, a mushroom slide, a stone giant, a frog party, gliding, a map and three difficulties.";
+            p.realm = "New: Flex with two real hands, outfits for Flex and Nyx, and something the crabs of Crab Cove want to show you.";
             p.version = System.DateTime.Now.ToString("MMM d");
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), MenuPath);
         }

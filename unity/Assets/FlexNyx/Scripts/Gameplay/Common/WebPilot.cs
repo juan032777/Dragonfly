@@ -70,10 +70,10 @@ namespace FlexNyx.Gameplay
             }
             GUI.Label(new Rect(0, y, w, 46), "FLEX & NYX", title);
             GUI.Label(new Rect(0, y + 44, w, 24), "Wings of the Wild  ·  test build " + version, small);
-            y += 100f;
+            y += 100f; float gap = cards > 3 ? 128f : 146f;
             for (int i = 0; i < cards; i++)
             {
-                var r = wide ? new Rect(w / 2f + (i - cards / 2f) * (cw + 16f) + 8f, y, cw, 130f) : new Rect(x, y + i * 146f, cw, 130f);
+                var r = wide ? new Rect(w / 2f + (i - cards / 2f) * (cw + 16f) + 8f, y, cw, 130f) : new Rect(x, y + i * gap, cw, gap - 14f);
                 var c = GUI.color;
                 bool open = realm != "" && i == 0; int q = realm != "" ? i - 1 : i;      // the realm comes first
                 GUI.color = open ? new Color(0.36f, 0.24f, 0.52f, 0.97f) : q == 0 ? new Color(0.13f, 0.32f, 0.24f, 0.95f) : new Color(0.12f, 0.25f, 0.36f, 0.95f); GUI.DrawTexture(r, white);
@@ -83,7 +83,7 @@ namespace FlexNyx.Gameplay
                 GUI.Label(new Rect(r.x + 20, r.y + 48, cw - 40, 76), open ? realm : blurbs != null && q < blurbs.Length ? blurbs[q] : "", blurb);
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { if (open) UnityEngine.SceneManagement.SceneManager.LoadScene("Test_Realm"); else HubSession.EnterFromWebPilot(levels[q]); }
             }
-            y += 146f * (wide ? 1 : cards); { float rw = Mathf.Min(360f, w - 40f); DifficultyCard.Row(new Rect((w - rw) / 2f, y, rw, 40f)); DifficultyCard.Line(new Rect((w - rw) / 2f, y + 42f, rw, 20f)); y += 60f; }
+            y += gap * (wide ? 1 : cards); { float rw = Mathf.Min(360f, w - 40f); DifficultyCard.Row(new Rect((w - rw) / 2f, y, rw, 40f)); DifficultyCard.Line(new Rect((w - rw) / 2f, y + 42f, rw, 20f)); y += 60f; }
             GUI.Label(new Rect(x, y + 8, cw, 48), "Turn your sound on. Works upright or sideways.", small);
         }
     }
