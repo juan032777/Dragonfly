@@ -5,6 +5,20 @@ C=lambda t:[k for a,k in((0,'a'),(4.8,'b'),(8.4,'c'),(11.4,'d'),(16.0,'e'),(22.0
 SUB=[(12.0,13.9,'Hmm-hmm-hmmm... hm.'),(14.1,15.8,'I never know the end.'),(23.0,25.2,'How do you know the END?'),(25.7,28.0,'I... don\'t know. I just do.'),(28.3,31.0,'I\'ve been looking for that voice\nmy whole life!'),(31.6,34.3,'Help me find my lights,\nand I\'ll help you find your voice.'),(34.6,37.2,'Deal! Hop on!')]
 from f9 import box
 BACK=[box((0,5.2,3),(20,.1,6.4),'#6a4a30')]+[box((9.5-1.06*i,5.0,3.0),(1.03,.2,6.2),['#c8ac80','#bfa276'][i%2]) for i in range(19)]+[box((0,0,5.95),(20,12,.2),'#5a3a22')]+[box((x,4.85,2.9),(.34,.2,5.8),'#6e4426') for x in(-6,-1.5,3,7)]+[box((s*9.4,0,2.9),(.2,10,5.8),'#b89a70') for s in(-1,1)]+[box((4.2,4.86,2.7),(2.2,.1,.12),'#9c6a3e')]+[box((3.5+.5*i,4.7,2.98),(.24,.2,.42),c) for i,c in enumerate(('#4a86b8','#3f8f5a','#e0a83a','#c8583a'))]
+def disc(x,y,z,R,col,gl=0,r0=0,dz=0,n=40):      # his round window from the year before
+    P=[]; f=lambda r,a,d:uu((x+r*math.cos(a),y+r*math.sin(a),z+d))
+    for i in range(n):
+        a,b=i/n*6.28319,(i+1)/n*6.28319
+        if not r0: P+=[[f(0,0,0),f(R,b,0),f(R,a,0)]]
+        else:
+            for (ra,da),(rb,db) in(((r0,dz),(r0,0)),((r0,0),(R,0)),((R,0),(R,dz))): P+=[[f(ra,a,da),f(rb,b,db),f(rb,a,db)],[f(ra,a,da),f(ra,b,da),f(rb,b,db)]]
+    P=np.array(P,F); N=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]); N/=np.linalg.norm(N,axis=1)[:,None]+1e-9; N*=np.where((N@np.array(uu((0,0,-1)),F))<-.01,-1,1)[:,None]; return P,np.repeat(N[:,None],3,1).astype(F),np.full(len(P),reg([[*hx(col),*(hx(col)*gl),.1,0]]))
+RX_,RY_,RZ_=-2.35,3.25,3.93
+def poly(pts,col,dz=-.01):
+    P=np.array([[uu((*q,RZ_+dz)) for q in(pts[0],pts[k+1],pts[k])] for k in range(1,len(pts)-1)],F); return P,np.tile(np.array(uu((0,0,-1)),F),(len(P),3,1)),np.full(len(P),reg([[*hx(col),*(hx(col)*.25),.05,0]]))
+arc=lambda a0,a1,r=.97:[(RX_+r*math.cos(math.radians(a0+(a1-a0)*k/16)),RY_+r*math.sin(math.radians(a0+(a1-a0)*k/16))) for k in range(17)]
+fir=lambda x,y,w,h,col,dz:[poly([(RX_+x-w*(1-.25*k),RY_+y+h*k*.28),(RX_+x+w*(1-.25*k),RY_+y+h*k*.28),(RX_+x,RY_+y+h*(.46+.27*k))],col,dz) for k in range(3)]
+ROUND=[disc(RX_,RY_,RZ_,.97,'#23418f',.35),disc(RX_-.30,RY_+.42,RZ_-.01,.15,'#fff6d8',.9),poly(arc(198,342),'#1c4a4a',-.012)]+fir(-.42,-.36,.24,.72,'#17403c',-.016)+fir(.02,-.34,.18,.50,'#1f5648',-.014)+fir(.46,-.38,.27,.86,'#143a38',-.018)+[poly(arc(212,328),'#1f5a40',-.02),disc(RX_,RY_,RZ_-.10,1.08,'#6e3a22',0,.90,.12),box((-RX_,-RZ_+.05,RY_),(.08,.06,1.86),'#6e4426'),box((-RX_,-RZ_+.05,RY_),(1.86,.06,.08),'#6e4426'),box((5.45,-4.42,3),(10.,.05,6.2),'#4a3222')]
 HUM=[(66,0),(62,.95),(64,1.4),(66,1.85),(67,2.3),(66,2.75),(64,3.6),(62,4.05)]      # the half the player taps
 def frame(fr):
     t=fr/FPS; c=C(t); m=lambda a,b,k:path(k,[(0,a),(1,b)])
@@ -17,7 +31,7 @@ def frame(fr):
     if c=='f': k=(t-22)/3.4; cm=cam(m((.1,3.0,2.5),(.25,2.95,2.9),k),m((2.0,2.95,5.9),(2.0,2.95,5.9),k),40,.004+.05*math.exp(-abs(t-22.7)*7),fr); foc,ap=3.4,.9
     if c=='g': k=(t-25.4)/5.8; cm=cam(m((-2.9,2.5,-.4),(-2.3,2.5,.1),k),m((.8,2.45,4),(.9,2.5,4),k),33,.003,fr); foc,ap=5.0,.6
     if c=='h': k=(t-31.2)/6.2; cm=cam(m((3.5,2.4,.5),(2.7,2.5,-.1),k),m((1.2,2.45,4),(1.35,2.55,4.2),k),30,.003,fr); foc,ap=4.8,.6
-    s=Shot(cm); s.put(WIN); [s.put(b) for b in BACK] if c=='e' else 0; e=FX_.mat('','eye'); aw=sm(t,6.1,6.5) if t<7 else 1; bl=1-max(0,1-abs(t-6.75)/.10)-max(0,1-abs(t-7.3)/.09); q=max(.02,aw*max(.05,bl)); s.CW[e,3:6]*=q; s.CW[e,:3]*=.25+.75*q
+    s=Shot(cm); s.put(WIN); [s.put(b) for b in ROUND]; [s.put(b) for b in BACK] if c=='e' else 0; e=FX_.mat('','eye'); aw=sm(t,6.1,6.5) if t<7 else 1; bl=1-max(0,1-abs(t-6.75)/.10)-max(0,1-abs(t-7.3)/.09); q=max(.02,aw*max(.05,bl)); s.CW[e,3:6]*=q; s.CW[e,:3]*=.25+.75*q
     if t<8.4: s.actor(FX_,[('Bed',0,1,1),('Stir',5.6,1,0)],t,at((-2.4,1.12,.9),90,1.12,-80))
     elif t<11.4: s.actor(FX_,[('SitUp',8.4,1,0)],t,at((-3.1,-.14,.35),165,1.2))
     else:

@@ -15,3 +15,7 @@ One JSON for each film in `Tools/art/concepts/story-movies/`. **Copy these numbe
 
 ## Effects, sound, timing
 Read the film's own script in `Tools/art/preview/movies/` (f1, f2, f3, goodbye = gm, f6, f8, f9, f10, owl before = fa, owl after = fb); `mv.py` is the drawing engine, `sounds.py` says which game sound plays at which second.
+
+## Two things the set files don't show
+- `Set_window` (his room at night) also needs the round window from the year scene above the bed, a back wall and a shelf: `ROUND` and `BACK` in `preview/movies/f10.py`.
+- The siren in film 07 is only a dark shape with glowing eyes: her colours at 20%, eyes at 50% with a soft glow. Her full colours stay hidden until later in the story.
