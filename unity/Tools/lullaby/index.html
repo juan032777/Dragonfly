@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Your lullaby (test)</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#070b24;overflow:hidden;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 24px calc(34px + env(safe-area-inset-bottom));text-align:center;gap:14px;pointer-events:none}
+main>*{pointer-events:auto}
+h1{font-size:27px;font-weight:650;margin:0;line-height:1.25;text-wrap:balance;text-shadow:0 2px 18px #000a}
+p{margin:0 0 6px;font-size:17px;line-height:1.45;color:#c9d2ff;text-wrap:balance;max-width:24em}
+button{width:min(100%,340px);min-height:56px;border:0;border-radius:18px;font:inherit;font-size:19px;font-weight:650;color:#1b1330;background:linear-gradient(#ffe08a,#ffb93c);box-shadow:0 6px 24px #ffb03040}
+button.q{background:#ffffff1c;color:#fff;box-shadow:none;border:1px solid #ffffff30}
+button:active{transform:scale(.97)} button:focus-visible{outline:3px solid #fff}
+.row{display:flex;gap:12px;width:min(100%,340px)} .row button{width:50%}
+.keys{display:flex;gap:7px;width:min(100%,380px)} .keys button{width:auto;flex:1;min-height:120px;padding:0;border-radius:16px;font-size:0;box-shadow:none}
+small{color:#8f9ad8;font-size:13px}
+</style></head><body><canvas id="c" aria-hidden="true"></canvas><main id="m" aria-live="polite"></main>
+<script src="lullaby.js"></script><script>
+(function(){
+  var L=window.Lullaby,m=document.getElementById('m'),cv=document.getElementById('c'),g=cv.getContext('2d'),W,H,D,stars=[],trail=[],song=null,lit={},rec=null,ac=null,taps=[],tapOn=false,room='';
+  function size(){D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;stars=[];for(var i=0;i<130;i++)stars.push([Math.random()*W,Math.random()*H,Math.random()*1.5+.4,Math.random()*7]);} addEventListener('resize',size);size();
+  function audio(){if(!ac||ac.state==='closed')ac=new(window.AudioContext||webkitAudioContext)();ac.resume();return ac;}
+  function show(name,html,on){room=name;m.innerHTML=html;Object.keys(on||{}).forEach(function(k){var b=document.getElementById(k);if(b)b.onclick=on[k];});}
+  function noteXY(i){var N=song.notes,L0=N[N.length-1],T=L0[1]+L0[2],lo=99,hi=0;N.forEach(function(n){lo=Math.min(lo,n[0]);hi=Math.max(hi,n[0]);});var n=N[i];return[W*.10+W*.80*(n[1]/T),H*.40-(hi>lo?(n[0]-lo)/(hi-lo)-.5:0)*H*.24];}
+  function draw(now){now/=1000;g.setTransform(D,0,0,D,0,0);var s=g.createLinearGradient(0,0,0,H);s.addColorStop(0,'#070b24');s.addColorStop(.6,'#1d2a6b');s.addColorStop(1,'#4a4596');g.fillStyle=s;g.fillRect(0,0,W,H);
+    stars.forEach(function(q){g.globalAlpha=.35+.45*Math.sin(now*1.6+q[3])*Math.sin(now*.7+q[3]*2);g.fillStyle='#fff';g.beginPath();g.arc(q[0],q[1],q[2],0,7);g.fill();});g.globalAlpha=1;
+    function glow(x,y,r,c,a){var k=g.createRadialGradient(x,y,0,x,y,r);k.addColorStop(0,c);k.addColorStop(1,'transparent');g.globalAlpha=a;g.globalCompositeOperation='lighter';g.fillStyle=k;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.globalAlpha=1;g.globalCompositeOperation='source-over';}
+    if(rec){var u=Math.min(1,(now-rec.t0)/rec.len),r=Math.min(W,H)*.22,cx=W/2,cy=H*.36;glow(cx,cy,r*(1.5+rec.lv*2.4),'#ffb84a',.30+rec.lv*.5);g.lineWidth=6;g.strokeStyle='#ffffff22';g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();g.strokeStyle='#ffd36a';g.lineCap='round';g.beginPath();g.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+u*Math.PI*2);g.stroke();g.fillStyle='#fff';g.font='600 44px ui-rounded,system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(Math.ceil(rec.len*(1-u)),cx,cy);
+      trail.forEach(function(p){var a=1-(now-p[2])/2.5;if(a>0)glow(cx+(p[0]-now)*70+r*1.5,cy+r*1.75-p[1]*4,9,'#9fe8ff',a*.9);});}
+    if(song&&!rec&&room!=='tap'){g.lineWidth=2;g.strokeStyle='#ffffff30';g.beginPath();song.notes.forEach(function(n,i){var p=noteXY(i);i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);});g.stroke();song.notes.forEach(function(n,i){var p=noteXY(i),h=lit[i]?Math.max(0,1-(now-lit[i])/.9):0,c=i<song.split?'#c79bff':'#ffd36a',bob=Math.sin(now*2+i)*3;glow(p[0],p[1]+bob,16+34*h,c,.55+.45*h);g.fillStyle='#fff';g.beginPath();g.arc(p[0],p[1]+bob,3.6+4*h,0,7);g.fill();});}
+    if(room==='hello'){glow(W/2,H*.34,W*.30,'#c79bff',.35+.08*Math.sin(now*1.4));glow(W/2,H*.34,W*.10,'#ffe9a8',.9);}
+    requestAnimationFrame(draw);} requestAnimationFrame(draw);
+  function play(w,then){lit={};var a=audio(),t=L.play(a,song,w,function(i){lit[i]=performance.now()/1000;});if(then)setTimeout(then,t*1000+500);}
+  function hello(){song=null;show('hello','<h1>Every story starts with a song.</h1><p>The lullaby in this story can be yours. Hum any tune you like, about 10 seconds.</p><button id="a">Hum your own</button><button id="b" class="q">Keep the original</button><button id="t" class="q">Tap it instead</button>',{a:hum,b:function(){song=L.ORIGINAL;result();},t:tap});}
+  function hum(){if(ac&&ac.state!=='closed'){ac.close();ac=null;}
+    L.record(10,function(lv,mi){if(!rec){rec={t0:performance.now()/1000,len:10,lv:0};trail=[];show('rec','<h1>Hum now</h1><p>“Hmm hmm hmm” or “la la la”. It doesn’t have to be perfect.</p><button id="x">I’m done</button>',{x:function(){L.record.stop();}});}rec.lv=Math.min(1,rec.lv*.6+lv*5*.4);if(mi)trail.push([performance.now()/1000,(mi-60),performance.now()/1000]);if(trail.length>90)trail.shift();}).then(function(r){rec=null;song=L.fromSamples(r.samples,r.rate);r=null;if(!song)show('no','<h1>I couldn’t hear a tune.</h1><p>Try again a little louder and closer to the phone, or tap it instead.</p><button id="a">Try again</button><button id="t" class="q">Tap it instead</button>',{a:hum,t:tap});else result();}).catch(function(e){rec=null;show('no','<h1>The microphone is off.</h1><p>That’s fine. You can tap your tune, or keep the original.</p><button id="t">Tap my tune</button><button id="b" class="q">Keep the original</button><small>'+String(e&&e.name||e).replace(/[<>&]/g,'')+'</small>',{t:tap,b:function(){song=L.ORIGINAL;result();}});});}
+  var SC=[62,64,66,67,69,71,74],CO=['#8a7bff','#5aa2ff','#46d6e0','#58e08a','#ffe06a','#ffab4e','#ff7f9a'];
+  function tap(){song=null;taps=[];show('tap','<h1>Tap your tune</h1><p id="n">Low notes on the left, high on the right.</p><div class="keys">'+SC.map(function(_,i){return'<button aria-label="note '+(i+1)+'" id="k'+i+'" style="background:'+CO[i]+'"></button>';}).join('')+'</div><div class="row"><button class="q" id="r">Start over</button><button id="d">Done</button></div>',{r:tap,d:function(){song=L.fromTaps(taps);if(song)result();else document.getElementById('n').textContent='Tap at least three notes.';}});SC.forEach(function(n,i){var b=document.getElementById('k'+i);b.onclick=null;b.onpointerdown=function(e){e.preventDefault();var a=audio();var o=a.createGain();o.gain.value=.5;o.connect(a.destination);L.ding(a,o,n+12,a.currentTime+.005,1);taps.push([n,performance.now()/1000]);if(taps.length>=24)document.getElementById('d').click();};});audio();}
+  function result(){show('song','<h1>'+(song.own?'Your lullaby':'The original lullaby')+'</h1><p>Purple is Nyx’s half. Gold is the half you’ll sing back to her.</p><button id="k">Keep this one</button><div class="row"><button class="q" id="p">Play again</button><button class="q" id="a">Try again</button></div>',{k:keep,p:function(){play('all');},a:hello});play('all');}
+  function keep(){try{localStorage.setItem('fn_lullaby',JSON.stringify(song));}catch(e){} if(/[?&]game=1/.test(location.search)&&window.parent!==window){if(ac)ac.close();window.parent.postMessage({fnLullaby:song},location.origin);return;} show('half','<h1>Nyx only knows this much…</h1><p>Listen, then tap to finish it for her.</p>',{});play('first',function(){show('half2','<h1>You know the rest.</h1><button id="s">Sing it back</button>',{s:function(){show('end','<h1>“How do you know the END?”</h1><p>That was your song. Did the music box still sound loud and clear after you hummed?</p><button class="q" id="a">Start over</button>',{a:hello});play('second');}});});}
+  window.__state=function(){return{room:room,song:song};}; hello();
+})();
+</script></body></html>
