@@ -26,7 +26,8 @@ lul=load('Music/BoltsLullaby.ogg'); add(lul,7.35,.75,.3,.4,2.6)      # the Lulla
 for t,g in((7.97,.35),(8.57,.5),(9.07,.6),(9.37,.7),(9.5,.6),(9.62,.75),(9.74,.8),(9.85,.9)): add(S('Crack',r.uniform(.85,1.2)),t,g)
 add(S('Ting'),9.63,.5)
 B=10.0; add(S('Boom',.8),B,1.0); add(S('Thunder'),B,.9); add(S('Shatter'),B+.03,.8); add(S('InfiniteOn'),B+.05,.8); q=np.arange(int(1.6*SR))/SR; sub=np.sin(2*np.pi*(70*q-14*q*q))*np.exp(-q*2.6); add(np.stack([sub,sub],1).astype(np.float32),B,.8)
-add(load('Music/Infinite.ogg'),B+.38,.85,.1,.6,T-B-.4); add(S('BirdCry',1.35),B+.55,.35); add(S('Whoosh'),13.3,.9); add(S('Whoosh',1.3),13.62,.8); add(S('Boom',1.2),13.68,.5)
+add(load('Music/Infinite.ogg'),B+.38,.85,.1,.6,T-B-.4); add(S('BirdCry',1.35),B+.55,.35); add(S('Whoosh',.55),B+.08,.7); add(S('Wind',.5),B+.15,.5)      # the clouds are thrown open
+add(S('Whoosh'),13.3,.9); add(S('Whoosh',1.3),13.62,.8); add(S('Boom',1.2),13.68,.5)
 for k in range(9): add(S('Ting',1.2+.08*(k%5)),B+.45+k*.17,.16)      # twinkle: the stars coming home
 for k in range(5): add(S('Flap',1.1),14.2+k*.385,.22)
 pk=np.abs(mix).max(); mix=np.tanh(mix*1.15/max(1,pk*.62))*.93; w=wave.open('inf.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix*32767).astype(np.int16).tobytes()); w.close()

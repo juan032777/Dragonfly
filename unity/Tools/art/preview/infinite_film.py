@@ -1,6 +1,6 @@
 # Infinite Dragonfly transformation. python3 ifilm.py still t,t,... | python3 ifilm.py seg a b out.mp4
 import numpy as np,cv2,json,ctypes,math,sys,subprocess,os; sys.path.insert(0,'/home/claude/dragonfly/unity/Tools/art')
-W,H,FPS,SS=864,1080,24,2; F=np.float32; lib=ctypes.CDLL('/tmp/gr/rs/r2.so'); J=json.load(open('/tmp/gr/rs/inf.json')); pp=lambda a:a.ctypes.data_as(ctypes.c_void_p)
+W,H,FPS,SS=864,1080,24,2; F=np.float32; lib=ctypes.CDLL('/tmp/gr/rs/r2.so'); fx=ctypes.CDLL('/tmp/gr/rs/fx.so'); cf=ctypes.c_float; J=json.load(open('/tmp/gr/rs/inf.json')); pp=lambda a:a.ctypes.data_as(ctypes.c_void_p)
 CATCH,SHELL,SOLID,EYE,BURST,DASH,BACK,END=2.0,5.2,6.4,9.62,10.0,13.5,14.0,16.4
 sm=lambda t,a=0.,b=1.:(lambda u:u*u*(3-2*u))(max(0.,min(1.,(t-a)/(b-a)))); hx=lambda h:np.array([((int(h[i:i+2],16)/255+.055)/1.055)**2.4 for i in(1,3,5)],F)
 class Z: pass
@@ -16,7 +16,23 @@ CN=table(NY.names,J['NC'],NG,SH); GO=J['GOLD']; CG=table(NY.names,{**J['NC'],**{
 SPK=[i for i,n in enumerate(NY.names) if n=='spark']; EYES=[list(NY.names).index(k) for k in('eyeo','iris','irisl','pupil','white')]
 crown=np.isin(NY.mi,SPK); body=np.where(~crown)[0]; REST=NY.rest[NY.tri].reshape(-1,9)
 # the pieces of the shell: which piece each triangle belongs to
-f0=int(BURST*FPS); bt=body[~np.isin(NY.mi[body],EYES)]; ce=NY.rest[NY.tri[bt]].mean(1).astype(F); ids=np.empty(len(ce),np.int32); lib.cells(len(ce),pp(np.ascontiguousarray(ce)),ctypes.c_float(3.0),pp(ids)); uq,inv=np.unique(ids,return_inverse=True); print('pieces',len(uq),file=sys.stderr)
+f0=int(BURST*FPS); bt=body[~np.isin(NY.mi[body],EYES)]; 
+def ns_(x,y,z): return np.sin(x*1.7+np.sin(y*2.3+z))*.5+np.sin(y*3.1+np.sin(z*1.9+x*1.3))*.3+np.sin(z*4.3+x*3.7)*.2
+def cut(Q,ref,mx_,mats):
+    """Halve the longest edge until every triangle is small, so the pieces break cleanly along the cracks. Q: list of (n,3,k)."""
+    while 1:
+        A=Q[ref]; e=np.stack([np.linalg.norm(A[:,(k+1)%3]-A[:,k],axis=1) for k in range(3)],1); m=e.max(1)>mx_
+        if not m.any(): return Q,mats
+        k=e[m].argmax(1); i=np.arange(m.sum()); O=[]
+        for q in Q: a,b,c=[q[m][i,(k+j)%3] for j in range(3)]; h=(a+b)/2; O.append(np.concatenate([q[~m],np.stack([a,h,c],1),np.stack([h,b,c],1)]))
+        mats=np.concatenate([mats[~m],mats[m],mats[m]]); Q=O
+def pieces():
+    P,N=geo(NY,f0-1,np.eye(4,dtype=F),bt); (P,N,Rr),m=cut([P.reshape(-1,3,3),N.reshape(-1,3,3),REST[bt].reshape(-1,3,3)],2,.045,NY.mi[bt]); N/=np.linalg.norm(N,axis=2,keepdims=True)+1e-6
+    c=Rr.mean(1); x,y,z=c.T; w=np.stack([ns_(y*9,z*9,x*9),ns_(z*9,x*9,y*9),ns_(x*9+2,y*9,z*9)],1)*.035; ids=np.empty(len(c),np.int32); q=np.ascontiguousarray((c+w).astype(F)); lib.cells(len(c),pp(q),cf(3.0),pp(ids)); uq,inv=np.unique(ids,return_inverse=True)
+    wing=np.array([str(NY.names[k]).startswith('wing') for k in m]); th=np.where(wing,.016,.045)[:,None,None]; Pi=P-N*th
+    key=np.round(Rr*4000).astype(np.int64); vid=np.unique(key.reshape(-1,3),axis=0,return_inverse=True)[1].reshape(-1,3); E=np.concatenate([np.stack([vid[:,k],vid[:,(k+1)%3]],1) for k in range(3)]); tr=np.tile(np.arange(len(P)),3); kk=np.repeat(np.arange(3),len(P)); E.sort(1); code=(inv[tr].astype(np.int64)*(1<<44))+E[:,0].astype(np.int64)*(1<<22)+E[:,1]; _,ix,ct=np.unique(code,return_index=True,return_counts=True); ix=ix[ct==1]; T,k=tr[ix],kk[ix]; a,b,ai,bi=P[T,k],P[T,(k+1)%3],Pi[T,k],Pi[T,(k+1)%3]
+    fn=np.cross(b-a,ai-a); fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-9; fn=np.repeat(fn[:,None],3,1); RP=np.concatenate([np.stack([a,b,bi],1),np.stack([a,bi,ai],1)])
+    return np.concatenate([P,Pi,RP]).astype(F),np.concatenate([N,-N,fn,fn]).astype(F),np.concatenate([Rr,Rr,Rr[T],Rr[T]]).reshape(-1,9).astype(F),np.concatenate([m,m,m[T],m[T]]).astype(np.int32),np.concatenate([inv,inv,inv[T],inv[T]]),np.concatenate([np.full(len(P),3),np.full(len(P),4),np.full(2*len(T),5)]).astype(np.int32),len(uq)
 rg=np.random.default_rng(4)
 def R_(ax,a):
     ax=np.asarray(ax,F); ax=ax/np.linalg.norm(ax); K=np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]],F); return np.eye(3,dtype=F)+math.sin(a)*K+(1-math.cos(a))*K@K
@@ -51,19 +67,26 @@ def cloud(seed,scale):
     for o,a in((1,1),(2,.5),(4,.25),(8,.13)): q=r.random((max(3,int(5*o)),max(4,int(7*o*scale)))).astype(F); q[:,-1]=q[:,0]; n+=cv2.resize(q,(W*2,H),interpolation=cv2.INTER_CUBIC)*a
     return np.clip((n/1.88-.45)*2.9,0,1)
 CL=[cloud(1,1.),cloud(7,1.4)]; CV=[np.concatenate([c,c[::-1]]) for c in CL]; YY,XX=np.mgrid[:H,:W].astype(F); NS=cloud(23,2.2)[:,:W]
-def sky(t,sh):
+def sky(t,sh,center):
     y=np.linspace(0,1,H,dtype=F)[:,None,None]; g=sm(t,BURST,BURST+.5); top,mid,lo=[hx(a)*(1-g)+hx(b)*g for a,b in(('#0a0f2c','#1a1238'),('#232a62','#48286e'),('#5c62a8','#c8606c'))]; u=np.clip(y*1.7,0,1); v=np.clip((y-.5)/.5,0,1); a=(top*(1-u)+mid*u); a=np.broadcast_to(a*(1-v)+lo*v,(H,W,3)).copy()
-    for i,(sp,op) in enumerate(((90,.55),(210,.6))):
-        if sh=='H': sp*=3
-        if sh in 'DE' : v=int((t-6.35)*sp*(5.5 if sh=='D' else 7.5)); m=np.roll(CV[i],-v,0)[:H,:W]
-        else: v=int(t*sp*(1.4 if sh=='A' else .55)); m=np.roll(CL[i],-v if sh!='A' else -v,1)[:,:W]
-        w=(m*op*(np.clip((YY/H-.18)*1.7,.12,1) if sh not in 'DE' else .8))[...,None]; c=(hx('#5a64a8') if i==0 else hx('#8f92cc'))*(1-g)+(hx('#8a4a86') if i==0 else hx('#e8a088'))*g; a=a*(1-w)+w*c*(.75 if i==0 else .72)
+    u_=t-BURST; w,h=W//2,H//2; R=0. if u_<0 else (.60*(1-math.exp(-u_*3.4))+.018*u_ if sh!='H' else .40+.05*(t-BACK)); cx,cy=(center[0]/W,center[1]/W) if sh in 'FG' else (.5,.42); o_=np.empty((h,w,3),F)
+    if g>0:      # the sky she opened: deep, with stars and soft rays turning behind her
+        d=np.hypot(XX/W-cx,YY/W-cy); k=np.exp(-(d/(.12+R*.75))**2)*g; an=np.arctan2(YY/W-cy,XX/W-cx); ry=((.5+.5*np.sin(an*9+t*.35))**2*.6+(.5+.5*np.sin(an*5-t*.22+1))**3*.6)*np.exp(-d*2.3)*g; a=a*(1-.35*k[...,None])+k[...,None]*hx('#7a2f8a')*.30+ry[...,None]*hx('#ffb040')*.20
+        qs=np.random.default_rng(77); 
+        for _ in range(110): x,y,q=qs.uniform(0,W),qs.uniform(0,H*.95),qs.random(); cv2.circle(a,(int(x*16),int(y*16)),int((.7+1.0*q*q)*16),tuple(float(v) for v in hx('#ffe9d0')*g*(.35+.5*q)*(.7+.3*math.sin(t*5+q*40))),-1,cv2.LINE_AA,4)
+    for i,(sp,op,sc,lo) in enumerate(((.05,.75,1.9,.47),(.11,.92,2.9,.53))):
+        if sh in 'DE': ox,oy=i*13.,(t-6.35)*(5.2 if sh=='D' else 6.5)*(1+i*.7)*.45
+        elif sh=='H': ox,oy=i*13.+3,i*7.-t*.25
+        else: ox,oy=t*sp*(1.8 if sh=='A' else 1)*sc+i*13.+ord(sh),i*7.
+        fx.clouds(w,h,cf(cx),cf(cy),cf(R*(1+.18*i)),cf(ox),cf(oy),cf(sc),cf(lo-(.03 if g>0 else 0)),cf(.5),cf(-1.),int(g>0),pp(o_)); q=cv2.resize(o_,(W,H),interpolation=cv2.INTER_LINEAR); m,l,e=q[...,0:1],q[...,1:2],q[...,2:3]
+        c0=(hx('#1c2350'),hx('#7f8ad0'))if i==0 else (hx('#2a3068'),hx('#a9b2ea')); c1=(hx('#40245e'),hx('#d0708a')) if i==0 else (hx('#5a2c62'),hx('#ffb27a')); dk,lt=[p*(1-g)+q_*g for p,q_ in zip(c0,c1)]; c=dk*(1-l)+lt*l*(.78 if g<=0 else .92); c=c+e*l*g*hx('#ffc050')*(.55+1.5*math.exp(-max(0,u_)*2.0)); wt=m*op*(np.clip((YY/H-.02)*1.6,.45,1)[...,None] if g<=0 else 1); a=a*(1-wt)+c*wt
     fl=max(0,1-abs(t-4.35)/.14)*.25+max(0,1-abs(t-8.4)/.14)*.16; return a+fl*hx('#c8d4ff')*(1-YY[...,None]/H*.6)
 def geo(o,fr,M,idx=None):
     V=o.V[fr]@M[:3,:3].T+M[:3,3]; tr=o.tri if idx is None else o.tri[idx]; L=o.tl.reshape(-1,3) if idx is None else o.tl.reshape(-1,3)[idx]; return V[tr].reshape(-1,9),(o.N[fr].astype(F)[L]@M[:3,:3].T).reshape(-1,9)
+PP,PN,PR,PM,inv,PK,nu=pieces(); uq=range(nu); print('pieces',nu,'triangles',len(PP),file=sys.stderr)
 SV=rg.normal(0,1,(len(uq),3)).astype(F); SP=rg.uniform(2,9,len(uq)); 
 def shards(t):
-    u=t-BURST; M=world(BURST-.001); P,N=geo(NY,f0-1,M,bt); P=P.reshape(-1,3,3).copy(); N=N.reshape(-1,3,3).copy(); c0=np.zeros((len(uq),3),F); ct=np.bincount(inv); tc=P.mean(1)
+    u=t-BURST; M=world(BURST-.001); P=PP@M[:3,:3].T+M[:3,3]; N=PN@M[:3,:3].T; c0=np.zeros((len(uq),3),F); ct=np.bincount(inv); tc=P.mean(1)
     for k in range(3): c0[:,k]=np.bincount(inv,tc[:,k])/ct
     o=np.array([.1,0,.2],F); d=c0-o; d/=np.linalg.norm(d,axis=1,keepdims=True)+1e-6; v=d*(4.2+2.2*np.abs(SV[:,:1]))+SV*.9; dr=(1-np.exp(-u*1.5))/1.5; mv=v*dr; mv[:,2]-=2.6*u*u; a=SP*dr*1.3; keep=np.ones(len(P),bool); sc=1-sm(u,.75,1.35)
     ax=SV/np.linalg.norm(SV,axis=1,keepdims=True); K=np.zeros((len(uq),3,3),F); K[:,0,1],K[:,0,2],K[:,1,0],K[:,1,2],K[:,2,0],K[:,2,1]=-ax[:,2],ax[:,1],ax[:,2],-ax[:,0],-ax[:,1],ax[:,0]; R=np.eye(3,dtype=F)[None]+np.sin(a)[:,None,None]*K+(1-np.cos(a))[:,None,None]*(K@K); R=R.astype(F)
@@ -82,22 +105,22 @@ def frame(fr):
     t=fr/FPS; fr_=min(fr,len(NY.V)-1); cm,sh=shotcam(t,fr); M=world(t); gold=t>=BURST+.03; g=sm(t,BURST,BURST+.4); r=np.random.default_rng(fr//2)      # lightning holds for two frames
     idx=np.arange(len(NY.tri)) if gold else body; P,N=geo(NY,fr_,M,idx); X=M@NY.X[fr_]@Mx(RZ(90),(-.30,0,-.42)); Pf,Nf=geo(FL,fr_,X); kd=np.where(np.isin(NY.mi[idx],EYES) & (t>EYE-.02),0,1) if not gold else np.zeros(len(idx),int); Ps=[P,Pf]; Ns=[N,Nf]; Ms=[NY.mi[idx],FL.mi+len(CN)]; Ks=[kd,np.full(len(Pf),2)]; Rs=[REST[idx],np.zeros((len(Pf),9),F)]
     u=t-BURST
-    if 0<=u<1.35: a,b=shards(t); Ps.append(a); Ns.append(b); Ms.append(NY.mi[bt]); Ks.append(np.full(len(a),3)); Rs.append(REST[bt])
+    if 0<=u<1.35: a,b=shards(t); Ps.append(a); Ns.append(b); Ms.append(PM); Ks.append(PK); Rs.append(PR)
     P,N,Mi,K,R=[np.ascontiguousarray(np.concatenate(q),ty) for q,ty in((Ps,F),(Ns,F),(Ms,np.int32),(Ks,np.int32),(Rs,F))]; C=np.ascontiguousarray(np.concatenate([CG if gold else CN,CF]),F)
     if t>EYE-.02 and not gold: C=C.copy(); C[EYES[1],3:6]*=2.2; C[EYES[2],3:6]*=2.0
     wx=-3.6+5.2*sm(t,SHELL+.02,SOLID)**.85 if t<SOLID+.1 else 9; wx=-9 if t<SHELL else wx; cr=0
     if t>7.9: cr=.28*sm(t,7.95,8.1)+.42*sm(t,8.55,8.7)+.60*sm(t,9.05,9.2)+1.6*sm(t,9.35,9.95)
-    pu=1+.35*math.sin(t*17); FXv=np.array([wx,cr,.0016+.0034*sm(t,8.5,9.95),(.85+.5*sm(t,9.2,10))*pu*.75,1.2],F)
+    pu=1+.35*math.sin(t*17); FXv=np.array([wx,cr,.0016+.0034*sm(t,8.5,9.95),(.85+.5*sm(t,9.2,10))*pu*.75,.12+1.0*math.exp(-max(0,t-BURST)*3.5)],F)
     if gold: Ls=lit(((5,-5,5),'#fff2d8',.72),((-4,5,3),'#ffc890',.62),((2,-2,-6),'#ffc060',.28)); A=(hx('#a89cc0')*.46,hx('#c89a88')*.34)
     else: Ls=lit(((3,-5,6),'#d8e2ff',1.15),((-4,5,2),'#a070ff',.65),((5,2,-3),'#4a7aff',.45)); A=(hx('#6878c8')*.55,hx('#4a4a90')*.50)
     if t>CATCH and t<SHELL: Ls[3:6]*=1+.35*r.random()
     w_,h_=W*SS,H*SS; out=np.empty((h_,w_,4),F); dp=np.empty((h_,w_),F); sc_=np.empty((h_,w_),F); AA=np.concatenate(A).astype(F); ctr=(M@np.array([0,0,.4,1],F))[:3].astype(F)
-    lib.draw(len(Mi),pp(P),pp(N),pp(Mi),pp(R),pp(K),pp(FXv),pp(C),pp(cm),w_,h_,pp(Ls),pp(AA),ctypes.c_float(-999),2048,ctypes.c_float(3.2),pp(ctr),pp(out),pp(dp),pp(sc_)); o=cv2.resize(np.minimum(out,3),(W,H),interpolation=cv2.INTER_AREA); al=o[...,3:]; bg=sky(t,sh); center=proj(cm,(M@np.array([.05,0,.35,1],F))[:3])
+    lib.draw(len(Mi),pp(P),pp(N),pp(Mi),pp(R),pp(K),pp(FXv),pp(C),pp(cm),w_,h_,pp(Ls),pp(AA),ctypes.c_float(-999),2048,ctypes.c_float(3.2),pp(ctr),pp(out),pp(dp),pp(sc_)); o=cv2.resize(np.minimum(out,3),(W,H),interpolation=cv2.INTER_AREA); al=o[...,3:]; center=proj(cm,(M@np.array([.05,0,.35,1],F))[:3]); bg=sky(t,sh,center)
     # ---- behind her
     if gold:
-        q=al[...,0]*(cv2.resize(sc_,(W,H),interpolation=cv2.INTER_AREA)>.9); s=cv2.resize(q,(W//4,H//4),interpolation=cv2.INTER_AREA); yo=np.roll(NS,-int(t*520),0); yo=cv2.resize(yo,(W//4,H//4)); fl=np.zeros_like(s); yy,xx=np.mgrid[:H//4,:W//4].astype(F)
-        for k in range(7): d=4+k*6.5; fl=np.maximum(fl,cv2.remap(s,xx+(yo-.5)*k*2.6,yy+d*(.35+yo*1.1),cv2.INTER_LINEAR)*(1-k/8.5))
-        au=cv2.resize(cv2.GaussianBlur(fl,(0,0),2.2),(W,H)); w2=cv2.resize(cv2.GaussianBlur(s,(0,0),16),(W,H)); pw=g*(1+.10*math.sin(t*21)); bg=bg+au[...,None]*hx('#ffa81a')*.62*pw+w2[...,None]*hx('#ff9018')*.55*pw
+        q=al[...,0]*(cv2.resize(sc_,(W,H),interpolation=cv2.INTER_AREA)>.9); s=np.ascontiguousarray(cv2.dilate(cv2.resize(q,(W//2,H//2),interpolation=cv2.INTER_AREA),np.ones((5,5),np.uint8)).astype(F)); fo=cm[12]/SS/center[2]; pop=1+.9*math.exp(-max(0,t-BURST-.05)*2.6); Lp=min(fo*1.02*pop,430)*(.93+.07*math.sin(t*19))/2
+        v=np.empty_like(s); fx.flame(W//2,H//2,pp(s),cf(t),cf(Lp),cf(-.25 if t>12.9 and t<BACK else 0),pp(v)); v=cv2.resize(cv2.GaussianBlur(v,(0,0),.8),(W,H),interpolation=cv2.INTER_CUBIC); st=lambda a,b:np.clip((v-a)/(b-a),0,1)[...,None]
+        A0,A1,A2=st(.0,.05),st(.27,.36),st(.60,.76); fc=hx('#ff5a08')*.85*(1-A1)+A1*hx('#ff9d14')*.95; fc=fc*(1-A2)+A2*hx('#ffcf4a')*1.05; pw=g*(1+.06*math.sin(t*21)); al_=A0*(.80+.15*A1)*min(1,pw); w2=cv2.resize(cv2.GaussianBlur(cv2.resize(A0[...,0],(W//4,H//4)),(0,0),13),(W,H)); bg=bg+w2[...,None]*hx('#ff8a18')*.30*pw; bg=bg*(1-al_)+fc*al_
     if t<CATCH+.12 and t>.2:      # the thunderbird's golden bolt, waiting
         ob=np.array([1.55+4.2*(1-sm(t,.2,1.95)),-.05,.05+.55*(1-sm(t,.2,1.9))]); px,py,z=proj(cm,ob); s=.40*cm[12]/SS/z; d=np.hypot(XX-px,YY-py); k=1-sm(t,CATCH,CATCH+.12); bl=np.exp(-(d/(s*.42))**2)*2.2+np.exp(-(d/(s*1.3))**2)*.55+np.exp(-(d/(s*3.2))**2)*.22; OB=(px,py,s,bl*k)
     if sh=='H':
