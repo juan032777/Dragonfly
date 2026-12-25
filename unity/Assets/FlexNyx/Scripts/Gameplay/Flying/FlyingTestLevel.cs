@@ -59,15 +59,6 @@ namespace FlexNyx.Gameplay.Flying
         readonly List<Pop> pops = new List<Pop>();
         string toast; float toastT;
 
-        // Power-ups: orb colours (HTML: blue Slow-Mo, violet Ghost, orange Magnet), auras, and charges for the bar.
-        static readonly Color SlowCol = new Color(0.4f, 0.78f, 1f), GhostCol = new Color(0.8f, 0.6f, 1f), MagnetCol = new Color(1f, 0.6f, 0.25f);
-        static Color PickupColor(FlyingRules.PickupKind k) => k == FlyingRules.PickupKind.SlowMo ? SlowCol : k == FlyingRules.PickupKind.Ghost ? GhostCol : MagnetCol;
-        Renderer ghostAura, magnetAura, slowAura;
-        float slowTint;
-        /// <summary>Charges for the tap-to-use power-up bar. The moth shop will fill these; the editor's C key adds one of each.</summary>
-        readonly int[] charges = new int[4];   // Slow-Mo, Ghost, Magnet, Infinite
-        const int InfiniteCharge = 3;
-        static readonly Color InfCol = new Color(1f, 0.82f, 0.2f);
         InfiniteForm form;
 
         float NyxX => gameW * tuning.nyxScreenXFraction;
@@ -90,7 +81,7 @@ namespace FlexNyx.Gameplay.Flying
             Application.targetFrameRate = 60; // phones default to 30
             nyx = new NyxFlight(tuning);
             fire = new FlexFire(tuning);
-            input = new FlyInput { IsOnFireButton = OnFireButton, IsOnUi = OnUi };
+            input = new FlyInput { IsOnFireButton = OnFireButton, IsOnUi = OnUi, IsOnGoldButton = OnGoldButton };
             art = PropSet.Load(ArtSet);
             fx = gameObject.AddComponent<LevelFx>();
             fire.Fired += () =>
@@ -107,7 +98,7 @@ namespace FlexNyx.Gameplay.Flying
             form = new GameObject("Infinite form").AddComponent<InfiniteForm>();
             form.transform.SetParent(transform, false);
             var nyxOnly = nyxRig != null ? (IEnumerable<Renderer>)nyxRig.Renderers : nyxRenderers.FindAll(r => flexBody == null || r.transform != flexBody);
-            form.Init(fx, nyxOnly);
+            form.Init(fx, nyxOnly, nyxRig);
             shotRoot = new GameObject("Shots").transform;
             shotRoot.SetParent(transform, false);
             dynamicRoot = new GameObject("Trees+Enemies+Moths").transform;
@@ -371,14 +362,6 @@ namespace FlexNyx.Gameplay.Flying
             rules.FrogLeaped += (x, y) => fx.Play("Croak", 0.8f, 0.1f);
             rules.JetWarn += (x, top) => fx.Play("Whoosh", 0.35f, 0.1f, 0.3f);
             rules.WispSpat += (x, y) => fx.Play("Shot", 0.35f, 0.15f, 0.1f);
-            rules.PickupGrabbed += (x, y, k) => PowerOn(k, ToWorld(x, y, -0.4f));
-            rules.GhostUsed += (x, y) =>
-            {
-                fx.Play("GhostPass", 0.9f, 0f);
-                fx.Burst(ToWorld(NyxX, nyx.Y, -0.4f), GhostCol, 22, 2.6f, 0.16f, 0.6f);
-                fx.Burst(ToWorld(x, y, -0.2f), new Color(0.45f, 0.8f, 0.35f), 26, 3.2f, 0.2f, 0.7f);   // the tree fades into leaves
-            };
-            rules.PowerFaded += k => { if (k == FlyingRules.PickupKind.SlowMo) fx.SetMusicPitch(1f); };
             rules.InfiniteStarted += () =>
             {
                 form.Begin();
@@ -392,6 +375,7 @@ namespace FlexNyx.Gameplay.Flying
                 fx.Burst(ToWorld(x, y, -0.3f), InfCol, 14, 3.2f, 0.14f, 0.5f);
                 fx.Burst(ToWorld(x, y, -0.2f), new Color(0.45f, 0.8f, 0.35f), 10, 2.6f, 0.16f, 0.6f);
             };
+            rules.FoeKilled += (x, y, big) => { ChargeJar(0.018f); if (rules.Infinite) form.Bang(ToWorld(x, y, -0.4f), 0.45f); };
             WireCourse(); if (JungleId) WireJungle();
             fx.SetMusicPitch(1f);
             fx.Play("LevelStart", 0.8f, 0f);
@@ -407,34 +391,6 @@ namespace FlexNyx.Gameplay.Flying
 
         void Toast(string msg) { toast = msg; toastT = 2.6f; }
 
-        /// <summary>Sound and sparkle for a power-up turning on (orb grabbed or charge tapped).</summary>
-        void PowerOn(FlyingRules.PickupKind k, Vector3 at)
-        {
-            var c = PickupColor(k);
-            fx.Play(k == FlyingRules.PickupKind.SlowMo ? "SlowMo" : k == FlyingRules.PickupKind.Ghost ? "Ghost" : "Magnet", 0.9f, 0f);
-            fx.Burst(at, c, 22, 3f, 0.15f, 0.6f);
-            if (k == FlyingRules.PickupKind.SlowMo) { fx.SetMusicPitch(0.82f); slowTint = 1f; }
-        }
-
-        void UseInfinite()
-        {
-            if (phase != Phase.Playing || charges[InfiniteCharge] <= 0 || rules.Infinite) return;
-            charges[InfiniteCharge]--;
-            rules.StartInfinite(1800);   // tapped from the bar: the rest of the level, at least 30 s
-        }
-
-        void UseCharge(FlyingRules.PickupKind k)
-        {
-            int i = (int)k;
-            if (phase != Phase.Playing || charges[i] <= 0) return;
-            if (k == FlyingRules.PickupKind.SlowMo && rules.SlowMo) return;
-            if (k == FlyingRules.PickupKind.Ghost && rules.GhostArmed) return;
-            if (k == FlyingRules.PickupKind.Magnet && rules.MagnetActive) return;
-            charges[i]--;
-            rules.Activate(k);
-            PowerOn(k, ToWorld(NyxX, nyx.Y, -0.4f));
-        }
-
         void Update()
         {
 #if UNITY_EDITOR
@@ -442,7 +398,7 @@ namespace FlexNyx.Gameplay.Flying
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.bKey.wasPressedThisFrame) { autopilot = !autopilot; Toast(autopilot ? "Autopilot on (B)" : "Autopilot off"); }
             if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
-            if (kb != null && kb.cKey.wasPressedThisFrame) { for (int i = 0; i < charges.Length; i++) charges[i]++; Toast("+1 charge of each power-up (C)"); }
+            if (kb != null && kb.cKey.wasPressedThisFrame) { FlexNyx.Save.GameState.Data.boosts.sawInfinite = true; FlexNyx.Save.GameState.Data.boosts.jar = 1f; Toast("Lightning jar filled (C)"); }
             if (kb != null && kb.jKey.wasPressedThisFrame && phase == Phase.Playing) rules.SpawnJar();
             FireTestKeys(kb);
             if (kb != null && kb.nKey.wasPressedThisFrame && phase == Phase.Playing) rules.SkipSection();
@@ -455,16 +411,8 @@ namespace FlexNyx.Gameplay.Flying
             if ((keys != null && (keys.escapeKey.wasPressedThisFrame || keys.pKey.wasPressedThisFrame)) ||
                 (pad != null && pad.startButton.wasPressedThisFrame))
                 SetPaused(phase != Phase.Paused);
-            // Controller: d-pad left / up / right use a Slow-Mo / Ghost / Magnet charge.
-            if (pad != null)
-            {
-                if (pad.dpad.left.wasPressedThisFrame) UseCharge(FlyingRules.PickupKind.SlowMo);
-                if (pad.dpad.up.wasPressedThisFrame) UseCharge(FlyingRules.PickupKind.Ghost);
-                if (pad.dpad.right.wasPressedThisFrame) UseCharge(FlyingRules.PickupKind.Magnet);
-                if (pad.dpad.down.wasPressedThisFrame) UseInfinite();
-            }
             UpdateWidth();
-            input.Poll();
+            input.Poll(); if (input.GoldPressed) goldPress = true;
             accumulator += Mathf.Min(Time.deltaTime, 0.1f);
             while (accumulator >= StepSeconds)
             {
@@ -508,8 +456,10 @@ namespace FlexNyx.Gameplay.Flying
             ClampCourseFlight();
             if (nyx.OutOfBounds(gameH) && (rules.Invincible > 0 || rules.Infinite)) nyx.ClampInside(gameH);
             fire.Step(NyxX, nyx.Y, gameW + 40f);
+            GoldStep();
             rules.Step(NyxX, nyx.Y, fire.Shots);
             StepBoss();
+            GoldStepped();
             ScrollScenery(rules.Speed);
 
             if (phase == Phase.Cleared) return;
@@ -560,7 +510,6 @@ namespace FlexNyx.Gameplay.Flying
                 FlyingRules.Moth best = null;
                 foreach (var m in rules.moths) if (m.x > x && (best == null || m.x < best.x)) best = m;
                 if (best != null) target = best.y;
-                foreach (var o in rules.pickups) if (o.x > x && o.x < x + 300f) { target = o.y + o.Bob; break; }
             }
             if (rules.jar != null && rules.jar.x > x - 10f) target = rules.jar.y + rules.jar.Bob;   // always go for the jar
             if (autoCool > 0) autoCool--;
@@ -725,54 +674,6 @@ namespace FlexNyx.Gameplay.Flying
             return v;
         }
 
-        Transform MakePickup(FlyingRules.PickupKind k)
-        {
-            string name = k == FlyingRules.PickupKind.SlowMo ? "SlowMoOrb" : k == FlyingRules.PickupKind.Ghost ? "GhostOrb" : "MagnetOrb";
-            var v = Model(name, dynamicRoot);
-            var c = PickupColor(k);
-            if (v == null)
-            {
-                v = Prim(PrimitiveType.Sphere, dynamicRoot, Mat(c, 0.8f, c * 1.8f));
-                v.localScale = Vector3.one * 0.42f;
-            }
-            else v.localScale = Vector3.one * 0.8f;   // a bit bigger than the hit area so the icon reads on a phone
-            fx.Glow(v, new Color(c.r, c.g, c.b, 0.55f), 1.4f);
-            return v;
-        }
-
-        /// <summary>Ghost: a violet shimmer round Nyx. Magnet: an orange glow with sparks pulled in. Slow-Mo: a cool blue halo.</summary>
-        void SyncAuras(float now)
-        {
-            var at = ToWorld(NyxX, nyx.Y, -0.35f);
-            if (ghostAura == null)
-            {
-                ghostAura = fx.Glow(transform, GhostCol, 1.6f);
-                magnetAura = fx.Glow(transform, MagnetCol, 1.9f);
-                slowAura = fx.Glow(transform, SlowCol, 2.2f);
-            }
-            bool playing = phase == Phase.Playing || phase == Phase.Paused;
-            float pulse = 0.5f + 0.5f * Mathf.Sin(now * 5f);
-            ghostAura.enabled = playing && rules.GhostArmed;
-            ghostAura.transform.position = at;
-            ghostAura.transform.localScale = Vector3.one * (1.4f + 0.15f * pulse);
-            LevelFx.SetGlow(ghostAura, new Color(GhostCol.r, GhostCol.g, GhostCol.b, 0.35f + 0.2f * pulse));
-            magnetAura.enabled = playing && rules.MagnetActive;
-            magnetAura.transform.position = at;
-            LevelFx.SetGlow(magnetAura, new Color(MagnetCol.r, MagnetCol.g, MagnetCol.b, 0.25f + 0.15f * pulse));
-            slowAura.enabled = playing && rules.SlowMo;
-            slowAura.transform.position = at;
-            LevelFx.SetGlow(slowAura, new Color(SlowCol.r, SlowCol.g, SlowCol.b, 0.18f + 0.08f * pulse));
-            if (phase != Phase.Playing) return;
-            // Motes: ghost wisps trail off, magnet sparks fly in from a ring.
-            if (rules.GhostArmed && Random.value < 0.35f)
-                fx.Mote(at + (Vector3)Random.insideUnitCircle * 0.35f, new Vector3(-1.2f, 0.25f, 0f), new Color(0.85f, 0.7f, 1f, 0.8f), 0.12f, 0.6f);
-            if (rules.MagnetActive && Random.value < 0.5f)
-            {
-                var dir = (Vector3)Random.insideUnitCircle.normalized;
-                fx.Mote(at + dir * 1.1f, -dir * 2.2f, MagnetCol, 0.09f, 0.45f);
-            }
-        }
-
         void SyncViews()
         {
             float now = Time.time;
@@ -784,7 +685,7 @@ namespace FlexNyx.Gameplay.Flying
 
             nyxRoot.position = ToWorld(NyxX, nyx.Y);
             nyxRoot.rotation = Quaternion.Euler(0f, 0f, Mathf.Clamp(-nyx.VY * 3f, -30f, 30f));
-            float flap = Mathf.Sin(now * (rules.SlowMo ? 28f : 45f)) * 35f;
+            float flap = Mathf.Sin(now * 45f) * 35f;
             for (int i = 0; i < wings.Count; i++)
                 wings[i].localRotation = Quaternion.Euler(i % 2 == 0 ? flap : -flap, 0f, 0f);
             int inv = rules.Invincible;
@@ -838,13 +739,7 @@ namespace FlexNyx.Gameplay.Flying
                 m.view.position = ToWorld(m.x, m.y + Mathf.Sin(m.ph * 2f) * 6f, -0.2f);
                 m.view.rotation = Quaternion.Euler(0f, Mathf.Sin(m.ph * 4f) * 30f, Mathf.Sin(now * 6f + m.ph) * 12f);
             }
-            foreach (var o in rules.pickups)
-            {
-                if (o.view == null) o.view = MakePickup(o.kind);
-                o.view.position = ToWorld(o.x, o.y + o.Bob, -0.2f);
-                o.view.rotation = Quaternion.Euler(0f, Mathf.Sin(now * 1.6f + o.ph) * 25f, Mathf.Sin(now * 2f + o.ph) * 8f);
-            }
-            SyncAuras(now);
+            SyncGold();
             SyncBoss();
             SyncCourse(now);
             if (rules.jar != null)
@@ -864,7 +759,7 @@ namespace FlexNyx.Gameplay.Flying
             if (rules.Infinite || form.Active)
             {
                 if (phase == Phase.Playing || phase == Phase.Cleared || phase == Phase.GameOver)
-                    form.Tick(rules.InfiniteFrame / 60f, ToWorld(NyxX, nyx.Y, -0.35f), rules.Speed * 60f / ppu);
+                    form.Tick(rules.InfiniteFrame / 60f, ToWorld(NyxX, nyx.Y, nyxRig != null ? 0f : -0.35f), rules.Speed * 60f / ppu);
                 shake = Mathf.Max(shake, form.TakeShake());
             }
             foreach (var w in rules.winds)
@@ -896,7 +791,6 @@ namespace FlexNyx.Gameplay.Flying
             }
             if (toastT > 0f) toastT -= Time.deltaTime;
             if (hurtFlash > 0f) hurtFlash -= Time.deltaTime;
-            slowTint = Mathf.MoveTowards(slowTint, rules.SlowMo ? 0.6f : 0f, Time.deltaTime * 1.5f);
 
             // Hurt enemies flash and jolt.
             foreach (var e in rules.foes)
@@ -907,63 +801,18 @@ namespace FlexNyx.Gameplay.Flying
 
         float UiScale => Screen.height / RefScreenHeight;
 
-        static Texture2D edgeTex;
-        /// <summary>Clear in the middle, solid at the edges (a vignette for screen tints).</summary>
-        static Texture2D EdgeTex()
-        {
-            if (edgeTex != null) return edgeTex;
-            const int n = 64;
-            edgeTex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float dx = Mathf.Abs((x + 0.5f) / n * 2f - 1f), dy = Mathf.Abs((y + 0.5f) / n * 2f - 1f);
-                    float d = Mathf.Max(dx, dy);
-                    edgeTex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, (d - 0.45f) / 0.55f)));
-                }
-            edgeTex.Apply();
-            return edgeTex;
-        }
-
-        GUIStyle badge;
-        /// <summary>
-        /// Power-up bar (HTML #powerupBar): a badge for each power-up that is on, with its time left, and a TAP badge
-        /// for each stored charge. Sits under the moth counter.
-        /// </summary>
+        /// <summary>The badges under the moth counter, and the gold button.</summary>
         void PowerBar(float w)
         {
             uiRects.Clear();
             if (phase != Phase.Playing && phase != Phase.Ready) return;
             uiRects.Add(new Rect(w - 66, 40, 50, 30));
-            if (badge == null)
+            if (rules.WindActive)
             {
-                badge = new GUIStyle(GUI.skin.box) { fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, richText = true };
-                badge.normal.background = Texture2D.whiteTexture;
+                var r = new Rect(16f, 118f, 112f, 26f); var c0 = GUI.color; var col = new Color(0.62f, 0.9f, 1f); GUI.color = new Color(0.04f, 0.06f, 0.1f, 0.72f); GUI.DrawTexture(r, Texture2D.whiteTexture); GUI.color = new Color(col.r, col.g, col.b, 0.35f); GUI.DrawTexture(new Rect(r.x, r.y, r.width * rules.WindLeft, r.height), Texture2D.whiteTexture); GUI.color = c0;
+                var st = new GUIStyle(hint) { fontSize = 12, wordWrap = false, clipping = TextClipping.Overflow }; st.normal.textColor = Color.Lerp(col, Color.white, 0.45f); GUI.Label(r, $"WIND {Mathf.CeilToInt(rules.WindLeft * 7f)}s", st);
             }
-            float x = 16f, y = 118f;
-
-            void Badge(string text, Color col, float fill, bool tap, FlyingRules.PickupKind? use)
-            {
-                var r = new Rect(x, y, 112f, 26f);
-                var c0 = GUI.color;
-                GUI.color = new Color(0.04f, 0.06f, 0.1f, 0.72f); GUI.DrawTexture(r, Texture2D.whiteTexture);
-                if (fill > 0f) { GUI.color = new Color(col.r, col.g, col.b, 0.35f); GUI.DrawTexture(new Rect(r.x, r.y, r.width * fill, r.height), Texture2D.whiteTexture); }
-                GUI.color = col; GUI.DrawTexture(new Rect(r.x, r.yMax - 2f, r.width, 2f), Texture2D.whiteTexture);
-                GUI.color = c0;
-                var st = new GUIStyle(hint) { fontSize = 12, wordWrap = false, clipping = TextClipping.Overflow }; st.normal.textColor = Color.Lerp(col, Color.white, 0.45f);
-                GUI.Label(r, text, st);
-                if (tap) { uiRects.Add(r); if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { if (use.HasValue) UseCharge(use.Value); else UseInfinite(); } }
-                x += 118f;
-            }
-            if (rules.Infinite) Badge($"INFINITE {rules.InfiniteSecondsLeft}s", InfCol, rules.InfiniteLeft, false, null);
-            else if (charges[InfiniteCharge] > 0) { Badge($"INFINITE · TAP x{charges[InfiniteCharge]}", InfCol, 0f, true, null); }
-            if (rules.WindActive) Badge($"WIND {Mathf.CeilToInt(rules.WindLeft * 7f)}s", new Color(0.62f, 0.9f, 1f), rules.WindLeft, false, null);
-            if (rules.SlowMo) Badge($"SLOW {Mathf.CeilToInt(rules.SlowLeft * 8f)}s", SlowCol, rules.SlowLeft, false, null);
-            else if (charges[0] > 0) Badge($"SLOW · TAP x{charges[0]}", SlowCol, 0f, true, FlyingRules.PickupKind.SlowMo);
-            if (rules.GhostArmed) Badge("GHOST READY", GhostCol, 1f, false, null);
-            else if (charges[1] > 0) Badge($"GHOST · TAP x{charges[1]}", GhostCol, 0f, true, FlyingRules.PickupKind.Ghost);
-            if (rules.MagnetActive) Badge($"MAGNET {Mathf.CeilToInt(rules.MagnetLeft * 6f)}s", MagnetCol, rules.MagnetLeft, false, null);
-            else if (charges[2] > 0) Badge($"MAGNET · TAP x{charges[2]}", MagnetCol, 0f, true, FlyingRules.PickupKind.Magnet);
+            GoldButton(w);
         }
 
         // FIRE button: HTML ffBtn at (W-66, H-150), radius 34, touch radius 34+14.
@@ -1015,13 +864,6 @@ namespace FlexNyx.Gameplay.Flying
             if (rules.Course) combo += $"   <color=#ffdc73>Pages {CountBits(rules.PagesFound)}/3</color>";
             GUI.Label(new Rect(16, 72, 520, 24), $"{time}<color=#ff7a9a>{hearts}</color>   Moths {rules.RunMoths}{combo}", label);
 
-            if (slowTint > 0.01f)
-            {
-                // Slow-Mo: a cool blue wash at the screen edges.
-                var c0 = GUI.color; GUI.color = new Color(0.25f, 0.55f, 1f, slowTint * 0.45f);
-                GUI.DrawTexture(new Rect(0, 0, w, RefScreenHeight), EdgeTex(), ScaleMode.StretchToFill);
-                GUI.color = c0;
-            }
             if (form != null && form.Flash > 0.01f)
             {
                 var cf = GUI.color; GUI.color = new Color(1f, 0.98f, 0.9f, form.Flash);

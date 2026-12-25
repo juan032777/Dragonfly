@@ -1,17 +1,18 @@
 // Sparks, light trails, shines, music notes, smoke and streaks of the story movies. Drawn over the finished picture, hidden by what stands in front.
 Shader "FlexNyx/Movie Effects"
 {
+    Properties { _ZT ("Depth test", Float) = 8 _Gam ("Game colours", Float) = 0 }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent" }
         Pass
         {
-            Cull Off ZWrite Off ZTest Always Blend One OneMinusSrcAlpha
+            Cull Off ZWrite Off ZTest [_ZT] Blend One OneMinusSrcAlpha ColorMask RGB
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            TEXTURE2D(_Pic); float4 _MvEye, _MvFwd; float _MvT, _DepOn;
+            TEXTURE2D(_Pic); float4 _MvEye, _MvFwd; float _MvT, _DepOn, _Gam;
             struct A { float4 p : POSITION; float4 c : COLOR; float4 a : TEXCOORD0; float4 b : TEXCOORD1; };      // a = place in film pixels (x, y), two sizes; b = colour of the core, kind + room before it counts as hidden
             struct V { float4 p : SV_POSITION; float4 c : TEXCOORD0; float4 a : TEXCOORD1; float4 b : TEXCOORD2; float2 z : TEXCOORD3; nointerpolation float k : TEXCOORD4; };
             V vert(A i) { V o; o.p = mul(UNITY_MATRIX_VP, float4(i.p.xyz, 1)); o.c = i.c; o.a = i.a; o.b = i.b; o.z = float2(dot(i.p.xyz - _MvEye.xyz, _MvFwd.xyz), frac(i.p.w) * 100); o.k = floor(i.p.w + 0.0001); return o; }
@@ -30,7 +31,7 @@ Shader "FlexNyx/Movie Effects"
                     float L = i.a.z, w0 = i.a.w * 0.5; float in_ = saturate(p.x + 0.5) * saturate(L - p.x + 0.5) * saturate(w0 - abs(p.y) + 0.5); g = i.b.rgb * (in_ * i.c.a);
                     float h = 0; float3 s = float3(3, 9, 24), w = float3(1.2, 0.8, 0.4); for (int j = 0; j < 3; j++) { float q = 1 / (1.41421 * s[j]); h += w[j] * 0.25 * (Erf((L - p.x) * q) + Erf(p.x * q)) * (Erf((p.y + w0) * q) - Erf((p.y - w0) * q)); } g += i.c.rgb * (h * i.c.a);
                 }
-                else if (k == 2) g = i.c.rgb * (exp(-dot(p, p)) * i.c.a);                                                     // soft light
+                else if (k == 2) g = i.c.rgb * (max(0, exp(-dot(p, p)) - 0.006) * i.c.a);                                                     // soft light
                 else if (k == 3)
                 {   // music note, r pixels big in z
                     float r = i.a.z; float2 q = p / r; float2 e = q - float2(-0.12, 0.42); e = float2(e.x * 0.9397 - e.y * 0.342, e.x * 0.342 + e.y * 0.9397); float d = (length(e / float2(0.24, 0.18)) - 1) * 0.2;
@@ -42,9 +43,13 @@ Shader "FlexNyx/Movie Effects"
                 else if (k == 6) { float u = p.y, wd = 1 - 0.55 * saturate(u); g = i.c.rgb * (pow(saturate(1.25 - abs(p.x) / wd), 1.3) * smoothstep(-0.05, 0.02, u) * i.c.a); }      // the light from the ship
                 else if (k == 7) { float q = (length(p) - i.a.z) / i.a.w; g = i.c.rgb * (exp(-q * q) * i.c.a); }             // ring that flies out
                 else if (k == 8) { float R = i.a.z, d = length(p); al = saturate((R - d) / 8) * (0.36 + 0.10 * sin(p.y * 0.22 + _MvT * 4 + sin(p.x * 0.05 + _MvT * 2) * 2)); g = i.c.rgb * al * 0.9; }   // seen through water
+                else if (k == 11)
+                {   // sharp star with four points, r in z
+                    float r = i.a.z; float2 q = abs(p) / r; if (q.x < q.y) q = q.yx; float d = dot(q - float2(1, 0), float2(0.1289, 0.9917)); float2 e = q - float2(1, 0), f = float2(-0.885, 0.115); float m = saturate(0.5 - d * r) * i.c.a, x = d > 0 ? length(e - f * saturate(dot(e, f) / 0.7965)) * r : 0; g = i.b.rgb * m; al = 0.7 * m; float ed = saturate(1 - length(p) / (r + min(48, r * 1.4))); ed *= ed * (3 - 2 * ed); if (_Gam > 0.5) ed *= 0.4; g += i.c.rgb * (i.c.a * ed * (0.5 * exp(-x * x / 18) + 0.32 * exp(-x * x / 160) + 0.10 * exp(-x * x / 900)));
+                }
                 else if (k == 9) g = i.c.rgb * (saturate(1.15 - abs(p.x)) * smoothstep(1, 0.75, abs(p.x)) * i.c.a);           // the pulling beam
                 else { float d = abs(length(p) - i.a.z); g = i.c.rgb * (saturate(i.a.w * 0.5 - d + 0.5) * i.c.a); al = 0; }      // thin circle
-                return float4(g * hide, al * hide);
+                if (_Gam > 0.5) g = pow(max(g - 0.03, 0), 0.7) * 0.85; return float4(g * hide, al * hide);
             }
             ENDHLSL
         }

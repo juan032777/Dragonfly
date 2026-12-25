@@ -39,7 +39,7 @@ namespace FlexNyx.Gameplay.Realm
             var sun = new GameObject("Sun").AddComponent<Light>(); sun.transform.SetParent(transform, false); RealmLight.Day(cam, sun); shine = new RealmShine(cam, transform, save.glow);
             MakeMaterials(); land.Build(transform, ground); BuildWaterAndSky(); BuildLandmarks();
             plants = new RealmPlants(); var single = new HashSet<string>(map.breaks) { "Moth" }; plants.Load(props, still, sway, bob, single);
-            SetUpBreakables(); SetUpMoths(); BuildLanterns(); BuildPlayer(); SetUpGreys(); SetUpBeasts(); SetUpGuns(); SetUpDrop(); SetUpHome(); SetUpLife(); SetUpFinds(); SetUpShip(); SetUpTalkers(); SetUpTime(); SetUpNight(); SetUpStorm(); SetUpMap(); SetUpCamps(); SetUpGiant(); SetUpTree(); SetUpBog(); SetUpWeapons(); SetUpOutfits(); SetUpFun(); SetUpExtras(); SetUpSurprises(); SetUpTrail(); GameState.Saving += CountAll; GameState.CanAutosave = CalmNow;
+            SetUpBreakables(); SetUpMoths(); BuildLanterns(); BuildPlayer(); SetUpGreys(); SetUpBeasts(); SetUpGuns(); SetUpDrop(); SetUpHome(); SetUpLife(); SetUpFinds(); SetUpShip(); SetUpTalkers(); SetUpTime(); SetUpNight(); SetUpStorm(); SetUpMap(); SetUpCamps(); SetUpGiant(); SetUpTree(); SetUpBog(); SetUpWeapons(); SetUpOutfits(); SetUpFun(); SetUpExtras(); SetUpSurprises(); SetUpTrail(); SetUpCracks(); GameState.Saving += CountAll; GameState.CanAutosave = CalmNow;
 
             sim = new HubFlight(tuning) { GroundHeight = (x, z) => solids.Floor(x, z, sim.Position.y + 0.6f) };
             walk = new RealmWalk(solids, land) { glide = Did(Big_.Glide) }; input = new RealmInput { UiScale = () => UiScale, RoleAt = RoleAt };
@@ -51,7 +51,7 @@ namespace FlexNyx.Gameplay.Realm
 
         /// <summary>Raise this when a new test version should start everyone from the beginning again.</summary>
         const int Build = 5;
-        void NewRun() { NewFinds(); save.build = Build; save.dayStart = Now; save.sawNight = save.folkFriend = save.trickster = save.foxGift = save.note = save.shell = save.pearl = save.sawFalls = save.groveChest = save.thunder = save.sawStorm = save.sawHunt = save.toldStone = save.stoneChest = false; save.feathers = save.stones = save.heartPieces = save.bigs = save.looks = save.hearts9 = save.drawings = save.waveMedal = save.saved = save.geraldFlights = save.crab = save.crabBest = save.crabTune = save.crabDay = save.trail = 0; save.trailBest = 0f; save.crabGift = false; save.hordeBest = 0f; save.gunsKnown = 0; save.gunGift = false; save.explored.Clear(); save.blooms = save.fliesCaught = 0; save.lantern = -1; save.lit.Clear(); save.seen.Clear(); save.moths.Clear(); save.runTime = 0f; save.welcomed = save.awake = save.beam = save.shipDown = save.boarded = save.page = save.lunch = false; save.ships = save.dropsWon = save.follow = save.clues = save.campsBeaten = save.aliens = save.creatures = save.heartsLost = save.runMoths = save.souls = save.golden = save.soulsEaten = 0; save.gun0 = save.gun1 = -1; save.ammo0 = save.ammo1 = 0; GameState.MarkDirty(); }
+        void NewRun() { NewFinds(); save.build = Build; save.dayStart = Now; save.sawNight = save.folkFriend = save.trickster = save.foxGift = save.note = save.shell = save.pearl = save.sawFalls = save.groveChest = save.thunder = save.sawStorm = save.sawHunt = save.toldStone = save.stoneChest = false; save.feathers = save.stones = save.heartPieces = save.bigs = save.looks = save.hearts9 = save.drawings = save.waveMedal = save.saved = save.geraldFlights = save.crab = save.crabBest = save.crabTune = save.crabDay = save.trail = 0; save.trailBest = 0f; save.crabGift = false; save.hordeBest = 0f; save.cracks = 0; save.gunsKnown = 0; save.gunGift = false; save.explored.Clear(); save.blooms = save.fliesCaught = 0; save.lantern = -1; save.lit.Clear(); save.seen.Clear(); save.moths.Clear(); save.runTime = 0f; save.welcomed = save.awake = save.beam = save.shipDown = save.boarded = save.page = save.lunch = false; save.ships = save.dropsWon = save.follow = save.clues = save.campsBeaten = save.aliens = save.creatures = save.heartsLost = save.runMoths = save.souls = save.golden = save.soulsEaten = 0; save.gun0 = save.gun1 = -1; save.ammo0 = save.ammo1 = 0; GameState.MarkDirty(); }
 
         // ---------------------------------------------------------------- building
 
@@ -151,7 +151,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void Update()
         {
-            float dt = Mathf.Min(Time.deltaTime, 0.05f); input.Poll(dt); if (input.PausePressed && (paused || scene <= 0f && glance <= 0f)) paused = !paused; if (input.BagPressed && ride == null) OpenBag();
+            if (goldFilm) return; float dt = Mathf.Min(Time.deltaTime, 0.05f); input.Poll(dt); if (input.PausePressed && (paused || scene <= 0f && glance <= 0f)) paused = !paused; if (input.BagPressed && ride == null) OpenBag();
             if (testKeys) TestKeys();
             BotStep(dt); TrailBot(dt); StepBlack(dt); if (!paused) StepTalk(dt);
             if (scene > 0f) StepScene(dt);
@@ -161,7 +161,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 modeT += dt; playT += dt; save.runTime += dt; if (safeT > 0f) safeT -= dt;
                 switch (mode) { case Mode.Fly: if (BirdHas) Carried(dt); else Fly(dt); break; case Mode.Landing: Landing(dt); break; case Mode.Walk: if (gunner != null) Gunner(dt); else Walk(dt); break; case Mode.Mounting: Mounting(dt); break; case Mode.Rescue: Rescue(dt); break; }
-                StepMount(dt); StepItems(dt); StepSpecials(dt); StepTractor(dt); StepLoose(dt); StepShots(dt); StepFight(dt); StepBeasts(dt); StepGuns(dt); StepSouls(dt); StepNyx(dt); if (place == Place.Out) { StepPull(dt); StepDrop(dt); StepFinds(dt); StepWorld(dt); StepShipOut(dt); StepTalkers(dt); StepNight(dt); StepStorm(dt); StepPrize(dt); StepMap(dt); StepCamps(dt); StepGiant(dt); StepTree(dt); StepBog(dt); StepWeapons(dt); StepSurprises(dt); StepBeats(dt); StepConga(dt, Me); StepSurf(dt, Me); StepLessons(dt, Me); StepConcert(dt, Me); StepExtras(dt); StepOutfits(dt); StepIntro(); StepHow(); StepCampLook(dt); } else { if (bigT > 0f) bigT -= dt; if (shake > 0f) shake -= dt; } StepPlaces(dt); StepRest(); StepGoals(dt); StepHud(dt);
+                StepMount(dt); StepGold(dt); StepSpecials(dt); StepTractor(dt); StepLoose(dt); StepShots(dt); StepFight(dt); StepBeasts(dt); StepGuns(dt); StepSouls(dt); StepNyx(dt); if (place == Place.Out) { StepPull(dt); StepDrop(dt); StepFinds(dt); StepWorld(dt); StepShipOut(dt); StepTalkers(dt); StepNight(dt); StepStorm(dt); StepPrize(dt); StepMap(dt); StepCamps(dt); StepGiant(dt); StepTree(dt); StepBog(dt); StepWeapons(dt); StepSurprises(dt); StepBeats(dt); StepConga(dt, Me); StepSurf(dt, Me); StepLessons(dt, Me); StepConcert(dt, Me); StepExtras(dt); StepOutfits(dt); StepIntro(); StepHow(); StepCampLook(dt); } else { if (bigT > 0f) bigT -= dt; if (shake > 0f) shake -= dt; } StepPlaces(dt); StepRest(); StepGoals(dt); StepHud(dt);
             }
             StepSnap(); if (!paused) DrawStorm(dt); StepTime(dt); shine.Step(fps, mood, place == Place.Out ? RealmLight.Dark : 0f); sky.position = cam.transform.position; if (place == Place.Trail) DrawClumps(); SendLamps(); DrawSwarm(dt); DrawNight(dt); if (place == Place.Out) { land.Update(cam.transform.position); plants.Draw(cam, scene > 0f || results || glance > 0f ? sceneLook : Me + Vector3.up); }
             fps = Mathf.Lerp(fps, 1f / Mathf.Max(0.001f, Time.unscaledDeltaTime), 0.04f);
@@ -276,8 +276,8 @@ namespace FlexNyx.Gameplay.Realm
         void FlyCamera(float dt)
         {
             if (input.Looking) flyLook = Mathf.Repeat(flyLook + input.Look.x + 180f, 360f) - 180f; else flyLook = Mathf.Lerp(flyLook, 0f, 1f - Mathf.Exp(-2.5f * dt));
-            float fast = Mathf.InverseLerp(tuning.cruiseSpeed, tuning.cruiseSpeed * tuning.boostMultiplier, sim.Speed), back = tuning.camBack + 3f * fast; Vector3 dir = HubFlight.Dir(sim.Yaw + flyLook, sim.Pitch * 0.45f);
-            Aim(sim.Position - dir * back + Vector3.up * tuning.camUp, sim.Position + HubFlight.Dir(sim.Yaw + flyLook, 0f) * 6f + Vector3.up * 0.6f, sim.Position + Vector3.up * 0.8f, 6.5f, dt); cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Fov + 7f * fast, 4f * dt); camYaw = sim.Yaw;
+            float fast = Mathf.InverseLerp(tuning.cruiseSpeed, tuning.cruiseSpeed * tuning.boostMultiplier, sim.Speed), back = tuning.camBack + (Golden ? 4.6f : 3f) * fast + (Golden ? 1.2f : 0f); Vector3 dir = HubFlight.Dir(sim.Yaw + flyLook, sim.Pitch * 0.45f);
+            Aim(sim.Position - dir * back + Vector3.up * tuning.camUp, sim.Position + HubFlight.Dir(sim.Yaw + flyLook, 0f) * 6f + Vector3.up * 0.6f, sim.Position + Vector3.up * 0.8f, 6.5f, dt); cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Fov + (Golden ? 13f : 7f) * fast, 4f * dt); camYaw = sim.Yaw;
         }
 
         Vector3 WalkCameraWant() { Vector3 look = walk.Position + Vector3.up * 1.35f; return look - Quaternion.Euler(14f - 9f * KingView + camPitch, camYaw, 0f) * Vector3.forward * (mount != null ? 10.5f : 6.0f + 1.6f * KingView) + Vector3.up * (mount != null ? 2.2f : 0.5f); }
@@ -322,11 +322,11 @@ namespace FlexNyx.Gameplay.Realm
 
         void StepWorld(float dt)
         {
-            Vector3 me = Me + Vector3.up * (mode == Mode.Fly ? 0f : 0.9f); float reach = mode == Mode.Fly ? 3.4f : 1.7f;
+            Vector3 me = Me + Vector3.up * (mode == Mode.Fly ? 0f : 0.9f); float reach = mode == Mode.Fly ? 5.2f : 3.0f;      // moths near her come along by themselves
             for (int i = 0; i < moths.Count; i++)
             {
                 var m = moths[i]; if (Night || m.gone || (m.pos - me).sqrMagnitude > reach * reach) continue;
-                plants.Show(m, false); save.moths.Add(i); GameState.AddMoths(1); mothCount++; save.runMoths++; mothFlash = 1.4f; fx.Play("Moth", 0.7f, 0.08f); fx.Burst(m.pos, new Color(0.8f, 0.7f, 1f), 8, 2f, 0.25f, 0.45f);
+                plants.Show(m, false); save.moths.Add(i); GameState.AddMoths(Golden ? 2 : 1); mothCount += Golden ? 2 : 1; save.runMoths++; mothFlash = 1.4f; fx.Play("Moth", 0.7f, 0.08f); fx.Burst(m.pos, new Color(0.8f, 0.7f, 1f), 8, 2f, 0.25f, 0.45f);
             }
             for (int i = 0; i < lanterns.Count; i++)
             {
@@ -378,6 +378,7 @@ namespace FlexNyx.Gameplay.Realm
             if (kb.uKey.wasPressedThisFrame && !kb.shiftKey.isPressed) for (int i = 0; i < 8; i++) AddSoul(Me + Quaternion.Euler(0f, camYaw + i * 16f - 56f, 0f) * Vector3.forward * (5f + i % 3 * 1.5f) + Vector3.up, i % 2 == 1, mode == Mode.Fly);     // eight souls
             if (kb.jKey.wasPressedThisFrame && !kb.shiftKey.isPressed) { flexRig?.LightGems(true); rider?.LightGems(true); }      // all four Heartglows, just to look at
             if (kb.cKey.wasPressedThisFrame) camYaw += 45f;
+            if (kb.backslashKey.wasPressedThisFrame) { if (kb.shiftKey.isPressed) { var c = cracks[crackTour++ % cracks.Count]; Vector3 to = c.pos + new Vector3(0f, 0f, -9f); to.y = solids.Floor(to.x, to.z, c.pos.y + 3f); StandAt(to, 0f); land.Update(to, true); } else FillJar(null); }      // backslash: the lightning jar is full; shift+backslash: the next rock with gold cracks
             if (kb.oKey.wasPressedThisFrame) { System.IO.Directory.CreateDirectory("Builds/shots"); ScreenCapture.CaptureScreenshot($"Builds/shots/{System.DateTime.Now:HHmmss}.png"); }
             if (kb.gKey.wasPressedThisFrame)      // try-out spots: log on foot, flying into the log, castle gate, near a crate, high up, over deep water
             {

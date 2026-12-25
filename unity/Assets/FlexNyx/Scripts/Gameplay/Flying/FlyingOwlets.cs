@@ -20,7 +20,7 @@ namespace FlexNyx.Gameplay.Flying
         /// <summary>vy above 0 or below: swooping. cool: frames of staring left. ty: 1 once it is staring.</summary>
         void StepOwlet(Foe e, float s, float nx, float ny)
         {
-            float slow = SlowMo ? 0.4f : 1f;
+            const float slow = 1f;
             if (e.diving) { e.x += e.vx * slow; e.y += e.vy * slow; if (e.y > gameH + 40f || e.y < -60f) e.dead = true; return; }
             float stop = nx + OwletAhead(nx);
             if (e.ty < 1f)

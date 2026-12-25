@@ -50,13 +50,13 @@ namespace FlexNyx.Gameplay.Flying
             VineAt(4800f, 430f, 0.62f, 0.032f); PageAt(4960f, 110f, 0); MothAt(4880f, 200f); MothAt(4920f, 150f); VineAt(5120f, 330f, 0.4f, 0.03f, 2f); Up(5120f, 660f);
             Parrots(5420f, 380f); Trail(5480f, 620f, 5760f, 620f, 5);
             // The joke: he throws the wrong thing.
-            Up(6080f, 600f); MonkeyAt(6080f, 538f, 70, true); Orb(5900f, 360f, PickupKind.SlowMo);
+            Up(6080f, 600f); MonkeyAt(6080f, 538f, 70, true); MothAt(5900f, 360f, true);
 
             // 3. The leaf tunnel: vines swing across in turn, and one of them has eyes.
             LanternAt(6420f); float[] ph = { 0f, 1.6f, 3.1f, 4.7f, 0.8f, 2.4f }; for (int i = 0; i < 6; i++) { float w = 6700f + i * 270f; VineAt(w, 420f + (i % 2) * 70f, 0.55f, 0.031f + i * 0.0007f, ph[i]); Up(w + 135f, 690f - (i % 3) * 30f); Trail(w - 40f, 590f - (i % 2) * 60f, w + 130f, 560f, 3); }
             SnakeAt(8480f, 250f, 520f); Trail(8420f, 690f, 8640f, 640f, 4); FruitAt(8760f, 400f, 34f); SnakeAt(9080f, 210f, 470f); Up(9080f, 720f); Parrots(9360f, 460f); WaspAt(9700f, 240f); WaspAt(9760f, 620f);
             // Page 2: inside the biggest fruit in the jungle (four shots).
-            Up(10020f, 560f); FruitAt(10020f, 440f, 58f, 1); Orb(10220f, 300f, PickupKind.Ghost);
+            Up(10020f, 560f); FruitAt(10020f, 440f, 58f, 1); MothAt(10220f, 300f, true);
 
             // 4. The waterfall. She dives with it, between wet rocks, and pulls up over the pool. Page 3 is behind the water.
             LanternAt(10420f); Put(10700f, x => falls.Add(new Falls { w0 = 10700f, w1 = 12300f })); Trail(10480f, 300f, 10760f, 170f, 5);
@@ -65,7 +65,7 @@ namespace FlexNyx.Gameplay.Flying
 
             // 5. The twist: they all live here. Monkeys on both sides, vines between.
             FruitAt(12820f, 440f); Up(13080f, 600f); MonkeyAt(13080f, 540f, 90); VineAt(13320f, 400f, 0.6f, 0.033f, 1f); Down(13560f, 260f); Up(13640f, 640f); MonkeyAt(13640f, 578f, 80); Parrots(13880f, 300f, 1); Parrots(13980f, 560f, 1); SnakeAt(14260f, 260f, 560f); Trail(14180f, 720f, 14400f, 690f, 4); OwletAt(14480f, 280f, 40); OwletAt(14480f, 600f, 70);
-            Gap(14760f, 430f, 300f); FruitAt(15000f, 430f); Orb(15240f, 400f, PickupKind.Magnet);
+            Gap(14760f, 430f, 300f); FruitAt(15000f, 430f); MothAt(15240f, 400f, true);
 
             // 6. Finale: the rope bridge. It comes apart behind her, the whole way across.
             LanternAt(15460f); Bridge(15620f, 19700f, 690f, (16900f, 17120f), (17900f, 18160f), (18800f, 19020f)); float[] mid = { 520f, 330f, 560f, 300f, 500f, 380f }; Trail(15700f, 560f, 16200f, 520f, 7);
@@ -75,26 +75,26 @@ namespace FlexNyx.Gameplay.Flying
 
         void StepJungle(float s, float nx, float ny, List<Vector2> shots)
         {
-            float slow = SlowMo ? 0.4f : 1f; bool safe = Invincible > 0 || Infinite; float hx = nx - 12f, hy = ny - 7f; bool Touch(float x, float y, float r) { float dx = Mathf.Clamp(x, hx, hx + 24f) - x, dy = Mathf.Clamp(y, hy, hy + 14f) - y; return dx * dx + dy * dy < r * r; }
+            const float slow = 1f; bool safe = Invincible > 0 || Infinite; float hx = nx - 12f, hy = ny - 7f; bool Touch(float x, float y, float r) { float dx = Mathf.Clamp(x, hx, hx + 24f) - x, dy = Mathf.Clamp(y, hy, hy + 14f) - y; return dx * dx + dy * dy < r * r; }
             for (int i = vines.Count - 1; i >= 0; i--)
             {
                 var v = vines[i]; v.x -= s; v.ph += v.rate * slow; if (v.snake) { if (!v.awake && v.x < nx + 250f && v.x > nx) { v.awake = true; JungleSaid?.Invoke(v.Tx, v.Ty, "snake"); } if (v.awake) v.len = Mathf.MoveTowards(v.len, v.x < nx - 40f ? v.full * 0.4f : v.full, 5.2f * slow); }
-                if (v.Tx < -90f && v.x < -90f) { Removed?.Invoke(v.view); vines.RemoveAt(i); continue; } if (!Touch(v.Tx, v.Ty, v.r * 0.82f)) continue; if (Infinite) { Smash(v.Tx, v.Ty); Removed?.Invoke(v.view); vines.RemoveAt(i); continue; } if (safe) continue; if (GhostArmed) { GhostArmed = false; Invincible = 40; GhostUsed?.Invoke(v.Tx, v.Ty); continue; } LoseLife("vine");
+                if (v.Tx < -90f && v.x < -90f) { Removed?.Invoke(v.view); vines.RemoveAt(i); continue; } if (!Touch(v.Tx, v.Ty, v.r * 0.82f)) continue; if (Infinite) { Smash(v.Tx, v.Ty); Removed?.Invoke(v.view); vines.RemoveAt(i); continue; } if (safe) continue; LoseLife("vine");
             }
             for (int i = monkeys.Count - 1; i >= 0; i--)
             {
-                var m = monkeys[i]; m.x -= s; if (m.hit) { m.vy += 0.25f * slow; m.y += m.vy * slow; } if (m.x < -80f || m.y > gameH + 120f) { Removed?.Invoke(m.view); monkeys.RemoveAt(i); continue; } if (m.hit || m.sad || m.x > gameW - 10f || m.x < nx + 90f || m.thrown >= 4) continue; m.t += SlowMo ? (Frame % 5 < 2 ? 1 : 0) : 1; if (m.t < m.every) continue;
+                var m = monkeys[i]; m.x -= s; if (m.hit) { m.vy += 0.25f * slow; m.y += m.vy * slow; } if (m.x < -80f || m.y > gameH + 120f) { Removed?.Invoke(m.view); monkeys.RemoveAt(i); continue; } if (m.hit || m.sad || m.x > gameW - 10f || m.x < nx + 90f || m.thrown >= 4) continue; m.t++; if (m.t < m.every) continue;
                 m.t = 0; m.thrown++; float T = Mathf.Clamp((m.x - nx) / 5.4f, 34f, 70f), g = 0.11f; var c = new Coco { x = m.x - 14f, y = m.y - 34f, from = m, banana = m.joke, vx = (nx + 8f - m.x) / T, life = 0 }; c.vy = (ny - c.y) / T - 0.5f * g * T; cocos.Add(c); if (m.joke) m.sad = true; JungleSaid?.Invoke(m.x, m.y, m.joke ? "banana" : "throw");
             }
             for (int i = cocos.Count - 1; i >= 0; i--)
             {
                 var c = cocos[i]; c.life++; c.spin += 0.2f * slow; if (c.back) { float dx = c.from.x - c.x, dy = c.from.y - 20f - c.y, d = Mathf.Sqrt(dx * dx + dy * dy); c.x += dx / d * 11f * slow; c.y += dy / d * 11f * slow; if (d < 16f || c.from.hit) { if (!c.from.hit) { c.from.hit = true; c.from.vy = -5f; RunMoths += 3; Popup?.Invoke(c.x, c.y, "BONK +3", false); AddMoth(c.from.x + 30f, c.from.y - 60f, true); JungleSaid?.Invoke(c.x, c.y, "bonk"); } Removed?.Invoke(c.view); cocos.RemoveAt(i); } continue; }
                 c.vy += 0.11f * slow; c.x += c.vx * slow; c.y += c.vy * slow; if (!c.banana && shots != null) for (int k = shots.Count - 1; k >= 0; k--) if (Mathf.Abs(shots[k].x - c.x) < 22f && Mathf.Abs(shots[k].y - c.y) < 22f) { shots.RemoveAt(k); c.back = true; JungleSaid?.Invoke(c.x, c.y, "crack"); break; } if (c.back) continue;
-                if (Touch(c.x, c.y, 13f)) { if (c.banana) { RunMoths += 1; Popup?.Invoke(c.x, c.y, "YUM +1", true); Removed?.Invoke(c.view); cocos.RemoveAt(i); continue; } if (!safe) { Removed?.Invoke(c.view); cocos.RemoveAt(i); if (GhostArmed) { GhostArmed = false; Invincible = 40; } else LoseLife("coconut"); continue; } } if (c.y > gameH + 60f || c.x < -60f) { Removed?.Invoke(c.view); cocos.RemoveAt(i); }
+                if (Touch(c.x, c.y, 13f)) { if (c.banana) { RunMoths += 1; Popup?.Invoke(c.x, c.y, "YUM +1", true); Removed?.Invoke(c.view); cocos.RemoveAt(i); continue; } if (!safe) { Removed?.Invoke(c.view); cocos.RemoveAt(i); LoseLife("coconut"); continue; } } if (c.y > gameH + 60f || c.x < -60f) { Removed?.Invoke(c.view); cocos.RemoveAt(i); }
             }
             for (int i = planks.Count - 1; i >= 0; i--)
             {
-                var p = planks[i]; p.x -= s; if (!p.fall && p.x < nx - 46f) { p.fall = true; if ((i & 3) == 0) JungleSaid?.Invoke(p.x, p.y, "plank"); } if (p.fall) { p.vy += 0.35f * slow; p.y += p.vy * slow; } if (p.x < -60f || p.y > gameH + 80f) { Removed?.Invoke(p.view); planks.RemoveAt(i); continue; } if (!p.fall && !safe && Mathf.Abs(p.x - nx) < 28f && ny + 7f > p.y - 7f && ny - 7f < p.y + 10f) { if (GhostArmed) { GhostArmed = false; Invincible = 60; } else LoseLife("bridge"); }
+                var p = planks[i]; p.x -= s; if (!p.fall && p.x < nx - 46f) { p.fall = true; if ((i & 3) == 0) JungleSaid?.Invoke(p.x, p.y, "plank"); } if (p.fall) { p.vy += 0.35f * slow; p.y += p.vy * slow; } if (p.x < -60f || p.y > gameH + 80f) { Removed?.Invoke(p.view); planks.RemoveAt(i); continue; } if (!p.fall && !safe && Mathf.Abs(p.x - nx) < 28f && ny + 7f > p.y - 7f && ny - 7f < p.y + 10f) { LoseLife("bridge"); }
             }
             for (int i = falls.Count - 1; i >= 0; i--) { var f = falls[i]; f.x0 = nx + f.w0 - Dist; f.x1 = nx + f.w1 - Dist; if (f.x1 < -200f) { Removed?.Invoke(f.view); falls.RemoveAt(i); } }
         }

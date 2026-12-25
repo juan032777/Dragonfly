@@ -29,7 +29,7 @@ namespace FlexNyx.Gameplay.Movies
         public string[] names, bones; public Dictionary<string, float[]> looks = new Dictionary<string, float[]>(); public int[] parent; public Matrix4x4[] rest, inv; public Mesh mesh; public Vector4 box; public Dictionary<string, Clip> clips = new Dictionary<string, Clip>();
         static readonly Dictionary<string, MovieCast> made = new Dictionary<string, MovieCast>();
         /// <summary>Which file plays this part: Nyx's family and the little ones up close share her bones.</summary>
-        public static string File(string who, string look) => who.StartsWith("flex") ? "flex" : who == "scout" ? "gScout" : who == "nyx" && look != "nyx" && look != "mom" ? "kin" : who;
+        public static string File(string who, string look) => who.EndsWith("inf") ? who : who.StartsWith("flex") ? "flex" : who == "scout" ? "gScout" : who == "nyx" && look != "nyx" && look != "mom" ? "kin" : who;
         public static MovieCast Get(string file) { if (made.TryGetValue(file, out var c) && c.mesh != null) return c; var raw = MovieFiles.Get("c_" + file); if (raw == null) return null; c = new MovieCast(raw, file); made[file] = c; MovieFiles.Forget("c_" + file); return c; }
         public static bool Ready(string file) => made.TryGetValue(file, out var c) && c.mesh != null;
         static string S(BinaryReader r) => System.Text.Encoding.UTF8.GetString(r.ReadBytes(r.ReadByte()));
@@ -52,7 +52,7 @@ namespace FlexNyx.Gameplay.Movies
             }
         }
         public int Bone(string n) => System.Array.IndexOf(bones, n); public int Mat(string n) => System.Array.IndexOf(names, n);
-        static readonly HashSet<string> once = new HashSet<string> { "A", "C", "Table", "Grab", "Stir", "SitUp", "Hum", "Shrug", "Jump", "Fall", "Guard", "Promise", "Touch", "Scared", "Brave", "Pull", "Hit" };
+        static readonly HashSet<string> once = new HashSet<string> { "A", "C", "Table", "Grab", "Stir", "SitUp", "Hum", "Shrug", "Jump", "Fall", "Guard", "Promise", "Touch", "Scared", "Brave", "Pull", "Hit", "Infinite", "Inf" };
         /// <summary>Where a bone is in a clip at this second, inside its parent.</summary>
         public void Local(string clip, float t, int b, out Quaternion q, out Vector3 p)
         {
@@ -70,12 +70,12 @@ namespace FlexNyx.Gameplay.Movies
         {
             cast = c; look = look_; go = new GameObject(c.mesh.name); go.transform.SetParent(parent, false); go.layer = MoviePlayer.Layer; go.AddComponent<MeshFilter>().sharedMesh = c.mesh; view = go.AddComponent<MeshRenderer>(); view.sharedMaterial = new Material(shader); view.shadowCastingMode = ShadowCastingMode.Off; view.receiveShadows = false; world = new Matrix4x4[c.bones.Length];
             int n = c.names.Length; pal = new Texture2D(n, 2, TextureFormat.RGBAHalf, false, true) { filterMode = FilterMode.Point }; cells = new Color[n * 2]; basis = (float[])(c.looks.TryGetValue(look, out var t) ? t : First(c)).Clone(); now = new float[basis.Length];
-            if (hero) for (int i = 0; i < n; i++) if (Outfits.Look((c.mesh.name == "flex" ? "Flex_" : "Nyx_") + c.names[i], c.mesh.name == "flex", out var col, out var glow))
+            if (hero) for (int i = 0; i < n; i++) if (Outfits.Look((c.mesh.name.StartsWith("flex") ? "Flex_" : "Nyx_") + c.names[i], c.mesh.name.StartsWith("flex"), out var col, out var glow))
                     { var l = col.linear; float was = Mathf.Max(basis[i * 7 + 3], basis[i * 7 + 4], basis[i * 7 + 5]); for (int k = 0; k < 3; k++) { basis[i * 7 + k] = l[k]; if (was > 0.001f) basis[i * 7 + 3 + k] = l[k] / Mathf.Max(0.05f, l.maxColorComponent) * was; } }
             System.Array.Copy(basis, now, now.Length); view.sharedMaterial.SetTexture("_Pal", pal); block.SetFloat("_Skin", 1f); block.SetVector("_Dec", c.box);
         }
         static float[] First(MovieCast c) { foreach (var v in c.looks.Values) return v; return null; }
-        public Renderer View => view;
+        public Renderer View => view; public void Set(string what, float v) => block.SetFloat(what, v); public void Set(string what, Vector4 v) => block.SetVector(what, v);
         public void Plain() { System.Array.Copy(basis, now, now.Length); dirty = true; }
         public void Mix(string other, float k) { if (cast.looks.TryGetValue(other, out var o)) { for (int i = 0; i < now.Length; i++) now[i] = Mathf.Lerp(basis[i], o[i], k); dirty = true; } }
         /// <summary>Colour, own light and shine of one part, as the film had them. On a hero with another skin only the change counts.</summary>

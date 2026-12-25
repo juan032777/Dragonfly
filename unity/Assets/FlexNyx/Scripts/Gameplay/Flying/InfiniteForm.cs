@@ -44,18 +44,19 @@ namespace FlexNyx.Gameplay
         public float TakeShake() { float s = shake; shake = 0f; return s; }
         public bool Active => active;
 
-        public void Init(LevelFx effects, IEnumerable<Renderer> nyxBody)
+        public void Init(LevelFx effects, IEnumerable<Renderer> nyxBody, CharacterRig nyxRig = null)
         {
-            fx = effects;
+            fx = effects; rig = nyxRig;
             body = new List<Renderer>(nyxBody).ToArray();
         }
 
         // ---------------------------------------------------------------- begin / end
 
-        public void Begin()
+        /// <param name="now">Already gold (after the long scene): no white, no shell, no strike.</param>
+        public void Begin(bool now = false)
         {
             if (active || body == null) return;
-            active = true; shellDone = false; struck = false; strikeT = -1f; lastT = 0f; Flash = 0.35f;
+            active = true; shellDone = false; struck = false; strikeT = -1f; lastT = 0f; Flash = now ? 0f : 0.35f; if (now) { shellDone = struck = true; lastT = GoldAt + 1f; }
             original = new Material[body.Length][]; instance = new Material[body.Length][]; originalColor = new Color[body.Length][];
             for (int i = 0; i < body.Length; i++)
             {
@@ -73,14 +74,14 @@ namespace FlexNyx.Gameplay
                 }
                 r.sharedMaterials = instance[i];
             }
-            EnsureEffects();
+            EnsureEffects(); GoldReady();
             aura.enabled = true; flame.enabled = false;
         }
 
         public void End()
         {
             if (!active) return;
-            active = false;
+            active = false; GoldOff();
             for (int i = 0; i < body.Length; i++)
             {
                 if (body[i] != null && original[i] != null) body[i].sharedMaterials = original[i];
@@ -94,6 +95,7 @@ namespace FlexNyx.Gameplay
 
         void OnDestroy()
         {
+            GoldGone();
             foreach (var p in pieces) if (p.t != null) Destroy(p.t.gameObject);
         }
 
@@ -104,7 +106,7 @@ namespace FlexNyx.Gameplay
         /// <param name="scroll">How fast the world slides left, in units a second.</param>
         public void Tick(float t, Vector3 at, float scroll)
         {
-            float dt = Mathf.Max(0f, t - lastT); lastT = t;
+            float dt = Mathf.Max(0f, t - lastT); lastT = t; lookedAt = at; lookedT = t; lookedScroll = scroll;
             StepPieces(dt, scroll);
             Flash = Mathf.MoveTowards(Flash, 0f, Time.deltaTime * 2.8f);
             if (!active) return;
@@ -155,6 +157,7 @@ namespace FlexNyx.Gameplay
             // 4. Gold: glowing yellow with an aura, rising sparks, a gold streak and crackling lightning.
             float g = Mathf.SmoothStep(0f, 1f, (t - StrikeAt) / (GoldAt - StrikeAt));
             float pulse = 0.5f + 0.5f * Mathf.Sin(t * 9f);
+            if (rig != null) { GoldPaint(g); Glow(aura, at, Gold, 2.3f * MetreOr1, 0.10f * g); goldG = g; return; }
             Paint(1f, Color.Lerp(new Color(1f, 0.97f, 0.88f), Gold, g), Color.Lerp(Color.white * 1.1f, GoldGlow * (1.3f + 0.6f * pulse), g));
             Glow(aura, at, Gold, 2.3f + 0.15f * pulse, 0.26f + 0.12f * pulse * Random.Range(0.8f, 1f));
             flame.enabled = true;

@@ -139,7 +139,6 @@ namespace FlexNyx.Gameplay.Flying
             Put(w, x => pods.Add(new Pod { x = x, y = y, blocks = blocks, golden = golden, page = page, ph = w }));
         void PageAt(float w, float y, int index) => Put(w, x => { if ((PagesFound & 1 << index) == 0) pageItems.Add(new Page { x = x, y = y, index = index }); });
         void FrogJoke(float w, int act, float y = -1f) => Put(w, x => jokes.Add(new JokeFrog { x = x, y = y < 0f ? gameH - 20f : y, act = act }));
-        void Orb(float w, float y, PickupKind k) => Put(w, x => pickups.Add(new Pickup { kind = k, x = x, y = y }));
         /// <summary>Wasps from behind: when Nyx has flown w, a warning lights up at each height, then they come.</summary>
         void Rear(float w, params float[] ys) => rearPlan.Add((w, ys));
         readonly List<(float w, float[] ys)> rearPlan = new List<(float, float[])>();
@@ -172,7 +171,7 @@ namespace FlexNyx.Gameplay.Flying
             Up(5180f, 510f); BeetleAt(5310f, 340f); Up(5450f, 420f); OwletAt(5560f, 280f);
 
             // 3. Set piece: the squeeze. Giant trunks closing in, ending in a corridor.
-            Orb(5700f, 430f, PickupKind.Ghost);
+            MothAt(5700f, 430f, true);
             // They move: each pair starts wide open, groans and closes in as Nyx comes near, and the later ones crash shut behind her.
             float[] mid = { 450f, 350f, 500f, 610f, 440f, 310f }, gap = System.Array.ConvertAll(SqueezeGaps, g => g * Mathf.Lerp(1f, Difficulty.Room, 0.7f));
             for (int i = 0; i < mid.Length; i++)
@@ -195,7 +194,7 @@ namespace FlexNyx.Gameplay.Flying
             Up(9200f, 500f); PageAt(9345f, 790f, 1); MothAt(9290f, 640f); Up(9640f, 500f);
 
             // 5. Set piece: the swarm from behind. Moths mark the safe height, then Flex gets his own back.
-            Orb(9860f, 380f, PickupKind.SlowMo);
+            MothAt(9860f, 380f, true);
             Rear(9980f, 250f, 330f); Trail(10080f, 580f, 10340f, 580f, 5);
             Rear(10420f, 560f, 640f); Trail(10520f, 300f, 10780f, 300f, 5);
             Rear(10880f, 180f, 720f, 270f); Trail(10980f, 500f, 11240f, 500f, 5);
@@ -230,7 +229,7 @@ namespace FlexNyx.Gameplay.Flying
             // Silk blown across two of the gaps: shoot it open at full speed, or slip past it.
             CocoonAt(16620f + DashStep * 2f, 560f, blocks: true); CocoonAt(16620f + DashStep * 4f, 600f, blocks: true);
             Blow(18640f, 19350f, UpWind * 1.1f); Trail(18560f, 500f, 19300f, 170f, 12);
-            Orb(19650f, 330f, PickupKind.Magnet);
+            MothAt(19650f, 330f, true);
             for (int i = 0; i < 44; i++) MothAt(19900f + i * 40f, 355f - Mathf.Sin(i * 0.42f) * 185f, i % 11 == 10);
             FrogJoke(20900f, 3, 330f);
             CourseLength = 22300f;
@@ -297,7 +296,7 @@ namespace FlexNyx.Gameplay.Flying
                         if (Mathf.Abs(shots[k].x - p.x) < p.r && Mathf.Abs(shots[k].y - p.y) < p.r + 6f) { shots.RemoveAt(k); p.hp--; p.hurt = 8; if (p.hp > 0) ArmorHit?.Invoke(p.x, p.y); }
                 float dx = nx - p.x, dy = ny - p.y;
                 bool touch = dx * dx + dy * dy < (p.r + 4f) * (p.r + 4f);
-                if (touch && (Infinite || GhostArmed) && p.blocks) p.hp = 0;
+                if (touch && Infinite && p.blocks) p.hp = 0;
                 if (p.hp <= 0)
                 {
                     PodOpened?.Invoke(p.x, p.y, p.page >= 0);
@@ -341,7 +340,6 @@ namespace FlexNyx.Gameplay.Flying
             for (int i = warnings.Count - 1; i >= 0; i--)
             {
                 var a = warnings[i];
-                if (SlowMo && Frame % 5 < 3) continue;
                 if (--a.t > 0) continue;
                 for (int k = 0; k < 3; k++) foes.Add(new Foe { kind = FoeKind.Wasp, x = -40f - k * 62f, y = a.y, y0 = a.y, ph = k * 0.5f, hp = 1, r = 13f, rear = true });
                 Removed?.Invoke(a.view); warnings.RemoveAt(i);

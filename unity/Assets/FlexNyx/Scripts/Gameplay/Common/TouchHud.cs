@@ -38,6 +38,21 @@ namespace FlexNyx.Gameplay
             GUI.color = c;
         }
 
+        static Texture2D boltPic;
+        /// <summary>A lightning bolt for the button.</summary>
+        public static Texture2D BoltPic()
+        {
+            if (boltPic != null) return boltPic; const int N = 96; var v = new[] { new Vector2(0.60f, 0.98f), new Vector2(0.22f, 0.46f), new Vector2(0.46f, 0.46f), new Vector2(0.36f, 0.02f), new Vector2(0.80f, 0.60f), new Vector2(0.54f, 0.60f) }; boltPic = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp }; var px = new Color32[N * N];
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { int on = 0; for (int s = 0; s < 9; s++) { float a = (x + (s % 3 + 0.5f) / 3f) / N, b = (y + (s / 3 + 0.5f) / 3f) / N; bool inn = false; for (int i = 0, j = v.Length - 1; i < v.Length; j = i++) if (v[i].y > b != v[j].y > b && a < (v[j].x - v[i].x) * (b - v[i].y) / (v[j].y - v[i].y) + v[i].x) inn = !inn; if (inn) on++; } px[y * N + x] = new Color32(255, 255, 255, (byte)(on * 28)); } boltPic.SetPixels32(px); boltPic.Apply(); return boltPic;
+        }
+        /// <summary>The lightning jar's button: it fills up from below; full, it glows and beats (faster on the last heart); gold, it is her flame beam.</summary>
+        public static void Jar(Vector2 at, float R, float k, bool gold, bool held, bool lastHeart, float flash = 0f)
+        {
+            float T = Time.unscaledTime; bool full = k >= 1f && !gold, last = full && lastHeart; float beat = gold ? 2f * Mathf.Sin(T * 9f) : full ? (last ? 6f : 2.5f) * (0.5f + 0.5f * Mathf.Sin(T * (last ? 9f : 4f))) : 0f; if (full || gold || flash > 0f) Disc(at.x, at.y, R + 7f + beat, new Color(1f, 0.78f, 0.2f, 0.30f + 0.25f * Mathf.Clamp01(flash)), new Color(1f, 0.92f, 0.5f, last ? 1f : 0.7f));
+            Disc(at.x, at.y, R, new Color(0.15f, 0.12f, 0.30f, 0.9f), Color.clear); float top = R * 2f * (1f - Mathf.Clamp01(k)); GUI.BeginClip(new Rect(at.x - R, at.y - R + top, R * 2f, R * 2f - top)); Disc(R, R - top, R, gold ? new Color(1f, 0.50f, 0.10f, 1f) : new Color(0.95f, 0.72f, 0.15f), Color.clear); GUI.EndClip(); Disc(at.x, at.y, R, Color.clear, Color.white); if (held) Disc(at.x, at.y, R + 3f, Color.clear, new Color(1f, 0.9f, 0.4f));
+            GUI.color = full || gold ? Color.white : new Color(1f, 1f, 1f, 0.75f); GUI.DrawTexture(new Rect(at.x - 17f, at.y - (gold ? 24f : 18f), 34f, 34f), BoltPic()); GUI.color = Color.white;
+        }
+
         public static void Fire(float screenW, float screenH, bool held, bool overheated, float heat)
         {
             var hot = Color.Lerp(new Color(0.95f, 0.5f, 0.12f), new Color(0.95f, 0.15f, 0.08f), heat);

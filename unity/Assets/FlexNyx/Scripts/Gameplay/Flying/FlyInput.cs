@@ -18,6 +18,12 @@ namespace FlexNyx.Gameplay.Flying
         /// <summary>Screen points over on-screen buttons (pause, power-up bar): a touch there neither flaps nor fires.</summary>
         public Func<Vector2, bool> IsOnUi = _ => false;
 
+        /// <summary>Screen position is on the gold button (Infinite Dragonfly).</summary>
+        public Func<Vector2, bool> IsOnGoldButton = _ => false;
+        public bool GoldHeld { get; private set; }
+        public bool GoldPressed { get; private set; }
+        int goldTouch = None; bool mouseGold;
+
         public int FlapPresses { get; private set; }
         public bool FlapHeld { get; private set; }
         public bool FirePressed { get; private set; }
@@ -31,13 +37,13 @@ namespace FlexNyx.Gameplay.Flying
 
         public void Poll()
         {
-            bool flapHeld = false, fireHeld = false;
+            bool flapHeld = false, fireHeld = false, goldHeld = false;
 
             // Touch: every new finger flaps (as in the HTML game); the FIRE finger never flaps.
             var ts = Touchscreen.current;
             if (ts != null)
             {
-                bool fireStillDown = false;
+                bool fireStillDown = false, goldStillDown = false;
                 stillDown.Clear();
                 foreach (var touch in ts.touches)
                 {
@@ -46,16 +52,17 @@ namespace FlexNyx.Gameplay.Flying
                     {
                         var pos = touch.position.ReadValue();
                         if (IsOnUi(pos)) { }
+                        else if (goldTouch == None && IsOnGoldButton(pos)) { goldTouch = id; GoldPressed = true; }
                         else if (fireTouch == None && IsOnFireButton(pos)) { fireTouch = id; FirePressed = true; }
                         else if (id != fireTouch) { flapTouches.Add(id); FlapPresses++; }
                     }
                     if (touch.press.isPressed)
                     {
-                        if (id == fireTouch) fireStillDown = true;
+                        if (id == fireTouch) fireStillDown = true; else if (id == goldTouch) goldStillDown = true;
                         else if (flapTouches.Contains(id)) stillDown.Add(id);
                     }
                 }
-                if (!fireStillDown) fireTouch = None;
+                if (!fireStillDown) fireTouch = None; if (!goldStillDown) goldTouch = None; goldHeld |= goldTouch != None;
                 flapTouches.IntersectWith(stillDown);
                 flapHeld |= flapTouches.Count > 0;
                 fireHeld |= fireTouch != None;
@@ -68,10 +75,12 @@ namespace FlexNyx.Gameplay.Flying
                 if (mouse.leftButton.wasPressedThisFrame)
                 {
                     if (IsOnUi(mouse.position.ReadValue())) { }
+                    else if (IsOnGoldButton(mouse.position.ReadValue())) { mouseGold = true; GoldPressed = true; }
                     else if (IsOnFireButton(mouse.position.ReadValue())) { mouseFire = true; FirePressed = true; }
                     else { mouseFlap = true; FlapPresses++; }
                 }
-                if (!mouse.leftButton.isPressed) { mouseFlap = false; mouseFire = false; }
+                if (!mouse.leftButton.isPressed) { mouseFlap = false; mouseFire = false; mouseGold = false; }
+                goldHeld |= mouseGold;
                 flapHeld |= mouseFlap;
                 fireHeld |= mouseFire;
             }
@@ -82,6 +91,8 @@ namespace FlexNyx.Gameplay.Flying
                 if (pad.buttonSouth.wasPressedThisFrame) FlapPresses++;
                 flapHeld |= pad.buttonSouth.isPressed;
                 if (pad.buttonWest.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame) FirePressed = true;
+                if (pad.buttonNorth.wasPressedThisFrame) GoldPressed = true;
+                goldHeld |= pad.buttonNorth.isPressed;
                 fireHeld |= pad.buttonWest.isPressed || pad.rightTrigger.isPressed;
             }
 
@@ -91,11 +102,14 @@ namespace FlexNyx.Gameplay.Flying
                 if (kb.spaceKey.wasPressedThisFrame) FlapPresses++;
                 flapHeld |= kb.spaceKey.isPressed;
                 if (kb.fKey.wasPressedThisFrame || kb.xKey.wasPressedThisFrame) FirePressed = true;
+                if (kb.eKey.wasPressedThisFrame) GoldPressed = true;
+                goldHeld |= kb.eKey.isPressed;
                 fireHeld |= kb.fKey.isPressed || kb.xKey.isPressed;
             }
 
             FlapHeld = flapHeld;
             FireHeld = fireHeld;
+            GoldHeld = goldHeld;
         }
 
         /// <summary>Clear one-shot events after a sim step used them.</summary>
@@ -103,6 +117,7 @@ namespace FlexNyx.Gameplay.Flying
         {
             FlapPresses = 0;
             FirePressed = false;
+            GoldPressed = false;
         }
     }
 }

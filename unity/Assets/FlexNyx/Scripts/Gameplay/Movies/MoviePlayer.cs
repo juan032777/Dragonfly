@@ -12,7 +12,7 @@ namespace FlexNyx.Gameplay.Movies
     /// </summary>
     public partial class MoviePlayer : MonoBehaviour
     {
-        public const int Layer = 0;
+        public static int Layer;
         /// <summary>The movies of each story, in order. "run" is played by the player.</summary>
         static readonly Dictionary<string, string[]> Stories = new Dictionary<string, string[]> { { "intro", new[] { "01_the_ambush", "02_the_lullaby", "03_the_alien_ship", "run", "05_goodbye_bolt", "06_the_fall", "07_the_spark", "08_the_voice_in_the_water", "09_half_a_song" } }, { "before_e7", new[] { "owl_before" } }, { "after_e7", new[] { "owl_after" } }, { "owls", new[] { "owl_before", "owl_after" } } };
         public static bool Plays(string story) => story != null && Stories.ContainsKey(story);
@@ -43,7 +43,7 @@ namespace FlexNyx.Gameplay.Movies
         }
         GameObject Thing(string n, Mesh m, Material mat, bool shadow) { var g = new GameObject(n); g.layer = Layer; g.transform.SetParent(stage, false); g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; if (shadow) casters.Add(r); return g; }
 
-        void OnDestroy() { RenderPipelineManager.beginCameraRendering -= Shade; RenderPipelineManager.endCameraRendering -= Finish; if (shade != null) shade.Release(); foreach (var r in new[] { main, half, half2, quarter, quarter2, sharp, eighth, eighth2, small, small2, done }) if (r != null) r.Release(); Time.timeScale = 1f; }
+        void OnDestroy() { InfClose(); RenderPipelineManager.beginCameraRendering -= Shade; RenderPipelineManager.endCameraRendering -= Finish; if (shade != null) shade.Release(); foreach (var r in new[] { main, half, half2, quarter, quarter2, sharp, eighth, eighth2, small, small2, done }) if (r != null) r.Release(); Time.timeScale = 1f; }
 
         /// <summary>A soft noise picture for the clouds; it repeats every 8 steps.</summary>
         static Texture2D Clouds()
@@ -75,7 +75,7 @@ namespace FlexNyx.Gameplay.Movies
         IEnumerator Load(string n)
         {
             if (!MovieFiles.Has(n)) { wait = 0f; yield return MovieFiles.Fetch(n); } var raw = MovieFiles.Get(n); if (raw == null) { d = null; yield break; }
-            Close(); d = new MovieData(raw); var need = new HashSet<string>(d.Needs()); MovieMesh.KeepOnly(need); foreach (var f in need) if (!Made(f)) yield return MovieFiles.Fetch(f);
+            Close(); d = new MovieData(raw); var need = new HashSet<string>(d.Needs()); if (n == InfFilm) need.Add("InfShell"); MovieMesh.KeepOnly(need); foreach (var f in need) if (!Made(f)) yield return MovieFiles.Fetch(f);
             foreach (var x in d.fx) if (x.kind == 9 && (x.name == "year" || x.name == "doors")) yield return Painted(x.name);
             var ask = Resources.LoadAsync<AudioClip>(Dir + n); yield return ask; sound.clip = ask.asset as AudioClip; if (sound.clip != null && sound.clip.loadState != AudioDataLoadState.Loaded) { sound.clip.LoadAudioData(); float w = 0f; while (sound.clip.loadState == AudioDataLoadState.Loading && w < 4f) { w += Time.unscaledDeltaTime; yield return null; } }
         }
@@ -88,15 +88,15 @@ namespace FlexNyx.Gameplay.Movies
         void Open(string n)
         {
             if (d == null) { playing = false; return; } name_ = n; t = 0f; playing = true; black = 0f; hold = 0f; for (int i = 0; i < d.things.Length; i++) { var g = SetPiece(d.things[i].mesh); if (g != null) things[i] = g; }
-            for (int i = 0; i < d.actors.Length; i++) { var s = d.actors[i]; var c = MovieCast.Get(MovieCast.File(s.who, s.look)); if (c == null) continue; bool hero = c.mesh.name == "flex" || c.mesh.name == "nyx" && s.baby.t.Length == 0; actors[i] = new MovieActor(stage, c, s.look, hero, solidShader); casters.Add(actors[i].View); }
-            if (d.egg != null || d.burst != null) { egg = new MovieEgg(stage, MovieFiles.Get("Egg"), solid); casters.Add(egg.View); } if (sound.clip != null) { sound.volume = Loud; sound.time = 0f; sound.Play(); } SongOpen(n);
+            for (int i = 0; i < d.actors.Length; i++) { var s = d.actors[i]; var c = MovieCast.Get(MovieCast.File(s.who, s.look)); if (c == null) continue; bool hero = c.mesh.name.StartsWith("flex") || c.mesh.name == "nyxinf" && s.look == "" || c.mesh.name == "nyx" && s.baby.t.Length == 0; actors[i] = new MovieActor(stage, c, s.look, hero, solidShader); casters.Add(actors[i].View); }
+            if (d.egg != null || d.burst != null) { egg = new MovieEgg(stage, MovieFiles.Get("Egg"), solid); casters.Add(egg.View); } if (n == InfFilm) InfOpen(); if (sound.clip != null) { sound.volume = Loud; sound.time = 0f; sound.Play(); } SongOpen(n);
         }
         /// <summary>A piece of the set, or two when the shared part of the Owl's nest belongs to it.</summary>
         GameObject SetPiece(string n)
         {
             var m = MovieMesh.Set(n, out var box); if (m == null) return null; var g = new GameObject(n); g.transform.SetParent(stage, false); void Part(Mesh q, Vector4 b) { var h = Thing(n, q, solid, n != "Hull" && n != "Water" && n != "GreyShip" && !(n == "ForestC" && !name_.StartsWith("01") && !name_.StartsWith("08"))); h.transform.SetParent(g.transform, false); h.transform.localPosition = b; h.transform.localScale = Vector3.one * b.w; } Part(m, box); if (n.StartsWith("Nest")) { var o = MovieMesh.Set("NestBoth", out var b2_); if (o != null) Part(o, b2_); } return g;
         }
-        void Close() { casters.Clear(); foreach (var g in things.Values) if (g != null) Destroy(g); things.Clear(); foreach (Transform c in stage) if (c.gameObject != sky) Destroy(c.gameObject); actors.Clear(); egg = null; picture = null; }
+        void Close() { InfClose(); casters.Clear(); foreach (var g in things.Values) if (g != null) Destroy(g); things.Clear(); foreach (Transform c in stage) if (c.gameObject != sky) Destroy(c.gameObject); actors.Clear(); egg = null; picture = null; }
         string name_ = ""; float wait;
         static float Loud => FlexNyx.Save.GameState.Data.settings.sfx ? 1f : 0f;
 
@@ -123,7 +123,7 @@ namespace FlexNyx.Gameplay.Movies
             d.post.Read(f, a); post = new Vector4(a[0], a[1], a[2], t); d.flash.Read(f, a); flash = V(a, 0); shut = wake = Vector4.zero;
             foreach (var p in things) { bool on = d.things[p.Key].place.Read(f, a); if (p.Value.activeSelf != on) p.Value.SetActive(on); if (on) { p.Value.transform.localPosition = V(a, 0); p.Value.transform.localRotation = new Quaternion(a[3], a[4], a[5], a[6]).normalized; p.Value.transform.localScale = Vector3.one * a[7]; } }
             if (egg != null) { bool on = d.egg != null && d.egg.Read(f, a), bu = !on && d.burst != null && d.burst.Read(f, a); egg.Shown = on || bu; if (on) { d.eggPlace.Read(f, b2); egg.Break(Place(b2) * Rocked, a[0], a[1], a[2], a[3] + warmer); } else if (bu) { d.burstPlace.Read(f, b2); egg.Burst(Place(b2), a[0]); } }
-            Shader.SetGlobalFloat("_MvT", t); bool sk = d.sockets.Read(f, c3); foreach (var p in actors) Act(d.actors[p.Key], p.Value, f, sk); Effects(f); MomentEffects(); fx.End(); fx2.End();
+            Shader.SetGlobalFloat("_MvT", t); bool sk = d.sockets.Read(f, c3); foreach (var p in actors) Act(d.actors[p.Key], p.Value, f, sk); Effects(f); MomentEffects(); if (infFlame != null) InfShow(); fx.End(); fx2.End();
         }
         void Eye() { Shader.SetGlobalVector("_MvEye", cam.transform.position); Shader.SetGlobalVector("_MvFwd", cam.transform.forward); }
         /// <summary>The film is a little taller than wide. Upright, the view stays as wide as the film; sideways, as tall.</summary>

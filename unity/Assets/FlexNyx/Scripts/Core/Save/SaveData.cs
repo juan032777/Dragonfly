@@ -56,6 +56,7 @@ namespace FlexNyx.Save
         public List<int> moths = new List<int>();            // placed moths taken
         public int gun0 = -1, gun1 = -1, ammo0, ammo1;      // found guns he carries
         public int dropsWon;                                 // Light Drops beaten
+        public int cracks;                                   // rocks with gold cracks that Infinite Nyx has broken (bits)
         public int build;                                    // which test version this save was made in; a new version starts a fresh run
         public int percent = -1;                             // how much of this world is done, for the save spots; -1 = not counted yet
         public float runTime;                                // seconds played in this run
@@ -176,6 +177,8 @@ namespace FlexNyx.Save
         public int bankedLives;       // bankedLives (bought lives, added at level start)
         public bool shieldActive;     // shieldActive
         public int infinite;          // infiniteCharges (Infinite Lightning Jar)
+        public float jar;             // how full the lightning jar is, 0 to 1: beaten enemies and rescued souls fill it
+        public bool sawInfinite;      // Nyx has turned Infinite once, so the long scene has been shown
         public int slowMo;            // slowMoCharges
         public int ghost;             // ghostCharges
         public int phoenix;           // phoenixCharges (Phoenix Feather revives)

@@ -109,7 +109,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void OnGUI()
         {
-            if (heart == null) return; float s = UiScale; GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f)); float w = W, h = H;
+            if (heart == null || goldFilm) return; float s = UiScale; GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f)); float w = W, h = H;
             if (big == null) { big = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }; mid = new GUIStyle(big) { fontSize = 17, wordWrap = true }; small = new GUIStyle(big) { fontSize = 13, alignment = TextAnchor.MiddleLeft }; button = new GUIStyle(big) { fontSize = 14 }; words = new GUIStyle(big) { fontSize = 14, alignment = TextAnchor.UpperLeft, wordWrap = true, padding = new RectOffset(0, 0, 0, 0) }; note = new GUIStyle(words) { fontStyle = FontStyle.Normal }; }
             if (scene > 0f || glance > 0f) { if (!paused) SceneHud(w, h); SqueezeHud(w, h); Black(w, h); return; }
             if (noteOpen) { NotePage(w, h); return; } if (featherOpen) { FeatherPage(w, h); return; } if (diffOpen) { DifficultyPage(w, h); return; } if (drawOpen >= 0) { DrawingPage(w, h); return; } if (results) { ResultsPage(w, h); return; } if (trailPage > 0 && inBlack == null) { TrailPage(w, h); Black(w, h); return; } if (paused) { PauseScreen(w, h); return; }
@@ -129,7 +129,7 @@ namespace FlexNyx.Gameplay.Realm
             if (toastT > 0f && !paused) Label(new Rect(20f, sayT > 0f ? TalkBox.yMax + 8f : h * 0.31f, w - 40f, 44f), toast, mid, Color.white, Mathf.Clamp01(toastT * 2f));
             if (playT > 1.4f && playT < 10f && !paused && tipT <= 0f && sayT <= 0f) Label(new Rect(20f, h * 0.60f, w - 40f, 60f), "Left thumb moves · drag on the right to look\nFLY calls Nyx, any time, even in mid-air", mid, new Color(1f, 1f, 0.9f), Mathf.Clamp01(10f - playT));
             if (sim.Wind > 0.05f && mode == Mode.Fly) Label(new Rect(0f, h * 0.36f, w, 26f), "The wind turns you back", mid, Color.white);
-            RestHud(); TalkHud(); Black(w, h);
+            GoldFlash(w, h); RestHud(); TalkHud(); Black(w, h);
         }
 
         void Round(Vector2 at, float r, string words, Color c, bool held, int size) { c.a = held ? 1f : 0.86f; TouchHud.Disc(at.x, at.y, r * (held ? 0.94f : 1f), c, new Color(1f, 1f, 1f, 0.95f)); button.fontSize = size; Label(new Rect(at.x - r, at.y - 14f, r * 2f, 28f), words, button, Color.white); }

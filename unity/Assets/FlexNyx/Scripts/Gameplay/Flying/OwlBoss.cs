@@ -154,6 +154,8 @@ namespace FlexNyx.Gameplay.Flying
                 for (int i = feathers.Count - 1; i >= 0; i--)
                     if (Mathf.Abs(nyxX - feathers[i].x) < 20f && Mathf.Abs(nyxY - feathers[i].y) < 20f)
                     { Removed?.Invoke(feathers[i].view); feathers.RemoveAt(i); Hit(); }
+                // once per fight: a big golden ram, instead of being hurt by touching her
+                if (!rammed && (new Vector2(nyxX - X, nyxY - Y)).sqrMagnitude < ContactRange * ContactRange * 2.2f) { rammed = true; Rammed?.Invoke(X, Y); for (int k = 0; k < Full / 8 && !Defeated; k++) Hit(); X = W * 0.86f; }
                 return null;
             }
             if ((new Vector2(nyxX - X, nyxY - Y)).sqrMagnitude < ContactRange * ContactRange) { X = W * 0.72f; return "owl"; }
@@ -162,6 +164,8 @@ namespace FlexNyx.Gameplay.Flying
                 { Removed?.Invoke(feathers[i].view); feathers.RemoveAt(i); return "feather"; }
             return null;
         }
+
+        bool rammed; public event System.Action<float, float> Rammed;
 
         /// <summary>A flap: hurts her if Nyx is within reach. Returns true on a hit.</summary>
         public bool Tap(float nyxX, float nyxY)

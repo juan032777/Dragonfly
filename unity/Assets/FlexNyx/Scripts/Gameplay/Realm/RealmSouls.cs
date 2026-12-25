@@ -57,7 +57,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void EatSoul(Soul s)
         {
-            fx.Burst(s.pos, s.pink ? Pink : SoulGreen, 14, 2.6f, 0.24f, 0.5f); fx.Play("Pop", 0.55f, 0.12f); RemoveSoul(s); save.soulsEaten++; save.souls++; soulFlash = 0.5f; nyxRig?.Face("Happy"); if (save.souls < SoulsPerLife) { FlexNyx.Save.GameState.MarkDirty(); return; }
+            Charge(0.014f, s.pos); fx.Burst(s.pos, s.pink ? Pink : SoulGreen, 14, 2.6f, 0.24f, 0.5f); fx.Play("Pop", 0.55f, 0.12f); RemoveSoul(s); save.soulsEaten++; save.souls++; soulFlash = 0.5f; nyxRig?.Face("Happy"); if (save.souls < SoulsPerLife) { FlexNyx.Save.GameState.MarkDirty(); return; }
             save.souls = 0; save.golden++; soulFlash = 1.6f; FlexNyx.Save.GameState.Save(); Big("Extra life!"); Toast("Nyx is full: a golden heart for Flex"); fx.Play("Chime", 1f); fx.Play("Star", 0.8f); nyxRig?.Face("Happy", 1.5f); fx.Burst(Me + Vector3.up * 1.4f, new Color(1f, 0.8f, 0.25f), 40, 4f, 0.35f, 1f);
         }
 

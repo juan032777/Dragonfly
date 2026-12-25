@@ -6,8 +6,7 @@ namespace FlexNyx.Gameplay.Realm
 {
     /// <summary>
     /// Eight weapons nobody can miss: Nyx brings the Spark Pistol in the first minute, every beaten alien leaves its gun, special ones come from the big
-    /// adventures, and every kind found once hangs on the rack in the frog village. Also what the bubble, acorn and storm guns do, and the four power-ups
-    /// (Lightning Jar, slow time, ghost, magnet) with their one button.
+    /// adventures, and every kind found once hangs on the rack in the frog village. Also what the bubble, acorn and storm guns do.
     /// </summary>
     public partial class RealmLevel
     {
@@ -66,43 +65,6 @@ namespace FlexNyx.Gameplay.Realm
             void Burst(Bub b, bool hurt) { fx.Play("Pop", 0.9f, 0.15f); fx.Burst(b.pos, Soap, 30, 5f, 0.3f, 0.5f); Destroy(b.view.gameObject); bubs.Remove(b); if (hurt && b.who != null && b.who.Alive) HitGrey(b.who, 5f, Vector3.up, b.pos, true); }
         }
 
-        // ---------------------------------------------------------------- power-ups: one button
-
-        static readonly string[] ItemNames = { "Lightning Jar", "Slow time", "Ghost", "Magnet" }, ItemDoes = { "Nyx is Infinite for 20 seconds", "Everything slows down for 8 seconds", "Aliens can't see you for 10 seconds", "Moths and souls fly to you for 20 seconds" }; static readonly Color[] ItemColors = { new Color(0.95f, 0.72f, 0.15f), new Color(0.35f, 0.6f, 0.95f), new Color(0.62f, 0.5f, 0.85f), new Color(0.9f, 0.35f, 0.4f) };
-        int ItemCount(int i) { var b = GameState.Data.boosts; return i == 0 ? b.infinite : i == 1 ? b.slowMo : i == 2 ? b.ghost : b.magnet; }
-        void ItemAdd(int i, int n) { var b = GameState.Data.boosts; if (i == 0) b.infinite += n; else if (i == 1) b.slowMo += n; else if (i == 2) b.ghost += n; else b.magnet += n; GameState.MarkDirty(); }
-        /// <summary>A power-up found in the world: goes into the bag and onto the item button.</summary>
-        void GiveItem(int i) { ItemAdd(i, 1); save.itemPick = i; Toast($"{ItemNames[i]}! {ItemDoes[i]}"); if (!toldItem) { toldItem = true; tip = "Tap the round item button to use it, hold it to pick another"; tipT = 6f; } } bool toldItem;
-        int itemOn = -1; float itemT; float ItemLong => itemOn == 1 ? 8f : itemOn == 2 ? 10f : 20f; bool Ghosted => itemOn == 2; bool Magnet => itemOn == 3; bool JarOn => itemOn == 0;
-        bool ItemShown => !Seated && (mode == Mode.Walk || mode == Mode.Fly) && (itemOn >= 0 || ItemCount(0) + ItemCount(1) + ItemCount(2) + ItemCount(3) > 0); Vector2 ItemAt => new Vector2(W * 0.13f + 2f, H - (Wide ? 262f : 334f));
-        void NextItem() { for (int k = 1; k <= 4; k++) { int i = (save.itemPick + k) % 4; if (ItemCount(i) > 0) { save.itemPick = i; fx.Play("GunFlip", 0.5f); Toast(ItemNames[i] + ": " + ItemDoes[i]); return; } } }
-        float itemSwap;
-        void StepItems(float dt)
-        {
-            if (itemOn >= 0)
-            {
-                itemT += itemOn == 1 ? Time.unscaledDeltaTime : dt; if (itemOn == 1 && !paused && !ringOpen && !bot) Time.timeScale = itemT < 7.6f ? 0.42f : 1f; if (JarOn) { if (mode != Mode.Fly || BirdFights || place != Place.Out || Racing) { EndItem(); return; } StepJar(dt); }
-                if (Magnet) { Vector3 me = Me; for (int i = 0; i < moths.Count; i++) { var m = moths[i]; if (m.gone || Night || (m.pos - me).sqrMagnitude > 20f * 20f) continue; plants.Show(m, false); save.moths.Add(i); GameState.AddMoths(1); mothCount++; save.runMoths++; mothFlash = 1.4f; fx.Play("Moth", 0.6f, 0.1f); fx.Mote(m.pos, (me - m.pos) * 1.4f, new Color(0.85f, 0.75f, 1f), 0.6f, 0.7f); } for (int i = souls.Count - 1; i >= 0; i--) if ((souls[i].pos - me).sqrMagnitude < 24f * 24f) souls[i].pos = Vector3.MoveTowards(souls[i].pos, nyxView.position, 22f * dt); for (int i = souls.Count - 1; i >= 0; i--) if ((souls[i].pos - nyxView.position).sqrMagnitude < 3f) EatSoul(souls[i]); }
-                if (itemT > ItemLong) EndItem();
-            }
-            if (!ItemShown) return; if (ItemCount(save.itemPick) <= 0 && itemOn < 0) NextItem(); if (input.ItemHeld > 0.32f && itemSwap <= 0f) { itemSwap = 0.7f; NextItem(); } if (itemSwap > 0f) itemSwap -= Time.unscaledDeltaTime; if (!input.ItemReleased || input.ItemHeld > 0.32f || itemOn >= 0) return; int pick = save.itemPick; if (ItemCount(pick) <= 0) return;
-            if (Racing || place != Place.Out || gi == Giant_.Climb) { Toast("Not here"); fx.Play("Ting", 0.4f); return; } if (pick == 0 && (mode != Mode.Fly || BirdFights)) { Toast(BirdFights ? "Not while he's here. Catch his own bolt!" : "Get on Nyx first"); fx.Play("Ting", 0.4f); return; }
-            ItemAdd(pick, -1); itemOn = pick; itemT = 0f; Big(ItemNames[pick] + "!"); if (pick == 0) StartJar(); else { fx.Play(pick == 1 ? "SlowMo" : pick == 2 ? "Ghost" : "Magnet", 1f); fx.Burst(Me + Vector3.up, ItemColors[pick], 50, 6f, 0.4f, 0.9f); } GameState.Save();
-        }
-        void EndItem() { if (itemOn < 0) return; int was = itemOn; itemOn = -1; if (was == 1) Time.timeScale = bot ? 2.5f : 1f; if (was == 0) { gold.End(); ApplySpeed(); fx.PlayMusic(RealmMusic, 1.5f); } }
-        void StartJar() { if (gold == null) { gold = gameObject.AddComponent<InfiniteForm>(); gold.Init(fx, nyxRig.Renderers); } gold.Begin(); fx.Play("InfiniteOn", 1f, 0f); fx.PlayMusic("Infinite", 0.4f); shake = 0.6f; tuning.cruiseSpeed = FlySpeeds[save.flySpeed] * 1.7f; nyxRig?.Face("Shout", 1.5f); }
-        /// <summary>Infinite in the open world: fast, nothing hurts her, and she goes through crates, creatures and soldiers.</summary>
-        void StepJar(float dt)
-        {
-            gold.Tick(itemT, sim.Position, 0f); gold.TakeShake(); safeT = Mathf.Max(safeT, 0.02f); Vector3 me = sim.Position; if (Random.value < dt * 30f) fx.Mote(me - sim.Forward * 1.5f + Random.insideUnitSphere * 0.8f, sim.Forward * sim.Speed * 0.4f, new Color(1f, 0.8f, 0.25f), 0.5f, 0.6f);
-            for (int i = beasts.Count - 1; i >= 0; i--) if (i < beasts.Count && (beasts[i].Mid - me).sqrMagnitude < 14f) HitBeast(beasts[i], 9f, sim.Forward); foreach (var g in greys.all.ToArray()) if (g.Alive && (g.Chest - me).sqrMagnitude < 12f) HitGrey(g, 9f, sim.Forward, g.Chest, true); foreach (var b in breaks) if (!b.item.gone && (b.mid - me).sqrMagnitude < 11f) { BreakOpen(b); break; } if (InShip(me)) HitShip(1.2f, me); if (bigJolt <= 0f) { bigJolt = 0.5f; HitMark(me, 3f, sim.Forward, true); } else bigJolt -= dt;
-        }
-        float bigJolt;
-        void ItemHud()
-        {
-            { var b = BagAt; TouchHud.Disc(b.x, b.y, 21f, new Color(0.62f, 0.4f, 0.2f, 0.95f), new Color(1f, 1f, 1f, 0.95f)); GUI.color = new Color(1f, 0.9f, 0.7f); GUI.DrawTexture(new Rect(b.x - 9f, b.y - 5f, 18f, 14f), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(1f, 0.9f, 0.7f), 0f, 4f); GUI.DrawTexture(new Rect(b.x - 6f, b.y - 11f, 12f, 9f), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(1f, 0.9f, 0.7f), 2.4f, 4f); GUI.color = Color.white; }
-            if (!ItemShown) return; int i = itemOn >= 0 ? itemOn : save.itemPick; var at = ItemAt; Color c = ItemColors[i]; c.a = itemOn >= 0 ? 1f : 0.93f; TouchHud.Disc(at.x, at.y, 28f, c, Color.white); big.fontSize = 24; Label(new Rect(at.x - 28f, at.y - 20f, 56f, 32f), new[] { "8", "½", "?", "U" }[i], big, Color.white); button.fontSize = 13; Label(new Rect(at.x - 30f, at.y + 8f, 60f, 18f), itemOn >= 0 ? Mathf.CeilToInt(ItemLong - itemT) + " s" : "x" + ItemCount(i), button, Color.white);
-        }
         Vector2 BagAt => PauseAt + new Vector2(Wide ? -64f : 0f, Wide ? 0f : 66f);
         void OpenBag() { paused = true; settings = false; tab = 3; fx.Play("Pop", 0.4f); }
 

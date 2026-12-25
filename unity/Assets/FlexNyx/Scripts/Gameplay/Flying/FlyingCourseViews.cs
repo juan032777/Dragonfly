@@ -167,7 +167,7 @@ namespace FlexNyx.Gameplay.Flying
                 var c = g.view.GetChild(i);
                 if (c.name != "Streak") continue;
                 var p = c.localPosition;
-                p.y += v * (0.7f + 0.6f * ((i * 37 % 10) / 10f)) * dt * (rules.SlowMo ? 0.4f : 1f);
+                p.y += v * (0.7f + 0.6f * ((i * 37 % 10) / 10f)) * dt;
                 if (p.y > 5.5f) p.y -= 11f; else if (p.y < -5.5f) p.y += 11f;
                 c.localPosition = p;
             }

@@ -178,7 +178,7 @@ namespace FlexNyx.Gameplay.Realm
             if (b.side_ != null && !SideHit(b, power)) return;
             if (b.asleep) { b.asleep = false; b.wait = 1.6f; b.hurtT = 0.14f; fx.Play("Pop", 0.6f); fx.Burst(b.Mid, new Color(1f, 0.95f, 0.7f), 8, 2.4f, 0.2f, 0.3f); return; }      // that only wakes it up
             fightT = 6f; b.hp -= power; b.hurtT = 0.14f; if (b.hp > 0.001f) { fx.Play("Armor", 0.4f, 0.12f, 0.05f); fx.Burst(b.Mid, new Color(1f, 0.95f, 0.7f), 6, 2.2f, 0.2f, 0.25f); if (b.doing == Doing.Warn) { b.doing = Doing.Calm; b.wait = 0.9f; } return; }
-            save.creatures++; AddSoul(b.Mid, b.kind == Critter.Drone, b.air); bool drone = b.kind == Critter.Drone; fx.Play(drone ? "Boom" : "Pop", drone ? 0.5f : 0.7f, 0.12f); fx.Burst(b.Mid, drone ? BeamGreen : new Color(1f, 0.85f, 0.45f), 20, 3.4f, 0.3f, 0.55f); Moths(2, b.Mid); sinceHeart++; if (hearts < maxHearts && (sinceHeart >= 6 || Random.value < 0.08f)) { sinceHeart = 0; if (b.air) Heal("A heart!"); else Drop(PickKind.Heart, Gun.None, 0, b.Mid + Vector3.up * 0.5f); }
+            save.creatures++; Charge(0.016f, b.Mid); AddSoul(b.Mid, b.kind == Critter.Drone, b.air); bool drone = b.kind == Critter.Drone; fx.Play(drone ? "Boom" : "Pop", drone ? 0.5f : 0.7f, 0.12f); fx.Burst(b.Mid, drone ? BeamGreen : new Color(1f, 0.85f, 0.45f), 20, 3.4f, 0.3f, 0.55f); Moths(2, b.Mid); sinceHeart++; if (hearts < maxHearts && (sinceHeart >= 6 || Random.value < 0.08f)) { sinceHeart = 0; if (b.air) Heal("A heart!"); else Drop(PickKind.Heart, Gun.None, 0, b.Mid + Vector3.up * 0.5f); }
             bool last = b.nest != null; foreach (var q in beasts) if (q != b && q.nest == b.nest) last = false; if (last) { b.nest.here = false; b.nest.away = 150f; } Forget(b);
         }
 

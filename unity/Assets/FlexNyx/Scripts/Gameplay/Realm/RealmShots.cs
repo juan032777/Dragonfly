@@ -132,6 +132,6 @@ namespace FlexNyx.Gameplay.Realm
             Moths(n, k.mid + Vector3.up * 0.4f);
         }
         void Heal(string why) { if (hearts >= maxHearts && !halfGone) return; if (halfGone) halfGone = false; else hearts++; heartShake = 0.4f; fx.Play("Star", 0.8f); if (why != null) Toast(why); }
-        void Moths(int n, Vector3 at) { GameState.AddMoths(n); mothCount += n; save.runMoths += n; mothFlash = 1.4f; fx.Play("Moth", 0.6f, 0.06f); fx.Burst(at, new Color(0.8f, 0.7f, 1f), n * 2, 2.4f, 0.28f, 0.7f); }
+        void Moths(int n, Vector3 at) { if (Golden) n *= 2; GameState.AddMoths(n); mothCount += n; save.runMoths += n; mothFlash = 1.4f; fx.Play("Moth", 0.6f, 0.06f); fx.Burst(at, new Color(0.8f, 0.7f, 1f), n * 2, 2.4f, 0.28f, 0.7f); }
     }
 }

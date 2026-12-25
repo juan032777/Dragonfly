@@ -80,7 +80,7 @@ namespace FlexNyx.Gameplay.Realm
         void SetDo(Does d) { does = d; doT = 0f; struck = lunged = false; }
         void NextMove()
         {
-            if (birdHp <= BirdLife * 0.24f && doN % 2 == 0) { doN++; SetDo(Does.Gold); goldTries++; birdRig?.Restart("Cry", 0.12f); fx.Play("Charge", 1f, 0f); fx.Play("BirdCry", 0.8f, 0.03f); if (goldTries == 1) { Hush(); Say("Nyx", "That one's mine!"); } tip = "Fly INTO the golden bolt!"; tipT = 4.5f; return; }
+            if (birdHp <= BirdLife * 0.24f && doN % 2 == 0) { doN++; SetDo(Does.Gold); goldTries++; birdRig?.Restart("Cry", 0.12f); fx.Play("Charge", 1f, 0f); fx.Play("BirdCry", 0.8f, 0.03f); if (!GameState.Data.boosts.sawInfinite) StartCoroutine(Movies.MoviePlayer.Prepare()); if (goldTries == 1) { Hush(); Say("Nyx", "That one's mine!"); } tip = "Fly INTO the golden bolt!"; tipT = 4.5f; return; }
             int p = BirdPhase; Does[] plan = p == 0 ? new[] { Does.Clap, Does.Clap, Does.Swoop } : p == 1 ? new[] { Does.Clap, Does.Swoop, Does.Gust, Does.Clap } : new[] { Does.Clap, Does.Gust, Does.Clap, Does.Swoop }; var d = plan[doN++ % plan.Length]; SetDo(d);
             if (d == Does.Clap)
             {
@@ -195,7 +195,7 @@ namespace FlexNyx.Gameplay.Realm
 
         // ---------------------------------------------------------------- the golden bolt: Nyx catches it and turns Infinite
 
-        InfiniteForm gold; float goldT = -1f; int goldTries; bool goldFly, beatThis; Vector3 goldAt, goldOff, goldVel; Renderer orb; bool Infi => goldT >= 0f; const float GoldLong = 16f;
+        InfiniteForm gold; float goldT = -1f; int goldTries; bool goldFly, beatThis; Vector3 goldAt, goldOff, goldVel; Renderer orb; bool Infi => goldT >= 0f; const float GoldLong = 19f;
         void GoldStep(float dt, Vector3 me, Vector3 vel)
         {
             if (orb == null) { orb = fx.Glow(transform, new Color(1f, 0.78f, 0.2f), 1f); orb.enabled = false; }
@@ -210,13 +210,13 @@ namespace FlexNyx.Gameplay.Realm
         }
         void Catch()
         {
-            foreach (var l in warn) Fade(l, 0f, Warn); goldFly = false; if (gold == null) { gold = gameObject.AddComponent<InfiniteForm>(); gold.Init(fx, nyxRig.Renderers); } gold.Begin(); goldT = 0f; Hush(); Big("Infinite Dragonfly!"); fx.Play("InfiniteOn", 1f, 0f); fx.PlayMusic("Infinite", 0.4f); Lightning(0.55f); shake = 0.6f; tuning.cruiseSpeed = FlySpeeds[save.flySpeed] * 1.45f; SetDo(Does.Rest); nyxRig?.Face("Shout", 1.5f); birdRig?.Play("Fly", 0.4f, 1.7f); safeT = 0f; hearts = maxHearts; tip = "After him!"; tipT = 3f;
+            foreach (var l in warn) Fade(l, 0f, Warn); goldFly = false; if (!GameState.Data.boosts.sawInfinite) { GoldFilm(() => { goldNow = true; Catch(); goldNow = false; }); return; } NeedGold(); gold.Begin(goldNow); goldT = goldNow ? InfiniteForm.GoldAt + 1f : 0f; Hush(); Big("Infinite Dragonfly!"); fx.Play("InfiniteOn", 1f, 0f); fx.PlayMusic("Infinite", 0.4f); Lightning(0.55f); shake = 0.6f; GoldSpeed(1.45f); SetDo(Does.Rest); nyxRig?.Face("Shout", 1.5f); birdRig?.Play("Fly", 0.4f, 1.7f); safeT = 0f; hearts = maxHearts; tip = "After him!"; tipT = 3f;
         }
         void EndGold() { goldFly = false; if (orb != null) orb.enabled = false; if (!Infi) return; goldT = -1f; gold.End(); ApplySpeed(); }
         /// <summary>The race: he flees through the storm and drops lightning left and right; nothing can hurt her now.</summary>
         void RaceOn(float dt, Vector3 me)
         {
-            goldT += dt; gold.Tick(goldT, sim.Position, 0f); gold.TakeShake(); safeT = Mathf.Max(safeT, 0.02f); float bend = 26f * Mathf.Sin(goldT * 0.75f); birdHead = Mathf.MoveTowardsAngle(birdHead, sim.Yaw + bend, 55f * dt); Vector3 vel = sim.Forward * sim.Speed; birdAt += vel * dt; Vector3 spot = Spot(me) + Quaternion.Euler(0f, birdHead, 0f) * new Vector3(6f * Mathf.Sin(goldT * 1.7f), 1.5f, 0f); birdAt = Vector3.Lerp(birdAt, spot, 1f - Mathf.Exp(-3f * dt)); birdYaw = Mathf.MoveTowardsAngle(birdYaw, birdHead, 200f * dt); PlaceBird(-4f, 24f * Mathf.Sin(goldT * 1.7f)); birdRig?.Play("Fly", 0.3f, 1.8f); doT = 0f;
+            goldT += dt; gold.Fast = Mathf.InverseLerp(20f, 40f, sim.Speed); gold.Tick(goldT, sim.Position, 0f); gold.TakeShake(); GoldBreath(dt); safeT = Mathf.Max(safeT, 0.02f); float bend = 26f * Mathf.Sin(goldT * 0.75f); birdHead = Mathf.MoveTowardsAngle(birdHead, sim.Yaw + bend, 55f * dt); Vector3 vel = sim.Forward * sim.Speed; birdAt += vel * dt; Vector3 spot = Spot(me) + Quaternion.Euler(0f, birdHead, 0f) * new Vector3(6f * Mathf.Sin(goldT * 1.7f), 1.5f, 0f); birdAt = Vector3.Lerp(birdAt, spot, 1f - Mathf.Exp(-3f * dt)); birdYaw = Mathf.MoveTowardsAngle(birdYaw, birdHead, 200f * dt); PlaceBird(-4f, 24f * Mathf.Sin(goldT * 1.7f)); birdRig?.Play("Fly", 0.3f, 1.8f); doT = 0f;
             if (Mathf.Repeat(goldT, 1.5f) < dt) { int i = (int)(goldT / 1.5f) % 3; float s = (int)(goldT / 1.5f) % 2 == 0 ? 1f : -1f; Vector3 p = birdAt + Quaternion.Euler(0f, birdHead, 0f) * new Vector3(s * Random.Range(9f, 16f), 0f, 12f); p.y = Mathf.Max(0f, land.Height(p.x, p.z)); Zigzag(warn[i], birdAt + Vector3.up * 40f, p, 13, 4f, 2.2f, 0.5f); zapT = 0.4f; Fade(warn[i], 1f, Volt); fx.Burst(p, Volt, 20, 6f, 0.6f, 0.7f); fx.Play("Thunder", 0.55f, 0.15f); if (i == 0) Lightning(0.35f); }
             if (Random.value < dt * 30f) fx.Mote(sim.Position - sim.Forward * 1.5f + Random.insideUnitSphere * 0.8f, vel * 0.4f, new Color(1f, 0.8f, 0.25f), 0.5f, 0.6f); if (goldT > GoldLong) { EndGold(); fx.PlayMusic("Thunderbird", 0.6f); SetDo(Does.Rest); doN = 0; }
         }

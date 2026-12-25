@@ -1,0 +1,26 @@
+# The transformation film as numbers for Unity: camera, light, both actors, and the pieces of the shell. After inf_cast.py. python3 rec_inf.py
+import sys,math,pickle,ctypes,struct,os,numpy as np; ROOT='/home/claude/dragonfly/unity/'; F=np.float32; src=open(ROOT+'Tools/art/preview/infinite_film.py').read()
+W,H,FPS,SS=864,1080,24,2; CATCH,SHELL,SOLID,EYE,BURST,DASH,BACK,END=2.0,5.2,6.4,9.62,10.0,13.5,14.0,16.4
+def grab(a,b): i=src.index(a); exec(src[i:src.index(b,i)],globals())
+grab("sm=lambda","class Z"); grab("def ns_(","def pieces"); grab("def R_(","def cloud("); hx=lambda h:np.array([((int(h[i:i+2],16)/255+.055)/1.055)**2.4 for i in(1,3,5)],F)
+z=np.load('/tmp/gr/cast/nyxinf.npz'); names=list(map(str,z['names'])); bn=list(map(str,z['bn'])); A=z['A_Infinite']; rest=z['rest']; ri=np.linalg.inv(rest); th=bn.index('thorax'); FR=[]
+for fr in range(int(BACK*24)+3):
+    t=fr/FPS; cm,sh=shotcam(t,fr); M=world(t); gold=t>=BURST+.03; r=np.random.default_rng(fr//2); X=M@(A[min(fr,len(A)-1)][th]@ri[th])@Mx(RZ(90),(-.30,0,-.42))
+    if gold: Ls=lit(((5,-5,5),'#fff2d8',.72),((-4,5,3),'#ffc890',.62),((2,-2,-6),'#ffc060',.28)); Am=(hx('#a89cc0')*.46,hx('#c89a88')*.34)
+    else: Ls=lit(((3,-5,6),'#d8e2ff',1.15),((-4,5,2),'#a070ff',.65),((5,2,-3),'#4a7aff',.45)); Am=(hx('#6878c8')*.55,hx('#4a4a90')*.50)
+    if CATCH<t<SHELL: Ls[3:6]*=1+.35*r.random()
+    ac=[dict(who='nyxinf',look='gold' if gold else '',M=M,c='Infinite',s=t,w=1.,c2=None,s2=0.,mat={}),dict(who='flexinf',look='',M=X,c='Inf',s=t,w=1.,c2=None,s2=0.,mat={})]
+    FR.append(dict(cam=np.array(cm,float),foc=8.,ap=0.,ext=3.2,ctr=(M@np.array([0,0,.4,1]))[:3],light=np.array(Ls,float),amb=np.concatenate(Am),lamps=[],haze=None,sky=None,put=[],act=ac,fx=[],flash=[0,0,0],post=(1.,0.,sm(t,0,.35) if t<.35 else 1.)))
+pickle.dump(dict(name='10_infinite',end=len(FR)/24,frames=FR,mesh={},sub=[]),open('/tmp/gr/dl/10_infinite.pkl','wb'))
+# ---- the shell
+lib=ctypes.CDLL('/tmp/gr/rs/shell.so'); pp=lambda a:a.ctypes.data_as(ctypes.c_void_p); cf=ctypes.c_float; f0=int(BURST*24)-1; Mt=np.array([A[f0][b]@ri[b] for b in range(len(bn))]); co=z['co']; c4=np.c_[co,np.ones(len(co))]; V=sum(z['ww'][:,j:j+1]*np.einsum('nij,nj->ni',Mt[z['wi'][:,j]],c4) for j in range(4))[:,:3]; cn=z['cn']; tv=z['tv'].reshape(-1,3); tl=z['tl'].reshape(-1,3); nv=np.zeros_like(co); np.add.at(nv,z['tv'],cn[z['tl']]); nv/=np.linalg.norm(nv,axis=1,keepdims=True)+1e-9
+Nn=sum(z['ww'][:,j:j+1]*np.einsum('nij,nj->ni',Mt[z['wi'][:,j]][:,:3,:3],nv) for j in range(4)); bad=[names.index(k) for k in('spark','eyeo','iris','irisl','pupil','white')]; k=np.where(~np.isin(z['mi'],bad))[0]
+(P,N,Rr),m=cut([V[tv[k]].astype(F),Nn[tv[k]].astype(F),co[tv[k]].astype(F)],2,.16,z['mi'][k]); N/=np.linalg.norm(N,axis=2,keepdims=True)+1e-6; c=Rr.mean(1); x,y,zz=c.T; w=np.stack([ns_(y*9,zz*9,x*9),ns_(zz*9,x*9,y*9),ns_(x*9+2,y*9,zz*9)],1)*.035; ids=np.empty(len(c),np.int32); q=np.ascontiguousarray((c+w).astype(F)); lib.cells(len(c),pp(q),cf(3.0),pp(ids)); uq,inv,ct=np.unique(ids,return_inverse=True,return_counts=True); inv=inv.ravel()
+big=np.argsort(-ct)[:120]; mp=np.full(len(uq),-1); mp[big]=np.arange(len(big)); keep=mp[inv]>=0; P,N,Rr,m,inv=P[keep],N[keep],Rr[keep],m[keep],mp[inv[keep]]
+wing=np.array([names[i].startswith('wing') for i in m]); thk=np.where(wing,.016,.045)[:,None,None]; Pi=P-N*thk; key=np.round(Rr*4000).astype(np.int64); vid=np.unique(key.reshape(-1,3),axis=0,return_inverse=True)[1].reshape(-1,3); E=np.concatenate([np.stack([vid[:,j],vid[:,(j+1)%3]],1) for j in range(3)]); tr=np.tile(np.arange(len(P)),3); kk=np.repeat(np.arange(3),len(P)); E.sort(1); code=(inv[tr].astype(np.int64)*(1<<44))+E[:,0].astype(np.int64)*(1<<22)+E[:,1]; _,ix,cc=np.unique(code,return_index=True,return_counts=True); ix=ix[cc==1]; T,kq=tr[ix],kk[ix]; a,b,ai,bi=P[T,kq],P[T,(kq+1)%3],Pi[T,kq],Pi[T,(kq+1)%3]; fn=np.cross(b-a,ai-a); fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-9; fn=np.repeat(fn[:,None],3,1)
+AP=np.concatenate([P,Pi,np.stack([a,b,bi],1),np.stack([a,bi,ai],1)]); AN=np.concatenate([N,-N,fn,fn]); AI=np.concatenate([inv,inv,inv[T],inv[T]]); K=np.concatenate([np.full(len(P),0),np.full(len(P),1),np.full(2*len(T),2)]); nu=len(big); U=lambda p:np.stack([-p[...,0],p[...,2],-p[...,1]],-1)
+M=world(BURST-.001); AP=AP@M[:3,:3].T+M[:3,3]; AN=AN@M[:3,:3].T; tc=AP.mean(1); n_=np.bincount(AI,minlength=nu); c0=np.stack([np.bincount(AI,tc[:,j],nu)/np.maximum(n_,1) for j in range(3)],1); rg=np.random.default_rng(4); SV=rg.normal(0,1,(nu,3)); SP=rg.uniform(2,9,nu)
+v=np.zeros((len(AP)*3),np.dtype([('p','<f2',4),('n','i1',4)])); v['p'][:,:3]=U(AP-c0[AI][:,None]).reshape(-1,3); v['p'][:,3]=np.repeat(AI,3); v['n'][:,:3]=np.round(U(AN).reshape(-1,3)*127); v['n'][:,3]=np.repeat(K,3)*40; 
+u_,ix,iv=np.unique(v,return_index=True,return_inverse=True); I=iv.reshape(-1,3)[:,::-1].reshape(-1); big_=len(u_)>65535
+open('/tmp/gr/pk/InfShell.bytes','wb').write(struct.pack('<iii',nu,len(u_),len(I))+np.c_[U(c0),SP].astype(F).tobytes()+np.c_[U(SV),SV[:,0]*0].astype(F).tobytes()+u_.tobytes()+I.astype(np.uint32 if big_ else np.uint16).tobytes()); print('shell',nu,'pieces',len(u_),'corners',len(I)//3,'tris')
+h=[co[i] for i in np.where(z['wi'][:,0]==bn.index('jaw'))[0]]; print('mouth',max(h,key=lambda c:c[0]))

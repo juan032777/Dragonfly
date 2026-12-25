@@ -63,6 +63,8 @@ namespace FlexNyx.Gameplay.Movies
         {
             if (k <= 0.01f || n >= Most) return; var p = Px(a); var q = Px(b); var d = new Vector2(q.x - p.x, q.y - p.y).normalized; var s = new Vector2(-d.y, d.x) * 0.5f; float h = K(9, 98f); var c = new Vector4(col.x, col.y, col.z, k); Put(0, At(p.x - s.x * wa, p.y - s.y * wa, p.z), h, c, -1f, 0f, 0f, 0f, Vector3.zero); Put(1, At(q.x - s.x * wb, q.y - s.y * wb, q.z), h, c, -1f, 1f, 0f, 0f, Vector3.zero); Put(2, At(q.x + s.x * wb, q.y + s.y * wb, q.z), h, c, 1f, 1f, 0f, 0f, Vector3.zero); Put(3, At(p.x + s.x * wa, p.y + s.y * wa, p.z), h, c, 1f, 0f, 0f, 0f, Vector3.zero); n++;
         }
+        /// <summary>A sharp star with four points; it turns slowly.</summary>
+        public void Star(Vector3 p, float size, float turn, Vector3 col, Vector3 core, float b) { if (b <= 0.02f) return; var q = Px(p); if (q.z < 0.8f) return; float r = Mathf.Min(64f, fo / q.z * size); if (r < 1.5f) return; Square(11, q, r + Mathf.Min(48f, r * 1.4f), 0.25f, new Vector4(col.x, col.y, col.z, b), r, 0f, core, 1f, -1f, 1f, false, turn); }
         public void Circle(Vector3 p, float r, Vector3 col, float k) { var q = Px(p); if (q.z < 0.4f) return; float x = fo / q.z * r; if (x < 1f) return; Square(10, q, x + 3f, 0.35f, new Vector4(col.x, col.y, col.z, k), x, 2f, Vector3.zero); }
     }
 }

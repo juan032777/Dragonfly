@@ -117,7 +117,7 @@ namespace FlexNyx.Gameplay.Flying
                 if (!b.dead && b.x > nx - 16f && b.x < nx + 16f && b.y > ny - 12f && b.y < ny + 12f)
                 {
                     b.dead = true;
-                    if (!Infinite && !GhostArmed && Invincible <= 0) LoseLife("fireball");
+                    if (!Infinite && Invincible <= 0) LoseLife("fireball");
                 }
                 if (b.dead || b.x < -30f || b.y > gameH + 40f || b.y < -60f) { Removed?.Invoke(b.view); enemyShots.RemoveAt(i); }
             }
@@ -141,7 +141,6 @@ namespace FlexNyx.Gameplay.Flying
                     continue;
                 }
                 if (Invincible > 0) continue;
-                if (m.kind == HazardKind.FlameJet && GhostArmed) continue;
                 LoseLife(m.kind == HazardKind.FlameJet ? "flame" : m.kind == HazardKind.BabyDragon ? "dragon" : "fireball");
                 return;
             }
