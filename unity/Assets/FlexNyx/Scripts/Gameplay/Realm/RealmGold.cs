@@ -5,29 +5,30 @@ using UnityEngine;
 namespace FlexNyx.Gameplay.Realm
 {
     /// <summary>
-    /// Infinite Dragonfly while you play (claude/infinite-dragonfly.md): the lightning jar on its button fills up as you play, one tap turns Nyx gold,
+    /// Infinite Dragonfly while you play (claude/infinite-dragonfly.md): Nyx eats 20 souls and the gold button is full, one tap turns her gold,
     /// and then the same button is her flame beam. She smashes through what she hits, every smash keeps her gold a little longer, she breaks gold cracks,
     /// gives a heart back, and on foot indoors she sweeps once across the screen.
     /// </summary>
     public partial class RealmLevel
     {
         const float GoldTime = 20f, GoldMost = 40f, ChangeTime = InfiniteForm.GoldAt; static readonly Color GoldC = new Color(0.95f, 0.72f, 0.15f);
-        float Jar { get => GameState.Data.boosts.jar; set => GameState.Data.boosts.jar = value; }
         bool JarOn, goldNow, goldFilm, wantGold, toldJar, toldBeam; float jarT, goldLeft, goldSpent, sweepT = -1f, breathT, burnT, ramT, goldFade; bool Golden => JarOn || Infi; bool Ghosted => false;
-        bool ItemShown => !Seated && (mode == Mode.Walk || mode == Mode.Fly) && (Golden || Jar > 0f || GameState.Data.boosts.sawInfinite); Vector2 ItemAt => new Vector2(W - 234f, H - 136f);
+        bool ItemShown => !Seated && (mode == Mode.Walk || mode == Mode.Fly); Vector2 ItemAt => new Vector2(W - 234f, H - 136f);
         class Spark_ { public Vector2 from; public float t; } readonly List<Spark_> toJar = new List<Spark_>(); float jarFlash;
 
-        /// <summary>Beaten enemies and rescued souls send a little lightning into the jar. While she is gold they keep her gold instead.</summary>
-        void Charge(float k, Vector3 from)
+        /// <summary>Nyx has eaten a soul: one more on the button, up to 20. While it is full or she is gold, a soul doesn't count, so nobody can save up a second charge.</summary>
+        void CountSoul(Vector3 from)
         {
-            if (Golden || sweepT >= 0f) { if (JarOn) Longer(); return; } if (!GameState.Data.boosts.sawInfinite || Jar >= 1f) return; bool was = Jar >= 1f; Jar = Mathf.Min(1f, Jar + k); GameState.MarkDirty(); Vector3 p = cam.WorldToScreenPoint(from); if (p.z > 0f && toJar.Count < 12) toJar.Add(new Spark_ { from = new Vector2(p.x / UiScale, (Screen.height - p.y) / UiScale) }); if (!was && Jar >= 1f) JarFull();
+            if (Golden || sweepT >= 0f || Soul_.Full) return; Soul_.Souls++; GameState.MarkDirty(); Vector3 p = cam.WorldToScreenPoint(from); if (p.z > 0f && toJar.Count < 12) toJar.Add(new Spark_ { from = new Vector2(p.x / UiScale, (Screen.height - p.y) / UiScale) });
+            if (Soul_.Full) JarFull(); else if (Soul_.Souls == 1 && !Soul_.sawInfinite && !toldSouls) { toldSouls = true; tip = "Nyx eats souls. 20 of them, and she can turn gold!"; tipT = 6f; }
         }
+        static Boosts Soul_ => GameState.Data.boosts; bool toldSouls;
         void Longer() { if (goldSpent + goldLeft < GoldMost) goldLeft += 1f; }
-        void JarFull() { jarFlash = 1.5f; fx.Play("Charge", 0.8f); fx.Play("Chime", 0.7f); if (!toldJar) { toldJar = true; tip = "The lightning jar is full. Tap it and Nyx turns gold!"; tipT = 6f; } else Toast("The lightning jar is full!"); }
-        /// <summary>A hidden jar fills it at once.</summary>
-        void FillJar(string why) { if (Jar >= 1f) { Moths(25, Me + Vector3.up); if (why != null) Toast("Your jar is already full. 25 moths instead!"); return; } Jar = 1f; GameState.MarkDirty(); if (why != null) Toast(why); JarFull(); }
-        /// <summary>Presents: number 0 is a whole jar, the rest (they used to be other power-ups) put some lightning in it and bring moths.</summary>
-        void GiveItem(int i) { if (i == 0) { FillJar("A lightning jar!"); return; } Moths(20, Me + Vector3.up); bool full = Jar >= 1f; Jar = Mathf.Min(1f, Jar + 0.34f); GameState.MarkDirty(); if (!full && Jar >= 1f) JarFull(); else Toast(full ? "20 moths!" : "20 moths, and lightning for your jar!"); }
+        void JarFull() { jarFlash = 1.5f; GameState.Save(); fx.Play("Charge", 0.8f); fx.Play("Chime", 0.7f); nyxRig?.Face("Happy", 1.5f); if (!toldJar) { toldJar = true; tip = "20 souls! Tap the gold button and Nyx turns gold"; tipT = 6f; } else Toast("20 souls! Nyx is ready to turn gold"); }
+        /// <summary>Test only: 20 souls at once.</summary>
+        void FillJar() { if (Soul_.Full) return; Soul_.Souls = Boosts.SoulsForGold; JarFull(); }
+        /// <summary>Presents: number 0 is an extra life (a golden heart), the rest are 20 moths.</summary>
+        void GiveItem(int i) { if (i != 0) { Moths(20, Me + Vector3.up); return; } save.golden++; soulFlash = 1.6f; GameState.Save(); Toast("An extra life: a golden heart for Flex"); fx.Play("Chime", 1f); }
 
         void NeedGold() { if (gold == null) { gold = gameObject.AddComponent<InfiniteForm>(); gold.Init(fx, nyxRig.Renderers, nyxRig); } }
         void GoldSpeed(float times) { tuning.cruiseSpeed = FlySpeeds[save.flySpeed] * times; float top = place == Place.Out ? 42f : 26f; if (place != Place.Out) tuning.cruiseSpeed = FlySpeeds[save.flySpeed]; tuning.boostMultiplier = Mathf.Max(1.2f, top / tuning.cruiseSpeed); tuning.speedChange = 42f; }
@@ -46,7 +47,7 @@ namespace FlexNyx.Gameplay.Realm
             if (goldFade > 0f) goldFade = Mathf.Max(0f, goldFade - dt * 2.2f); if (jarFlash > 0f) jarFlash -= dt; for (int i = toJar.Count - 1; i >= 0; i--) { toJar[i].t += dt * 1.8f; if (toJar[i].t >= 1f) { toJar.RemoveAt(i); jarFlash = Mathf.Max(jarFlash, 0.25f); } }
             StepCracks(dt); if (sweepT >= 0f) StepSweep(dt); if (JarOn) StepJar(dt);
             if (wantGold && mode == Mode.Fly && modeT > 0.05f) { wantGold = false; StartJar(); } else if (wantGold && mode == Mode.Walk && modeT > 0.4f) wantGold = false;
-            if (!ItemShown || !input.ItemReleased || Golden || sweepT >= 0f || wantGold) return; if (Jar < 1f) { Toast("Not full yet. Beaten enemies and rescued souls fill it"); fx.Play("Ting", 0.4f); return; }
+            if (!ItemShown || !input.ItemReleased || Golden || sweepT >= 0f || wantGold) return; if (!Soul_.Full) { Toast($"Nyx needs 20 souls to turn gold. She has {Soul_.Souls}"); fx.Play("Ting", 0.4f); return; }
             if (Racing || gi == Giant_.Climb) { Toast("Not here"); fx.Play("Ting", 0.4f); return; } if (BirdFights) { Toast("Not while he's here. Catch his own bolt!"); fx.Play("Ting", 0.4f); return; }
             if (mode == Mode.Fly) { StartJar(); return; } if (place != Place.Out) { StartSweep(); return; }
             wantGold = true; DropLoad(); from = nyxView.position; Set(Mode.Mounting); fx.Play("Whoosh", 0.7f); fx.Play("Charge", 0.6f);
@@ -54,7 +55,7 @@ namespace FlexNyx.Gameplay.Realm
         void StartJar()
         {
             if (!GameState.Data.boosts.sawInfinite) { GoldFilm(() => { goldNow = true; StartJar(); goldNow = false; }); return; }
-            NeedGold(); gold.Begin(goldNow); JarOn = true; jarT = goldNow ? ChangeTime + 1f : 0f; goldLeft = GoldTime; goldSpent = 0f; ramT = 0f; Jar = 0f; fx.Play("InfiniteOn", 1f, 0f); fx.PlayMusic("Infinite", 0.4f); shake = 0.6f; GoldSpeed(1.45f); nyxRig?.Face("Shout", 1.5f); Heal(null); Big("Infinite Dragonfly!"); if (!toldBeam) { toldBeam = true; tip = "Hold the gold button: Nyx breathes fire!"; tipT = 7f; } GameState.Save();
+            NeedGold(); bool now = goldNow || GameState.Data.settings.skipChange; gold.Begin(now); JarOn = true; jarT = now ? ChangeTime + 1f : 0f; goldLeft = GoldTime; goldSpent = 0f; ramT = 0f; Soul_.Souls = 0; fx.Play("InfiniteOn", 1f, 0f); fx.PlayMusic("Infinite", 0.4f); shake = 0.6f; GoldSpeed(1.45f); nyxRig?.Face("Shout", 1.5f); Heal(null); Big("Infinite Dragonfly!"); if (!toldBeam) { toldBeam = true; tip = "Hold the gold button: Nyx breathes fire!"; tipT = 7f; } GameState.Save();
         }
         void EndJar() { if (!JarOn) return; JarOn = false; gold.End(); ApplySpeed(); fx.PlayMusic(RealmMusic, 1.5f); fx.Play("Pop", 0.6f); safeT = Mathf.Max(safeT, 1.2f); }
 
@@ -91,7 +92,7 @@ namespace FlexNyx.Gameplay.Realm
         Vector3 sweepA, sweepB, nyxWas; bool nyxHid;
         void StartSweep()
         {
-            NeedGold(); GameState.Data.boosts.jar = 0f; GameState.Save(); sweepT = 0f; nyxWas = nyxView.position; nyxHid = !nyxView.gameObject.activeSelf; nyxView.gameObject.SetActive(true); rider?.SetVisible(false); nyxRig?.SetVisible(true); Vector3 c = sideOn ? flexView.position : walk.Position, r = cam.transform.right; r.y = 0f; r.Normalize(); if (sideOn || Vector3.Dot(flexView.forward, r) >= 0f) { } else r = -r; float far = cam.aspect < 1f ? 9f : 15f; sweepA = c - r * far + Vector3.up * 1.5f; sweepB = c + r * far + Vector3.up * 1.5f; Vector3 toCam = cam.transform.position - c; toCam.y = 0f; toCam = toCam.normalized * (sideOn ? 0.6f : -5f); sweepA += toCam; sweepB += toCam; gold.Begin(true); fx.Play("InfiniteOn", 0.9f, 0f); fx.Play("Whoosh", 1f); Heal(null); Big("Golden sweep!");
+            NeedGold(); Soul_.Souls = 0; GameState.Save(); sweepT = 0f; nyxWas = nyxView.position; nyxHid = !nyxView.gameObject.activeSelf; nyxView.gameObject.SetActive(true); rider?.SetVisible(false); nyxRig?.SetVisible(true); Vector3 c = sideOn ? flexView.position : walk.Position, r = cam.transform.right; r.y = 0f; r.Normalize(); if (sideOn || Vector3.Dot(flexView.forward, r) >= 0f) { } else r = -r; float far = cam.aspect < 1f ? 9f : 15f; sweepA = c - r * far + Vector3.up * 1.5f; sweepB = c + r * far + Vector3.up * 1.5f; Vector3 toCam = cam.transform.position - c; toCam.y = 0f; toCam = toCam.normalized * (sideOn ? 0.6f : -5f); sweepA += toCam; sweepB += toCam; gold.Begin(true); fx.Play("InfiniteOn", 0.9f, 0f); fx.Play("Whoosh", 1f); Heal(null); Big("Golden sweep!");
         }
         void StepSweep(float dt)
         {
@@ -132,8 +133,8 @@ namespace FlexNyx.Gameplay.Realm
         void ItemHud()
         {
             { var b = BagAt; TouchHud.Disc(b.x, b.y, 21f, new Color(0.62f, 0.4f, 0.2f, 0.95f), new Color(1f, 1f, 1f, 0.95f)); GUI.color = new Color(1f, 0.9f, 0.7f); GUI.DrawTexture(new Rect(b.x - 9f, b.y - 5f, 18f, 14f), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(1f, 0.9f, 0.7f), 0f, 4f); GUI.DrawTexture(new Rect(b.x - 6f, b.y - 11f, 12f, 9f), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(1f, 0.9f, 0.7f), 2.4f, 4f); GUI.color = Color.white; }
-            if (!ItemShown) return; var at = ItemAt; const float R = 29f; TouchHud.Jar(at, R, Golden ? Mathf.Clamp01(JarOn ? goldLeft / GoldTime : 1f - goldT / GoldLong) : Jar, Golden, Golden && input.ItemHeld > 0f, hearts <= 1, jarFlash); if (Golden) { button.fontSize = 13; Label(new Rect(at.x - 34f, at.y + 8f, 68f, 18f), JarOn ? Mathf.CeilToInt(Mathf.Max(0f, goldLeft)) + " s" : "BURN", button, Color.white); }
-            foreach (var s in toJar) { float u = s.t * s.t * (3f - 2f * s.t); Vector2 p = Vector2.Lerp(s.from, at, u) + Vector2.up * (-60f * Mathf.Sin(s.t * Mathf.PI)); TouchHud.Disc(p.x, p.y, 5f, new Color(0.6f, 0.9f, 1f, 0.95f), new Color(1f, 1f, 1f, 0.8f)); }
+            if (!ItemShown) return; var at = ItemAt; const float R = 29f; TouchHud.Jar(at, R, Golden ? Mathf.Clamp01(JarOn ? goldLeft / GoldTime : 1f - goldT / GoldLong) : Soul_.Souls / 20f, Golden, Golden && input.ItemHeld > 0f, hearts <= 1, jarFlash); if (Golden) { button.fontSize = 13; Label(new Rect(at.x - 34f, at.y + 8f, 68f, 18f), JarOn ? Mathf.CeilToInt(Mathf.Max(0f, goldLeft)) + " s" : "BURN", button, Color.white); } else { button.fontSize = 12; Label(new Rect(at.x - 34f, at.y + 6f, 68f, 18f), $"{Soul_.Souls}/20", button, Color.white); }
+            foreach (var s in toJar) { float u = s.t * s.t * (3f - 2f * s.t); Vector2 p = Vector2.Lerp(s.from, at, u) + Vector2.up * (-60f * Mathf.Sin(s.t * Mathf.PI)); TouchHud.Disc(p.x, p.y, 5f, new Color(0.72f, 0.94f, 0.36f, 0.95f), new Color(1f, 1f, 1f, 0.8f)); }
         }
         void GoldFlash(float w, float h) { if (goldFade <= 0f && (gold == null || !gold.Active || gold.Flash < 0.01f)) return; float a = Mathf.Max(goldFade, gold != null && gold.Active ? gold.Flash * (save.softFlash ? 0.25f : 0.7f) : 0f); GUI.color = new Color(1f, 0.906f, 0.584f, a); GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture); GUI.color = Color.white; }
     }

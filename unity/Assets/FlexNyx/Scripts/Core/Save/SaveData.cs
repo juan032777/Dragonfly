@@ -68,7 +68,7 @@ namespace FlexNyx.Save
         public int ships;                                    // supply ships shot down
         public int campsBeaten;                              // one bit for each alien camp
         public int aliens, creatures, heartsLost, runMoths;  // for the results page
-        public int souls, golden, soulsEaten;                // souls toward the next extra life (8), golden hearts in hand, and all souls eaten
+        public int souls, golden, soulsEaten;                // not used any more (souls fill the gold button now, see Boosts.Souls), golden hearts in hand, and all souls eaten
         public bool awake;                                   // the moths are home and Old Mossback has woken: the realm is won
         public bool welcomed;                                // the first Greys, by the village, are beaten
         public double dayStart;                              // when this forest's first morning began (seconds since 2026): the 40-minute clock counts from here, game open or not
@@ -177,7 +177,11 @@ namespace FlexNyx.Save
         public int bankedLives;       // bankedLives (bought lives, added at level start)
         public bool shieldActive;     // shieldActive
         public int infinite;          // infiniteCharges (Infinite Lightning Jar)
-        public float jar;             // how full the lightning jar is, 0 to 1: beaten enemies and rescued souls fill it
+        public float jar;             // how full Nyx's gold button is, 0 to 1: read it as whole souls through Souls
+        public const int SoulsForGold = 20;
+        /// <summary>Souls eaten toward turning gold, 0 to 20. It never goes past 20: one charge at most.</summary>
+        public int Souls { get => Math.Min(SoulsForGold, (int)Math.Round(jar * SoulsForGold)); set => jar = Math.Max(0, Math.Min(SoulsForGold, value)) / (float)SoulsForGold; }
+        public bool Full => Souls >= SoulsForGold;
         public bool sawInfinite;      // Nyx has turned Infinite once, so the long scene has been shown
         public int slowMo;            // slowMoCharges
         public int ghost;             // ghostCharges
@@ -252,6 +256,7 @@ namespace FlexNyx.Save
         public bool difficultyPicked;        // fn_diff_picked
         public bool easyOffered;             // Easy has been offered after three game overs in one place
         public bool banter = true;           // fn_banter ('1' meant off in the HTML game)
+        public bool skipChange;              // the short change to gold is switched off (the long scene still plays the first time)
         public bool sfx = true;              // not saved in the HTML game
         public bool music = true;
         public bool haptics = true;

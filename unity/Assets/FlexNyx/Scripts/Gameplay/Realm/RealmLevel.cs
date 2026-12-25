@@ -378,7 +378,7 @@ namespace FlexNyx.Gameplay.Realm
             if (kb.uKey.wasPressedThisFrame && !kb.shiftKey.isPressed) for (int i = 0; i < 8; i++) AddSoul(Me + Quaternion.Euler(0f, camYaw + i * 16f - 56f, 0f) * Vector3.forward * (5f + i % 3 * 1.5f) + Vector3.up, i % 2 == 1, mode == Mode.Fly);     // eight souls
             if (kb.jKey.wasPressedThisFrame && !kb.shiftKey.isPressed) { flexRig?.LightGems(true); rider?.LightGems(true); }      // all four Heartglows, just to look at
             if (kb.cKey.wasPressedThisFrame) camYaw += 45f;
-            if (kb.backslashKey.wasPressedThisFrame) { if (kb.shiftKey.isPressed) { var c = cracks[crackTour++ % cracks.Count]; Vector3 to = c.pos + new Vector3(0f, 0f, -9f); to.y = solids.Floor(to.x, to.z, c.pos.y + 3f); StandAt(to, 0f); land.Update(to, true); } else FillJar(null); }      // backslash: the lightning jar is full; shift+backslash: the next rock with gold cracks
+            if (kb.backslashKey.wasPressedThisFrame) { if (kb.shiftKey.isPressed) { var c = cracks[crackTour++ % cracks.Count]; Vector3 to = c.pos + new Vector3(0f, 0f, -9f); to.y = solids.Floor(to.x, to.z, c.pos.y + 3f); StandAt(to, 0f); land.Update(to, true); } else FillJar(); }      // backslash: 20 souls at once; shift+backslash: the next rock with gold cracks
             if (kb.oKey.wasPressedThisFrame) { System.IO.Directory.CreateDirectory("Builds/shots"); ScreenCapture.CaptureScreenshot($"Builds/shots/{System.DateTime.Now:HHmmss}.png"); }
             if (kb.gKey.wasPressedThisFrame)      // try-out spots: log on foot, flying into the log, castle gate, near a crate, high up, over deep water
             {

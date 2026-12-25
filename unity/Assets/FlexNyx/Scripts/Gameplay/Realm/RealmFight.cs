@@ -131,7 +131,7 @@ namespace FlexNyx.Gameplay.Realm
                 case RealmGreys.Result.Blocked: fx.Play("Ting", 0.6f, 0.08f, 0.06f); fx.Burst(at, new Color(1f, 0.6f, 0.9f), 6, 2.5f, 0.2f, 0.25f); if (!toldShield) { toldShield = true; tip = "His shield stops shots. Go round him, or send Nyx"; tipT = 4.5f; } break;
                 case RealmGreys.Result.ShieldBroken: fx.Play("Shatter", 0.9f); fx.Burst(at, new Color(1f, 0.5f, 0.85f), 30, 4f, 0.35f, 0.7f); break;
                 case RealmGreys.Result.Hurt: fx.Play("Armor", 0.45f, 0.1f, 0.05f); fx.Burst(at, new Color(0.8f, 1f, 1f), 6, 2.4f, 0.22f, 0.25f); break;
-                case RealmGreys.Result.Beaten: save.aliens++; Charge(0.022f, g.Chest); AddSoul(g.Chest + Vector3.up * 0.3f, true, false); fx.Play("Beamed", 0.8f, 0.06f); fx.Burst(g.Chest, BeamGreen, 26, 3f, 0.35f, 0.8f); Loot(g); break;
+                case RealmGreys.Result.Beaten: save.aliens++; if (JarOn) Longer(); AddSoul(g.Chest + Vector3.up * 0.3f, true, false); fx.Play("Beamed", 0.8f, 0.06f); fx.Burst(g.Chest, BeamGreen, 26, 3f, 0.35f, 0.8f); Loot(g); break;
             }
         }
         bool toldShield; int sinceAmmo, sinceHeart;

@@ -94,7 +94,7 @@ namespace FlexNyx.Gameplay.Flying
         // Infinite Dragonfly (claude/infinite-dragonfly.md): 20 seconds, every smash adds one, 40 at most. Nothing hurts her, trees and enemies
         // shatter for +1 moth each, and the level keeps its own speed. The first 3 s are the transformation.
         public bool Infinite => infT > 0;
-        public float InfiniteLeft => infTotal > 0 ? infT / (float)infTotal : 0f;
+        public float InfiniteLeft => infTotal > 0 ? Mathf.Clamp01(infT / 1200f) : 0f;
         public int InfiniteSecondsLeft => Mathf.CeilToInt(infT / 60f);
         public int InfiniteFrame => infTotal - infT;                    // frames since it started
         public const int TransformFrames = 180;
@@ -378,10 +378,10 @@ namespace FlexNyx.Gameplay.Flying
         }
 
         /// <summary>activateInfinite: clears the trees and frogs in the way and turns Nyx Infinite.</summary>
-        public void StartInfinite()
+        public void StartInfinite(bool now = false)
         {
             if (Infinite) return;
-            infTotal = infT = 1200 + 180; infAdded = 0;      // 3 seconds to change, 20 of gold
+            infT = 1200 + (now ? 0 : 180); infTotal = 1200 + (now ? 200 : 180); infAdded = 0;      // 3 seconds to change (none when it is switched off), 20 of gold
             if (Lives < 3) Lives++;                       // the change gives a heart back
             foreach (var o in trees) Smashed?.Invoke(o.Cx, o.Cy);
             foreach (var f in frogs) Smashed?.Invoke(f.x, f.y);

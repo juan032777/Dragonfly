@@ -364,7 +364,7 @@ namespace FlexNyx.Gameplay.Flying
             rules.WispSpat += (x, y) => fx.Play("Shot", 0.35f, 0.15f, 0.1f);
             rules.InfiniteStarted += () =>
             {
-                form.Begin();
+                form.Begin(rules.InfiniteFrame > 185);
                 fx.Play("InfiniteOn", 1f, 0f);
                 fx.PlayMusic("Infinite", 0.4f);
             };
@@ -375,7 +375,7 @@ namespace FlexNyx.Gameplay.Flying
                 fx.Burst(ToWorld(x, y, -0.3f), InfCol, 14, 3.2f, 0.14f, 0.5f);
                 fx.Burst(ToWorld(x, y, -0.2f), new Color(0.45f, 0.8f, 0.35f), 10, 2.6f, 0.16f, 0.6f);
             };
-            rules.FoeKilled += (x, y, big) => { ChargeJar(0.018f); if (rules.Infinite) form.Bang(ToWorld(x, y, -0.4f), 0.45f); };
+            rules.FoeKilled += (x, y, big) => { if (rules.Infinite) form.Bang(ToWorld(x, y, -0.4f), 0.45f); };
             WireCourse(); if (JungleId) WireJungle();
             fx.SetMusicPitch(1f);
             fx.Play("LevelStart", 0.8f, 0f);
@@ -398,7 +398,7 @@ namespace FlexNyx.Gameplay.Flying
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.bKey.wasPressedThisFrame) { autopilot = !autopilot; Toast(autopilot ? "Autopilot on (B)" : "Autopilot off"); }
             if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
-            if (kb != null && kb.cKey.wasPressedThisFrame) { FlexNyx.Save.GameState.Data.boosts.sawInfinite = true; FlexNyx.Save.GameState.Data.boosts.jar = 1f; Toast("Lightning jar filled (C)"); }
+            if (kb != null && kb.cKey.wasPressedThisFrame) { FlexNyx.Save.GameState.Data.boosts.sawInfinite = true; FlexNyx.Save.GameState.Data.boosts.Souls = 20; Toast("20 souls (C)"); }
             if (kb != null && kb.jKey.wasPressedThisFrame && phase == Phase.Playing) rules.SpawnJar();
             FireTestKeys(kb);
             if (kb != null && kb.nKey.wasPressedThisFrame && phase == Phase.Playing) rules.SkipSection();

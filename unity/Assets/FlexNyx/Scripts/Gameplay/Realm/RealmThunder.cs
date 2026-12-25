@@ -210,7 +210,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         void Catch()
         {
-            foreach (var l in warn) Fade(l, 0f, Warn); goldFly = false; if (!GameState.Data.boosts.sawInfinite) { GoldFilm(() => { goldNow = true; Catch(); goldNow = false; }); return; } NeedGold(); gold.Begin(goldNow); goldT = goldNow ? InfiniteForm.GoldAt + 1f : 0f; Hush(); Big("Infinite Dragonfly!"); fx.Play("InfiniteOn", 1f, 0f); fx.PlayMusic("Infinite", 0.4f); Lightning(0.55f); shake = 0.6f; GoldSpeed(1.45f); SetDo(Does.Rest); nyxRig?.Face("Shout", 1.5f); birdRig?.Play("Fly", 0.4f, 1.7f); safeT = 0f; hearts = maxHearts; tip = "After him!"; tipT = 3f;
+            foreach (var l in warn) Fade(l, 0f, Warn); goldFly = false; if (!GameState.Data.boosts.sawInfinite) { GoldFilm(() => { goldNow = true; Catch(); goldNow = false; }); return; } NeedGold(); bool now = goldNow || GameState.Data.settings.skipChange; gold.Begin(now); goldT = now ? InfiniteForm.GoldAt + 1f : 0f; Hush(); Big("Infinite Dragonfly!"); fx.Play("InfiniteOn", 1f, 0f); fx.PlayMusic("Infinite", 0.4f); Lightning(0.55f); shake = 0.6f; GoldSpeed(1.45f); SetDo(Does.Rest); nyxRig?.Face("Shout", 1.5f); birdRig?.Play("Fly", 0.4f, 1.7f); safeT = 0f; hearts = maxHearts; tip = "After him!"; tipT = 3f;
         }
         void EndGold() { goldFly = false; if (orb != null) orb.enabled = false; if (!Infi) return; goldT = -1f; gold.End(); ApplySpeed(); }
         /// <summary>The race: he flees through the storm and drops lightning left and right; nothing can hurt her now.</summary>

@@ -5,13 +5,14 @@ namespace FlexNyx.Gameplay.Realm
 {
     /// <summary>
     /// Beaten enemies leave a glowing bug-shaped soul (aliens a pink one). On foot Nyx swoops down and eats them by herself; in the air she
-    /// gets them by flying through. Eight make an extra life: a golden heart. When Flex runs out of hearts, a golden one is used up and he
+    /// gets them by flying through. Twenty fill the gold button (RealmGold.cs). Extra lives are golden hearts,
+    /// found hidden in the world and the levels. When Flex runs out of hearts, a golden one is used up and he
     /// gets back up on the spot with full hearts.
     /// </summary>
     public partial class RealmLevel
     {
         class Soul { public Vector3 pos, vel; public float t; public bool pink; public Transform view; }
-        readonly List<Soul> souls = new List<Soul>(); Mesh soulMesh; Material soulMat, soulPink, soulEye; Soul meal; Vector3 mealFrom; float mealT, soulFlash; const int SoulsPerLife = 8, MostSouls = 14; static readonly Color SoulGreen = new Color(0.8f, 0.96f, 0.4f);
+        readonly List<Soul> souls = new List<Soul>(); Mesh soulMesh; Material soulMat, soulPink, soulEye; Soul meal; Vector3 mealFrom; float mealT, soulFlash; const int MostSouls = 14; static readonly Color SoulGreen = new Color(0.8f, 0.96f, 0.4f);
 
         void AddSoul(Vector3 at, bool pink, bool inAir)
         {
@@ -57,8 +58,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void EatSoul(Soul s)
         {
-            Charge(0.014f, s.pos); fx.Burst(s.pos, s.pink ? Pink : SoulGreen, 14, 2.6f, 0.24f, 0.5f); fx.Play("Pop", 0.55f, 0.12f); RemoveSoul(s); save.soulsEaten++; save.souls++; soulFlash = 0.5f; nyxRig?.Face("Happy"); if (save.souls < SoulsPerLife) { FlexNyx.Save.GameState.MarkDirty(); return; }
-            save.souls = 0; save.golden++; soulFlash = 1.6f; FlexNyx.Save.GameState.Save(); Big("Extra life!"); Toast("Nyx is full: a golden heart for Flex"); fx.Play("Chime", 1f); fx.Play("Star", 0.8f); nyxRig?.Face("Happy", 1.5f); fx.Burst(Me + Vector3.up * 1.4f, new Color(1f, 0.8f, 0.25f), 40, 4f, 0.35f, 1f);
+            CountSoul(s.pos); fx.Burst(s.pos, s.pink ? Pink : SoulGreen, 14, 2.6f, 0.24f, 0.5f); fx.Play("Pop", 0.55f, 0.12f); RemoveSoul(s); save.soulsEaten++; soulFlash = 0.5f; nyxRig?.Face("Happy"); FlexNyx.Save.GameState.MarkDirty();
         }
 
         /// <summary>Out of hearts with a golden one left: he gets back up right here.</summary>
@@ -71,7 +71,6 @@ namespace FlexNyx.Gameplay.Realm
         {
             float x = 14f + maxHearts * 33f + 5f; int n = Mathf.Min(save.golden, 3); for (int i = 0; i < n; i++) { float big_ = soulFlash > 0.6f && i == n - 1 ? 1f + 0.25f * Mathf.Sin(soulFlash * 12f) : 1f, s = 34f * big_; GUI.color = new Color(1f, 0.78f, 0.16f); GUI.DrawTexture(new Rect(x + i * 33f + 17f - s * 0.5f, HeartsY + 17f - s * 0.5f, s, s), heart); }
             GUI.color = Color.white; if (save.golden > 3) Label(new Rect(x + 101f, HeartsY + 6f, 50f, 22f), "x" + save.golden, small, new Color(1f, 0.88f, 0.5f));
-            float y = HeartsY + 36f, pop = soulFlash > 0f ? 1.25f : 1f; var c = new Color(0.72f, 0.94f, 0.36f); for (int i = 3; i >= 0; i--) TouchHud.Disc(33f - i * 4.6f, y + 10f - (i == 0 ? 1f : 0f), (5.4f - i * 0.7f) * pop, Color.Lerp(c, new Color(0.45f, 0.66f, 0.2f), i / 3f), Color.clear); TouchHud.Disc(35.2f, y + 7.6f, 1.5f, new Color(0.1f, 0.06f, 0.05f), Color.clear); GUI.color = Color.white; Label(new Rect(43f, y, 120f, 20f), $"Souls {save.souls}/{SoulsPerLife}", new GUIStyle(small) { fontSize = 12 }, soulFlash > 0f ? Color.white : new Color(0.88f, 1f, 0.7f));
         }
     }
 }

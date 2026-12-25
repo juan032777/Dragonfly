@@ -5,7 +5,7 @@ using UnityEngine;
 namespace FlexNyx.Gameplay.Flying
 {
     /// <summary>
-    /// Infinite Dragonfly in the side-view flying levels: the same lightning jar and the same gold button as in the open world. The level keeps its
+    /// Infinite Dragonfly in the side-view flying levels: the same 20 souls and the same gold button as in the open world. The level keeps its
     /// speed; what she gets here is the flame beam, straight ahead, through everything small and wearing a boss down.
     /// </summary>
     public partial class FlyingTestLevel
@@ -16,10 +16,7 @@ namespace FlexNyx.Gameplay.Flying
         bool OnGoldButton(Vector2 p) => GoldShown && Vector2.Distance(new Vector2(p.x / UiScale, (Screen.height - p.y) / UiScale), GoldAt(Screen.width / UiScale)) < 42f;
         bool GoldFlying => rules.Infinite && rules.InfiniteFrame > 185;
 
-        void UseInfinite() { if (phase != Phase.Playing || rules.Infinite || Jar_.jar < 1f) return; Jar_.jar = 0f; GameState.Save(); rules.StartInfinite(); }
-        /// <summary>Enemies he beats put a little lightning in the jar.</summary>
-        void ChargeJar(float k) { if (rules.Infinite || !Jar_.sawInfinite || Jar_.jar >= 1f) return; Jar_.jar = Mathf.Min(1f, Jar_.jar + k); GameState.MarkDirty(); if (Jar_.jar >= 1f) { Toast("The lightning jar is full! Tap it"); fx.Play("Charge", 0.7f); } }
-
+        void UseInfinite() { if (phase != Phase.Playing || rules.Infinite || !Jar_.Full) return; Jar_.Souls = 0; GameState.Save(); rules.StartInfinite(GameState.Data.settings.skipChange); }
         /// <summary>Before the rules step: the beam is a row of shots that are only there for this one frame.</summary>
         void GoldStep()
         {
@@ -35,7 +32,7 @@ namespace FlexNyx.Gameplay.Flying
 
         void GoldButton(float w)
         {
-            if (!GoldShown) return; var at = GoldAt(w); bool gold = rules.Infinite; float k = gold ? rules.InfiniteLeft : Jar_.jar; TouchHud.Jar(at, 30f, k, gold, gold && input.GoldHeld, rules.Lives <= 1); if (gold) { var st = new GUIStyle(hint) { fontSize = 13 }; st.normal.textColor = Color.white; GUI.Label(new Rect(at.x - 34f, at.y + 6f, 68f, 18f), rules.InfiniteSecondsLeft + " s", st); }
+            if (!GoldShown) return; var at = GoldAt(w); bool gold = rules.Infinite; float k = gold ? rules.InfiniteLeft : Jar_.Souls / 20f; TouchHud.Jar(at, 30f, k, gold, gold && input.GoldHeld, rules.Lives <= 1); { var st = new GUIStyle(hint) { fontSize = gold ? 13 : 12 }; st.normal.textColor = Color.white; GUI.Label(new Rect(at.x - 34f, at.y + 6f, 68f, 18f), gold ? rules.InfiniteSecondsLeft + " s" : Jar_.Souls + "/20", st); }
         }
     }
 }
