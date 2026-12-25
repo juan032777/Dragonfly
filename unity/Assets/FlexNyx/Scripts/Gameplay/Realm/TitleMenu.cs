@@ -59,7 +59,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             bool any = GameState.AnySave; int n = any ? 4 : 2; float bh = Wide ? 50f : 60f, gap = Wide ? 11f : 15f, x = Mid_ - Wid * 0.5f, y = Wide ? H * 0.34f : H - 74f - n * (bh + gap) - (H - 720f) * 0.18f; int k = 0;
             if (any) { if (Gold(new Rect(x, y, Wid, bh), "CONTINUE", 27, false, k++)) Continue(); y += bh + gap; } if (Gold(new Rect(x, y, Wid, bh), "STORY", any ? 23 : 27, any, k++)) Go(Page.Story); y += bh + gap; if (any) { if (Gold(new Rect(x, y, Wid, bh), "OUTFITS", 23, true, k++)) { outfitPage = 0; spin = 0f; Go(Page.Outfits); } y += bh + gap; } if (Gold(new Rect(x, y, Wid, bh), "SETTINGS", 23, true, k++)) Go(Page.Settings);
-            if (RealmLevel.DoorsOpenForTesting) { var r = new Rect(W - 116f, H - 38f, 104f, 28f); Box(r, new Color(0.1f, 0.08f, 0.16f, 0.7f), 14f); note.alignment = TextAnchor.MiddleCenter; Flat(r, "Test levels", note, new Color(0.8f, 0.8f, 0.9f)); note.alignment = TextAnchor.MiddleLeft; if (Tap(r)) { fx.Play("Pop", 0.4f); WebPilot.ShowLevels = true; } }
+            if (RealmLevel.DoorsOpenForTesting) { var r = new Rect(W - 116f, H - 38f, 104f, 28f); Box(r, new Color(0.1f, 0.08f, 0.16f, 0.7f), 14f); note.alignment = TextAnchor.MiddleCenter; Flat(r, "Test levels", note, new Color(0.8f, 0.8f, 0.9f)); note.alignment = TextAnchor.MiddleLeft; if (Tap(r)) { fx.Play("Pop", 0.4f); WebPilot.ShowLevels = true; } r.x -= 112f; Box(r, new Color(0.1f, 0.08f, 0.16f, 0.7f), 14f); note.alignment = TextAnchor.MiddleCenter; Flat(r, "Owl movies", note, new Color(0.8f, 0.8f, 0.9f)); note.alignment = TextAnchor.MiddleLeft; if (Tap(r)) { fx.Play("Pop", 0.4f); StoryFlow.Watch("owls", SceneManager.GetActiveScene().name); } }
             BackButton();
         }
         void BackButton() { var r = new Rect(14f, Mathf.Max(14f, Top + 8f), 50f, 50f); TouchHud.Disc(r.center.x, r.center.y, 23f, new Color(0.17f, 0.11f, 0.28f, 0.92f), new Color(0.93f, 0.68f, 0.32f)); tag.fontSize = 26; Flat(new Rect(r.x - 1f, r.y - 2f, r.width, r.height), "<", tag, Cream); if (Tap(r)) Back(); }
@@ -107,7 +107,9 @@ namespace FlexNyx.Gameplay.Realm
         {
             var r = Sheet("HOW DO YOU LIKE IT?", Mathf.Min(H * 0.58f, 420f)); big.fontSize = 25; string[] id = { "easy", "normal", "hard" }; float rh = Mathf.Min(94f, (r.height - 26f) / 3f); for (int i = 0; i < 3; i++) { var q = new Rect(r.x, r.y + i * rh, r.width, 52f); if (Gold(q, Difficulty.Names[i].ToUpperInvariant(), 23, i != 1, i)) NewGame(id[i]); note.alignment = TextAnchor.MiddleCenter; Flat(new Rect(r.x, q.yMax + 4f, r.width, 20f), Difficulty.Lines[i], note, new Color(0.86f, 0.82f, 0.95f)); note.alignment = TextAnchor.MiddleLeft; } note.alignment = TextAnchor.MiddleCenter; Flat(new Rect(r.x, r.y + 3f * rh - 2f, r.width, 20f), "You can change this any time.", note, new Color(0.70f, 0.66f, 0.80f)); note.alignment = TextAnchor.MiddleLeft;
         }
-        void NewGame(string difficulty) { GameState.StartNew(spotNow, difficulty); Outfits.DressAll(); fx.Play("LevelStart", 0.7f); Leave(() => { if (StoryFlow.Exists("intro")) StoryFlow.Play("intro", Forest); else SceneManager.LoadScene(Forest); }); }
+        void NewGame(string difficulty) { GameState.StartNew(spotNow, difficulty); Outfits.DressAll(); fx.Play("LevelStart", 0.7f); Movies.Lullaby.Ask(() => Begin_()); }
+        /// <summary>After the hum screen: the story.</summary>
+        void Begin_() { Leave(() => { if (StoryFlow.Exists("intro")) StoryFlow.Play("intro", Forest); else SceneManager.LoadScene(Forest); }); }
         void Continue() { fx.Play("LevelStart", 0.7f); Leave(() => SceneManager.LoadScene(Forest)); }
 
         // ---------------------------------------------------------------- Outfits: the same skins as in the bag and at the mirror
@@ -131,10 +133,10 @@ namespace FlexNyx.Gameplay.Realm
 
         void SettingsPage()
         {
-            bool any = GameState.AnySave; var r = Sheet("SETTINGS", Mathf.Min(H * 0.70f, any ? 500f : 400f)); var s = GameState.Data.settings; var e = GameState.Data.Realm("earth"); float y = r.y, rh = Wide ? 45f : 56f; note.alignment = TextAnchor.MiddleLeft; if (any) { DifficultyCard.Row(new Rect(r.x, y, r.width, 42f)); DifficultyCard.Line(new Rect(r.x, y + 44f, r.width, 18f)); y += Wide ? 66f : 76f; }
-            if (Wide) rh = Mathf.Min(rh, (r.yMax - y) / 6f);
+            bool any = GameState.AnySave; var r = Sheet("SETTINGS", Mathf.Min(H * 0.70f, any ? 556f : 400f)); var s = GameState.Data.settings; var e = GameState.Data.Realm("earth"); float y = r.y, rh = Wide ? 45f : 56f; note.alignment = TextAnchor.MiddleLeft; if (any) { DifficultyCard.Row(new Rect(r.x, y, r.width, 42f)); DifficultyCard.Line(new Rect(r.x, y + 44f, r.width, 18f)); y += Wide ? 66f : 76f; }
+            if (Wide) rh = Mathf.Min(rh, (r.yMax - y) / (any ? 7f : 6f));
             bool Row(string name, string now, int k) { var q = new Rect(r.x, y, r.width, rh - 9f); Box(q, new Color(0.20f, 0.14f, 0.32f), 14f); mid.fontSize = 16; Flat(new Rect(q.x + 16f, q.y, q.width, q.height), name, mid, Cream); mid.alignment = TextAnchor.MiddleRight; Flat(new Rect(q.x, q.y, q.width - 16f, q.height), now, mid, new Color(1f, 0.86f, 0.5f)); mid.alignment = TextAnchor.MiddleLeft; y += rh; if (!Tap(q)) return false; fx.Play("Pop", 0.4f); GameState.MarkDirty(); return true; }
-            if (Row("Music", s.music ? "On" : "Off", 0)) s.music = !s.music; if (Row("Sounds", s.sfx ? "On" : "Off", 1)) s.sfx = !s.sfx; if (Row("Nyx's speed", e.flySpeed + 1 + " of 4", 2)) e.flySpeed = (e.flySpeed + 1) % 4; if (Row("Flex's speed", e.runSpeed + 1 + " of 4", 3)) e.runSpeed = (e.runSpeed + 1) % 4; if (Row("Glow", e.glow ? "On" : "Off", 4)) { e.glow = !e.glow; shine.Glow = e.glow; } if (Row("Lightning", e.softFlash ? "Soft glow" : "Normal", 5)) e.softFlash = !e.softFlash; if (GameState.Dirty && pageT > 0.4f) GameState.Save();
+            if (Row("Music", s.music ? "On" : "Off", 0)) s.music = !s.music; if (Row("Sounds", s.sfx ? "On" : "Off", 1)) s.sfx = !s.sfx; if (Row("Nyx's speed", e.flySpeed + 1 + " of 4", 2)) e.flySpeed = (e.flySpeed + 1) % 4; if (Row("Flex's speed", e.runSpeed + 1 + " of 4", 3)) e.runSpeed = (e.runSpeed + 1) % 4; if (Row("Glow", e.glow ? "On" : "Off", 4)) { e.glow = !e.glow; shine.Glow = e.glow; } if (Row("Lightning", e.softFlash ? "Soft glow" : "Normal", 5)) e.softFlash = !e.softFlash; if (any && Row("Your lullaby", string.IsNullOrEmpty(GameState.Data.lullaby) ? "The old song" : "Your own", 6)) Movies.Lullaby.Ask(null); if (GameState.Dirty && pageT > 0.4f) GameState.Save();
         }
     }
 }

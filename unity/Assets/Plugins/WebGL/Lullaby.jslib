@@ -7,6 +7,7 @@ mergeInto(LibraryManager.library, {
     function got(e) {
       if (e.source !== f.contentWindow || e.origin !== location.origin || !e.data || !e.data.fnLullaby) return;
       window.removeEventListener('message', got); f.remove();
+      try { window.focus(); var cv = Module.canvas || document.querySelector('canvas'); if (cv) { if (!cv.hasAttribute('tabindex')) cv.tabIndex = -1; cv.focus(); } window.dispatchEvent(new Event('focus')); } catch (x) { }      // Unity sleeps while the other page has the focus
       try { var ac = Module.WEBAudio && Module.WEBAudio.audioContext || (typeof WEBAudio !== 'undefined' && WEBAudio.audioContext); if (ac) ac.resume(); } catch (x) { }
       SendMessage(obj, method, JSON.stringify(e.data.fnLullaby));
     }

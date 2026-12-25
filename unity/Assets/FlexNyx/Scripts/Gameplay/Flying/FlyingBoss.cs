@@ -15,7 +15,7 @@ namespace FlexNyx.Gameplay.Flying
         OwlBoss boss;
         PropSet owlArt;
         Transform owlRoot, owlBody, wingL, wingR, featherRoot;
-        Renderer owlGlow, owlShield;
+        Renderer owlGlow, owlShield; Heartglow heart;
         readonly List<Material> owlEyes = new List<Material>();
         readonly List<Renderer> owlRenderers = new List<Renderer>();
         float bossBanner, shieldFlash;
@@ -120,7 +120,7 @@ namespace FlexNyx.Gameplay.Flying
             owlGlow = fx.Glow(owlRoot, new Color(1f, 0.7f, 0.2f), 3.2f);
             owlShield = fx.Glow(owlRoot, new Color(1f, 0.85f, 0.45f), 2.4f);
             owlRenderers.AddRange(owlRoot.GetComponentsInChildren<Renderer>());
-            owlRenderers.Remove(owlGlow); owlRenderers.Remove(owlShield);
+            owlRenderers.Remove(owlGlow); owlRenderers.Remove(owlShield); if (!Drake) heart = Heartglow.Make(owlRoot, new Vector3(0f, -0.55f, -0.8f) * OwlScale, 0.30f * OwlScale, 0, 1f, 1f, 0.4f * OwlScale);      // the Earth Heartglow she holds
             if (Drake) FitDrake();
             foreach (var r in owlRenderers)
                 foreach (var m in r.materials)
@@ -204,7 +204,7 @@ namespace FlexNyx.Gameplay.Flying
             float tel = boss.Telegraph > 0 ? 1f - boss.Telegraph / (float)OwlBoss.TelegraphFrames : 0f;
             owlGlow.transform.localScale = Vector3.one * (1.5f + tel * 2.2f + (boss.Charging ? 1f : 0f));
             LevelFx.SetGlow(owlGlow, (boss.Phase >= 2 ? new Color(1f, 0.25f, 0.1f) : new Color(1f, 0.7f, 0.2f)) * (0.15f + tel * 0.9f + (boss.Hurt > 0 ? 0.4f : 0f)));
-            owlGlow.enabled = !boss.Defeated;
+            owlGlow.enabled = !boss.Defeated; if (heart != null) heart.gameObject.SetActive(!boss.Defeated);
             LevelFx.SetGlow(owlShield, new Color(1f, 0.85f, 0.45f) * (shieldFlash * 0.8f));
             owlShield.enabled = shieldFlash > 0.01f;
 
@@ -264,7 +264,7 @@ namespace FlexNyx.Gameplay.Flying
             if (!StoryFlow.ShouldPlay(after)) return false;
             bool fromHub = HubSession.FromHub;
             if (fromHub) HubSession.LeaveLevel();   // keeps the hub's return spot and the new-clear note
-            StoryFlow.Play(after, fromHub ? HubSession.HubScene : BossChase.FlyingScene);
+            StoryFlow.Play(after, fromHub ? HubSession.HubScene : WebPilot.Active ? WebPilot.MenuScene : BossChase.FlyingScene);
             return true;
         }
 

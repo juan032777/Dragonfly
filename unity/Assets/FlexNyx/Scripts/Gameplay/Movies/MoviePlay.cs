@@ -46,7 +46,7 @@ namespace FlexNyx.Gameplay.Movies
         /// <summary>Hold anywhere for a second to skip this movie; keep holding and the whole story is skipped. Not while a moment needs the finger.</summary>
         void Holding()
         {
-            Fingers(); bool free = playing && !(moment == Moment.Awake && t < 7f) && !Tapping; if (!held) { hold = 0f; skipped = false; return; } if (!free && !skipped) { hold = 0f; return; } hold += Time.unscaledDeltaTime; if (hold < 1.1f) return; hold = 0f; if (skipped) skipAll = true; skipped = true; playing = false; black = 1f; if (sound != null) sound.Stop(); foreach (var v in voices) v.Stop();
+            Fingers(); bool free = playing && !(moment == Moment.Awake && t < 7f) && !Tapping; if (!held) { hold = 0f; skipped = false; return; } if (!free && !skipped) { hold = 0f; return; } hold += Time.unscaledDeltaTime; if (hold < (skipped ? 1.9f : 1.1f)) return; hold = 0f; if (skipped) skipAll = true; skipped = true; playing = false; black = 1f; if (sound != null) sound.Stop(); foreach (var v in voices) v.Stop();
         }
 
         // ---------------------------------------------------------------- the moments
@@ -94,20 +94,20 @@ namespace FlexNyx.Gameplay.Movies
             if (moment == Moment.Awake && t > 1.2f && t < 6.4f) { words = "Hold to stay awake"; k = Mathf.Clamp01((t - 1.2f) * 2f) * Mathf.Clamp01((6.4f - t) * 2f); wy = H * (wide ? 0.70f : 0.74f); }
             if (moment == Moment.Heart && t > 6.6f && t < 14.4f)
             {
-                words = "Tap with the heartbeat"; k = Mathf.Clamp01((t - 6.6f) * 2f) * Mathf.Clamp01((14.4f - t) * 3f) * (good > 3 ? 0.5f : 1f); var p = new Vector2(W * 0.5f, H * (wide ? 0.84f : 0.80f)); float near = 9f; foreach (var b in Beats) if (b > t - 0.15f) near = Mathf.Min(near, b - t); float q = Mathf.Clamp01(1f - near / 0.9f); Circle_(p, 40f * s, new Color(0.45f, 0.95f, 0.40f, 0.35f * k + 0.35f * warmer), false); Circle_(p, 42f * s, new Color(0.86f, 1f, 0.78f, 0.9f * k), true); if (near < 0.9f) Circle_(p, (42f + 80f * (1f - q)) * s, new Color(0.86f, 1f, 0.78f, 0.8f * k * q), true); wy = p.y - 130f * s;
+                words = "Tap with the heartbeat"; k = Mathf.Clamp01((t - 6.6f) * 2f) * Mathf.Clamp01((14.4f - t) * 3f) * (good > 3 ? 0.5f : 1f); var p = new Vector2(W * 0.5f, H * (wide ? 0.76f : 0.71f)); float near = 9f; foreach (var b in Beats) if (b > t - 0.15f) near = Mathf.Min(near, b - t); float q = Mathf.Clamp01(1f - near / 0.9f); Circle_(p, 40f * s, new Color(0.45f, 0.95f, 0.40f, 0.35f * k + 0.35f * warmer), false); Circle_(p, 42f * s, new Color(0.86f, 1f, 0.78f, 0.9f * k), true); if (near < 0.9f) Circle_(p, (42f + 80f * (1f - q)) * s, new Color(0.86f, 1f, 0.78f, 0.8f * k * q), true); wy = p.y - 130f * s;
             }
             if ((moment == Moment.Sing || moment == Moment.Finish) && taps.Count > 0)
             {
                 float a0 = taps[0].at - 0.9f, end = taps[taps.Count - 1].at + 0.9f; k = Mathf.Clamp01((t - a0) * 2.5f) * Mathf.Clamp01((end - t) * 2f); if (k > 0f)
                 {
-                    float mid = 0f; foreach (var q in taps) mid += q.midi; mid /= taps.Count; int n = taps.Count; float room = Mathf.Min(W * 0.82f, 900f * s), y0 = H * (wide ? 0.66f : 0.70f); var warm = moment == Moment.Finish ? new Color(1f, 0.84f, 0.35f) : new Color(0.75f, 0.92f, 1f); Vector2 was = Vector2.zero;
+                    float mid = 0f; foreach (var q in taps) mid += q.midi; mid /= taps.Count; int n = taps.Count; float room = Mathf.Min(W * 0.82f, 900f * s), y0 = H * (wide ? 0.60f : 0.66f); var warm = moment == Moment.Finish ? new Color(1f, 0.84f, 0.35f) : new Color(0.75f, 0.92f, 1f); Vector2 was = Vector2.zero;
                     for (int i = 0; i < n; i++) { var q = taps[i]; q.place = new Vector2(W * 0.5f + room * (n > 1 ? i / (n - 1f) - 0.5f : 0f), y0 - (q.midi - mid) * 13f * s); if (i > 0) for (int z = 1; z < 8; z++) Circle_(Vector2.Lerp(was, q.place, z / 8f), 2.4f * s, new Color(1f, 1f, 1f, 0.28f * k), false); was = q.place; }
                     for (int i = 0; i < n; i++)
                     {
                         var q = taps[i]; float appear = Mathf.Clamp01((t - a0 - i * 0.04f) * 4f) * k, h = q.hit > 0f ? Mathf.Clamp01(1f - (Time.time - q.hit) / 0.5f) : 0f, r = (24f + 16f * h) * s; var c = q.hit > 0f ? warm : Color.white; Circle_(q.place, r * 1.9f, new Color(c.r, c.g, c.b, (0.10f + 0.25f * h) * appear), false); Circle_(q.place, r, new Color(c.r, c.g, c.b, (q.hit > 0f ? 0.95f : 0.45f) * appear), false);
                         if (i == tapAt) { float left = Mathf.Max(0f, q.at - t), p = 0.5f + 0.5f * Mathf.Sin(Time.time * 7f); Circle_(q.place, (30f + Mathf.Min(1f, left / 0.6f) * 60f + (left <= 0f ? 8f * p : 0f)) * s, new Color(1f, 0.92f, 0.62f, 0.95f * appear), true); }
                     }
-                    words = moment == Moment.Sing ? "Tap the notes and sing with her" : "Tap the rest of the song"; if (moment == Moment.Finish && Lullaby.Own) words = "Tap the rest of your song"; k *= tapAt >= 3 ? 0.35f : 1f; wy = y0 + 95f * s;
+                    words = moment == Moment.Sing ? "Tap the notes and sing with her" : "Tap the rest of the song"; if (moment == Moment.Finish && Lullaby.Own) words = "Tap the rest of your song"; k *= tapAt >= 3 ? 0.35f : 1f; wy = y0 + 125f * s;
                 }
             }
             if (words != null && k > 0.01f) { say.fontSize = Mathf.RoundToInt(34f * s); Say(new Rect(0f, wy - 30f * s, W, 60f * s), words, say, new Color(1f, 1f, 1f, 0.92f * k)); }

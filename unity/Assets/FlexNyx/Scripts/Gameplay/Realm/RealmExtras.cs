@@ -44,7 +44,7 @@ namespace FlexNyx.Gameplay.Realm
         void DrawingPage(float w, float h)
         {
             GUI.color = new Color(0f, 0.02f, 0.05f, 0.84f); GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture); GUI.color = Color.white; float pw = Mathf.Min(w - 36f, (h - Top - 130f) * 4f / 3f), ph = pw * 0.75f; var r = new Rect((w - pw) * 0.5f, (h - ph) * 0.5f - 22f, pw, ph); if (sketchPics != null) GUI.DrawTextureWithTexCoords(r, sketchPics, new Rect(drawOpen % 3 / 3f, drawOpen < 3 ? 0.5f : 0f, 1f / 3f, 0.5f));
-            button.fontSize = 16; Label(new Rect(16f, r.yMax + 10f, w - 32f, 24f), Dug(drawOpen) ? "You found this one" : "Stand where this was drawn, and look the same way", button, new Color(1f, 0.93f, 0.7f)); button.fontSize = 14; Label(new Rect(0f, r.yMax + 38f, w, 24f), "Tap to put it away", button, Color.white); if (Tap(new Rect(0f, 0f, w, h))) { drawOpen = -1; fx.Play("Pop", 0.4f); }
+            button.fontSize = 16; Label(new Rect(16f, r.yMax + 8f, w - 32f, 44f), Dug(drawOpen) ? "You found this one" : "Stand where this was drawn, and look the same way", button, new Color(1f, 0.93f, 0.7f)); button.fontSize = 14; Label(new Rect(0f, r.yMax + 56f, w, 24f), "Tap to put it away", button, Color.white); if (Tap(new Rect(0f, 0f, w, h))) { drawOpen = -1; fx.Play("Pop", 0.4f); }
         }
 
         // ---------------------------------------------------------------- the heart pieces: three make a heart

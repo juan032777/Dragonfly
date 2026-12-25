@@ -43,6 +43,9 @@ namespace FlexNyx.Gameplay
             SceneManager.LoadScene(CutsceneScene);
         }
 
+        /// <summary>Just watch it (test version): nothing is saved.</summary>
+        public static void Watch(string storyId, string thenScene) { Pending = storyId; nextScene = thenScene; SceneManager.LoadScene(CutsceneScene); }
+
         /// <summary>Called by the cutscene scene when the story ends.</summary>
         public static void Continue()
         {

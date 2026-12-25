@@ -133,17 +133,25 @@ namespace FlexNyx.Gameplay
             current = clip;
         }
 
-        /// <summary>The sockets on Flex's chest and back: one lights up for each Heartglow won (Owl, Drake, Leviathan, Tempest). The fifth, the green one, stays dark until Part 2.</summary>
+        /// <summary>The sockets on Flex's chest and back: one lights up for each Heartglow won (Owl, Drake, Leviathan, Tempest), with a small one sitting in the glass. The fifth, the violet one, waits for Space.</summary>
         public void LightGems(bool all = false)
         {
-            var won = FlexNyx.Save.GameState.Data.progress.defeatedBosses; string[] boss = { "owl", "dragon", "leviathan", "tempest" }; Color[] glow = { new Color(1f, 0.85f, 0.35f), new Color(1f, 0.42f, 0.24f), new Color(0.31f, 0.75f, 1f), new Color(0.95f, 0.96f, 1f) };
+            var won = FlexNyx.Save.GameState.Data.progress.defeatedBosses; string[] boss = { "owl", "dragon", "leviathan", "tempest" };
             foreach (var r in Renderers)
             {
                 var ms = r.sharedMaterials; Material lamp = null; foreach (var m in ms) if (m != null && m.name.StartsWith("Flex_glow")) lamp = m; if (lamp == null) continue; bool any = false;
-                for (int i = 0; i < ms.Length; i++) for (int k = 0; k < 4; k++) if (ms[i] != null && ms[i].name.StartsWith("Flex_gem" + k) && (all || won.Contains(boss[k]))) { ms[i] = new Material(lamp) { name = ms[i].name + " lit" }; ms[i].SetColor("_BaseColor", glow[k]); ms[i].SetColor("_EmissionColor", glow[k] * 1.5f); any = true; }
+                for (int i = 0; i < ms.Length; i++) for (int k = 0; k < 4; k++) if (ms[i] != null && ms[i].name.StartsWith("Flex_gem" + k) && (all || won.Contains(boss[k]))) { var c = Heartglow.Main(k); ms[i] = new Material(lamp) { name = ms[i].name + " lit" }; ms[i].SetColor("_BaseColor", c); ms[i].SetColor("_EmissionColor", c * 1.3f); any = true; }
                 if (any) r.sharedMaterials = ms;
             }
+            if (hearts != null || Bone("chest") == null) return; for (int k = 0; k < 4; k++) if (all || won.Contains(boss[k])) for (int s = 0; s < 2; s++) { var at = Movies.MoviePlayer.SockAt[k * 2 + s] * UnitsPerMetre; var bone = Bone(Movies.MoviePlayer.SockBone[k * 2 + s]) ?? Bone("chest"); var h = Heartglow.Make(Model, at, 0.036f * UnitsPerMetre, k, 1f, 0.35f, 0.02f); h.transform.SetParent(bone, true);
+                foreach (var r in Renderers) if (r is SkinnedMeshRenderer sk && sk.sharedMesh != null && r.name.StartsWith("Flex"))
+                {
+                    int i = System.Array.IndexOf(sk.bones, bone); if (i < 0) continue; var box = sk.sharedMesh.bounds; var to = Model.worldToLocalMatrix * sk.transform.localToWorldMatrix; float lo = 1e9f, hi = -1e9f; for (int c = 0; c < 8; c++) { float y = to.MultiplyPoint3x4(box.center + Vector3.Scale(box.extents, new Vector3((c & 1) * 2 - 1, (c & 2) - 1, (c & 4) / 2 - 1))).y; lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); }
+                    float u = (hi - lo) / 2.18705f; at = Movies.MoviePlayer.SockAt[k * 2 + s] * u; h.transform.localPosition = sk.sharedMesh.bindposes[i].MultiplyPoint3x4(sk.transform.InverseTransformPoint(Model.TransformPoint(at + Vector3.up * lo))); h.transform.localScale *= u / UnitsPerMetre; break;      // where the glass is on the bone, whatever pose he is in
+                }
+                (hearts ??= new System.Collections.Generic.List<Heartglow>()).Add(h); }
         }
+        System.Collections.Generic.List<Heartglow> hearts;
 
         /// <summary>Makes his lights stronger or weaker than the model's own (for scenes with a bloom).</summary>
         public void Brighten(float times)
@@ -169,7 +177,7 @@ namespace FlexNyx.Gameplay
 
         public void SetVisible(bool visible)
         {
-            foreach (var r in Renderers) r.enabled = visible;
+            foreach (var r in Renderers) r.enabled = visible; if (hearts != null) foreach (var h in hearts) if (h != null) h.gameObject.SetActive(visible);
         }
 
         /// <summary>Seats Flex on Nyx's saddle, facing her head, and attaches him to her thorax so he follows her body.</summary>

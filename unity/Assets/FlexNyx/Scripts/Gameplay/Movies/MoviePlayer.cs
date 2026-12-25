@@ -14,7 +14,7 @@ namespace FlexNyx.Gameplay.Movies
     {
         public const int Layer = 0;
         /// <summary>The movies of each story, in order. "run" is played by the player.</summary>
-        static readonly Dictionary<string, string[]> Stories = new Dictionary<string, string[]> { { "intro", new[] { "01_the_ambush", "02_the_lullaby", "03_the_alien_ship", "run", "05_goodbye_bolt", "06_the_fall", "07_the_spark", "08_the_voice_in_the_water", "09_half_a_song" } }, { "before_e7", new[] { "owl_before" } }, { "after_e7", new[] { "owl_after" } } };
+        static readonly Dictionary<string, string[]> Stories = new Dictionary<string, string[]> { { "intro", new[] { "01_the_ambush", "02_the_lullaby", "03_the_alien_ship", "run", "05_goodbye_bolt", "06_the_fall", "07_the_spark", "08_the_voice_in_the_water", "09_half_a_song" } }, { "before_e7", new[] { "owl_before" } }, { "after_e7", new[] { "owl_after" } }, { "owls", new[] { "owl_before", "owl_after" } } };
         public static bool Plays(string story) => story != null && Stories.ContainsKey(story);
 
         string[] list; int now = -1; System.Action finished; MovieData d; float t; bool playing, over; Camera cam, screen; Material solid, skyMat, fxMat, fireMat, orbMat, postMat, picMat; Mesh quad, tri; Shader solidShader; AudioSource sound; Transform stage;
@@ -116,7 +116,7 @@ namespace FlexNyx.Gameplay.Movies
         void Show(float f)
         {
             f = Mathf.Clamp(f, 0f, d.frames - 1.001f); int i = (int)f, j = d.cuts.Contains(i + 1) ? i : Mathf.Min(i + 1, d.frames - 1); float k = f - i; for (int q = 0; q < 10; q++) a[q] = Mathf.Lerp(d.cam[i * 10 + q], d.cam[j * 10 + q], k);
-            cam.transform.SetPositionAndRotation(V(a, 0), Quaternion.LookRotation(V(a, 3), V(a, 6))); Lens(a[9]); fx.Begin(cam.transform, 540f / filmTan); fx2.Begin(cam.transform, 540f / filmTan); ballN = fireN = 0;
+            cam.transform.SetPositionAndRotation(V(a, 0), V(a, 3).sqrMagnitude > 1e-6f ? Quaternion.LookRotation(V(a, 3), V(a, 6)) : cam.transform.rotation); Lens(a[9]); fx.Begin(cam.transform, 540f / filmTan); fx2.Begin(cam.transform, 540f / filmTan); ballN = fireN = 0;
             d.lens.Read(f, a); float focus = a[0], ap = a[1], ext = a[2]; var mid = V(a, 3); lensK = fx.fo * 0.020f * ap; focusOver = 1f / Mathf.Max(0.3f, focus); shadeAt = mid; shadeSize = ext;
             d.light.Read(f, a); for (int q = 0; q < 6; q++) lights[q] = V(a, q * 3); for (int q = 0; q < 6; q += 2) lights[q] = ((Vector3)lights[q]).normalized; shadeFrom = lights[0]; d.amb.Read(f, a); var am = new Vector4[] { V(a, 0), V(a, 3) }; d.haze.Read(f, a); var hz = new Vector4(a[0] * a[5], a[1] * a[5], a[2] * a[5], a[3]); float hd = a[4]; Sky(f); Lamps(f, focus);
             Shader.SetGlobalVectorArray("_MvL", lights); Shader.SetGlobalVectorArray("_MvAmb", am); Shader.SetGlobalVector("_MvHaze", hz); Shader.SetGlobalVector("_MvHazeD", new Vector4(Mathf.Max(1f, hd), 0, 0, 0)); Eye();
@@ -146,8 +146,8 @@ namespace FlexNyx.Gameplay.Movies
             Shader.SetGlobalVectorArray("_MvLampP", lp); Shader.SetGlobalVectorArray("_MvLampC", lc); Shader.SetGlobalFloat("_MvLamps", n);
         }
 
-        static readonly string[] SockBone = { "chest", "case_n", "chest", "case_p", "chest", "case_n", "chest", "case_p", "chest", "chest" };
-        static readonly Vector3[] SockAt = { new Vector3(0f, 1.506f, 0.246f), new Vector3(0.112f, 1.44f, -0.289f), new Vector3(0.084f, 1.445f, 0.248f), new Vector3(-0.112f, 1.44f, -0.289f), new Vector3(0.052f, 1.347f, 0.22f), new Vector3(0.112f, 1.191f, -0.318f), new Vector3(-0.052f, 1.347f, 0.22f), new Vector3(-0.112f, 1.191f, -0.318f), new Vector3(-0.084f, 1.445f, 0.248f), new Vector3(0f, 1.577f, -0.226f) };
+        public static readonly string[] SockBone = { "chest", "case_n", "chest", "case_p", "chest", "case_n", "chest", "case_p", "chest", "chest" };
+        public static readonly Vector3[] SockAt = { new Vector3(0f, 1.506f, 0.246f), new Vector3(0.112f, 1.44f, -0.289f), new Vector3(0.084f, 1.445f, 0.248f), new Vector3(-0.112f, 1.44f, -0.289f), new Vector3(0.052f, 1.347f, 0.22f), new Vector3(0.112f, 1.191f, -0.318f), new Vector3(-0.052f, 1.347f, 0.22f), new Vector3(-0.112f, 1.191f, -0.318f), new Vector3(-0.084f, 1.445f, 0.248f), new Vector3(0f, 1.577f, -0.226f) };
         void Act(MovieData.Actor s, MovieActor m, float f, bool sockets)
         {
             bool on = s.place.Read(f, a); m.Shown = on; if (!on) return; var at = Place(a); s.times.Read(f, a); int k = s.at; if (k >= s.cf.Length || s.cf[k] > f) k = 0; while (k + 1 < s.cf.Length && s.cf[k + 1] <= f) k++; s.at = k; if (s.egg.Read(f, b2)) at = RockAbout(at);
