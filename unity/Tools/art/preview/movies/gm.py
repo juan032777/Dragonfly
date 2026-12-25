@@ -159,12 +159,12 @@ def frame(fr):
         else: rk=.05*math.exp(-abs(t-FIRE-.02)*18) if s=='5' and ph==0 else 0; put(k,Mx(RZ(y+1.2*math.sin(t*1.7+ph)),p+V3(0,-rk,.012*math.sin(t*3+ph))),1.45)
     # the five Heartglows
     gems=[]
-    if s in '12456' and fmp is not None:
+    if False:
         c0=fmp[0]; hide=sm(t,11.6,12.2)
         for i in range(5):
             a=t*2.4+i*1.2566; lag=flex_at(max(order[[o[1] for o in order].index(s)][0],t-.07*(i%3)))[0]; r_=(1.35 if s in '45' else 1.0)+.12*math.sin(t*3+i); q=lag+V3(math.cos(a)*r_*.95,math.sin(a)*r_*.8,1.35+.45*math.sin(a*1.3+i*2)); q=q*(1-hide)+(SEAT+V3(0,.5,.9))*hide
             gems.append((q,.155*(1-.6*hide),i))
-    if s in '8B':
+    if False:
         for i,(x,y,z) in enumerate(((-.98,.30,1.40),(-.80,.42,1.98),(.80,.42,1.98),(.98,.30,1.40),(1.16,.36,1.72))): gems.append((V3(x,y,z+.03*math.sin(t*2+i)),.085,i))
     for q,k,i in gems: P,N,m=st_['gem']; put((P,N,m*0+GEMM[i]),Mx(RZ(t*60+i*40),q),k); lamps.append((*q,*(hx(LCOL[i])*(1.5 if s not in '8B' else .55)),3.0 if s not in '8B' else 1.5,0))
     if s in '8B': put('cock'); put('throttle',Mx(RX(24-52*sm(t,17.62,17.82)),(-.40,-.98,.86)))
@@ -252,7 +252,7 @@ def frame(fr):
     return post(f,t,fr)
 def post(f,t,fr):
     s=cv2.resize(np.minimum(f,2.2)*np.clip((f.max(2,keepdims=True)-.92)/.5,0,1),(W//4,H//4),interpolation=cv2.INTER_AREA); f=f+sum(cv2.resize(cv2.GaussianBlur(s,(0,0),k),(W,H))*w for k,w in((1.6,.22),(5,.18),(15,.15))); d=np.hypot((XX-W/2)/W,(YY-H/2)/H)[...,None]; f=f*(1-.35*np.clip(d-.35,0,1)*1.8)
-    if t<.35: f=f*sm(t,0,.35)
+    if t<.35 and FPS==24: f=f*sm(t,0,.35)
     if t>END-.9: f=f*(1-sm(t,END-.9,END-.1))
     f=np.clip(f*1.12,0,None); f=np.where(f>.8,.8+.2*np.tanh((f-.8)/.45),f); im=(np.clip(f,0,1)**(1/2.2)*255+np.random.default_rng(fr).random((H,W,1))).clip(0,255).astype(np.uint8); return subtitle(im,t)
 def outro(t,fr):
