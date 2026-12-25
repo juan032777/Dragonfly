@@ -97,7 +97,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             sweepT += dt; const float Long = 0.95f; float u = sweepT / Long; Vector3 p = Vector3.Lerp(sweepA, sweepB, u) + Vector3.up * (Mathf.Sin(u * Mathf.PI) * -0.4f), d = (sweepB - sweepA).normalized; nyxView.SetPositionAndRotation(p, Quaternion.LookRotation(d)); nyxRig?.Play("Fly", 0f, 2f); gold.Fast = 1f; gold.Tick(ChangeTime + 1f + sweepT, p, 0f); gold.TakeShake(); safeT = Mathf.Max(safeT, 0.6f); shake = Mathf.Max(shake, 0.3f); gold.Breathe(d + Vector3.down * 0.05f, 5f, true); Vector3 c = (sweepA + sweepB) * 0.5f;
             for (int i = beasts.Count - 1; i >= 0; i--) if (i < beasts.Count) { var b = beasts[i]; if ((b.Mid - c).sqrMagnitude < 15f * 15f && Vector3.Dot(b.Mid - p, d) < 2f && Vector3.Dot(b.Mid - p, d) > -6f) { gold.Bang(b.Mid, 1.3f); HitBeast(b, 9f, d); } }
-            foreach (var g in greys.all.ToArray()) if (g.Alive && (g.Chest - c).sqrMagnitude < 15f * 15f && Mathf.Abs(Vector3.Dot(g.Chest - p, d)) < 3f) { gold.Bang(g.Chest, 1.3f); HitGrey(g, 9f, d, g.Chest, true); } if (!sweptMark) foreach (var m in marks) if (m.foe && m.live() && (m.pos - p).sqrMagnitude < 9f) { sweptMark = true; gold.Bang(m.pos, 2.4f); m.hit(6f, d); break; }
+            foreach (var g in greys.all.ToArray()) if (g.Alive && (g.Chest - c).sqrMagnitude < 15f * 15f && Mathf.Abs(Vector3.Dot(g.Chest - p, d)) < 3f) { gold.Bang(g.Chest, 1.3f); HitGrey(g, 9f, d, g.Chest, true); } foreach (var k in cracks) if (!k.gone && (k.pos - p).sqrMagnitude < 81f) { BreakCrack_(k); break; } if (!sweptMark) foreach (var m in marks) if (m.foe && m.live() && (m.pos - p).sqrMagnitude < 9f) { sweptMark = true; gold.Bang(m.pos, 2.4f); m.hit(6f, d); break; }
             if (u < 1f) return; sweepT = -1f; sweptMark = false; gold.End(); nyxView.position = nyxWas; if (nyxHid) nyxView.gameObject.SetActive(false);
         }
         bool sweptMark;
@@ -108,19 +108,23 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>Six big rocks in the open world, each with something good inside. Never needed for the story.</summary>
         void SetUpCracks()
         {
-            var seams = new Material(Resources.Load<Shader>("Movies/GoldCrack")); int n = 0; foreach (var w in new[] { new Vector2(-60f, -430f), new Vector2(300f, -120f), new Vector2(-300f, 60f), new Vector2(150f, 420f), new Vector2(430f, 200f), new Vector2(-420f, -190f) })
-            {
-                var p = OpenNear(w.x, w.y, 70f); var c = new Crack_ { i = n, pos = p, gone = (save.cracks & 1 << n) != 0 }; n++; cracks.Add(c); if (c.gone) continue; c.view = new GameObject("Gold cracked rock").transform; c.view.SetParent(transform, false); c.view.SetPositionAndRotation(p - Vector3.up * 0.3f, Quaternion.Euler(0f, w.x, 0f)); Part("CaveBoulder", c.view, Vector3.zero, 3.1f); foreach (var r in c.view.GetComponentsInChildren<MeshRenderer>()) { var g = new GameObject("Cracks"); g.transform.SetParent(r.transform, false); g.AddComponent<MeshFilter>().sharedMesh = r.GetComponent<MeshFilter>().sharedMesh; var q = g.AddComponent<MeshRenderer>(); q.sharedMaterial = seams; q.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
-                c.wall = new RealmLayout.Deck { kind = "disc", x = p.x, z = p.z, y = p.y + 3.4f, y2 = p.y + 3.4f, a = 2.3f, b = 2.3f, thick = 5f }; solids.Add(c.wall);
-            }
+            seams = new Material(Resources.Load<Shader>("Movies/GoldCrack")); foreach (var w in new[] { new Vector2(-60f, -430f), new Vector2(300f, -120f), new Vector2(-300f, 60f), new Vector2(150f, 420f), new Vector2(430f, 200f), new Vector2(-420f, -190f) }) AddCrack(OpenNear(w.x, w.y, 70f), w.x);
+        }
+        Material seams;
+        /// <summary>One more in level 1, in the valley beside the path.</summary>
+        void TrailCrack() { if (cracks.Count == 6) AddCrack(TRP(TrailRoute.OnWay(42f, -7.5f)), 40f); }
+        void AddCrack(Vector3 p, float turn)
+        {
+            var c = new Crack_ { i = cracks.Count, pos = p, gone = (save.cracks & 1 << cracks.Count) != 0 }; cracks.Add(c); if (c.gone) return; c.view = new GameObject("Gold cracked rock").transform; c.view.SetParent(transform, false); c.view.SetPositionAndRotation(p - Vector3.up * 0.3f, Quaternion.Euler(0f, turn, 0f)); Part("CaveBoulder", c.view, Vector3.zero, 3.1f); foreach (var r in c.view.GetComponentsInChildren<MeshRenderer>()) { var g = new GameObject("Cracks"); g.transform.SetParent(r.transform, false); g.AddComponent<MeshFilter>().sharedMesh = r.GetComponent<MeshFilter>().sharedMesh; var q = g.AddComponent<MeshRenderer>(); q.sharedMaterial = seams; q.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+            c.wall = new RealmLayout.Deck { kind = "disc", x = p.x, z = p.z, y = p.y + 3.4f, y2 = p.y + 3.4f, a = 2.3f, b = 2.3f, thick = 5f }; solids.Add(c.wall);
         }
         void StepCracks(float dt)
         {
-            if (place != Place.Out) return; Vector3 me = Me; foreach (var c in cracks) { if (c.gone) continue; float d = (c.pos + Vector3.up * 1.6f - me).magnitude; if (d < 60f && Random.value < dt * 5f) fx.Mote(c.pos + Vector3.up * Random.Range(0.4f, 3.4f) + Random.insideUnitSphere * 2.2f, Vector3.up * 0.7f, new Color(1f, 0.78f, 0.25f), 0.2f, 1f); if (Golden && d < 5.2f) { BreakCrack_(c); Longer(); break; } if (!c.told && !Golden && d < 11f) { c.told = true; Toast("Gold cracks... only something golden could break this"); } if (c.heat > 0f) c.heat = Mathf.Max(0f, c.heat - dt * 0.3f); }
+            if (place != Place.Out && place != Place.Trail) return; Vector3 me = Me; foreach (var c in cracks) { if (c.gone) continue; float d = (c.pos + Vector3.up * 1.6f - me).magnitude; if (d < 60f && Random.value < dt * 5f) fx.Mote(c.pos + Vector3.up * Random.Range(0.4f, 3.4f) + Random.insideUnitSphere * 2.2f, Vector3.up * 0.7f, new Color(1f, 0.78f, 0.25f), 0.2f, 1f); if (Golden && d < 5.2f) { BreakCrack_(c); Longer(); break; } if (!c.told && !Golden && d < 11f) { c.told = true; Toast("Gold cracks... only something golden could break this"); } if (c.heat > 0f) c.heat = Mathf.Max(0f, c.heat - dt * 0.3f); }
         }
         void BreakCrack_(Crack_ c)
         {
-            c.gone = true; save.cracks |= 1 << c.i; solids.Remove(c.wall); Vector3 p = c.pos + Vector3.up * 1.6f; if (c.view != null) Destroy(c.view.gameObject); gold?.Bang(p, 3.2f); fx.Play("Boom", 1f); fx.Play("Shatter", 0.9f); shake = 1f; fx.Burst(p, new Color(1f, 0.8f, 0.3f), 80, 9f, 0.45f, 1.2f); fx.Burst(p, new Color(0.6f, 0.58f, 0.55f), 50, 7f, 0.5f, 1f); Moths(40, p); int n = Count(save.cracks); if (c.i % 3 == 0) { save.golden++; soulFlash = 1.6f; Big("A golden heart!"); } else Big("Treasure!"); Toast(n >= cracks.Count ? "That was the last rock with gold cracks!" : $"Gold cracks broken: {n} of {cracks.Count}"); GameState.Save();
+            c.gone = true; save.cracks |= 1 << c.i; solids.Remove(c.wall); Vector3 p = c.pos + Vector3.up * 1.6f; if (c.view != null) Destroy(c.view.gameObject); gold?.Bang(p, 3.2f); fx.Play("Boom", 1f); fx.Play("Shatter", 0.9f); shake = 1f; fx.Burst(p, new Color(1f, 0.8f, 0.3f), 80, 9f, 0.45f, 1.2f); fx.Burst(p, new Color(0.6f, 0.58f, 0.55f), 50, 7f, 0.5f, 1f); Moths(40, p); int n = Count(save.cracks); if (c.i % 3 == 0) { save.golden++; soulFlash = 1.6f; Big("A golden heart!"); } else Big("Treasure!"); Toast(n >= 7 ? "That was the last rock with gold cracks!" : $"Gold cracks broken: {n} of 7"); GameState.Save();
         }
 
         // ---------------------------------------------------------------- the screen
