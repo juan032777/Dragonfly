@@ -62,6 +62,8 @@ namespace FlexNyx.Gameplay.Cutscenes
         protected virtual void Awake()
         {
             Application.targetFrameRate = 60;
+            string asked = !string.IsNullOrEmpty(StoryFlow.Pending) ? StoryFlow.Pending : !string.IsNullOrEmpty(testStory) ? testStory : storyId;
+            if (Movies.MoviePlayer.Plays(asked)) { enabled = false; storyId = asked; bool game = !string.IsNullOrEmpty(StoryFlow.Pending); new GameObject("Movies").AddComponent<Movies.MoviePlayer>().Begin(asked, () => { Finished?.Invoke(); if (game) StoryFlow.Continue(); }); return; }     // the story movies play by themselves
             set = new GameObject("Forest set").AddComponent<ForestCrashSet>();
             set.transform.SetParent(transform, false);
             set.Build();

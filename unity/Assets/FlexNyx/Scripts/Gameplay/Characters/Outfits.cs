@@ -50,6 +50,9 @@ namespace FlexNyx.Gameplay
             rigs.RemoveAll(q => q == null); foreach (var r in rigs) Dress(r, r.IsFlex);
         }
 
+        /// <summary>The colour the chosen skin gives this part (the movies ask for it), or false when it keeps its own.</summary>
+        public static bool Look(string part, bool flex, out Color c, out float glow) { c = Color.white; glow = 1f; if (flex) { var f = FlexNow; return f != null && f.g != null && f.g.Length > 2 && Of(f, part, out c, out glow); } var n = NyxNow; return n != null && n.id != "default" && Of(n, part, out c, out glow); }
+
         static bool Of(FlexLook s, string name, out Color c, out float glow)
         {
             c = Color.white; glow = 1f; switch (name)

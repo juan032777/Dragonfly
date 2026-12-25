@@ -1,0 +1,282 @@
+{
+"01_the_ambush": [
+{
+"t": 20.6,
+"first": 0,
+"count": 7,
+"beat": 0.72,
+"secs": 7.92,
+"voice": "box",
+"gain": 0.16,
+"far": false
+}
+],
+"02_the_lullaby": [
+{
+"t": 3.4,
+"first": 0,
+"count": 14,
+"beat": 0.62,
+"secs": 13.02,
+"voice": "sing",
+"gain": 0.3,
+"far": false
+},
+{
+"t": 3.4,
+"first": 0,
+"count": 14,
+"beat": 0.62,
+"secs": 13.02,
+"voice": "box",
+"gain": 0.17,
+"far": false
+},
+{
+"t": 19.7,
+"first": 0,
+"count": 4,
+"beat": 0.36,
+"secs": 1.8,
+"voice": "sing",
+"gain": 0.34,
+"far": false
+},
+{
+"t": 19.7,
+"first": 0,
+"count": 4,
+"beat": 0.36,
+"secs": 1.8,
+"voice": "box",
+"gain": 0.24,
+"far": false
+},
+{
+"t": 22.6,
+"first": 14,
+"count": 6,
+"beat": 0.6,
+"secs": 4.8,
+"voice": "box",
+"gain": 0.22,
+"far": false
+},
+{
+"t": 22.6,
+"first": 14,
+"count": 6,
+"beat": 0.6,
+"secs": 4.8,
+"voice": "sing",
+"gain": 0.18,
+"far": false
+}
+],
+"03_the_alien_ship": [
+{
+"t": 0.2,
+"first": 0,
+"count": 14,
+"beat": 0.62,
+"secs": 13.02,
+"voice": "box",
+"gain": 0.36,
+"far": true
+}
+],
+"04_run_playable": [],
+"05_goodbye_bolt": [
+{
+"t": 20.6,
+"first": 0,
+"count": 7,
+"beat": 0.78,
+"secs": 8.58,
+"voice": "box",
+"gain": 0.2,
+"far": false
+},
+{
+"t": 31.0,
+"first": 7,
+"count": 7,
+"beat": 0.62,
+"secs": 6.2,
+"voice": "box",
+"gain": 0.22,
+"far": false
+},
+{
+"t": 43.2,
+"first": 14,
+"count": 6,
+"beat": 0.72,
+"secs": 5.76,
+"voice": "box",
+"gain": 0.2,
+"far": false
+}
+],
+"06_the_fall": [
+{
+"t": 21.8,
+"first": 0,
+"count": 5,
+"beat": 0.55,
+"secs": 3.3,
+"voice": "sing",
+"gain": 0.22,
+"far": false
+},
+{
+"t": 21.8,
+"first": 0,
+"count": 5,
+"beat": 0.55,
+"secs": 3.3,
+"voice": "box",
+"gain": 0.16,
+"far": false
+}
+],
+"07_the_spark": [
+{
+"t": 23.5,
+"first": 0,
+"count": 4,
+"beat": 0.6,
+"secs": 3.0,
+"voice": "sing",
+"gain": 0.22,
+"far": false
+}
+],
+"08_the_voice_in_the_water": [
+{
+"t": 7.3,
+"first": 0,
+"count": 7,
+"beat": 0.72,
+"secs": 7.92,
+"voice": "sing",
+"gain": 0.62,
+"far": false
+},
+{
+"t": 7.3,
+"first": 0,
+"count": 7,
+"beat": 0.72,
+"secs": 7.92,
+"voice": "box",
+"gain": 0.14,
+"far": false
+},
+{
+"t": 33.1,
+"first": 0,
+"count": 14,
+"beat": 0.42,
+"secs": 8.82,
+"voice": "box",
+"gain": 0.34,
+"far": false
+}
+],
+"09_half_a_song": [
+{
+"t": 0.9,
+"first": 0,
+"count": 7,
+"beat": 0.55,
+"secs": 6.05,
+"voice": "sing",
+"gain": 0.24,
+"far": false
+},
+{
+"t": 6.4,
+"first": 0,
+"count": 7,
+"beat": 0.5,
+"secs": 5.5,
+"voice": "sing",
+"gain": 0.34,
+"far": false
+},
+{
+"t": 10.6,
+"first": 0,
+"count": 7,
+"beat": 0.42,
+"secs": 4.62,
+"voice": "sing",
+"gain": 0.5,
+"far": false
+},
+{
+"t": 33.2,
+"first": 0,
+"count": 7,
+"beat": 0.66,
+"secs": 7.26,
+"voice": "box",
+"gain": 0.17,
+"far": false
+},
+{
+"t": 45.2,
+"first": 0,
+"count": 4,
+"beat": 0.62,
+"secs": 3.1,
+"voice": "box",
+"gain": 0.12,
+"far": false
+},
+{
+"t": 55.4,
+"first": 7,
+"count": 7,
+"beat": 0.5,
+"secs": 5.0,
+"voice": "box",
+"gain": 0.2,
+"far": false
+}
+],
+"owl_before": [],
+"owl_after": [
+{
+"t": 4.0,
+"first": 0,
+"count": 9,
+"beat": 0.42,
+"secs": 5.46,
+"voice": "box",
+"gain": 0.3,
+"far": false
+},
+{
+"t": 7.8,
+"first": 0,
+"count": 14,
+"beat": 0.55,
+"secs": 5.7,
+"voice": "box",
+"gain": 0.17,
+"far": false
+},
+{
+"t": 13.6,
+"first": 0,
+"count": 14,
+"beat": 0.55,
+"secs": 11.55,
+"voice": "box",
+"gain": 0.13,
+"far": false
+}
+]
+}

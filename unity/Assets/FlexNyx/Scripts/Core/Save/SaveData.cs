@@ -27,6 +27,7 @@ namespace FlexNyx.Save
         public Settings settings = new Settings();
         public Stats stats = new Stats();
         public Lives lives = new Lives();
+        public string lullaby = "";         // the player's own hummed (or tapped) tune, as notes (new; no HTML equivalent). Empty = the original
         public Bag bag = new Bag();           // key items and treasures that travel between worlds (new; no HTML equivalent)
         public HubSave hub = new HubSave();   // Unity hub islands (new; no HTML equivalent)
         public List<RealmSave> realms = new List<RealmSave>();   // open-world realms (new; no HTML equivalent)
