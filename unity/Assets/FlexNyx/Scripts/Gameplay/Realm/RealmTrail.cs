@@ -191,7 +191,7 @@ namespace FlexNyx.Gameplay.Realm
             foreach (var f in hiddens)
             {
                 if (f.got) continue; float d = Vector3.Distance(f.at, me + Vector3.up * (mode == Mode.Fly ? 0f : 0.9f)); if (d > 40f) continue; if (Mathf.Repeat(Time.time + f.at.z, 0.4f) < dt) fx.Mote(f.at + Random.insideUnitSphere * 0.8f, Vector3.up * 0.5f, Gold, 0.3f, 1f); if (d > (mode == Mode.Fly ? 4.6f : 2.1f) || mode == Mode.Rescue) continue; f.got = true; f.view.gameObject.SetActive(false); fx.Burst(f.at, Gold, 60, 6f, 0.4f, 1.1f); fx.Play("MothGold", 0.9f); if (f.moths > 0) Moths(f.moths, f.at); if (f.heart && hearts < maxHearts) Heal("A heart!");
-                if (f.carving >= 0) { fx.Play("Star", 0.9f); save.trail |= CarvingBit << f.carving; trailCarvings++; Big("Hidden carving"); Toast($"{Count(save.trail / CarvingBit & 7)} of 3 found"); GameState.Save(); } else if (!f.heart) Toast("Treasure!");
+                if (f.carving >= 0) { fx.Play("Star", 0.9f); save.trail |= CarvingBit << f.carving; Fill(Charge.Hidden, "Found!", f.at); trailCarvings++; Big("Hidden carving"); Toast($"{Count(save.trail / CarvingBit & 7)} of 3 found"); GameState.Save(); } else if (!f.heart) Toast("Treasure!");
             }
         }
 
@@ -199,7 +199,7 @@ namespace FlexNyx.Gameplay.Realm
 
         float endT = -1f; int trailDone; void FinishTrail()
         {
-            bool first = !TrailBeaten; save.trail |= TrailWon; save.trail &= ~(TrailSaved | SideBit * 3); if (save.trailBest <= 0f || trailTime < save.trailBest) save.trailBest = trailTime; int time = (int)trailTime, got = bitsGot, moths = 0; comeBack = doorOut.Spot(0f, 0f, -6.5f); comeYaw = doorOut.yaw + 180f; if (first) save.golden++;
+            bool first = !TrailBeaten; Fill(Charge.Level, "Level finished!", Me); save.trail |= TrailWon; save.trail &= ~(TrailSaved | SideBit * 3); if (save.trailBest <= 0f || trailTime < save.trailBest) save.trailBest = trailTime; int time = (int)trailTime, got = bitsGot, moths = 0; comeBack = doorOut.Spot(0f, 0f, -6.5f); comeYaw = doorOut.yaw + 180f; if (first) save.golden++;
             // The three goals. Each gives something once, all three together an outfit.
             goalNow[0] = (save.trail & CarvingBit * 7) == CarvingBit * 7; goalNow[1] = trailTime <= TrailTarget; goalNow[2] = trailFalls == 0; for (int i = 0; i < 3; i++) { goalNew[i] = goalNow[i] && (save.trail & GoalBit << i) == 0; if (goalNew[i]) save.trail |= GoalBit << i; } if (goalNew[0]) moths = 150; if (goalNew[1]) moths += 100; if (goalNew[2]) save.golden++;
             goalAll = (save.trail & GoalBit * 7) == GoalBit * 7 && (save.trail & GoalBit << 3) == 0; if (goalAll) { save.trail |= GoalBit << 3; var c = GameState.Data.cosmetics; if (!c.flexSkins.Contains("sunbeam")) c.flexSkins.Add("sunbeam"); } if (moths > 0) GameState.AddMoths(moths); GameState.Save();

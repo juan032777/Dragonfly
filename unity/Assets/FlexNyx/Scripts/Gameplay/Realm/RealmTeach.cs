@@ -43,7 +43,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         /// <summary>Runs while a box is open, everything else stands still.</summary>
         void StepLesson() { if (teach == null) return; teachT += Time.unscaledDeltaTime; if (teachT > 0.5f && input.MainPressed && input.OnPad || (bot || trailAuto) && teachT > 0.4f) NextLesson(); }
-        void NextLesson() { if (teachT < 0.5f && !bot && !trailAuto) return; fx.Play("Pop", 0.35f); teachT = 0f; if (++teachStep >= teach.steps.Length) { teach = null; teachRest = 1.5f; safeT = Mathf.Max(safeT, 0.8f); } }
+        void NextLesson() { if (teach == null || teachT < 0.5f && !bot && !trailAuto) return; fx.Play("Pop", 0.35f); teachT = 0f; if (++teachStep >= teach.steps.Length) { teach = null; teachRest = 1.5f; safeT = Mathf.Max(safeT, 0.8f); } }
 
         Texture2D holeTex, arrowTex;
         void TeachHud(float w, float h)
@@ -66,7 +66,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>Pause, "How to play": every sentence again.</summary>
         void HowPage(float x, float y, float w, float h)
         {
-            var all = new List<(string head, string text)>(); foreach (var l in lessons) { string t = ""; foreach (var s in l.steps) t += (t == "" ? "" : "\n") + (input.OnPad ? s.pad : s.touch); all.Add((l.name, t)); } note.fontSize = 14; float top = y; int i = howPage, shown = 0; for (; i < all.Count; i++)
+            var all = new List<(string head, string text)>(); foreach (var l in lessons) { string t = ""; foreach (var s in l.steps) t += (t == "" ? "" : "\n") + (input.OnPad ? s.pad : s.touch).Replace("Drag here", "Drag on the right side").Replace("Tap here for", "Tap the gun button for").Replace("Tap here and", "Tap the gold button and"); all.Add((l.name, t)); } note.fontSize = 14; float top = y; int i = howPage, shown = 0; for (; i < all.Count; i++)
             {
                 float th = note.CalcHeight(new GUIContent(all[i].text), w - 32f), bh = th + 36f; if (top + bh > y + h - 46f && shown > 0) break; var r = new Rect(x, top, w, bh); Box(r, new Color(0.12f, 0.2f, 0.3f)); words.fontSize = 15; words.alignment = TextAnchor.UpperLeft; Plain(new Rect(r.x + 16f, r.y + 8f, w - 32f, 22f), all[i].head, words, new Color(1f, 0.86f, 0.5f)); Plain(new Rect(r.x + 16f, r.y + 28f, w - 32f, th + 4f), all[i].text, note, Color.white); top += bh + 7f; shown++;
             }

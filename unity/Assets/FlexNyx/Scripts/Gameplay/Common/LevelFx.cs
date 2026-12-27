@@ -39,6 +39,9 @@ namespace FlexNyx.Gameplay
         }
 
         /// <summary>Plays a sound. Repeats of the same sound closer than <paramref name="minGap"/> seconds are skipped.</summary>
+        AudioSource singer;
+        /// <summary>One note at this pitch (1 = as recorded).</summary>
+        public void Sing(string name, float vol, float pitch) { var clip = Clip(name); if (clip == null || !FlexNyx.Save.GameState.Data.settings.sfx) return; if (singer == null) { singer = gameObject.AddComponent<AudioSource>(); singer.playOnAwake = false; singer.spatialBlend = 0f; } singer.pitch = pitch; singer.PlayOneShot(clip, vol); }
         public void Play(string name, float vol = 1f, float pitchJitter = 0.04f, float minGap = 0.03f)
         {
             var clip = Clip(name);

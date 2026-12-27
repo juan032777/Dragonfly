@@ -5,65 +5,80 @@ using UnityEngine;
 namespace FlexNyx.Gameplay.Realm
 {
     /// <summary>
-    /// Infinite Dragonfly while you play (claude/infinite-dragonfly.md): Nyx eats 20 souls and the gold button is full, one tap turns her gold,
-    /// and then the same button is her flame beam. She smashes through what she hits, every smash keeps her gold a little longer, she breaks gold cracks,
-    /// gives a heart back, and on foot indoors she sweeps once across the screen.
+    /// Infinite Dragonfly while you play (claude/infinite-dragonfly.md and fix-list-dec-27.md, part F): souls and good deeds fill Nyx's bar, a tap on the full gold button turns
+    /// her gold, and then the same button is her flame beam. She smashes through what she hits, every smash keeps her gold a little longer, she breaks gold cracks and gives a heart back.
+    /// She stays gold beside Flex when he gets off. Where she isn't with him there is no button, only the bar.
     /// </summary>
     public partial class RealmLevel
     {
         const float GoldTime = 20f, GoldMost = 40f, ChangeTime = InfiniteForm.GoldAt; static readonly Color GoldC = new Color(0.95f, 0.72f, 0.15f);
-        bool JarOn, goldNow, goldFilm, wantGold, toldJar, toldBeam; float jarT, goldLeft, goldSpent, sweepT = -1f, breathT, burnT, ramT, goldFade; bool Golden => JarOn || Infi; bool Ghosted => false;
-        bool ItemShown => !Seated && !sideOn && !climbing && (mode == Mode.Walk || mode == Mode.Fly); Vector2 ItemAt => new Vector2(W - 234f, H - 136f);
+        bool JarOn, goldNow, goldFilm, wantGold, toldJar, toldBeam; float jarT, goldLeft, goldSpent, breathT, burnT, ramT, goldFade; bool Golden => JarOn || Infi; bool Ghosted => false;
+        /// <summary>Is she beside him or under him here? Not inside the tree, the caves, the ship and the other places she doesn't fit into.</summary>
+        bool NyxWithHim => place == Place.Out || place == Place.Trail && !sideOn && !climbing; bool ItemShown => !Seated && NyxWithHim && (mode == Mode.Walk || mode == Mode.Fly); Vector2 ItemAt => new Vector2(W - 234f, H - 136f);
         class Spark_ { public Vector2 from; public float t; } readonly List<Spark_> toJar = new List<Spark_>(); float jarFlash;
 
-        /// <summary>Nyx has eaten a soul: one more on the button, up to 20. While it is full or she is gold, a soul doesn't count, so nobody can save up a second charge.</summary>
-        void CountSoul(Vector3 from)
+        // ---------------------------------------------------------------- the bar
+
+        static Boosts Soul_ => GameState.Data.boosts; bool toldSouls; string barWord = ""; float barWordT, barSing;
+        /// <summary>Something good happened: that much more in Nyx's bar (Save/SaveData.cs, Charge). Nothing counts while it is full or she is gold, so nobody can save up a second charge.</summary>
+        void Fill(int much, string word, Vector3 from)
         {
-            if (Golden || sweepT >= 0f || Soul_.Full) return; Soul_.Souls++; GameState.MarkDirty(); Vector3 p = cam.WorldToScreenPoint(from); if (p.z > 0f && toJar.Count < 12) toJar.Add(new Spark_ { from = new Vector2(p.x / UiScale, (Screen.height - p.y) / UiScale) });
-            if (Soul_.Full) JarFull(); else if (Soul_.Souls == 1 && !Soul_.sawInfinite && !toldSouls) { toldSouls = true; tip = "Nyx eats souls. 20 of them, and she can turn gold!"; tipT = 6f; }
+            if (Golden || Soul_.Full) return; Soul_.Bar += much; GameState.MarkDirty(); if (word != null) { barWord = word; barWordT = 1.8f; } Vector3 p = cam.WorldToScreenPoint(from); Vector2 at = p.z > 0f ? new Vector2(Mathf.Clamp(p.x / UiScale, 10f, W - 10f), Mathf.Clamp((Screen.height - p.y) / UiScale, 10f, H - 10f)) : new Vector2(W * 0.5f, H * 0.4f); int n = Mathf.Clamp(much / 3, 1, 9); for (int i = 0; i < n && toJar.Count < 24; i++) toJar.Add(new Spark_ { from = at + (n > 1 ? Random.insideUnitCircle * 26f : Vector2.zero), t = -0.07f * i });
+            if (Soul_.Full) JarFull(); else if (!toldSouls && !Soul_.sawInfinite && much == Charge.Soul) { toldSouls = true; tip = "Souls and good deeds fill Nyx's bar. Fill the bar and Nyx turns gold!"; tipT = 6f; }
         }
-        static Boosts Soul_ => GameState.Data.boosts; bool toldSouls;
+        void CountSoul(Vector3 from) => Fill(Charge.Soul, null, from);
+        int inRow, fightWins; bool inFight, fightHurt; int lastHitFrame = -1, twoFrame = -1; object lastHit;
+        /// <summary>An enemy was hit: did one shot get two?</summary>
+        void CountHit(object who, Vector3 at) { if (Golden) return; if (Time.frameCount == lastHitFrame && !ReferenceEquals(who, lastHit) && twoFrame != Time.frameCount) { twoFrame = Time.frameCount; Fill(Charge.TwoInOne, "Two in one!", at); } lastHitFrame = Time.frameCount; lastHit = who; }
+        /// <summary>An enemy is beaten.</summary>
+        void CountWin(Vector3 at) { fightWins++; if (Golden) return; if (++inRow >= 3) { inRow = 0; Fill(Charge.Triple, "Triple!", at); } }
+        void StepBar(float dt)
+        {
+            if (barWordT > 0f) barWordT -= dt; if (sideOn ? sf.OnGround : mode == Mode.Walk && walk.OnGround) inRow = 0;
+            if (fightT > 0f) inFight = true; else if (inFight) { inFight = false; if (fightWins >= 2 && !fightHurt) Fill(Charge.Untouched, "Untouched!", Me + Vector3.up); fightWins = 0; fightHurt = false; }
+        }
         void Longer() { if (goldSpent + goldLeft < GoldMost) goldLeft += 1f; }
-        void JarFull() { jarFlash = 1.5f; GameState.Save(); fx.Play("Charge", 0.8f); fx.Play("Chime", 0.7f); nyxRig?.Face("Happy", 1.5f); if (!toldJar) { toldJar = true; tip = "20 souls! Tap the gold button and Nyx turns gold"; tipT = 6f; } else Toast("20 souls! Nyx is ready to turn gold"); }
-        /// <summary>Test only: 20 souls at once.</summary>
-        void FillJar() { if (Soul_.Full) return; Soul_.Souls = Boosts.SoulsForGold; JarFull(); }
+        void JarFull() { jarFlash = 1.5f; GameState.Save(); fx.Play("Charge", 0.8f); fx.Play("Chime", 0.7f); nyxRig?.Face("Happy", 1.5f); if (toldJar) Toast("Nyx is ready to turn gold!"); toldJar = true; }
+        /// <summary>Test only: the bar is full at once.</summary>
+        void FillJar() { if (Soul_.Full) return; Soul_.Bar = 100; JarFull(); }
         /// <summary>Presents: number 0 is an extra life (a golden heart), the rest are 20 moths.</summary>
         void GiveItem(int i) { if (i != 0) { Moths(20, Me + Vector3.up); return; } save.golden++; soulFlash = 1.6f; GameState.Save(); Toast("An extra life: a golden heart for Flex"); fx.Play("Chime", 1f); }
 
         void NeedGold() { if (gold == null) { gold = gameObject.AddComponent<InfiniteForm>(); gold.Init(fx, nyxRig.Renderers, nyxRig); } }
         void GoldSpeed(float times) { tuning.cruiseSpeed = FlySpeeds[save.flySpeed] * times; float top = place == Place.Out ? 42f : 26f; if (place != Place.Out) tuning.cruiseSpeed = FlySpeeds[save.flySpeed]; tuning.boostMultiplier = Mathf.Max(1.2f, top / tuning.cruiseSpeed); tuning.speedChange = 42f; }
 
-        // ---------------------------------------------------------------- the long scene, once
+        // ---------------------------------------------------------------- the scene, every time until it is switched off
 
         void GoldFilm(System.Action then)
         {
-            goldFilm = true; GameState.Data.boosts.sawInfinite = true; GameState.Save(); fx.StopMusic(0.3f); Hush(); foreach (var s in greys.shots) s.on = false; Movies.MoviePlayer.Over("10_infinite", () => { goldFilm = false; goldFade = 1f; safeT = Mathf.Max(safeT, 2f); then(); Say("Flex", "...You can DO that?"); Say("Nyx", "I guess I can do that!"); });
+            bool first = !Soul_.sawInfinite; goldFilm = true; Soul_.sawInfinite = true; GameState.Save(); fx.StopMusic(0.3f); Hush(); foreach (var s in greys.shots) s.on = false; Movies.MoviePlayer.Over("10_infinite", () => { goldFilm = false; goldFade = 1f; safeT = Mathf.Max(safeT, 2f); then(); if (first) { Say("Flex", "...You can DO that?"); Say("Nyx", "I guess I can do that!"); } });
         }
 
         // ---------------------------------------------------------------- the button
 
         void StepGold(float dt)
         {
-            if (goldFade > 0f) goldFade = Mathf.Max(0f, goldFade - dt * 2.2f); if (jarFlash > 0f) jarFlash -= dt; for (int i = toJar.Count - 1; i >= 0; i--) { toJar[i].t += dt * 1.8f; if (toJar[i].t >= 1f) { toJar.RemoveAt(i); jarFlash = Mathf.Max(jarFlash, 0.25f); } }
-            StepCracks(dt); if (sweepT >= 0f) StepSweep(dt); if (JarOn) StepJar(dt);
+            if (goldFade > 0f) goldFade = Mathf.Max(0f, goldFade - dt * 2.2f); if (jarFlash > 0f) jarFlash -= dt; StepBar(dt); for (int i = toJar.Count - 1; i >= 0; i--) { toJar[i].t += dt * 1.8f; if (toJar[i].t >= 1f) { toJar.RemoveAt(i); jarFlash = Mathf.Max(jarFlash, 0.25f); fx.Sing("Ting", 0.28f, 0.75f + 1.05f * Soul_.jar); } }
+            StepCracks(dt); if (JarOn) StepJar(dt);
             if (wantGold && mode == Mode.Fly && modeT > 0.05f) { wantGold = false; StartJar(); } else if (wantGold && mode == Mode.Walk && modeT > 0.4f) wantGold = false;
-            if (!ItemShown || !input.ItemReleased || Golden || sweepT >= 0f || wantGold) return; if (!Soul_.Full) { Toast($"Nyx needs 20 souls to turn gold. She has {Soul_.Souls}"); fx.Play("Ting", 0.4f); return; }
+            if (!ItemShown || !input.ItemReleased || Golden || wantGold) return; if (!Soul_.Full) { Toast("Fill the bar and Nyx turns gold!"); fx.Play("Ting", 0.4f); return; }
             if (Racing || gi == Giant_.Climb) { Toast("Not here"); fx.Play("Ting", 0.4f); return; } if (BirdFights) { Toast("Not while he's here. Catch his own bolt!"); fx.Play("Ting", 0.4f); return; }
-            if (mode == Mode.Fly) { StartJar(); return; } if (place != Place.Out) { StartSweep(); return; }
+            if (mode == Mode.Fly) { StartJar(); return; } if (place != Place.Out) { StartJar(); return; }
             wantGold = true; DropLoad(); from = nyxView.position; Set(Mode.Mounting); fx.Play("Whoosh", 0.7f); fx.Play("Charge", 0.6f);
         }
         void StartJar()
         {
-            if (!GameState.Data.boosts.sawInfinite) { GoldFilm(() => { goldNow = true; StartJar(); goldNow = false; }); return; }
-            NeedGold(); bool now = goldNow || GameState.Data.settings.skipChange; gold.Begin(now); JarOn = true; jarT = now ? ChangeTime + 1f : 0f; goldLeft = GoldTime; goldSpent = 0f; ramT = 0f; Soul_.Souls = 0; fx.Play("InfiniteOn", 1f, 0f); fx.PlayMusic("Infinite", 0.4f); shake = 0.6f; GoldSpeed(1.45f); nyxRig?.Face("Shout", 1.5f); Heal(null); Big("Infinite Dragonfly!"); if (!toldBeam) { toldBeam = true; tip = "Hold the gold button: Nyx breathes fire!"; tipT = 7f; } GameState.Save();
+            bool bolt = GameState.Data.settings.skipChange; if (!goldNow && !bolt) { GoldFilm(() => { goldNow = true; StartJar(); goldNow = false; }); return; }
+            NeedGold(); bool now = goldNow; gold.Begin(now, !now); JarOn = true; jarT = now ? ChangeTime + 1f : InfiniteForm.StrikeAt; goldLeft = GoldTime; goldSpent = 0f; ramT = 0f; Soul_.Bar = 0; Soul_.sawInfinite = true; fx.Play("InfiniteOn", 1f, 0f); fx.PlayMusic("Infinite", 0.4f); shake = 0.6f; if (mode == Mode.Fly) GoldSpeed(1.45f); nyxRig?.Face("Shout", 1.5f); Heal(null); Big("Infinite Dragonfly!"); if (!toldBeam) { toldBeam = true; tip = "Hold the gold button: Nyx breathes fire!"; tipT = 7f; } GameState.Save();
         }
-        void EndJar() { if (!JarOn) return; JarOn = false; gold.End(); ApplySpeed(); fx.PlayMusic(RealmMusic, 1.5f); fx.Play("Pop", 0.6f); safeT = Mathf.Max(safeT, 1.2f); }
+        void EndJar() { if (!JarOn) return; JarOn = false; gold.End(); ApplySpeed(); if (!sideOn) fx.PlayMusic(place == Place.Trail ? Me.z > TrailRoute.O.z + 300f ? "HollowRun" : "AncientForest" : RealmMusic, 1.5f); fx.Play("Pop", 0.6f); if (mode == Mode.Fly) safeT = Mathf.Max(safeT, 1.2f); }
 
-        /// <summary>Gold in the air: fast, nothing hurts her, and she goes through crates, creatures and soldiers.</summary>
+        bool goldFast;
+        /// <summary>Gold in the air: fast, nothing hurts her, and she goes through crates, creatures and soldiers. When he gets off she stays gold beside him and her time runs on; he can be hurt then.</summary>
         void StepJar(float dt)
         {
-            if (mode != Mode.Fly || BirdFights || Racing) { if (mode == Mode.Landing || mode == Mode.Walk || BirdFights || Racing) { EndJar(); return; } }
-            jarT += dt; if (jarT > ChangeTime) { goldLeft -= dt; goldSpent += dt; } gold.Fast = Mathf.InverseLerp(20f, 40f, sim.Speed); gold.Tick(jarT, nyxView.position, 0f); gold.TakeShake(); safeT = Mathf.Max(safeT, 0.02f); if (goldLeft <= 0f) { EndJar(); return; } if (jarT < InfiniteForm.StrikeAt) return; Vector3 me = sim.Position;
+            if (BirdFights || Racing || !NyxWithHim) { EndJar(); return; } bool fly = mode == Mode.Fly; if (fly != goldFast) { goldFast = fly; if (fly) GoldSpeed(1.45f); }
+            jarT += dt; if (jarT > ChangeTime) { goldLeft -= dt; goldSpent += dt; } gold.Fast = fly ? Mathf.InverseLerp(20f, 40f, sim.Speed) : 0f; gold.Tick(jarT, nyxView.position, 0f); gold.TakeShake(); if (goldLeft <= 0f) { EndJar(); return; } if (!fly) { if (jarT > ChangeTime && mode == Mode.Walk) GoldBreath(dt); return; } safeT = Mathf.Max(safeT, 0.02f); if (jarT < InfiniteForm.StrikeAt) return; Vector3 me = sim.Position;
             for (int i = beasts.Count - 1; i >= 0; i--) if (i < beasts.Count && (beasts[i].Mid - me).sqrMagnitude < 14f) { gold.Bang(beasts[i].Mid, 1.3f); HitBeast(beasts[i], 9f, sim.Forward); } foreach (var g in greys.all.ToArray()) if (g.Alive && (g.Chest - me).sqrMagnitude < 12f) { gold.Bang(g.Chest, 1.3f); HitGrey(g, 9f, sim.Forward, g.Chest, true); }
             foreach (var b in breaks) if (!b.item.gone && (b.mid - me).sqrMagnitude < 11f) { BreakOpen(b); Longer(); break; } if (ramT > 0f) ramT -= dt; else if (InShip(me)) { ramT = 8f; gold.Bang(me + sim.Forward * 2f, 3f); fx.Play("Boom", 1f); shake = 0.8f; HitShip(14f, me); }
             if (bigJolt <= 0f) { if (HitMark(me, 3f, sim.Forward, true)) { bigJolt = 1.2f; gold.Bang(me + sim.Forward * 1.5f, 2f); Longer(); } } else bigJolt -= dt; GoldBreath(dt);
@@ -75,7 +90,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>Hold the gold button: a steady beam of fire with lightning round it. A tap is a short burst. It costs nothing.</summary>
         void GoldBreath(float dt)
         {
-            if (input.ItemHeld > 0f) breathT = Mathf.Max(breathT, 0.28f); bool on = breathT > 0f; breathT -= dt; if (!on || gold == null) { roar = 0f; return; } Vector3 at = gold.Mouth; if (!input.Fire) FindTarget(at, 50f, false, false); Vector3 to = aimGrey != null ? aimGrey.Chest : aimBeast != null ? aimBeast.Mid : aimBird ? BirdChest : aimShip ? cargoAt : aimBreak != null ? aimBreak.mid : aimMark != null ? aimMark.pos : at + FlyAim * 50f, dir = (to - at).normalized; if (Vector3.Angle(dir, FlyAim) > 42f) dir = FlyAim;
+            if (input.ItemHeld > 0f) breathT = Mathf.Max(breathT, 0.28f); bool on = breathT > 0f; breathT -= dt; if (!on || gold == null) { roar = 0f; return; } bool foot = mode == Mode.Walk; Vector3 at = gold.Mouth, ahead = foot ? Quaternion.Euler(-camPitch * 0.4f, camYaw, 0f) * Vector3.forward : FlyAim; if (!input.Fire) FindTarget(foot ? walk.Position + Vector3.up * 1.2f : at, foot ? 34f : 50f, foot, false); Vector3 to = aimGrey != null ? aimGrey.Chest : aimBeast != null ? aimBeast.Mid : aimBird ? BirdChest : aimShip ? cargoAt : aimBreak != null ? aimBreak.mid : aimMark != null ? aimMark.pos : at + ahead * 50f, dir = (to - at).normalized; if (Vector3.Angle(dir, ahead) > (foot ? 75f : 42f)) dir = ahead; if (foot) nyxView.rotation = Quaternion.Slerp(nyxView.rotation, Quaternion.LookRotation(dir), 1f - Mathf.Exp(-16f * dt));
             breathDir = roar <= 0f ? dir : Vector3.Slerp(breathDir, dir, 1f - Mathf.Exp(-12f * dt)); float len = 52f; bool touch = false; for (float s = 2f; s < 52f; s += 1.5f) { Vector3 p = at + breathDir * s; if (solids.Inside(p, 0.2f) || p.y < Mathf.Max(0f, land.Height(p.x, p.z))) { len = s; touch = true; break; } } if (InShip(at + breathDir * Mathf.Min(len, Vector3.Distance(at, cargoAt)))) { len = Mathf.Max(3f, Vector3.Distance(at, cargoAt) - 2f); touch = true; } if (bird == Bird.Duel) { float s = Vector3.Dot(BirdChest - at, breathDir); if (s > 0f && s < len && (at + breathDir * s - BirdChest).sqrMagnitude < 7f) { len = s; touch = true; } }
             if (roar <= 0f) { fx.Play("Boom", 0.55f, 0.1f); fx.Play("Whoosh", 0.7f); nyxRig?.Face("Shout", 0.5f); shake = Mathf.Max(shake, 0.25f); } else if (Mathf.Repeat(roar, 0.4f) < dt) { nyxRig?.Face("Shout", 0.5f); fx.Play("FireRoar", 0.6f, 0.05f); } if (Mathf.Repeat(roar, 0.17f) < dt) fx.Play("Spark", 0.25f, 0.2f); roar += dt; gold.Breathe(breathDir, len, touch); burnT -= dt; if (burnT > 0f) return; burnT = 0.1f;
             bool Near(Vector3 p, float r, out Vector3 q) { float s = Mathf.Clamp(Vector3.Dot(p - at, breathDir), 0f, len + 1f); q = at + breathDir * s; return (q - p).sqrMagnitude < r * r; }
@@ -86,22 +101,6 @@ namespace FlexNyx.Gameplay.Realm
             if (hit && (leapT -= 0.1f) <= 0f) { leapT = 0.35f; Grey next = null; Beast nb = null; float best = 9f; foreach (var g in greys.all) if (g.Alive && g != struck) { float m = Vector3.Distance(g.Chest, first); if (m < best) { best = m; next = g; } } foreach (var b in beasts) if (b != struck) { float m = Vector3.Distance(b.Mid, first); if (m < best) { best = m; nb = b; next = null; } } if (next == null && nb == null) return; if (jolts == null) { jolts = Bolts(6); foreach (var l in jolts) Fade(l, 0f, Volt); } joltT = 0.2f; Vector3 end = nb != null ? nb.Mid : next.Chest; Zigzag(jolts[0], first, end, 9, 0.7f, 0.5f, 0.13f); Fade(jolts[0], 1f, Volt); if (nb != null) HitBeast(nb, 0.8f, Vector3.up); else HitGrey(next, 0.8f, Vector3.up, next.Chest, true); }
         }
         float roar, leapT; Vector3 breathDir = Vector3.forward;
-
-        // ---------------------------------------------------------------- one golden sweep, on foot indoors
-
-        Vector3 sweepA, sweepB, nyxWas; bool nyxHid;
-        void StartSweep()
-        {
-            NeedGold(); Soul_.Souls = 0; GameState.Save(); sweepT = 0f; nyxWas = nyxView.position; nyxHid = !nyxView.gameObject.activeSelf; nyxView.gameObject.SetActive(true); rider?.SetVisible(false); nyxRig?.SetVisible(true); Vector3 c = sideOn ? flexView.position : walk.Position, r = cam.transform.right; r.y = 0f; r.Normalize(); if (sideOn || Vector3.Dot(flexView.forward, r) >= 0f) { } else r = -r; float far = cam.aspect < 1f ? 9f : 15f; sweepA = c - r * far + Vector3.up * 1.5f; sweepB = c + r * far + Vector3.up * 1.5f; Vector3 toCam = cam.transform.position - c; toCam.y = 0f; toCam = toCam.normalized * (sideOn ? 0.6f : -5f); sweepA += toCam; sweepB += toCam; gold.Begin(true); fx.Play("InfiniteOn", 0.9f, 0f); fx.Play("Whoosh", 1f); Heal(null); Big("Golden sweep!");
-        }
-        void StepSweep(float dt)
-        {
-            sweepT += dt; const float Long = 0.95f; float u = sweepT / Long; Vector3 p = Vector3.Lerp(sweepA, sweepB, u) + Vector3.up * (Mathf.Sin(u * Mathf.PI) * -0.4f), d = (sweepB - sweepA).normalized; nyxView.SetPositionAndRotation(p, Quaternion.LookRotation(d)); nyxRig?.Play("Fly", 0f, 2f); gold.Fast = 1f; gold.Tick(ChangeTime + 1f + sweepT, p, 0f); gold.TakeShake(); safeT = Mathf.Max(safeT, 0.6f); shake = Mathf.Max(shake, 0.3f); gold.Breathe(d + Vector3.down * 0.05f, 5f, true); Vector3 c = (sweepA + sweepB) * 0.5f;
-            for (int i = beasts.Count - 1; i >= 0; i--) if (i < beasts.Count) { var b = beasts[i]; if ((b.Mid - c).sqrMagnitude < 15f * 15f && Vector3.Dot(b.Mid - p, d) < 2f && Vector3.Dot(b.Mid - p, d) > -6f) { gold.Bang(b.Mid, 1.3f); HitBeast(b, 9f, d); } }
-            foreach (var g in greys.all.ToArray()) if (g.Alive && (g.Chest - c).sqrMagnitude < 15f * 15f && Mathf.Abs(Vector3.Dot(g.Chest - p, d)) < 3f) { gold.Bang(g.Chest, 1.3f); HitGrey(g, 9f, d, g.Chest, true); } foreach (var k in cracks) if (!k.gone && (k.pos - p).sqrMagnitude < 81f) { BreakCrack_(k); break; } if (!sweptMark) foreach (var m in marks) if (m.foe && m.live() && (m.pos - p).sqrMagnitude < 9f) { sweptMark = true; gold.Bang(m.pos, 2.4f); m.hit(6f, d); break; }
-            if (u < 1f) return; sweepT = -1f; sweptMark = false; gold.End(); nyxView.position = nyxWas; if (nyxHid) nyxView.gameObject.SetActive(false);
-        }
-        bool sweptMark;
 
         // ---------------------------------------------------------------- rocks with gold cracks
 
@@ -125,7 +124,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         void BreakCrack_(Crack_ c)
         {
-            c.gone = true; save.cracks |= 1 << c.i; solids.Remove(c.wall); Vector3 p = c.pos + Vector3.up * 1.6f; if (c.view != null) Destroy(c.view.gameObject); gold?.Bang(p, 3.2f); fx.Play("Boom", 1f); fx.Play("Shatter", 0.9f); shake = 1f; fx.Burst(p, new Color(1f, 0.8f, 0.3f), 80, 9f, 0.45f, 1.2f); fx.Burst(p, new Color(0.6f, 0.58f, 0.55f), 50, 7f, 0.5f, 1f); Moths(40, p); int n = Count(save.cracks); if (c.i % 3 == 0) { save.golden++; soulFlash = 1.6f; Big("A golden heart!"); } else Big("Treasure!"); Toast(n >= 7 ? "That was the last rock with gold cracks!" : $"Gold cracks broken: {n} of 7"); GameState.Save();
+            c.gone = true; save.cracks |= 1 << c.i; Fill(Charge.Hidden, "Found!", c.pos); solids.Remove(c.wall); Vector3 p = c.pos + Vector3.up * 1.6f; if (c.view != null) Destroy(c.view.gameObject); gold?.Bang(p, 3.2f); fx.Play("Boom", 1f); fx.Play("Shatter", 0.9f); shake = 1f; fx.Burst(p, new Color(1f, 0.8f, 0.3f), 80, 9f, 0.45f, 1.2f); fx.Burst(p, new Color(0.6f, 0.58f, 0.55f), 50, 7f, 0.5f, 1f); Moths(40, p); int n = Count(save.cracks); if (c.i % 3 == 0) { save.golden++; soulFlash = 1.6f; Big("A golden heart!"); } else Big("Treasure!"); Toast(n >= 7 ? "That was the last rock with gold cracks!" : $"Gold cracks broken: {n} of 7"); GameState.Save();
         }
 
         // ---------------------------------------------------------------- the screen
@@ -133,12 +132,14 @@ namespace FlexNyx.Gameplay.Realm
         void ItemHud()
         {
             { var b = BagAt; TouchHud.Disc(b.x, b.y, 21f, new Color(0.62f, 0.4f, 0.2f, 0.95f), new Color(1f, 1f, 1f, 0.95f)); GUI.color = new Color(1f, 0.9f, 0.7f); GUI.DrawTexture(new Rect(b.x - 9f, b.y - 5f, 18f, 14f), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(1f, 0.9f, 0.7f), 0f, 4f); GUI.DrawTexture(new Rect(b.x - 6f, b.y - 11f, 12f, 9f), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(1f, 0.9f, 0.7f), 2.4f, 4f); GUI.color = Color.white; }
-            if (sideOn && !Golden) SlimBar(ItemAt); if (!ItemShown) { if (!sideOn) toJar.Clear(); else Sparks_(ItemAt); return; } var at = ItemAt; const float R = 29f; TouchHud.Jar(at, R, Golden ? Mathf.Clamp01(JarOn ? goldLeft / GoldTime : 1f - goldT / GoldLong) : Soul_.Souls / 20f, Golden, Golden && input.ItemHeld > 0f, hearts <= 1, jarFlash); if (Golden) { button.fontSize = 13; Label(new Rect(at.x - 34f, at.y + 8f, 68f, 18f), JarOn ? Mathf.CeilToInt(Mathf.Max(0f, goldLeft)) + " s" : "BURN", button, Color.white); } else { button.fontSize = 12; Label(new Rect(at.x - 34f, at.y + 6f, 68f, 18f), $"{Soul_.Souls}/20", button, Color.white); }
+            if (!Seated && !NyxWithHim && (mode == Mode.Walk || mode == Mode.Fly)) { SlimBar(ItemAt); Sparks_(ItemAt); BarWord(ItemAt); return; } if (!ItemShown) { toJar.Clear(); return; } var at = ItemAt; const float R = 29f; float left = JarOn ? goldLeft / GoldTime : 1f - goldT / GoldLong; TouchHud.Jar(at, R, Golden ? Mathf.Clamp01(left) : Soul_.jar, Golden, Golden && input.ItemHeld > 0f, hearts <= 1, jarFlash); if (Golden) { button.fontSize = 12; Label(new Rect(at.x - 34f, at.y + 8f, 68f, 18f), "BURN", button, Color.white); } BarWord(at);
             Sparks_(at);
         }
-        void Sparks_(Vector2 at) { foreach (var s in toJar) { float u = s.t * s.t * (3f - 2f * s.t); Vector2 p = Vector2.Lerp(s.from, at, u) + Vector2.up * (-60f * Mathf.Sin(s.t * Mathf.PI)); TouchHud.Disc(p.x, p.y, 5f, new Color(0.72f, 0.94f, 0.36f, 0.95f), new Color(1f, 1f, 1f, 0.8f)); } }
+        /// <summary>What just filled it, in a word beside the button.</summary>
+        void BarWord(Vector2 at) { if (barWordT <= 0f) return; float u = 1.8f - barWordT, a = Mathf.Clamp01(barWordT * 2.5f) * Mathf.Clamp01(u * 8f); button.fontSize = 17; Label(new Rect(at.x - 70f, at.y - 62f - 10f * u, 140f, 24f), barWord, button, new Color(1f, 0.86f, 0.35f), a); }
+        void Sparks_(Vector2 at) { foreach (var s in toJar) { if (s.t < 0f) continue; float u = s.t * s.t * (3f - 2f * s.t); Vector2 p = Vector2.Lerp(s.from, at, u) + Vector2.up * (-60f * Mathf.Sin(s.t * Mathf.PI)); TouchHud.Disc(p.x, p.y, 5f, new Color(1f, 0.88f, 0.4f, 0.95f), new Color(1f, 1f, 1f, 0.8f)); } }
         /// <summary>Where Nyx isn't beside him there is no button, only this: how full her bar is.</summary>
-        void SlimBar(Vector2 at) { const float L = 58f; float k = Mathf.Clamp01(Soul_.Souls / (float)Boosts.SoulsForGold); var r = new Rect(at.x - L * 0.5f, at.y - 4f, L, 8f); Box(new Rect(r.x - 2f, r.y - 2f, r.width + 4f, r.height + 4f), new Color(0.12f, 0.10f, 0.22f, 0.75f), 6f); if (k > 0.02f) Box(new Rect(r.x, r.y, Mathf.Max(8f, L * k), r.height), Color.Lerp(new Color(0.95f, 0.72f, 0.15f), Color.white, Mathf.Clamp01(jarFlash) * 0.6f + (k >= 1f ? 0.25f + 0.25f * Mathf.Sin(Time.unscaledTime * 5f) : 0f)), 4f); }
+        void SlimBar(Vector2 at) { const float L = 58f; float k = Soul_.jar; var r = new Rect(at.x - L * 0.5f, at.y - 4f, L, 8f); Box(new Rect(r.x - 2f, r.y - 2f, r.width + 4f, r.height + 4f), new Color(0.12f, 0.10f, 0.22f, 0.75f), 6f); if (k > 0.02f) Box(new Rect(r.x, r.y, Mathf.Max(8f, L * k), r.height), Color.Lerp(new Color(0.95f, 0.72f, 0.15f), Color.white, Mathf.Clamp01(jarFlash) * 0.6f + (k >= 1f ? 0.25f + 0.25f * Mathf.Sin(Time.unscaledTime * 5f) : 0f)), 4f); }
         void GoldFlash(float w, float h) { if (goldFade <= 0f && (gold == null || !gold.Active || gold.Flash < 0.01f)) return; float a = Mathf.Max(goldFade, gold != null && gold.Active ? gold.Flash * (save.softFlash ? 0.25f : 0.7f) : 0f); GUI.color = new Color(1f, 0.906f, 0.584f, a); GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture); GUI.color = Color.white; }
     }
 }

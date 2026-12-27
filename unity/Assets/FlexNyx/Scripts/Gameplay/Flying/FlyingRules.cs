@@ -378,10 +378,11 @@ namespace FlexNyx.Gameplay.Flying
         }
 
         /// <summary>activateInfinite: clears the trees and frogs in the way and turns Nyx Infinite.</summary>
-        public void StartInfinite(bool now = false)
+        /// <param name="bolt">Lightning strikes her at once: the clock starts at that moment of the change.</param>
+        public void StartInfinite(bool now = false, bool bolt = false)
         {
             if (Infinite) return;
-            infT = 1200 + (now ? 0 : 180); infTotal = 1200 + (now ? 200 : 180); infAdded = 0;      // 3 seconds to change (none when it is switched off), 20 of gold
+            infT = 1200 + (now ? 0 : bolt ? 24 : 180); infTotal = 1200 + (now ? 200 : bolt ? 138 : 180); infAdded = 0;      // 3 seconds to change (none when it is switched off), 20 of gold
             if (Lives < 3) Lives++;                       // the change gives a heart back
             foreach (var o in trees) Smashed?.Invoke(o.Cx, o.Cy);
             foreach (var f in frogs) Smashed?.Invoke(f.x, f.y);

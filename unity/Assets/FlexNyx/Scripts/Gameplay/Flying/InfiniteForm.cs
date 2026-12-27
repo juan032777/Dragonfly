@@ -53,10 +53,11 @@ namespace FlexNyx.Gameplay
         // ---------------------------------------------------------------- begin / end
 
         /// <param name="now">Already gold (after the long scene): no white, no shell, no strike.</param>
-        public void Begin(bool now = false)
+        /// <param name="bolt">The scene is switched off: lightning strikes her at once and she is gold half a second later. Start the clock at StrikeAt.</param>
+        public void Begin(bool now = false, bool bolt = false)
         {
             if (active || body == null) return;
-            active = true; shellDone = false; struck = false; strikeT = -1f; lastT = 0f; Flash = now ? 0f : 0.35f; if (now) { shellDone = struck = true; lastT = GoldAt + 1f; }
+            active = true; shellDone = false; struck = false; strikeT = -1f; lastT = 0f; Flash = now || bolt ? 0f : 0.35f; if (bolt) { shellDone = true; lastT = StrikeAt; } else if (now) { shellDone = struck = true; lastT = GoldAt + 1f; }
             original = new Material[body.Length][]; instance = new Material[body.Length][]; originalColor = new Color[body.Length][];
             for (int i = 0; i < body.Length; i++)
             {

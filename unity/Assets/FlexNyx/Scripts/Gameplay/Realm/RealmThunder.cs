@@ -80,7 +80,7 @@ namespace FlexNyx.Gameplay.Realm
         void SetDo(Does d) { does = d; doT = 0f; struck = lunged = false; }
         void NextMove()
         {
-            if (birdHp <= BirdLife * 0.24f && doN % 2 == 0) { doN++; SetDo(Does.Gold); goldTries++; birdRig?.Restart("Cry", 0.12f); fx.Play("Charge", 1f, 0f); fx.Play("BirdCry", 0.8f, 0.03f); if (!GameState.Data.boosts.sawInfinite) StartCoroutine(Movies.MoviePlayer.Prepare()); if (goldTries == 1) { Hush(); Say("Nyx", "That one's mine!"); } tip = "Fly INTO the golden bolt!"; tipT = 4.5f; return; }
+            if (birdHp <= BirdLife * 0.24f && doN % 2 == 0) { doN++; SetDo(Does.Gold); goldTries++; birdRig?.Restart("Cry", 0.12f); fx.Play("Charge", 1f, 0f); fx.Play("BirdCry", 0.8f, 0.03f); if (!GameState.Data.settings.skipChange) StartCoroutine(Movies.MoviePlayer.Prepare()); if (goldTries == 1) { Hush(); Say("Nyx", "That one's mine!"); } tip = "Fly INTO the golden bolt!"; tipT = 4.5f; return; }
             int p = BirdPhase; Does[] plan = p == 0 ? new[] { Does.Clap, Does.Clap, Does.Swoop } : p == 1 ? new[] { Does.Clap, Does.Swoop, Does.Gust, Does.Clap } : new[] { Does.Clap, Does.Gust, Does.Clap, Does.Swoop }; var d = plan[doN++ % plan.Length]; SetDo(d);
             if (d == Does.Clap)
             {
@@ -177,7 +177,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void Beaten()
         {
-            EndGold(); birdHp = 0f; foreach (var l in warn) Fade(l, 0f, Warn); bird = Bird.Bow; birdT = 0f; struck = false; birdRig?.Restart("Hit", 0.06f); fx.Play("BirdCry", 0.9f, 0.02f); shake = 0.6f; fx.Burst(birdAt, new Color(1f, 0.8f, 0.35f), 90, 9f, 0.6f, 1.3f); fx.StopMusic(2f); Hush(); foreach (var s in greys.shots) s.on = false;
+            EndGold(); Fill(Charge.Boss, "Boss beaten!", birdAt); birdHp = 0f; foreach (var l in warn) Fade(l, 0f, Warn); bird = Bird.Bow; birdT = 0f; struck = false; birdRig?.Restart("Hit", 0.06f); fx.Play("BirdCry", 0.9f, 0.02f); shake = 0.6f; fx.Burst(birdAt, new Color(1f, 0.8f, 0.35f), 90, 9f, 0.6f, 1.3f); fx.StopMusic(2f); Hush(); foreach (var s in greys.shots) s.on = false;
         }
         void BowStep(float dt, Vector3 me)
         {
@@ -210,7 +210,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         void Catch()
         {
-            foreach (var l in warn) Fade(l, 0f, Warn); goldFly = false; if (!GameState.Data.boosts.sawInfinite) { GoldFilm(() => { goldNow = true; Catch(); goldNow = false; }); return; } NeedGold(); bool now = goldNow || GameState.Data.settings.skipChange; gold.Begin(now); goldT = now ? InfiniteForm.GoldAt + 1f : 0f; Hush(); Big("Infinite Dragonfly!"); fx.Play("InfiniteOn", 1f, 0f); fx.PlayMusic("Infinite", 0.4f); Lightning(0.55f); shake = 0.6f; GoldSpeed(1.45f); SetDo(Does.Rest); nyxRig?.Face("Shout", 1.5f); birdRig?.Play("Fly", 0.4f, 1.7f); safeT = 0f; hearts = maxHearts; tip = "After him!"; tipT = 3f;
+            foreach (var l in warn) Fade(l, 0f, Warn); goldFly = false; if (!goldNow && !GameState.Data.settings.skipChange) { GoldFilm(() => { goldNow = true; Catch(); goldNow = false; }); return; } NeedGold(); bool now = goldNow; Soul_.sawInfinite = true; gold.Begin(now, !now); goldT = now ? InfiniteForm.GoldAt + 1f : InfiniteForm.StrikeAt; Hush(); Big("Infinite Dragonfly!"); fx.Play("InfiniteOn", 1f, 0f); fx.PlayMusic("Infinite", 0.4f); Lightning(0.55f); shake = 0.6f; GoldSpeed(1.45f); SetDo(Does.Rest); nyxRig?.Face("Shout", 1.5f); birdRig?.Play("Fly", 0.4f, 1.7f); safeT = 0f; hearts = maxHearts; tip = "After him!"; tipT = 3f;
         }
         void EndGold() { goldFly = false; if (orb != null) orb.enabled = false; if (!Infi) return; goldT = -1f; gold.End(); ApplySpeed(); }
         /// <summary>The race: he flees through the storm and drops lightning left and right; nothing can hurt her now.</summary>

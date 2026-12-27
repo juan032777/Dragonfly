@@ -364,7 +364,7 @@ namespace FlexNyx.Gameplay.Flying
             rules.WispSpat += (x, y) => fx.Play("Shot", 0.35f, 0.15f, 0.1f);
             rules.InfiniteStarted += () =>
             {
-                form.Begin(rules.InfiniteFrame > 185);
+                form.Begin(rules.InfiniteFrame > 185, rules.InfiniteFrame > 100 && rules.InfiniteFrame <= 185);
                 fx.Play("InfiniteOn", 1f, 0f);
                 fx.PlayMusic("Infinite", 0.4f);
             };
@@ -398,7 +398,7 @@ namespace FlexNyx.Gameplay.Flying
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.bKey.wasPressedThisFrame) { autopilot = !autopilot; Toast(autopilot ? "Autopilot on (B)" : "Autopilot off"); }
             if (kb != null && kb.gKey.wasPressedThisFrame) { god = !god; Toast(god ? "No damage (G)" : "Damage on"); }
-            if (kb != null && kb.cKey.wasPressedThisFrame) { FlexNyx.Save.GameState.Data.boosts.sawInfinite = true; FlexNyx.Save.GameState.Data.boosts.Souls = 20; Toast("20 souls (C)"); }
+            if (kb != null && kb.cKey.wasPressedThisFrame) { FlexNyx.Save.GameState.Data.boosts.sawInfinite = true; FlexNyx.Save.GameState.Data.boosts.Bar = 100; Toast("Nyx's bar is full (C)"); }
             if (kb != null && kb.jKey.wasPressedThisFrame && phase == Phase.Playing) rules.SpawnJar();
             FireTestKeys(kb);
             if (kb != null && kb.nKey.wasPressedThisFrame && phase == Phase.Playing) rules.SkipSection();
@@ -412,7 +412,7 @@ namespace FlexNyx.Gameplay.Flying
                 (pad != null && pad.startButton.wasPressedThisFrame))
                 SetPaused(phase != Phase.Paused);
             UpdateWidth();
-            input.Poll(); if (input.GoldPressed) goldPress = true;
+            input.Poll(); if (goldFilm) { goldPress = false; input.ConsumeEvents(); return; } if (input.GoldPressed) goldPress = true;
             accumulator += Mathf.Min(Time.deltaTime, 0.1f);
             while (accumulator >= StepSeconds)
             {
@@ -527,7 +527,7 @@ namespace FlexNyx.Gameplay.Flying
 
         void Finish()
         {
-            phase = Phase.Cleared;
+            phase = Phase.Cleared; if (!Jar_.Full && !rules.Infinite) { Jar_.Bar += FlexNyx.Save.Charge.Level + (boss != null ? FlexNyx.Save.Charge.Boss : 0); GameState.MarkDirty(); }
             endStars = rules.Stars;
             endMoths = rules.RunMoths;
             var before = GameState.Data.progress.Level(LevelId);
@@ -833,7 +833,7 @@ namespace FlexNyx.Gameplay.Flying
 
         void OnGUI()
         {
-            float s = UiScale;
+            if (goldFilm) return; float s = UiScale;
             if (label == null)
             {
                 label = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, richText = true };

@@ -214,7 +214,7 @@ namespace FlexNyx.Gameplay.Realm
             SyncFlex();
         }
 
-        Vector3 NyxSpot() => place == Place.Trail ? walk.Position + Quaternion.Euler(0f, camYaw, 0f) * (walk.Position.z < TrailRoute.O.z + 320f || walk.Position.z > TrailRoute.O.z + 950f ? new Vector3(cam.aspect < 1f ? 2.9f : 4.2f, 3.4f + Mathf.Sin(Time.time * 2.1f) * 0.16f, 5.6f) : new Vector3(1.7f, 3.0f + Mathf.Sin(Time.time * 2.1f) * 0.12f, 3.6f)) : place == Place.Crab && walk.Position.z > CrabO.z + 90f ? walk.Position + Quaternion.Euler(0f, camYaw, 0f) * new Vector3(-2.5f, 1.7f + Mathf.Sin(Time.time * 2.1f) * 0.12f, 1.4f) : place != Place.Out ? walk.Position + Quaternion.Euler(0f, camYaw, 0f) * new Vector3(2.0f, 2.3f + Mathf.Sin(Time.time * 2.1f) * 0.12f, 0.2f) : walk.Position + Quaternion.Euler(0f, camYaw, 0f) * new Vector3(cam.aspect < 1f ? 2.7f : 4.2f, 3.5f + Mathf.Sin(Time.time * 2.1f) * 0.16f, 5.2f);     // up and to the side of the picture, never across it
+        Vector3 NyxSpot() => JarOn && place != Place.Trail ? walk.Position + Quaternion.Euler(0f, camYaw, 0f) * new Vector3(cam.aspect < 1f ? 1.9f : 3.6f, 2.9f + Mathf.Sin(Time.time * 2.1f) * 0.16f, 4.6f) : place == Place.Trail ? walk.Position + Quaternion.Euler(0f, camYaw, 0f) * (walk.Position.z < TrailRoute.O.z + 320f || walk.Position.z > TrailRoute.O.z + 950f ? new Vector3(cam.aspect < 1f ? 2.9f : 4.2f, 3.4f + Mathf.Sin(Time.time * 2.1f) * 0.16f, 5.6f) : new Vector3(1.7f, 3.0f + Mathf.Sin(Time.time * 2.1f) * 0.12f, 3.6f)) : place == Place.Crab && walk.Position.z > CrabO.z + 90f ? walk.Position + Quaternion.Euler(0f, camYaw, 0f) * new Vector3(-2.5f, 1.7f + Mathf.Sin(Time.time * 2.1f) * 0.12f, 1.4f) : place != Place.Out ? walk.Position + Quaternion.Euler(0f, camYaw, 0f) * new Vector3(2.0f, 2.3f + Mathf.Sin(Time.time * 2.1f) * 0.12f, 0.2f) : walk.Position + Quaternion.Euler(0f, camYaw, 0f) * new Vector3(cam.aspect < 1f ? 2.7f : 4.2f, 3.5f + Mathf.Sin(Time.time * 2.1f) * 0.16f, 5.2f);     // up and to the side of the picture, never across it
 
         void Walk(float dt)
         {
@@ -308,7 +308,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void Hurt(string why)
         {
-            if (safeT > 0f) return; hearts--; save.heartsLost++; safeT = 1.6f * Difficulty.Safe; heartShake = 0.5f; nyxRig?.Face("Sad", 0.6f); fx.Play("Hurt", 0.9f); if (why != null) Toast(why);
+            if (safeT > 0f) return; fightHurt = true; hearts--; save.heartsLost++; safeT = 1.6f * Difficulty.Safe; heartShake = 0.5f; nyxRig?.Face("Sad", 0.6f); fx.Play("Hurt", 0.9f); if (why != null) Toast(why);
             if (hearts > 0 || UseGolden()) return;
             if (place == Place.Trail) { TrailDown(); return; } if (place != Place.Out) { hearts = maxHearts; safeT = 3f; DropLoad(); Toast("Nyx pulls you back to safety"); fx.Play("GameOver", 0.6f); foreach (var s in greys.shots) s.on = false; if (alarm && place == Place.Ship) ResetTail(); StartRescue(checkpoint); return; }
             EndHorde(); Difficulty.Lost("realm"); if (Difficulty.OfferEasy) diffOpen = true; if (gunner != null) OffCannon(); hearts = maxHearts; DropLoad(); EndDrop(20f); if (mode == Mode.Fly || mode == Mode.Landing) { rider?.SetVisible(false); flexView.gameObject.SetActive(true); walk.Position = sim.Position; } safeT = 3f; Toast("Nyx carries you back to the nearest lantern"); fx.Play("GameOver", 0.6f);
@@ -381,7 +381,7 @@ namespace FlexNyx.Gameplay.Realm
             if (kb.uKey.wasPressedThisFrame && !kb.shiftKey.isPressed) for (int i = 0; i < 8; i++) AddSoul(Me + Quaternion.Euler(0f, camYaw + i * 16f - 56f, 0f) * Vector3.forward * (5f + i % 3 * 1.5f) + Vector3.up, i % 2 == 1, mode == Mode.Fly);     // eight souls
             if (kb.jKey.wasPressedThisFrame && !kb.shiftKey.isPressed) { flexRig?.LightGems(true); rider?.LightGems(true); }      // all four Heartglows, just to look at
             if (kb.cKey.wasPressedThisFrame) camYaw += 45f;
-            if (kb.backslashKey.wasPressedThisFrame) { if (kb.shiftKey.isPressed) { var c = cracks[crackTour++ % cracks.Count]; Vector3 to = c.pos + new Vector3(0f, 0f, -9f); to.y = solids.Floor(to.x, to.z, c.pos.y + 3f); StandAt(to, 0f); land.Update(to, true); } else FillJar(); }      // backslash: 20 souls at once; shift+backslash: the next rock with gold cracks
+            if (kb.backslashKey.wasPressedThisFrame) { if (kb.shiftKey.isPressed) { var c = cracks[crackTour++ % cracks.Count]; Vector3 to = c.pos + new Vector3(0f, 0f, -9f); to.y = solids.Floor(to.x, to.z, c.pos.y + 3f); StandAt(to, 0f); land.Update(to, true); } else FillJar(); }      // backslash: the bar is full at once; shift+backslash: the next rock with gold cracks
             if (kb.oKey.wasPressedThisFrame) { System.IO.Directory.CreateDirectory("Builds/shots"); ScreenCapture.CaptureScreenshot($"Builds/shots/{System.DateTime.Now:HHmmss}.png"); }
             if (kb.gKey.wasPressedThisFrame)      // try-out spots: log on foot, flying into the log, castle gate, near a crate, high up, over deep water
             {

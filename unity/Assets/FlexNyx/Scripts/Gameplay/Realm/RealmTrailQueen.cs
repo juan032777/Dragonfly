@@ -1,4 +1,5 @@
 using FlexNyx.Gameplay.OnFoot;
+using FlexNyx.Save;
 using UnityEngine;
 
 namespace FlexNyx.Gameplay.Realm
@@ -30,7 +31,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             if (queen != Queen_.Stun) { fx.Play("Ting", 0.6f, 0.1f, 0.06f); fx.Burst(QueenMid + new Vector3(1.6f, 0.6f, 0f), new Color(1f, 0.95f, 0.7f), 6, 2.6f, 0.2f, 0.25f); if (TellOnce(28)) { tip = "Her shell is too hard in the dark. Get her under a plug!"; tipT = 5f; } return; }
             queenHp -= power; queenHurt = 0.14f; fx.Play("Armor", 0.5f, 0.15f, 0.05f); fx.Burst(QueenMid + new Vector3(1.4f, Random.Range(-0.5f, 1f), Random.Range(-1f, 1f)), Gold, 8, 3f, 0.25f, 0.35f); if (queenHp > 0f) return;
-            queenRound++; queenStun = 0f; fx.Play("Boom", 0.8f); fx.Play("Star", 1f); shake = 1f; fx.Burst(QueenMid + Vector3.up, Gold, 70, 7f, 0.45f, 1f); Moths(10, QueenMid + Vector3.up); if (queenRound >= 3) { queen = Queen_.Gulp; queenT = 0f; FilmBreakout(); return; } queenHp = QueenHpFull; CloseBossLights(); QueenDo(Queen_.Bite); Big(queenRound == 1 ? "Two more!" : "One more!"); if (hearts < maxHearts) Heal("A heart!");
+            queenRound++; queenStun = 0f; fx.Play("Boom", 0.8f); fx.Play("Star", 1f); shake = 1f; fx.Burst(QueenMid + Vector3.up, Gold, 70, 7f, 0.45f, 1f); Moths(10, QueenMid + Vector3.up); if (queenRound >= 3) { queen = Queen_.Gulp; queenT = 0f; Fill(Charge.Boss, null, QueenMid); FilmBreakout(); return; } queenHp = QueenHpFull; CloseBossLights(); QueenDo(Queen_.Bite); Big(queenRound == 1 ? "Two more!" : "One more!"); if (hearts < maxHearts) Heal("A heart!");
         }
         void CloseBossLights() { foreach (var l in sm.lights) if (l.boss && l.open) { l.open = false; l.t = -1f; fx.Burst(SW(l.x, l.h, 0.5f), new Color(0.8f, 0.55f, 0.3f), 14, 3f, 0.3f, 0.6f); } }
 

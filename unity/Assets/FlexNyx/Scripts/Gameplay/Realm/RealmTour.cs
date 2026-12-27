@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.IO;
+using FlexNyx.Save;
 using UnityEngine;
 
 namespace FlexNyx.Gameplay.Realm
@@ -14,6 +15,14 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>A new game from here, without the movies.</summary>
         void FreshStart() { NewRun(); while (save.explored.Count < MapN) save.explored.Add(0); ShowClouds(); introDone = true; welcomeHere = false; Light(doorIn, false); doorIn.ajar = doorIn.open = 0f; Hush(); glance = 0f; diffOpen = false; mapLevel = null; guideOn = false; playT = 0f; teach = null; teachRest = 1f; StandAt(new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z), map.start.yaw); }
         void EndGreys() { foreach (var g in greys.all.ToArray()) if (g.Alive && g.group == WelcomeGroup) HitGrey(g, 99f, Vector3.up, g.Chest, true); }
+        /// <summary>The doors scene again, with nothing in the way.</summary>
+        void SeeDoors() { teach = null; save.taught = 0xffff; save.welcomed = true; save.doorsSeen = 0; EndGreys(); Light(doorIn, false); doorIn.ajar = doorIn.open = 0f; OpenDoorsScene(levels[0]); }
+        void NoBoxes() { teach = null; save.taught = 0xffff; }
+        void SoulNow() { CountSoul(Me + Vector3.forward * 6f); }
+        void TripleNow() { Fill(Charge.Triple, "Triple!", Me + Vector3.forward * 6f); }
+        void BarTo90() { Soul_.Bar = 90; }
+        void NoScene() { GameState.Data.settings.skipChange = true; }
+        void WithScene() { GameState.Data.settings.skipChange = false; }
         void NextBox() { teachT = 1f; NextLesson(); }
         void Card() => mapLevel = mapLevel == null ? levels[0] : null;
         void StepTour(float dt)

@@ -68,7 +68,7 @@ namespace FlexNyx.Save
         public int ships;                                    // supply ships shot down
         public int campsBeaten;                              // one bit for each alien camp
         public int aliens, creatures, heartsLost, runMoths;  // for the results page
-        public int souls, golden, soulsEaten;                // not used any more (souls fill the gold button now, see Boosts.Souls), golden hearts in hand, and all souls eaten
+        public int souls, golden, soulsEaten;                // not used any more (souls fill Nyx's bar now, see Boosts.Bar), golden hearts in hand, and all souls eaten
         public bool awake;                                   // the moths are home and Old Mossback has woken: the realm is won
         public bool welcomed;                                // the first Greys, by the village, are beaten
         public double dayStart;                              // when this forest's first morning began (seconds since 2026): the 40-minute clock counts from here, game open or not
@@ -172,17 +172,19 @@ namespace FlexNyx.Save
         public int mothBankBreaks; // piggyBreaks
     }
 
+    /// <summary>What fills Nyx's bar, in hundredths. One table for the whole game (P, Dec 27); change the numbers here.</summary>
+    public static class Charge { public const int Soul = 2, Triple = 5, TwoInOne = 5, Untouched = 8, Hidden = 10, Medal = 15, Camp = 25, Boss = 30, Level = 40; }
+
     [Serializable]
     public class Boosts
     {
         public int bankedLives;       // bankedLives (bought lives, added at level start)
         public bool shieldActive;     // shieldActive
         public int infinite;          // infiniteCharges (Infinite Lightning Jar)
-        public float jar;             // how full Nyx's gold button is, 0 to 1: read it as whole souls through Souls
-        public const int SoulsForGold = 20;
-        /// <summary>Souls eaten toward turning gold, 0 to 20. It never goes past 20: one charge at most.</summary>
-        public int Souls { get => Math.Min(SoulsForGold, (int)Math.Round(jar * SoulsForGold)); set => jar = Math.Max(0, Math.Min(SoulsForGold, value)) / (float)SoulsForGold; }
-        public bool Full => Souls >= SoulsForGold;
+        public float jar;             // how full Nyx's bar is, 0 to 1 (saves from before Dec 27 counted 20 souls, also 0 to 1)
+        /// <summary>How full Nyx's bar is, 0 to 100. Full = she can turn gold; it never goes past that: one charge at most. What fills it: Charge below.</summary>
+        public int Bar { get => Math.Min(100, (int)Math.Round(jar * 100f)); set => jar = Math.Max(0, Math.Min(100, value)) / 100f; }
+        public bool Full => Bar >= 100;
         public bool sawInfinite;      // Nyx has turned Infinite once, so the long scene has been shown
         public int slowMo;            // slowMoCharges
         public int ghost;             // ghostCharges
@@ -257,7 +259,7 @@ namespace FlexNyx.Save
         public bool difficultyPicked;        // fn_diff_picked
         public bool easyOffered;             // Easy has been offered after three game overs in one place
         public bool banter = true;           // fn_banter ('1' meant off in the HTML game)
-        public bool skipChange;              // the short change to gold is switched off (the long scene still plays the first time)
+        public bool skipChange;              // the scene in which Nyx turns gold is switched off: lightning strikes her instead
         public bool sfx = true;              // not saved in the HTML game
         public bool music = true;
         public bool haptics = true;

@@ -5,18 +5,18 @@ using UnityEngine;
 namespace FlexNyx.Gameplay.Flying
 {
     /// <summary>
-    /// Infinite Dragonfly in the side-view flying levels: the same 20 souls and the same gold button as in the open world. The level keeps its
+    /// Infinite Dragonfly in the side-view flying levels: the same bar and the same gold button as in the open world. The level keeps its
     /// speed; what she gets here is the flame beam, straight ahead, through everything small and wearing a boss down.
     /// </summary>
     public partial class FlyingTestLevel
     {
         static readonly Color InfCol = new Color(1f, 0.85f, 0.25f);
         readonly List<Vector2> burning = new List<Vector2>(); float goldBeam; int goldFrames; static Boosts Jar_ => GameState.Data.boosts;
-        bool GoldShown => rules != null && (phase == Phase.Playing || phase == Phase.Ready) && (rules.Infinite || Jar_.sawInfinite); static Vector2 GoldAt(float w) => new Vector2(w - TouchHud.FireRight, RefScreenHeight - TouchHud.FireBottom - 92f);
+        bool GoldShown => rules != null && (phase == Phase.Playing || phase == Phase.Ready) && (rules.Infinite || Jar_.sawInfinite || Jar_.Full); static Vector2 GoldAt(float w) => new Vector2(w - TouchHud.FireRight, RefScreenHeight - TouchHud.FireBottom - 92f);
         bool OnGoldButton(Vector2 p) => GoldShown && Vector2.Distance(new Vector2(p.x / UiScale, (Screen.height - p.y) / UiScale), GoldAt(Screen.width / UiScale)) < 42f;
-        bool GoldFlying => rules.Infinite && rules.InfiniteFrame > 185;
+        bool GoldFlying => rules.Infinite && rules.InfiniteFrame > 138; bool goldFilm;
 
-        void UseInfinite() { if (phase != Phase.Playing || rules.Infinite || !Jar_.Full) return; Jar_.Souls = 0; GameState.Save(); rules.StartInfinite(GameState.Data.settings.skipChange); }
+        void UseInfinite() { if (phase != Phase.Playing || rules.Infinite || !Jar_.Full) return; Jar_.Bar = 0; Jar_.sawInfinite = true; GameState.Save(); if (GameState.Data.settings.skipChange) { rules.StartInfinite(false, true); return; } goldFilm = true; fx.StopMusic(0.3f); Movies.MoviePlayer.Over("10_infinite", () => { goldFilm = false; accumulator = 0f; rules.StartInfinite(true); }); }
         /// <summary>Before the rules step: the beam is a row of shots that are only there for this one frame.</summary>
         void GoldStep()
         {
@@ -32,7 +32,7 @@ namespace FlexNyx.Gameplay.Flying
 
         void GoldButton(float w)
         {
-            if (!GoldShown) return; var at = GoldAt(w); bool gold = rules.Infinite; float k = gold ? rules.InfiniteLeft : Jar_.Souls / 20f; TouchHud.Jar(at, 30f, k, gold, gold && input.GoldHeld, rules.Lives <= 1); { var st = new GUIStyle(hint) { fontSize = gold ? 13 : 12 }; st.normal.textColor = Color.white; GUI.Label(new Rect(at.x - 34f, at.y + 6f, 68f, 18f), gold ? rules.InfiniteSecondsLeft + " s" : Jar_.Souls + "/20", st); }
+            if (!GoldShown) return; var at = GoldAt(w); bool gold = rules.Infinite; float k = gold ? rules.InfiniteLeft : Jar_.Bar / 100f; TouchHud.Jar(at, 30f, k, gold, gold && input.GoldHeld, rules.Lives <= 1);
         }
     }
 }

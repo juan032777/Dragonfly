@@ -41,7 +41,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         bool toldHow; void StepHow() { if (toldHow || !save.welcomed || doorsSoon > 0f || save.runTime - save.welcomedAt < 25f || Talking || fightT > 0f || place != Place.Out || save.campsBeaten != 0) { if (save.campsBeaten != 0) toldHow = true; return; } toldHow = true; Say("Nyx", "That ship has a shield. And let's ask around. The trees here know everything."); Say("Flex", "Trees don't talk, Nyx."); tip = "Tap the pause button to see your objectives"; tipT = 7f; }
 
-        void CampBeaten(int i) { if ((save.campsBeaten & 1 << i) != 0) return; save.campsBeaten |= 1 << i; posts[i].away = 99999f; SaveNear(posts[i].at); GameState.Save(); fx.Play("LevelClear", 0.8f); Big("Camp beaten!"); campLook = 1.6f; }
+        void CampBeaten(int i) { if ((save.campsBeaten & 1 << i) != 0) return; save.campsBeaten |= 1 << i; Fill(Charge.Camp, "Camp beaten!", posts[i].at); posts[i].away = 99999f; SaveNear(posts[i].at); GameState.Save(); fx.Play("LevelClear", 0.8f); Big("Camp beaten!"); campLook = 1.6f; }
         float campLook; void StepCampLook(float dt) { if (campLook <= 0f || mode == Mode.Rescue || mode == Mode.Mounting || mode == Mode.Landing) return; campLook -= dt; if (campLook <= 0f) ShieldWeaker(); }
         /// <summary>Your place is saved at the lantern nearest to where something important happened.</summary>
         void SaveNear(Vector3 at) { int k = -1; float best = 1e9f; for (int i = 0; i < lanterns.Count; i++) { var a = lanterns[i].area; float d = Vector3.Distance(at, new Vector3(a.lx, a.ly, a.lz)); if (d < best) { best = d; k = i; } } if (k < 0) return; save.lantern = k; var l = lanterns[k]; if (!l.lit) { l.lit = true; l.light?.SetActive(true); save.lit.Add(l.area.name); } }
