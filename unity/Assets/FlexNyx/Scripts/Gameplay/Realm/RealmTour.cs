@@ -11,6 +11,11 @@ namespace FlexNyx.Gameplay.Realm
     public partial class RealmLevel
     {
         string[] trip; int tripAt; float tripWait; Vector2 tripStick; float tripStickT, tripFire, tripHold, tripItem; bool tripJump, tripAct; int tripSwing;
+        /// <summary>A new game from here, without the movies.</summary>
+        void FreshStart() { NewRun(); while (save.explored.Count < MapN) save.explored.Add(0); ShowClouds(); introDone = true; welcomeHere = false; Light(doorIn, false); doorIn.ajar = doorIn.open = 0f; Hush(); glance = 0f; diffOpen = false; mapLevel = null; guideOn = false; playT = 0f; teach = null; teachRest = 1f; StandAt(new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z), map.start.yaw); }
+        void EndGreys() { foreach (var g in greys.all.ToArray()) if (g.Alive && g.group == WelcomeGroup) HitGrey(g, 99f, Vector3.up, g.Chest, true); }
+        void NextBox() { teachT = 1f; NextLesson(); }
+        void Card() => mapLevel = mapLevel == null ? levels[0] : null;
         void StepTour(float dt)
         {
             var kb = UnityEngine.InputSystem.Keyboard.current; if (kb != null && kb.f6Key.wasPressedThisFrame && File.Exists("Builds/shots/tour.txt")) { trip = File.ReadAllLines("Builds/shots/tour.txt"); tripAt = 0; tripWait = 0.2f; Debug.Log("[Tour] on"); }

@@ -30,10 +30,10 @@ namespace FlexNyx.Gameplay.Realm
             dropped.Add(pick); var at = map.drops[pick]; MoveDrop(new Vector3(at.x, land.Height(at.x, at.z), at.z)); calling = true; dropBeam.gameObject.SetActive(true); fx.Play("Beam", 0.5f); Toast("A strange light in the distance...");
         }
         bool cameToYou;
-        /// <summary>The first Light Drop finds you: on open ground near where you are, as soon as things are quiet after 65 seconds.</summary>
+        /// <summary>The first Light Drop finds you: on open ground near where you are, but only after the small first fight, and when he has had time to look around: two and a half minutes when he has gone far, else a little over four.</summary>
         bool FirstDrop(Vector3 me)
         {
-            if (cameToYou || save.dropsWon > 0 || save.awake || tractorPull || Talking || save.runTime < 95f || fightT > 0f && save.runTime < 150f || arms.Current != Gun.Cannon && ringOpen) return false; float face = mode == Mode.Fly ? sim.Yaw : camYaw; Vector3 best = Vector3.zero; bool found = false;
+            if (cameToYou || save.dropsWon > 0 || save.awake || tractorPull || Talking || !save.welcomed || fightT > 0f || calmT > 0f || save.runTime - save.welcomedAt < (save.campsBeaten != 0 || Vector2.Distance(new Vector2(me.x, me.z), new Vector2(-98f, -470f)) > 170f ? 150f : 260f) || arms.Current != Gun.Cannon && ringOpen) return false; float face = mode == Mode.Fly ? sim.Yaw : camYaw; Vector3 best = Vector3.zero; bool found = false;
             foreach (float far in mode == Mode.Fly ? new[] { 70f, 55f, 85f, 40f } : new[] { 32f, 24f, 40f, 50f })
             {
                 for (int i = 0; i < 12 && !found; i++) { float a = face + (i % 2 == 0 ? 1f : -1f) * (i + 1) / 2 * 30f; var p = me + Quaternion.Euler(0f, a, 0f) * Vector3.forward * far; p.y = land.Height(p.x, p.z); if (Open(p)) { best = p; found = true; } } if (found) break;

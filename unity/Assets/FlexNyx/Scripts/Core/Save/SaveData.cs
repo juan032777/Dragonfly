@@ -83,6 +83,7 @@ namespace FlexNyx.Save
         public int trail; public float trailBest, trailClock; public int trailSlips;   // trail bits 8192 to 65536: the prizes given for the three goals; clock and slips: time and falls so far, for going on from a lantern
         public int crab, crabBest, crabTune, crabDay; public bool crabGift;        // the crab cave: door open, song played, chest taken and small treasures (bits), most notes right the first time, which tune he plays and the day he last played
         public int looks, hearts9, drawings, waveMedal, saved, geraldFlights; public float hordeBest;   // lookouts, heart pieces and treasure drawings found (bits), best wave medal, creatures saved from the beam, Gerald's lessons, best Horde wave
+        public int taught, doorsSeen; public float welcomedAt;       // tutorial boxes shown (bits, RealmTeach.cs), levels whose doors have opened in a scene (bit 1 = level 1), and when the first small fight was won
         public bool sawNight;                                // Nyx has said her words about the first night
         public bool glow = true;                             // bloom on or off (pause card)
         public int flySpeed = 1, runSpeed = 1;               // the speeds being tried out (pause card)

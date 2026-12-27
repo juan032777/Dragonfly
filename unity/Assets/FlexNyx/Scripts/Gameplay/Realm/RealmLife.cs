@@ -31,7 +31,7 @@ namespace FlexNyx.Gameplay.Realm
             bool busy = drop == DropState.Warn || drop == DropState.Fight;
             foreach (var p in patrols)
             {
-                if (p.away > 0f) p.away -= dt; float near = 1e9f; int k = -1; float best = 1e9f; for (int i = 0; i < p.way.Length; i++) { float d = Vector3.Distance(p.way[i], me); near = Mathf.Min(near, d); float off = Mathf.Abs(d - 75f); if (d > 48f && off < best) { best = off; k = i; } }
+                if (!save.welcomed && !p.here) continue; if (p.away > 0f) p.away -= dt; float near = 1e9f; int k = -1; float best = 1e9f; for (int i = 0; i < p.way.Length; i++) { float d = Vector3.Distance(p.way[i], me); near = Mathf.Min(near, d); float off = Mathf.Abs(d - 75f); if (d > 48f && off < best) { best = off; k = i; } }
                 if (!p.here)
                 {
                     if (p.away > 0f || busy || near > 125f || k < 0 || AliveGreys + p.who.Length > MostGreys) continue; p.here = true; int step = Random.value < 0.5f ? 1 : -1;
@@ -91,7 +91,7 @@ namespace FlexNyx.Gameplay.Realm
             switch (cargo)
             {
                 case Cargo.Away:
-                    if (there && drop == DropState.Off && !calling) cargoWait -= dt; if (cargoWait > 0f || !there || drop != DropState.Off || fightT > 0f) return;
+                    if (there && save.welcomed && drop == DropState.Off && !calling) cargoWait -= dt; if (cargoWait > 0f || !there || drop != DropState.Off || fightT > 0f) return;
                     // It comes in from the side and crosses the picture about 45 m ahead of you.
                     if (new Vector2(me.x, me.z).magnitude > 540f && fly) { cargoWait = 6f; return; } float side = Random.value < 0.5f ? 1f : -1f, a = fly ? sim.Yaw : camYaw; Vector3 ahead = Quaternion.Euler(0f, a, 0f) * Vector3.forward, across = Quaternion.Euler(0f, a, 0f) * Vector3.right * side, from = me + (fly ? ahead * 135f + across * 100f : ahead * 58f + across * 120f); cargoDir = (fly ? ahead * 0.5f - across : ahead * 0.06f - across).normalized;
                     from.y = CargoHeight(from, me); cargoAt = from; cargo = Cargo.Cross; cargoT = 0f; cargoHp = CargoLife; cargoShot = 3f; supplyShip.gameObject.SetActive(true); fx.Play("Beam", 0.5f); Toast("A Grey supply ship!"); if (!toldShip) { toldShip = true; tip = fly ? "Shoot it down! It's full of supplies" : "Call Nyx and shoot it down! It's full of supplies"; tipT = 5f; } break;
@@ -135,7 +135,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void LifeSigns(Vector3 me, float w, float h)
         {
-            if (cargo == Cargo.Cross && Vector3.Distance(cargoAt, me) < 260f) Sign(cargoAt, me, new Color(0.95f, 0.5f, 0.15f, 0.95f), -1, "!", w, h, 30f); if (cargo == Cargo.Falling) return; Supply s = null; float best = arms.HasGun && !arms.NeedsAmmo ? 0f : 160f; foreach (var q in supplies) { if (q.gone) continue; float d = Vector3.Distance(q.pos, me); if (q.once) d *= 0.2f; if (d < (q.once ? 160f : best)) { best = d; s = q; } }
+            if (cargo == Cargo.Cross && Vector3.Distance(cargoAt, me) < 260f) ShipSign(cargoAt, me, w, h, 30f); if (cargo == Cargo.Falling) return; Supply s = null; float best = arms.HasGun && !arms.NeedsAmmo ? 0f : 160f; foreach (var q in supplies) { if (q.gone) continue; float d = Vector3.Distance(q.pos, me); if (q.once) d *= 0.2f; if (d < (q.once ? 160f : best)) { best = d; s = q; } }
             if (s != null) Sign(s.pos + Vector3.up * 2f, me, s.once ? new Color(0.95f, 0.5f, 0.15f, 0.95f) : new Color(0.16f, 0.36f, 0.62f, 0.92f), s.what == 1 || s.what == 3 ? (int)Gun.Comet : (int)Gun.Spark, null, w, h);
         }
     }

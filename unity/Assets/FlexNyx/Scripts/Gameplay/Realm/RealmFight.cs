@@ -91,14 +91,6 @@ namespace FlexNyx.Gameplay.Realm
 
         // ---- the first fight: three Scouts float down across the pond a few seconds after you start, in plain view of the village
         const int WelcomeGroup = 90; bool welcomeHere;
-        void Welcome(float dt, Vector3 me, bool there)
-        {
-            if (save.welcomed) return; float d = Vector3.Distance(me, new Vector3(-97f, 9f, -468f));
-            if (!welcomeHere) { if (there && introDone && playT > 2.2f && !Talking && d < 60f) { welcomeHere = true; fx.Play("Beam", 0.7f); Big("Greys in the village!"); foreach (var x in new[] { -105f, -97f, -89f }) { AddGrey(GreyKind.Scout, new Vector3(x, land.Height(x, -455f) + 13f + Mathf.Abs(x + 97f) * 0.3f, -455f), WelcomeGroup, 60f, true).late = 1.6f; fx.Burst(new Vector3(x, 14f, -455f), BeamGreen, 26, 4f, 0.45f, 0.9f); } } return; }
-            if (greys.Alive(WelcomeGroup) == 0) { save.welcomed = true; GameState.MarkDirty(); Toast("The village is safe for now"); fx.Play("Star", 0.7f); Drop(PickKind.Heart, Gun.None, 0, new Vector3(-97f, 10f, -455f)); }
-            else if (d > 170f) { welcomeHere = false; for (int i = greys.all.Count - 1; i >= 0; i--) if (greys.all[i].group == WelcomeGroup) { Undress(greys.all[i]); greys.all.RemoveAt(i); } }
-        }
-
         /// <summary>A camp has a small ship hanging over it and a tall green light. When the camp is beaten the ship flees.</summary>
         void StepCamp(Post p, float dt)
         {

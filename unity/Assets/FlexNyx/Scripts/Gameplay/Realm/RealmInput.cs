@@ -22,6 +22,8 @@ namespace FlexNyx.Gameplay.Realm
         readonly List<int> gone = new List<int>();
         const int MouseId = -99999;
 
+        /// <summary>A controller was the last thing used: words name its buttons.</summary>
+        public bool OnPad { get; private set; }
         public Vector2 Steer { get; private set; }
         public Vector2 Look { get; private set; }     // degrees this frame: x turns, y tilts
         public bool Looking { get; private set; }
@@ -83,6 +85,7 @@ namespace FlexNyx.Gameplay.Realm
                 var l = pad.leftStick.ReadValue(); if (l.sqrMagnitude > 0.02f) Steer = l;
                 var r = pad.rightStick.ReadValue(); if (r.sqrMagnitude > 0.03f) { Look += r * lookSpeed * dt; Looking = true; }
                 Fire |= pad.rightTrigger.isPressed || pad.buttonWest.isPressed; FirePressed |= pad.rightTrigger.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame;
+                if (pad.leftStick.ReadValue().sqrMagnitude > 0.1f || pad.rightStick.ReadValue().sqrMagnitude > 0.1f || pad.buttonSouth.isPressed || pad.buttonNorth.isPressed || pad.buttonWest.isPressed || pad.rightTrigger.isPressed || pad.startButton.isPressed) OnPad = true; if (fingers.Count > 0) OnPad = false;
                 Main |= pad.buttonSouth.isPressed; MainPressed |= pad.buttonSouth.wasPressedThisFrame; ActionPressed |= pad.buttonNorth.wasPressedThisFrame; PausePressed |= pad.startButton.wasPressedThisFrame;
             }
             if (pad != null) { if (pad.rightShoulder.isPressed) { gun = true; GunAt = new Vector2(-1f, -1f); GunStick = pad.rightStick.ReadValue().sqrMagnitude > 0.2f ? pad.rightStick.ReadValue() : pad.leftStick.ReadValue(); } Beam |= pad.leftTrigger.isPressed; BeamPressed |= pad.leftTrigger.wasPressedThisFrame; NyxPressed |= pad.leftShoulder.wasPressedThisFrame; SwapPressed |= pad.dpad.up.wasPressedThisFrame; RestPressed |= pad.dpad.down.wasPressedThisFrame; }

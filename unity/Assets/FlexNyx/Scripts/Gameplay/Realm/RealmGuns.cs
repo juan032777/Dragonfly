@@ -73,7 +73,7 @@ namespace FlexNyx.Gameplay.Realm
             switch (p.kind)
             {
                 case PickKind.Gun:
-                    Know(p.gun); bool had = arms.Holds(p.gun); if (!arms.Take(p.gun, p.ammo, true)) return false; Toast(had ? "More ammo: " + GunInfo.Of(p.gun).name : GunInfo.Of(p.gun).name + "!"); fx.Play("Reload", 0.9f); if (!had) { fx.Play("Chime", 0.6f); GunChanged(); if (!toldRing) { toldRing = true; tip = "Tap the gun button for the next gun, hold it to pick"; tipT = 5f; } } break;
+                    Know(p.gun); bool had = arms.Holds(p.gun); if (!arms.Take(p.gun, p.ammo, true)) return false; Toast(had ? "More ammo: " + GunInfo.Of(p.gun).name : GunInfo.Of(p.gun).name + "!"); fx.Play("Reload", 0.9f); if (!had) { fx.Play("Chime", 0.6f); GunChanged(); if (!toldRing && Taught(4)) { toldRing = true; tip = "Tap the gun button for the next gun, hold it to pick"; tipT = 5f; } } break;
                 case PickKind.Ammo: if (!arms.Reload()) return false; fx.Play("Reload", 0.8f); Toast("Ammo"); break;
                 case PickKind.Heart: if (hearts >= maxHearts) return false; Heal(null); break;
             }

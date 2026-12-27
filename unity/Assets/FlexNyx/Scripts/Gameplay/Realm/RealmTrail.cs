@@ -13,9 +13,9 @@ namespace FlexNyx.Gameplay.Realm
     /// </summary>
     public partial class RealmLevel
     {
-        /// <summary>For the test version (P, Dec 23): level 1 is open from the start, and the pause screen has "Play level 1". TURN THIS OFF BEFORE LAUNCH: then the doors open after the open world's story.</summary>
+        /// <summary>For the test version (P, Dec 23): the pause screen has "Play level 1" and a button that fills Nyx's bar. TURN THIS OFF BEFORE LAUNCH. The doors themselves open after the first small fight.</summary>
         public const bool DoorsOpenForTesting = true;
-        bool TrailOpen => DoorsOpenForTesting || save.awake; bool TrailBeaten => (save.trail & 2) != 0; const int TrailSaved = 1, TrailWon = 2, CarvingBit = 4;
+        bool TrailOpen => save.welcomed || save.awake || save.trail != 0; bool TrailBeaten => (save.trail & 2) != 0; const int TrailSaved = 1, TrailWon = 2, CarvingBit = 4;
 
         // ---------------------------------------------------------------- the carved doors
 
@@ -55,14 +55,14 @@ namespace FlexNyx.Gameplay.Realm
             return best;
         }
         /// <summary>A marker on the screen that points to the open doors, until level 1 is beaten.</summary>
-        void DoorSign(Vector3 me, float w, float h) { if (doorIn == null || !doorIn.lit || TrailBeaten || Vector3.Distance(me, doorIn.at) > 75f) return; if (StoryIsDoors) StorySign(doorIn.Spot(0f, 6f, 0f), me, w, h); else Sign(doorIn.Spot(0f, 6f, 0f), me, Color.white, -1, "1", w, h, 7f); }
+        void DoorSign(Vector3 me, float w, float h) { if (doorIn == null || !doorIn.lit || TrailBeaten || Vector3.Distance(me, doorIn.at) > 75f) return; if (StoryIsDoors) StorySign(doorIn.Spot(0f, 6f, 0f), me, w, h); else { signIcon = -3; Sign(doorIn.Spot(0f, 6f, 0f), me, Color.white, -1, "", w, h, 7f); signIcon = -1; } }
         bool toldDoor1;
         /// <summary>In the open world: the doors swing open when you come close, and you walk through.</summary>
         void StepTrailDoors(float dt, Vector3 me)
         {
             StepDoorMarks(); float a = Vector3.Distance(me, doorIn.at), b = Vector3.Distance(me, doorOut.at); StepDoors(doorIn, dt, a); StepDoors(doorOut, dt, b); var d = a < b ? doorIn : doorOut; float n = Mathf.Min(a, b); if (n > 26f) { trailAsk = 0f; return; } if (trailAsk > 0f) trailAsk -= dt;
             if (!d.lit) { if (n < 9f && toastT <= 0f && mode == Mode.Walk) Toast(d == doorOut ? "Carved doors. Something opens them from the inside" : "The vines hold these doors shut"); return; }
-            if (n < 22f && !toldDoor1 && d == doorIn && !Talking) { toldDoor1 = true; Toast(DoorsOpenForTesting && !save.awake ? "Level 1: Mossy Trail. The doors are open" : "The doors are open"); } if (mode == Mode.Fly && n < 10f && toastT <= 0f) Toast("Land to go in"); if (mode != Mode.Walk || mount != null) return;
+            if (n < 22f && !toldDoor1 && d == doorIn && !Talking) { toldDoor1 = true; Toast("Level 1: Mossy Trail. The doors are open"); } if (mode == Mode.Fly && n < 10f && toastT <= 0f) Toast("Land to go in"); if (mode != Mode.Walk || mount != null) return;
             Vector3 l = Quaternion.Euler(0f, -d.yaw, 0f) * (me - d.at); if (l.z < 0.2f || l.z > 4f || Mathf.Abs(l.x) > 3.2f || l.y < -2f || l.y > 4f) return; if (TrailBeaten) { if (trailAsk <= 0f) { trailPage = d == doorIn ? 1 : 2; } return; } Through(() => EnterTrail(false));
         }
         float trailAsk; int trailPage;
