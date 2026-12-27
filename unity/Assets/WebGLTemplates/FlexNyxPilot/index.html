@@ -37,7 +37,9 @@ try { delete WebAssembly.promising; delete WebAssembly.Suspending; } catch (e) {
   try {
     var AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), F = function () { setTimeout(function () { if (ac.state === 'running' && ac.onstatechange) ac.onstatechange(); }, 0); return ac; };      // the film already woke the sound, so tell the game: it waits for this signal and holds every sound until it comes
     F.prototype = AC.prototype; window.AudioContext = window.webkitAudioContext = F;
-    var wake = function () { if (ac.state !== 'running' && ac.resume) ac.resume(); }; ['touchend', 'mousedown', 'keydown'].forEach(function (e) { document.addEventListener(e, wake, true); });
+    var wake = function () { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} if (ac.state !== 'running' && ac.state !== 'closed' && ac.resume) { var p = ac.resume(); if (p && p.catch) p.catch(function () {}); } }; ['touchend', 'mousedown', 'keydown'].forEach(function (e) { document.addEventListener(e, wake, true); });      // 'playback': an iPhone in silent mode would mute the whole game
+    // An iPhone takes the sound away from the game while the lullaby screen plays or listens. That screen calls this in the player's own tap as it closes; then keep asking until the sound is back.
+    window.flexWake = function () { wake(); var n = 0, t = setInterval(function () { if (ac.state === 'running' && n > 3 || n++ > 40) clearInterval(t); else wake(); }, 250); };
   } catch (e) {}
   var load = document.getElementById('load'), tap = document.getElementById('tap'), film = document.getElementById('film'), logo = document.getElementById('logo'), wait = document.getElementById('wait'), stage = 0, since = 0, ready = false;
   var me = window.flexOpening = { done: false, ready: function () { ready = true; open(); }, stop: function () { me.broken = true; tap.style.display = film.style.display = logo.style.display = 'none'; wait.style.opacity = 1; } };
