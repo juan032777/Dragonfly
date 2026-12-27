@@ -12,7 +12,7 @@ namespace FlexNyx.Gameplay.Realm
     /// </summary>
     public partial class RealmLevel
     {
-        enum Critter { Beetle, Wasp, Frog, HopOwl, BabyOwl, Crab, Spider, Wisp, Drone, GlowBat, NightOwl, Termite }
+        enum Critter { Beetle, Wasp, Frog, HopOwl, BabyOwl, Crab, Spider, Wisp, Drone, GlowBat, NightOwl, Termite, Soldier }
         enum Way { Walk, Hop, Air }
         class Sort { public string set, model; public Way way; public float size, hp, speed, turn, tall; }
         static readonly Sort[] Sorts =
@@ -29,6 +29,7 @@ namespace FlexNyx.Gameplay.Realm
             new Sort { way = Way.Air, size = 0.85f, hp = 0.5f, speed = 13f, turn = 0f, tall = 0.8f },
             new Sort { way = Way.Air, size = 2.3f, hp = 1.5f, speed = 17f, turn = 180f, tall = 1.2f },
             new Sort { model = "Termite", way = Way.Walk, size = 1.5f, hp = 1f, speed = 6.5f, turn = -90f, tall = 0.7f },
+            new Sort { model = "TermiteSoldier", way = Way.Walk, size = 1.5f, hp = 1f, speed = 6.5f, turn = -90f, tall = 0.7f },
         };
         /// <summary>Who lives where: the same creatures as in the finished level with that name.</summary>
         static readonly Dictionary<string, Critter[]> Locals = new Dictionary<string, Critter[]>
@@ -48,7 +49,7 @@ namespace FlexNyx.Gameplay.Realm
 
         enum Doing { Calm, Warn, Attack, Back, Leave }
         class Beast { public object side_; public Critter kind; public Doing doing; public Vector3 pos, home, vel; public float yaw, hp, t, wait, side, hurtT, hop, age, life; public Nest nest; public BeastView view; public bool air, asleep, grounded = true; public Vector3 Mid => pos + Vector3.up * (Sorts[(int)kind].way == Way.Air ? 0f : Sorts[(int)kind].tall * 0.5f); }
-        class BeastView { public Critter kind; public Transform root, body, wingL, wingR; public OwletView owl; public Renderer glow; }
+        class BeastView { public Critter kind; public Transform root, body, wingL, wingR; public OwletView owl; public Renderer glow; public TermiteView chewer; }
         class Nest { public Vector3 at; public Critter kind; public int count; public float away; public bool here, asleep; }
         readonly List<Beast> beasts = new List<Beast>(); readonly List<Nest> dayNests = new List<Nest>(), nightNests = new List<Nest>(); List<Nest> nests => Night ? nightNests : dayNests; readonly Dictionary<Critter, Stack<BeastView>> spareBeasts = new Dictionary<Critter, Stack<BeastView>>(); Beast aimBeast; float airWait = 9f; int airPack;
         /// <summary>Most creatures awake at once, together with the aliens (for the phone).</summary>
@@ -81,7 +82,7 @@ namespace FlexNyx.Gameplay.Realm
                 v.root = new GameObject("Creature " + k).transform; v.root.SetParent(transform, false); v.body = new GameObject("body").transform; v.body.SetParent(v.root, false);
                 if (k == Critter.GlowBat) { Part("BatBody", v.body, Vector3.zero, so.size, glowMat); Transform Wing(float s) { var w = new GameObject("wing").transform; w.SetParent(v.body, false); w.localPosition = new Vector3(s * 0.18f, 0.08f, 0.02f) * so.size; var f = new GameObject("flip").transform; f.SetParent(w, false); f.localScale = new Vector3(s, 1f, 1f); Part("BatWing", f, Vector3.zero, so.size, glowMat); return w; } v.wingL = Wing(-1f); v.wingR = Wing(1f); }
                 else if (k == Critter.Drone) { var g = Spawn("GreyShip", Vector3.zero, Quaternion.identity, so.size); if (g != null) { var turn = g.transform.localRotation; g.transform.SetParent(v.body, false); g.transform.localPosition = Vector3.zero; g.transform.localRotation = turn; } }
-                else if (k == Critter.Termite) { var turn = new GameObject("turn").transform; turn.SetParent(v.body, false); turn.localRotation = Quaternion.Euler(0f, so.turn, 0f); Part(so.model, turn, Vector3.zero, so.size); }
+                else if (k == Critter.Termite || k == Critter.Soldier) { var turn = new GameObject("turn").transform; turn.SetParent(v.body, false); turn.localRotation = Quaternion.Euler(0f, so.turn, 0f); v.chewer = new TermiteView(this, turn, k == Critter.Soldier, so.size); }
                 else { var p = PropSet.Load(so.set)?.Get(so.model); if (p != null) { var g = Instantiate(p, v.body); g.transform.localPosition = Vector3.zero; g.transform.localRotation = Quaternion.Euler(0f, so.turn, 0f) * p.transform.localRotation; g.transform.localScale = p.transform.localScale * so.size; foreach (var q in g.GetComponentsInChildren<Renderer>()) { q.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; q.receiveShadows = false; } } }
             }
             v.glow = fx.Glow(transform, Pink, 0.2f); v.glow.enabled = false; return v;
@@ -198,7 +199,7 @@ namespace FlexNyx.Gameplay.Realm
             if (v.owl != null) { float flap = air ? Mathf.Sin(b.age * (moving ? 9f : 17f)) * 38f + (moving ? 24f : 0f) : b.grounded ? 0f : 45f * Mathf.Sin(b.age * 30f); if (b.kind == Critter.NightOwl) flap = Mathf.Sin(b.age * (moving ? 5f : 8.5f)) * 34f + (moving ? 30f : 4f); v.owl.Pose(b.pos, so.size * pop, 0f, 0f, flap, b.asleep ? 0.8f + 0.05f * Mathf.Sin(b.age * 1.8f) : b.doing == Doing.Warn && !air ? 0.8f : 1f, b.kind == Critter.NightOwl ? Mathf.Max(0.35f, warn) : warn); v.root.rotation = Quaternion.Euler(moving && air ? 25f : 0f, b.yaw, 0f) * Quaternion.Euler(0f, 180f, 0f); return; }
             if (v.wingL != null) { float f = Mathf.Sin(b.age * (moving ? 13f : 21f)) * 42f - 6f; v.wingR.localRotation = Quaternion.Euler(0f, moving ? 18f : 0f, f); v.wingL.localRotation = Quaternion.Euler(0f, moving ? -18f : 0f, -f); }
             v.root.position = b.pos; float lean = b.kind == Critter.Drone ? 0f : air ? moving ? 24f : 6f + 4f * Mathf.Sin(b.age * 5f) : 0f, shake = b.doing == Doing.Warn ? Mathf.Sin(b.age * 60f) * 5f : so.way == Way.Walk ? Mathf.Sin(b.age * (moving ? 34f : 12f)) * (moving ? 6f : 2.5f) : air && b.kind != Critter.GlowBat ? Mathf.Sin(b.age * 38f) * 5f : 0f; if (b.asleep) { lean = 0f; shake = 0f; }
-            v.root.rotation = Quaternion.Euler(lean, b.yaw, shake); float squash = so.way == Way.Hop ? b.grounded ? b.doing == Doing.Warn ? 0.72f : 1f : 1.15f : b.doing == Doing.Warn ? 0.86f : 1f; if (b.asleep) squash = 0.80f + 0.05f * Mathf.Sin(b.age * 1.8f); v.body.localScale = new Vector3(2f - squash, squash, 2f - squash) * pop; if (b.kind == Critter.Drone) v.body.localRotation = Quaternion.Euler(0f, b.age * 200f, 0f);
+            v.root.rotation = Quaternion.Euler(lean, b.yaw, shake); float squash = so.way == Way.Hop ? b.grounded ? b.doing == Doing.Warn ? 0.72f : 1f : 1.15f : b.doing == Doing.Warn ? 0.86f : 1f; if (b.asleep) squash = 0.80f + 0.05f * Mathf.Sin(b.age * 1.8f); v.body.localScale = new Vector3(2f - squash, squash, 2f - squash) * pop; v.chewer?.Step(dt, b.doing == Doing.Warn, false); if (b.kind == Critter.Drone) v.body.localRotation = Quaternion.Euler(0f, b.age * 200f, 0f);
             bool lit = air && b.doing == Doing.Warn; v.glow.enabled = lit; if (lit) { v.glow.transform.SetPositionAndRotation(b.pos, cam.transform.rotation); v.glow.transform.localScale = Vector3.one * Mathf.Lerp(0.5f, 2.6f, warn); LevelFx.SetGlow(v.glow, (b.kind == Critter.Drone ? Pink : new Color(1f, 0.6f, 0.15f)) * Mathf.Lerp(0.3f, 1.1f, warn)); }
         }
     }

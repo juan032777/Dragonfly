@@ -61,7 +61,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             for (int i = 0; i < holeSkies.Count; i++) { bool on = Mathf.Abs(Holes[i].x - SX) < 900f && Mathf.Abs(Holes[i].y - SH) < 800f; if (holeSkies[i].activeSelf != on) holeSkies[i].SetActive(on); }
             // Near a hole there is more light in the air, so the outside can be seen.
-            float near = 0f; foreach (var h in Holes) near = Mathf.Max(near, 1f - Mathf.InverseLerp(260f, 620f, Mathf.Max(Mathf.Abs(h.x - SX), Mathf.Abs(h.y - SH)))); RealmLight.Fog(Mathf.Lerp(31.5f, 36.5f, near), Mathf.Lerp(43f, 56f, near)); if (film != null || queen != Queen_.None) return;
+            float near = 0f; foreach (var h in Holes) near = Mathf.Max(near, 1f - Mathf.InverseLerp(260f, 620f, Mathf.Max(Mathf.Abs(h.x - SX), Mathf.Abs(h.y - SH)))); RealmLight.Fog(Mathf.Lerp(31.5f, 36.5f, near), Mathf.Lerp(43f, 56f, near)); if (film != null) return; if (queen != Queen_.None) { nyxView.gameObject.SetActive(false); return; }
             // A plug that was just shot open: her nose comes in.
             if (lookIn == null) foreach (var l in sm.lights) if (l.open && !l.always && !l.boss && !looked.Contains(l)) { looked.Add(l); if (Mathf.Abs(l.x - SX) < 700f) { lookIn = l; peerT = 0f; outThere = false; } break; }
             nyxView.localScale = Vector3.one; nyxView.gameObject.SetActive(true); if (lookIn != null)

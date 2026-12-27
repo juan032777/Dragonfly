@@ -26,7 +26,7 @@ namespace FlexNyx.Gameplay.Realm
             marks.Add(wallMark = new Mark { pos = SW(10575f, 268f, 0f), r = 1.75f, inside = true, view = sideMark, live = () => sideOn && sm.map.solids.Contains(sm.cracked), hit = (p, d) => BreakCracked() }); ResetQueen(); ResetOutside(); foreach (var f in hiddens) f.view.gameObject.SetActive(!f.got); mode = Mode.Walk; modeT = 0f; rider?.SetVisible(false); flexView.gameObject.SetActive(true); nyxView.position = SideO + Vector3.down * 200f; SyncSide(1f); SideCamera(0f, true); SideLight();
         }
         Transform sideMark => trailRoot.transform; int lanternLit;
-        void LeaveSide() { if (!sideOn) return; sideOn = false; foreach (var f in sideFoes.ToArray()) if (beasts.Contains(f.b)) Forget(f.b); sideFoes.Clear(); marks.RemoveAll(m => m.view == sideMark); climbPose?.Set(false, 0f); flexView.localScale = Vector3.one; nyxView.localScale = Vector3.one; HideQueen(); if (swarmFx != null) swarmFx.gameObject.SetActive(false); shadow.gameObject.SetActive(true); cam.fieldOfView = Fov; }
+        void LeaveSide() { nyxView.gameObject.SetActive(true); if (!sideOn) return; sideOn = false; foreach (var f in sideFoes.ToArray()) if (beasts.Contains(f.b)) Forget(f.b); sideFoes.Clear(); marks.RemoveAll(m => m.view == sideMark); climbPose?.Set(false, 0f); flexView.localScale = Vector3.one; nyxView.localScale = Vector3.one; HideQueen(); if (swarmFx != null) swarmFx.gameObject.SetActive(false); shadow.gameObject.SetActive(true); cam.fieldOfView = Fov; }
 
         // ---------------------------------------------------------------- the loop
 
@@ -154,7 +154,7 @@ namespace FlexNyx.Gameplay.Realm
         class SideFoe { public Beast b; public TrailSideMap.Foe f; public float x, h, vx, t, stun, face = -1f; public int doing; public bool fled; } readonly List<SideFoe> sideFoes = new List<SideFoe>();
         SideFoe AddSideFoe(TrailSideMap.Foe f)
         {
-            var k = f.kind == TrailSideMap.Kind.Spider ? Critter.Spider : f.kind == TrailSideMap.Kind.Beetle ? Critter.Beetle : Critter.Termite; var b = AddBeast(k, SW(f.x, f.h), null); b.life = 9999f; b.air = true; var s = new SideFoe { b = b, f = f, x = f.x, h = f.h, t = Random.value, face = f.x < SX ? 1f : -1f }; b.side_ = s; if (f.kind == TrailSideMap.Kind.Soldier) b.hp = Difficulty.Of(2f, 3f, 4f); sideFoes.Add(s); return s;
+            var k = f.kind == TrailSideMap.Kind.Spider ? Critter.Spider : f.kind == TrailSideMap.Kind.Beetle ? Critter.Beetle : f.kind == TrailSideMap.Kind.Soldier ? Critter.Soldier : Critter.Termite; var b = AddBeast(k, SW(f.x, f.h), null); b.life = 9999f; b.air = true; var s = new SideFoe { b = b, f = f, x = f.x, h = f.h, t = Random.value, face = f.x < SX ? 1f : -1f }; b.side_ = s; if (f.kind == TrailSideMap.Kind.Soldier) b.hp = Difficulty.Of(2f, 3f, 4f); sideFoes.Add(s); return s;
         }
         void StepSideFoes(float dt, float prevH)
         {
