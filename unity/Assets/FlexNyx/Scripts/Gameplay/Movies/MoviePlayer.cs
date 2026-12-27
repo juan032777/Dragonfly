@@ -8,7 +8,7 @@ namespace FlexNyx.Gameplay.Movies
 {
     /// <summary>
     /// Plays the story movies live: sets, characters with the player's skins, lights, camera, effects, words and sounds, all by the clock.
-    /// The numbers are the films' own (claude/story-movies-build.md). Hold anywhere to skip.
+    /// The numbers are the films' own (claude/story-movies-build.md). No skipping the first time; once the whole opening has been seen on this phone there is a small Skip button.
     /// </summary>
     public partial class MoviePlayer : MonoBehaviour
     {
@@ -70,12 +70,12 @@ namespace FlexNyx.Gameplay.Movies
                 now = i; if (list[i] == "run") { yield return RunGame(); continue; }
                 yield return Load(list[i]); StartCoroutine(Ahead(i + 1)); Open(list[i]); while (playing) yield return null;
             }
-            over = true; black = 1f; if (sound != null) sound.Stop(); yield return null; finished?.Invoke();
+            if (!skipAll && !jumped && !overlay && list[0].StartsWith("01")) { PlayerPrefs.SetInt(StorySeen, 1); PlayerPrefs.Save(); } over = true; black = 1f; if (sound != null) sound.Stop(); yield return null; finished?.Invoke();
         }
         IEnumerator Load(string n)
         {
             if (!MovieFiles.Has(n)) { wait = 0f; yield return MovieFiles.Fetch(n); } var raw = MovieFiles.Get(n); if (raw == null) { d = null; yield break; }
-            Close(); d = new MovieData(raw); var need = new HashSet<string>(d.Needs()); if (n == InfFilm) need.Add("InfShell"); MovieMesh.KeepOnly(need); foreach (var f in need) if (!Made(f)) yield return MovieFiles.Fetch(f);
+            Close(); d = new MovieData(raw); var need = new HashSet<string>(d.Needs()); if (n == InfFilm) need.Add("InfShell"); if (n == RunFilm) { need.Remove("m_Hall"); need.Add("m_HallRun"); need.Add("m_MyShip"); need.Add("m_AimScout"); } MovieMesh.KeepOnly(need); foreach (var f in need) if (!Made(f)) yield return MovieFiles.Fetch(f);
             foreach (var x in d.fx) if (x.kind == 9 && (x.name == "year" || x.name == "doors")) yield return Painted(x.name);
             var ask = Resources.LoadAsync<AudioClip>(Dir + n); yield return ask; sound.clip = ask.asset as AudioClip; if (sound.clip != null && sound.clip.loadState != AudioDataLoadState.Loaded) { sound.clip.LoadAudioData(); float w = 0f; while (sound.clip.loadState == AudioDataLoadState.Loading && w < 4f) { w += Time.unscaledDeltaTime; yield return null; } }
         }
@@ -87,7 +87,7 @@ namespace FlexNyx.Gameplay.Movies
         }
         void Open(string n)
         {
-            if (d == null) { playing = false; return; } name_ = n; t = 0f; playing = true; black = 0f; hold = 0f; for (int i = 0; i < d.things.Length; i++) { var g = SetPiece(d.things[i].mesh); if (g != null) things[i] = g; }
+            if (d == null) { playing = false; return; } name_ = n; t = 0f; playing = true; black = 0f; for (int i = 0; i < d.things.Length; i++) { var g = SetPiece(d.things[i].mesh); if (g != null) things[i] = g; }
             for (int i = 0; i < d.actors.Length; i++) { var s = d.actors[i]; var c = MovieCast.Get(MovieCast.File(s.who, s.look)); if (c == null) continue; bool hero = c.mesh.name.StartsWith("flex") || c.mesh.name == "nyxinf" && s.look == "" || c.mesh.name == "nyx" && s.baby.t.Length == 0; actors[i] = new MovieActor(stage, c, s.look, hero, solidShader); casters.Add(actors[i].View); }
             if (d.egg != null || d.burst != null) { egg = new MovieEgg(stage, MovieFiles.Get("Egg"), solid); casters.Add(egg.View); } if (n == InfFilm) InfOpen(); if (sound.clip != null) { sound.volume = Loud; sound.time = 0f; sound.Play(); } SongOpen(n);
         }
@@ -151,10 +151,16 @@ namespace FlexNyx.Gameplay.Movies
         void Act(MovieData.Actor s, MovieActor m, float f, bool sockets)
         {
             bool on = s.place.Read(f, a); m.Shown = on; if (!on) return; var at = Place(a); s.times.Read(f, a); int k = s.at; if (k >= s.cf.Length || s.cf[k] > f) k = 0; while (k + 1 < s.cf.Length && s.cf[k + 1] <= f) k++; s.at = k; if (s.egg.Read(f, b2)) at = RockAbout(at);
-            float ta = a[0], w = a[1], tb = a[2]; float[] baby = null; if (s.baby.Read(f, b2)) { baby = new[] { b2[0], b2[1], b2[2], b2[3] }; }
+            float ta = a[0], w = a[1], tb = a[2]; if (s.clips[s.ca[k]] == Walking || s.cb[k] != 255 && s.clips[s.cb[k]] == Walking) Steps(m, ref at, s.clips[s.ca[k]] == Walking, ref ta, ref tb); else m.Glance = 0f; float[] baby = null; if (s.baby.Read(f, b2)) { baby = new[] { b2[0], b2[1], b2[2], b2[3] }; }
             m.Pose(at, s.clips[s.ca[k]], ta, s.cb[k] == 255 ? null : s.clips[s.cb[k]], tb, w, baby); if (s.egg.t.Length > 0) { bool inside = s.egg.Read(f, b2); float wide = inside ? b2[0] : 0f; if (inside) { d.eggPlace.Read(f, b2); m.InEgg(Place(b2) * Rocked, wide); } else m.InEgg(Matrix4x4.identity, 0f); }
             if (s.mats.Length > 0) { m.Plain(); for (int q = 0; q < s.mats.Length; q++) if (s.mat[q].Read(f, a)) { if (s.mats[q] == "eyek") m.Glow("eye", a[0]); else { if (s.mats[q] == "eye" && eyesUp > 0f) for (int z = 0; z < 7; z++) a[z] *= 1f + eyesUp * 6f; m.Paint(s.mats[q], a, s.mats[q].StartsWith("gem")); } } }
             if (s.sock.Read(f, a)) SocketLights(m, a, a[5], a[6], sockets, sockets ? c3[0] : 0f, sockets ? c3[1] : 0f); m.Done();
+        }
+        const string Walking = "Walk", RunFilm = "04_run_playable";
+        /// <summary>Walking: his body goes where his feet go (head and chest still turn a little to where the film had them), and the clip runs by the way he makes, so a planted foot stays on its spot.</summary>
+        void Steps(MovieActor m, ref Matrix4x4 at, bool first, ref float ta, ref float tb)
+        {
+            Vector3 p = at.GetColumn(3), f = at.GetColumn(2); float size = f.magnitude; f.y = 0f; Vector3 way = Vector3.right * (f.x >= 0f ? 1f : -1f); m.Glance = Vector3.SignedAngle(way, f, Vector3.up); at = Matrix4x4.TRS(p, Quaternion.LookRotation(way), Vector3.one * size); float c = m.cast.WalkTime(Walking, Vector3.Dot(p, way) / size); if (first) ta = c; else tb = c;
         }
         /// <summary>The lit places in Flex's armour: the glass takes the colour, and a small Heartglow sits in it.</summary>
         void SocketLights(MovieActor m, float[] lv, float beat, float size, bool balls, float rays, float r)

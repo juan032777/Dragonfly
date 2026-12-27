@@ -53,6 +53,17 @@ namespace FlexNyx.Gameplay.Movies
         }
         public int Bone(string n) => System.Array.IndexOf(bones, n); public int Mat(string n) => System.Array.IndexOf(names, n);
         static readonly HashSet<string> once = new HashSet<string> { "A", "C", "Table", "Grab", "Stir", "SitUp", "Hum", "Shrug", "Jump", "Fall", "Guard", "Promise", "Touch", "Scared", "Brave", "Pull", "Hit", "Infinite", "Inf" };
+        readonly Dictionary<string, float[]> strides = new Dictionary<string, float[]>();
+        /// <summary>The second of a walking clip that belongs to this much way (metres at size 1): worked out from how far the lower foot moves back in each picture. Pictures at the end where nothing moves don't count.</summary>
+        public float WalkTime(string clip, float way)
+        {
+            if (!strides.TryGetValue(clip, out var sum))
+            {
+                int fp = Bone("foot_p"), fn = Bone("foot_n"), n = clips[clip].n; var at = new Vector3[n, 2]; for (int i = 0; i < n; i++) for (int k = 0; k < 2; k++) { var m = Matrix4x4.identity; for (int b = k == 0 ? fp : fn; b >= 0; b = parent[b]) { Local(clip, (i + 0.001f) / 24f, b, out var q, out var p); m = Matrix4x4.TRS(p, q, Vector3.one) * m; } at[i, k] = m.GetColumn(3); }
+                int used = n; while (used > 2 && (at[used - 1, 0] - at[0, 0]).sqrMagnitude < 1e-5f && (at[used - 1, 1] - at[0, 1]).sqrMagnitude < 1e-5f) used--; sum = new float[used + 1]; for (int i = 0; i < used; i++) { int j = (i + 1) % used, k = at[i, 0].y < at[i, 1].y ? 0 : 1; sum[i + 1] = sum[i] + Mathf.Clamp(at[i, k].z - at[j, k].z, 0.02f, 0.09f); } strides[clip] = sum;
+            }
+            int last = sum.Length - 1; float d = Mathf.Repeat(way, sum[last]); int a = 0; while (a < last - 1 && sum[a + 1] <= d) a++; return (a + Mathf.InverseLerp(sum[a], sum[a + 1], d)) / 24f;
+        }
         /// <summary>Where a bone is in a clip at this second, inside its parent.</summary>
         public void Local(string clip, float t, int b, out Quaternion q, out Vector3 p)
         {
@@ -64,6 +75,8 @@ namespace FlexNyx.Gameplay.Movies
     public class MovieActor
     {
         public readonly MovieCast cast; public readonly string look; readonly GameObject go; readonly MeshRenderer view; readonly MaterialPropertyBlock block = new MaterialPropertyBlock(); readonly Matrix4x4[] skin = new Matrix4x4[26]; public readonly Matrix4x4[] world; readonly Texture2D pal; readonly Color[] cells; readonly float[] basis, now; public Matrix4x4 at; bool dirty = true;
+        /// <summary>His body walks one way, his head and chest look this many degrees to the side.</summary>
+        public float Glance;
         static readonly int Bones = Shader.PropertyToID("_Bones"), EggW = Shader.PropertyToID("_EggW"), EggI = Shader.PropertyToID("_EggI");
         public bool Shown { get => go.activeSelf; set { if (go.activeSelf != value) go.SetActive(value); } }
         public MovieActor(Transform parent, MovieCast c, string look_, bool hero, Shader shader)
@@ -87,7 +100,7 @@ namespace FlexNyx.Gameplay.Movies
             {
                 c.Local(a, ta, i, out var q, out var p); if (b != null && w < 0.999f) { c.Local(b, tb, i, out var q2, out var p2); q = Quaternion.Slerp(q2, q, w); p = Vector3.Lerp(p2, p, w); }
                 float s = 1f; if (baby != null) { string bn = c.bones[i]; s = bn == "head" ? baby[0] : bn == "tail1" ? baby[3] : bn.StartsWith("wing") ? baby[2] : 1f; }
-                var m = Matrix4x4.TRS(p, q, Vector3.one * s); world[i] = (c.parent[i] < 0 ? place : world[c.parent[i]]) * m; skin[i] = world[i] * c.inv[i];
+                var m = Matrix4x4.TRS(p, q, Vector3.one * s); world[i] = (c.parent[i] < 0 ? place : world[c.parent[i]]) * m; if (Glance != 0f && (c.bones[i] == "chest" || c.bones[i] == "head")) { Vector3 o = world[i].GetColumn(3); world[i] = Matrix4x4.Translate(o) * Matrix4x4.Rotate(Quaternion.AngleAxis(Glance * 0.45f, Vector3.up)) * Matrix4x4.Translate(-o) * world[i]; } skin[i] = world[i] * c.inv[i];
             }
             block.SetMatrixArray(Bones, skin);
         }

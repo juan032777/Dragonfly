@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace FlexNyx.Gameplay.Movies
 {
-    /// <summary>The player's tune in the story, holding to skip, and the small moments the player plays: singing the egg out, staying awake, the heartbeat, and the second half of the song. Nobody can fail them.</summary>
+    /// <summary>The player's tune in the story, the Skip button, and the small moments the player plays: singing the egg out, staying awake, the heartbeat, and the second half of the song. Nobody can fail them.</summary>
     public partial class MoviePlayer
     {
         // ---------------------------------------------------------------- the tune
@@ -37,17 +37,25 @@ namespace FlexNyx.Gameplay.Movies
 
         // ---------------------------------------------------------------- fingers
 
-        readonly List<Vector2> downs = new List<Vector2>(); bool held; float hold; bool skipAll, skipped, running; Vector2 heldAt;
+        readonly List<Vector2> downs = new List<Vector2>(); bool held; bool skipAll, running; Vector2 heldAt;
         void Fingers()
         {
             downs.Clear(); held = false; var ts = Touchscreen.current; if (ts != null) foreach (var q in ts.touches) { if (q.press.wasPressedThisFrame) downs.Add(q.position.ReadValue()); if (q.press.isPressed) { held = true; heldAt = q.position.ReadValue(); } }
             var m = Mouse.current; if (m != null && !held) { if (m.leftButton.wasPressedThisFrame) downs.Add(m.position.ReadValue()); if (m.leftButton.isPressed) { held = true; heldAt = m.position.ReadValue(); } } var k = Keyboard.current; if (k != null) { if (k.spaceKey.wasPressedThisFrame) downs.Add(new Vector2(-1f, -1f)); if (k.spaceKey.isPressed) held = true; } var g = Gamepad.current; if (g != null) { if (g.buttonSouth.wasPressedThisFrame) downs.Add(new Vector2(-1f, -1f)); if (g.buttonSouth.isPressed) held = true; }
         }
-        /// <summary>Hold anywhere for a second to skip this movie; keep holding and the whole story is skipped. Not while a moment needs the finger.</summary>
+        const string StorySeen = "StorySeen"; bool jumped;
+        /// <summary>Only after the whole opening has been seen once on this phone, and never in the scene where Nyx turns gold.</summary>
+        bool MaySkip => !overlay && PlayerPrefs.GetInt(StorySeen, 0) == 1;
+        Rect SkipAt(float W, float H, float s) { bool wide = W > H * 0.8f; float w = 118f * s, h = 54f * s; return new Rect(W - w - (wide ? 34f : 26f) * s, (wide ? 26f : 96f) * s, w, h); }
+        static float WordSize(float W, float H) => W > H * 0.8f ? Mathf.Min(H / 760f, W / 1200f) : W / 800f;
         void Holding()
         {
-            Fingers(); bool free = playing && !(moment == Moment.Awake && t < 7f) && !Tapping; if (!held) { hold = 0f; skipped = false; return; } if (!free && !skipped) { hold = 0f; return; } hold += Time.unscaledDeltaTime; if (hold < (skipped ? 1.9f : 1.1f)) return; hold = 0f; if (skipped) skipAll = true; skipped = true; playing = false; black = 1f; if (sound != null) sound.Stop(); foreach (var v in voices) v.Stop();
+            Fingers(); float W = Screen.width, H = Screen.height; if (overlay || !playing && !running) return; if (MaySkip) { var r = SkipAt(W, H, WordSize(W, H)); r.xMin -= 14f; r.yMin -= 14f; r.yMax += 14f; r.xMax += 40f; foreach (var p in downs) if (p.x >= 0f && r.Contains(new Vector2(p.x, H - p.y))) { SkipNow(true); return; } }
+            var k = Keyboard.current; if (k != null && k.nKey.wasPressedThisFrame && (Application.isEditor || (Application.absoluteURL ?? "").Contains("?dev"))) SkipNow(k.shiftKey.isPressed);      // for testing
         }
+        void SkipNow(bool all) { jumped = true; if (all) skipAll = true; leaveRun = true; playing = false; black = 1f; if (sound != null) sound.Stop(); foreach (var v in voices) v.Stop(); }
+        bool leaveRun;
+        void SkipGui(float W, float H, float s) { if (!MaySkip || over || !playing && !running) return; var r = SkipAt(W, H, s); GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(0.04f, 0.06f, 0.10f, 0.45f), 0f, r.height * 0.5f); GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(1f, 1f, 1f, 0.55f), 2f * s, r.height * 0.5f); say.fontSize = Mathf.RoundToInt(27f * s); Say(r, "Skip", say, new Color(1f, 1f, 1f, 0.9f)); }
 
         // ---------------------------------------------------------------- the moments
 
