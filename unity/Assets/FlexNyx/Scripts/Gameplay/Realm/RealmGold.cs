@@ -13,7 +13,7 @@ namespace FlexNyx.Gameplay.Realm
     {
         const float GoldTime = 20f, GoldMost = 40f, ChangeTime = InfiniteForm.GoldAt; static readonly Color GoldC = new Color(0.95f, 0.72f, 0.15f);
         bool JarOn, goldNow, goldFilm, wantGold, toldJar, toldBeam; float jarT, goldLeft, goldSpent, sweepT = -1f, breathT, burnT, ramT, goldFade; bool Golden => JarOn || Infi; bool Ghosted => false;
-        bool ItemShown => !Seated && (mode == Mode.Walk || mode == Mode.Fly); Vector2 ItemAt => new Vector2(W - 234f, H - 136f);
+        bool ItemShown => !Seated && !sideOn && !climbing && (mode == Mode.Walk || mode == Mode.Fly); Vector2 ItemAt => new Vector2(W - 234f, H - 136f);
         class Spark_ { public Vector2 from; public float t; } readonly List<Spark_> toJar = new List<Spark_>(); float jarFlash;
 
         /// <summary>Nyx has eaten a soul: one more on the button, up to 20. While it is full or she is gold, a soul doesn't count, so nobody can save up a second charge.</summary>
@@ -133,9 +133,12 @@ namespace FlexNyx.Gameplay.Realm
         void ItemHud()
         {
             { var b = BagAt; TouchHud.Disc(b.x, b.y, 21f, new Color(0.62f, 0.4f, 0.2f, 0.95f), new Color(1f, 1f, 1f, 0.95f)); GUI.color = new Color(1f, 0.9f, 0.7f); GUI.DrawTexture(new Rect(b.x - 9f, b.y - 5f, 18f, 14f), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(1f, 0.9f, 0.7f), 0f, 4f); GUI.DrawTexture(new Rect(b.x - 6f, b.y - 11f, 12f, 9f), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(1f, 0.9f, 0.7f), 2.4f, 4f); GUI.color = Color.white; }
-            if (!ItemShown) return; var at = ItemAt; const float R = 29f; TouchHud.Jar(at, R, Golden ? Mathf.Clamp01(JarOn ? goldLeft / GoldTime : 1f - goldT / GoldLong) : Soul_.Souls / 20f, Golden, Golden && input.ItemHeld > 0f, hearts <= 1, jarFlash); if (Golden) { button.fontSize = 13; Label(new Rect(at.x - 34f, at.y + 8f, 68f, 18f), JarOn ? Mathf.CeilToInt(Mathf.Max(0f, goldLeft)) + " s" : "BURN", button, Color.white); } else { button.fontSize = 12; Label(new Rect(at.x - 34f, at.y + 6f, 68f, 18f), $"{Soul_.Souls}/20", button, Color.white); }
-            foreach (var s in toJar) { float u = s.t * s.t * (3f - 2f * s.t); Vector2 p = Vector2.Lerp(s.from, at, u) + Vector2.up * (-60f * Mathf.Sin(s.t * Mathf.PI)); TouchHud.Disc(p.x, p.y, 5f, new Color(0.72f, 0.94f, 0.36f, 0.95f), new Color(1f, 1f, 1f, 0.8f)); }
+            if (sideOn && !Golden) SlimBar(ItemAt); if (!ItemShown) { if (!sideOn) toJar.Clear(); else Sparks_(ItemAt); return; } var at = ItemAt; const float R = 29f; TouchHud.Jar(at, R, Golden ? Mathf.Clamp01(JarOn ? goldLeft / GoldTime : 1f - goldT / GoldLong) : Soul_.Souls / 20f, Golden, Golden && input.ItemHeld > 0f, hearts <= 1, jarFlash); if (Golden) { button.fontSize = 13; Label(new Rect(at.x - 34f, at.y + 8f, 68f, 18f), JarOn ? Mathf.CeilToInt(Mathf.Max(0f, goldLeft)) + " s" : "BURN", button, Color.white); } else { button.fontSize = 12; Label(new Rect(at.x - 34f, at.y + 6f, 68f, 18f), $"{Soul_.Souls}/20", button, Color.white); }
+            Sparks_(at);
         }
+        void Sparks_(Vector2 at) { foreach (var s in toJar) { float u = s.t * s.t * (3f - 2f * s.t); Vector2 p = Vector2.Lerp(s.from, at, u) + Vector2.up * (-60f * Mathf.Sin(s.t * Mathf.PI)); TouchHud.Disc(p.x, p.y, 5f, new Color(0.72f, 0.94f, 0.36f, 0.95f), new Color(1f, 1f, 1f, 0.8f)); } }
+        /// <summary>Where Nyx isn't beside him there is no button, only this: how full her bar is.</summary>
+        void SlimBar(Vector2 at) { const float L = 58f; float k = Mathf.Clamp01(Soul_.Souls / (float)Boosts.SoulsForGold); var r = new Rect(at.x - L * 0.5f, at.y - 4f, L, 8f); Box(new Rect(r.x - 2f, r.y - 2f, r.width + 4f, r.height + 4f), new Color(0.12f, 0.10f, 0.22f, 0.75f), 6f); if (k > 0.02f) Box(new Rect(r.x, r.y, Mathf.Max(8f, L * k), r.height), Color.Lerp(new Color(0.95f, 0.72f, 0.15f), Color.white, Mathf.Clamp01(jarFlash) * 0.6f + (k >= 1f ? 0.25f + 0.25f * Mathf.Sin(Time.unscaledTime * 5f) : 0f)), 4f); }
         void GoldFlash(float w, float h) { if (goldFade <= 0f && (gold == null || !gold.Active || gold.Flash < 0.01f)) return; float a = Mathf.Max(goldFade, gold != null && gold.Active ? gold.Flash * (save.softFlash ? 0.25f : 0.7f) : 0f); GUI.color = new Color(1f, 0.906f, 0.584f, a); GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture); GUI.color = Color.white; }
     }
 }

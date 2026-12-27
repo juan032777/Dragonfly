@@ -28,8 +28,11 @@ namespace FlexNyx.Gameplay
             t.SetPixels32(px); t.Apply(true); return t;
         }
 
+        /// <summary>Everything drawn here gets this much fainter (buttons that come up slowly).</summary>
+        public static float Fade = 1f;
         public static void Disc(float x, float y, float r, Color fill, Color rim)
         {
+            fill.a *= Fade; rim.a *= Fade;
             if (disc == null) disc = Make(false);
             if (ring == null) ring = Make(true);
             var c = GUI.color; var rect = new Rect(x - r, y - r, r * 2f, r * 2f);

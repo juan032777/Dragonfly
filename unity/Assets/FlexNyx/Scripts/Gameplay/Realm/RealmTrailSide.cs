@@ -23,10 +23,10 @@ namespace FlexNyx.Gameplay.Realm
             foreach (var f in sideFoes.ToArray()) if (beasts.Contains(f.b)) Forget(f.b); sideFoes.Clear(); while (beasts.Count > 0) Forget(beasts[0]); marks.RemoveAll(m => m.view == sideMark); sm = new TrailSideMap(); st ??= new OnFootTuning(); sf = new FlexOnFoot(st); sf.Reset(sm.map); sf.AutoCatch = true; sf.SwingStarted = () => { fx.Play("Flap", 0.7f); fx.Play("Ting", 0.4f); if (TellOnce(20)) { tip = "Hold the joystick forward. JUMP lets go, and he grabs the next rope"; tipT = 6f; } };
             sf.X = x >= 0f ? x : from == 1 ? 130f : from == 2 ? TrailSideMap.MidLantern : TrailSideMap.TopLantern; sf.Y = -(x >= 0f ? h : from == 3 ? TrailSideMap.TopH : 0f); sf.SafeX = sf.X; sf.SafeY = sf.Y; sideOn = true; sideFrom = from; sideAcc = 0f; sideDark = 0f; swarmH = -500f; swarmGo = false; peckT = -1f; beamBent = 0f; acornV = acornVy = 0f; acornIn = false; lanternLit = from; climbing = false; route.flying = false; roundT = -1f; peekT = 0f; rush.Clear(); rushRest = 0f; if (from > 1) { foreach (var l in sm.lights) if (l.always && !l.moves) l.open = false; DoorAlreadyOpen(); }
             foreach (var l in sm.lights) { if (l.always) continue; var q = l; marks.Add(new Mark { pos = SW(l.x, l.h - 14f, 0.2f), r = 1.25f, inside = true, view = sideMark, live = () => sideOn && !q.open && q.t < 0f, hit = (p, d) => OpenLight(q) }); }
-            marks.Add(wallMark = new Mark { pos = SW(10575f, 268f, 0f), r = 1.75f, inside = true, view = sideMark, live = () => sideOn && sm.map.solids.Contains(sm.cracked), hit = (p, d) => BreakCracked() }); ResetQueen(); foreach (var f in hiddens) f.view.gameObject.SetActive(!f.got); mode = Mode.Walk; modeT = 0f; rider?.SetVisible(false); flexView.gameObject.SetActive(true); nyxView.position = SideO + Vector3.down * 200f; SyncSide(1f); SideCamera(0f, true); SideLight();
+            marks.Add(wallMark = new Mark { pos = SW(10575f, 268f, 0f), r = 1.75f, inside = true, view = sideMark, live = () => sideOn && sm.map.solids.Contains(sm.cracked), hit = (p, d) => BreakCracked() }); ResetQueen(); ResetOutside(); foreach (var f in hiddens) f.view.gameObject.SetActive(!f.got); mode = Mode.Walk; modeT = 0f; rider?.SetVisible(false); flexView.gameObject.SetActive(true); nyxView.position = SideO + Vector3.down * 200f; SyncSide(1f); SideCamera(0f, true); SideLight();
         }
         Transform sideMark => trailRoot.transform; int lanternLit;
-        void LeaveSide() { if (!sideOn) return; sideOn = false; foreach (var f in sideFoes.ToArray()) if (beasts.Contains(f.b)) Forget(f.b); sideFoes.Clear(); marks.RemoveAll(m => m.view == sideMark); climbPose?.Set(false, 0f); flexView.localScale = Vector3.one; HideQueen(); if (swarmFx != null) swarmFx.gameObject.SetActive(false); shadow.gameObject.SetActive(true); cam.fieldOfView = Fov; }
+        void LeaveSide() { if (!sideOn) return; sideOn = false; foreach (var f in sideFoes.ToArray()) if (beasts.Contains(f.b)) Forget(f.b); sideFoes.Clear(); marks.RemoveAll(m => m.view == sideMark); climbPose?.Set(false, 0f); flexView.localScale = Vector3.one; nyxView.localScale = Vector3.one; HideQueen(); if (swarmFx != null) swarmFx.gameObject.SetActive(false); shadow.gameObject.SetActive(true); cam.fieldOfView = Fov; }
 
         // ---------------------------------------------------------------- the loop
 
@@ -35,7 +35,7 @@ namespace FlexNyx.Gameplay.Realm
             trailTime += dt; save.trailClock = trailTime; save.trailSlips = trailFalls; if (peekT > 0f) { trailTime -= dt; peekT -= dt; StepSideDoor(dt); StepPeek(dt); SyncSide(dt); SideCamera(dt, false); SideLook(dt); return; } if (inBlack != null) { SideCamera(dt, false); SideLook(dt); return; } Vector2 s = trailAuto ? autoStick : input.Steer; float ax = Mathf.Abs(s.x) < 0.25f || Mathf.Abs(s.x) < 0.45f * Mathf.Abs(s.y) ? 0f : Mathf.Sign(s.x) * Mathf.Clamp01((Mathf.Abs(s.x) - 0.1f) * 1.5f); var stick = new Vector2(ax, -s.y); if (sf.Climb != null && s.y < -0.3f) stick.x = 0f;
             if (!trailAuto) { if (input.MainPressed && sf.Carry <= 0f) SidePress(); if (!input.Main && sf.Hold) sf.Release(); }
             sideAcc += dt; int n = 0; while (sideAcc >= 1f / 60f && n++ < 4) { sideAcc -= 1f / 60f; if (trailAuto) SideBot(ref stick); SideTick(stick, 1f / 60f); if (!sideOn || inBlack != null || film != null) return; } if (sideAcc > 0.1f) sideAcc = 0f;
-            SyncSide(dt); SideCamera(dt, false); SideLook(dt); DrawBits(walk.Position, dt); StepPrize(dt); StepFinds_(dt, walk.Position); SideWords();
+            SyncSide(dt); SideCamera(dt, false); SideLook(dt); DrawBits(walk.Position, dt); StepPrize(dt); StepFinds_(dt, walk.Position); SideWords(); StepChat(dt);
         }
         void SidePress() { bool g = sf.OnGround || sf.Climb != null; float vy = sf.VY; bool had = sf.SwingOn != null; sf.Press(); if (had) { fx.Play("Whoosh", 0.6f); return; } if (sf.SwingOn == null && sf.VY < vy - 1f) fx.Play("Flap", g ? 0.6f : 0.8f, 0.06f); }
 
@@ -115,7 +115,7 @@ namespace FlexNyx.Gameplay.Realm
                 }
                 else l.bright = Mathf.Clamp01(l.t * 3f);
             }
-            foreach (var m in sm.mounds) { var l = sm.lights[m.light]; if (!l.open || l.t < 0.5f || m.t >= 0f && m.t > 0.8f) continue; if (m.t < 0f) { m.t = 0f; fx.Play("Crack", 0.8f); } m.t += dt; if (m.t > 0.8f) { sm.map.solids.Remove(m.s); Crumble_(m.s); if (TellOnce(23)) Say("Flex", "They really hate the sun."); } }
+            foreach (var m in sm.mounds) { var l = sm.lights[m.light]; if (!l.open || l.t < 0.5f || m.t >= 0f && m.t > 0.8f) continue; if (m.t < 0f) { m.t = 0f; fx.Play("Crack", 0.8f); } m.t += dt; if (m.t > 0.8f) { sm.map.solids.Remove(m.s); Crumble_(m.s); } }
             // The puzzle: with the acorn on its plate the lump of sap has turned, and the beam goes to the dark door.
             var z = PuzzleLight; if (z.open && acornIn && beamBent < 1f) { if (beamBent <= 0f) fx.Play("Chime", 0.8f); beamBent = Mathf.Min(1f, beamBent + dt * 0.9f); if (beamBent >= 1f) StartDoor(); }
         }
@@ -210,7 +210,7 @@ namespace FlexNyx.Gameplay.Realm
         float peckT = -1f;
         void StepPeck(float dt)
         {
-            if (peckT < 0f) { if (SX > TrailSideMap.PeckX - 190f && SX < TrailSideMap.PeckX + 200f && SH < 300f) { peckT = 0f; } return; } float was = peckT; peckT += dt; var l = sm.lights[sm.mounds[1].light]; if (peckT < 1.5f && Mathf.Repeat(peckT, 0.22f) < dt) { fx.Play("Ting", 0.6f, 0.05f); fx.Play("Crack", 0.25f, 0.2f); fx.Burst(SW(TrailSideMap.PeckX, 330f, 0.6f), new Color(0.85f, 0.6f, 0.35f), 6, 2.5f, 0.2f, 0.4f); } if (was < 1.6f && peckT >= 1.6f) { l.open = true; l.t = 0f; fx.Play("Pop", 0.9f); fx.Play("Star", 0.8f); shake = 0.4f; fx.Burst(SW(TrailSideMap.PeckX, 330f, 0.6f), DayIn, 50, 6f, 0.4f, 1f); fx.Burst(SW(10575f, 330f, 1f), new Color(0.85f, 0.6f, 0.35f), 16, 3f, 0.3f, 0.7f); } if (was < 3.4f && peckT >= 3.4f && PeckSeen) Say("Flex", "...He looks so proud of that hole.");
+            if (peckT < 0f) { if (SX > TrailSideMap.PeckX - 190f && SX < TrailSideMap.PeckX + 200f && SH < 300f) { peckT = 0f; } return; } float was = peckT; peckT += dt; var l = sm.lights[sm.mounds[1].light]; if (peckT < 1.5f && Mathf.Repeat(peckT, 0.22f) < dt) { fx.Play("Ting", 0.6f, 0.05f); fx.Play("Crack", 0.25f, 0.2f); fx.Burst(SW(TrailSideMap.PeckX, 330f, 0.6f), new Color(0.85f, 0.6f, 0.35f), 6, 2.5f, 0.2f, 0.4f); } if (was < 1.6f && peckT >= 1.6f) { l.open = true; l.t = 0f; fx.Play("Pop", 0.9f); fx.Play("Star", 0.8f); shake = 0.4f; fx.Burst(SW(TrailSideMap.PeckX, 330f, 0.6f), DayIn, 50, 6f, 0.4f, 1f); fx.Burst(SW(10575f, 330f, 1f), new Color(0.85f, 0.6f, 0.35f), 16, 3f, 0.3f, 0.7f); }
         }
 
         // ---------------------------------------------------------------- the dark run: the swarm waits between the sunbeams
@@ -228,7 +228,7 @@ namespace FlexNyx.Gameplay.Realm
         float swarmH = -500f; bool swarmGo;
         void StepSwarm(float dt)
         {
-            if (lanternLit >= 3) return; if (!swarmGo) { if (SX > TrailSideMap.Climb0 + 60f && SX < 13960f && SH < 400f) { swarmGo = true; swarmH = -420f; fx.Play("Boom", 0.8f); fx.Play("Crack", 1f); shake = 0.9f; fx.PlayMusic("HollowEscape", 0.4f); Big("Climb!"); Say("Flex", "They're coming up through the floor!"); } return; }
+            if (lanternLit >= 3) return; if (!swarmGo) { if (SX > TrailSideMap.Climb0 + 60f && SX < 13960f && SH < 400f) { swarmGo = true; swarmH = -420f; fx.Play("Boom", 0.8f); fx.Play("Crack", 1f); shake = 0.9f; fx.PlayMusic("HollowEscape", 0.4f); Big("Climb!"); } return; }
             if (SX > 13960f && SH > TrailSideMap.TopH - 20f) return; float gap = SH - swarmH; if (sf.Carry <= 0f) swarmH += dt * (gap > 620f ? 210f : gap > 420f ? 105f : gap > 220f ? 62f : 44f) * Difficulty.Of(0.75f, 1f, 1.15f); swarmH = Mathf.Min(swarmH, TrailSideMap.TopH - 90f); shake = Mathf.Max(shake, Mathf.InverseLerp(260f, 60f, gap) * 0.35f); if (Mathf.Repeat(Time.time, 0.5f) < dt) fx.Play("Crack", Mathf.InverseLerp(700f, 100f, gap) * 0.4f, 0.4f);
             if (gap < 16f && sf.Carry <= 0f) { fx.Burst(walk.Position, new Color(0.8f, 0.5f, 0.3f), 30, 5f, 0.3f, 0.6f); swarmH = Mathf.Min(swarmH - 330f, -sf.SafeY - 230f); SideFall(); if (inBlack == null) Toast("The moths pull you out!"); }
         }
@@ -237,14 +237,14 @@ namespace FlexNyx.Gameplay.Realm
 
         void SideWords()
         {
-            if (SX > 160f && SX < 1100f && TellOnce(12)) Say("Flex", "Something is chewing. A lot of somethings."); if (SX > 1180f && SX < 2300f && TellOnce(13)) { Say("Nyx", "Flex? I can hear you through the bark. See that plug? It's daylight out here!"); tip = "FIRE at the wooden plug"; tipT = 7f; } if (SX > 2560f && SX < 3000f && SH < 60f && TellOnce(14)) { tip = "Two roads: the tunnel, or jump to the vine"; tipT = 5f; } if (sf.Climb != null && TellOnce(11)) { tip = "Push up to climb"; tipT = 3f; } if (SX > 7760f && SX < 7900f && TellOnce(15)) { tip = "Jump to the rope. He grabs it by himself"; tipT = 7f; } if (SX > 9060f && SX < 9900f && TellOnce(16)) { Say("Flex", "A round acorn. A round plate. I see where this is going."); } if (SX > TrailSideMap.Dark0 - 60f && SX < TrailSideMap.Dark1 && TellOnce(17)) { Say("Flex", "All those eyes..."); tip = "Run from light to light"; tipT = 6f; }
+            if (SX > 1180f && SX < 2300f && TellOnce(13)) { tip = "FIRE at the wooden plug"; tipT = 7f; } if (SX > 2560f && SX < 3000f && SH < 60f && TellOnce(14)) { tip = "Two roads: the tunnel, or jump to the vine"; tipT = 5f; } if (sf.Climb != null && TellOnce(11)) { tip = "Push up to climb"; tipT = 3f; } if (SX > 7760f && SX < 7900f && TellOnce(15)) { tip = "Jump to the rope. He grabs it by himself"; tipT = 7f; } if (SX > TrailSideMap.Dark0 - 60f && SX < TrailSideMap.Dark1 && TellOnce(17)) { tip = "Run from light to light"; tipT = 6f; }
         }
 
         /// <summary>Drawn over the game: the dark closing in.</summary>
         Texture2D edgeTex;
         void SideHud(float w, float h)
         {
-            if (!sideOn) return; float k = DarkShare; if (k > 0.05f) { if (edgeTex == null) { edgeTex = new Texture2D(48, 48, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave }; for (int y = 0; y < 48; y++) for (int x = 0; x < 48; x++) { float u = (x - 23.5f) / 23.5f, v = (y - 23.5f) / 23.5f; edgeTex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1.25f, Mathf.Sqrt(u * u + v * v))))); } edgeTex.Apply(); } GUI.color = new Color(0.05f, 0f, 0.02f, 0.95f * k); GUI.DrawTexture(new Rect(0f, 0f, w, h), edgeTex); GUI.color = Color.white; } QueenHud(w, h);
+            if (!sideOn) return; float k = DarkShare; if (k > 0.05f) { if (edgeTex == null) { edgeTex = new Texture2D(48, 48, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave }; for (int y = 0; y < 48; y++) for (int x = 0; x < 48; x++) { float u = (x - 23.5f) / 23.5f, v = (y - 23.5f) / 23.5f; edgeTex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1.25f, Mathf.Sqrt(u * u + v * v))))); } edgeTex.Apply(); } GUI.color = new Color(0.05f, 0f, 0.02f, 0.95f * k); GUI.DrawTexture(new Rect(0f, 0f, w, h), edgeTex); GUI.color = Color.white; } QueenHud(w, h); ChatHud(w, h);
         }
     }
 }

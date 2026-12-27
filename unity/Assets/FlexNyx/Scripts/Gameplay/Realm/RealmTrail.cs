@@ -101,6 +101,7 @@ namespace FlexNyx.Gameplay.Realm
         void AirFoes(Critter k, float when, int n) { for (int i = 0; i < n; i++) foes.Add(new Foe { kind = k, z = when, at = new Vector3(i, n, 0f), air = true, extra = i == 2 }); }
         void WakeFoes(float z)
         {
+            if (calmT > 0f) return;
             foreach (var f in foes)
             {
                 if (f.done || z < f.z || z > f.z + 60f || beasts.Count > 11) continue; f.done = true; if (f.extra && Difficulty.Level == 0) continue; if (!f.air) { var b = AddBeast(f.kind, f.at, null); if (Sorts[(int)f.kind].way != Way.Air) b.pos.y = b.home.y = solids.Floor(f.at.x, f.at.z, f.at.y + 2f); b.life = 9999f; b.yaw = 180f; b.wait = 0.8f; if (f.kind == Critter.Termite) fx.Burst(b.pos + Vector3.up * 0.4f, new Color(0.8f, 0.6f, 0.4f), 14, 3f, 0.25f, 0.5f); continue; }
@@ -110,7 +111,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void ResetTrail()
         {
-            foreach (var f in foes) f.done = false; foreach (var b in bits) b.got = false; crack = -1f; swing = -1; toss = null; film = null; gateT = 0f; foreach (var w in waspNests) { w.down = -1f; w.view.gameObject.SetActive(true); w.view.localPosition = w.home; } foreach (var t in thorns) { t.gone = false; t.view.gameObject.SetActive(true); } foreach (var g in hiddens) { g.got = false; g.view.gameObject.SetActive(true); } ResetTumble(); toldBits = 0; endT = -1f;
+            foreach (var f in foes) f.done = false; foreach (var b in bits) b.got = false; crack = -1f; swing = -1; toss = null; film = null; gateT = 0f; foreach (var w in waspNests) { w.down = -1f; w.view.gameObject.SetActive(true); w.view.localPosition = w.home; } foreach (var t in thorns) { t.gone = false; t.view.gameObject.SetActive(true); } foreach (var g in hiddens) { g.got = false; g.view.gameObject.SetActive(true); } ResetTumble(); toldBits = 0; endT = -1f; calmT = 0f; calmLog = false;
             for (int i = looses.Count - 1; i >= 0; i--) if (looses[i].inside) { Destroy(looses[i].view.gameObject); looses.RemoveAt(i); } ResetGate(); ResetNest(); Light(inOut, false);
         }
         long toldBits; bool TellOnce(int bit) { if ((toldBits & 1L << bit) != 0) return false; toldBits |= 1L << bit; return true; }
@@ -124,7 +125,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void StepTrail(float dt, Vector3 l, bool foot)
         {
-            if (sideOn) return; trailTime += dt; save.trailClock = trailTime; save.trailSlips = trailFalls; float z_ = l.z; bool fly = mode == Mode.Fly; route.flying = fly; tuning.cruiseSpeed = FlySpeeds[save.flySpeed] * (z_ > 335f && z_ < 640f ? 0.84f : 1f); Vector3 me = Me; float z = l.z; TrailLight(z < 338f || z > 958f ? 0f : z < 374f ? Mathf.SmoothStep(0f, 1f, (z - 338f) / 36f) : z > 930f ? 1f - Mathf.SmoothStep(0f, 1f, (z - 930f) / 28f) : 1f); if (foot || fly) WakeFoes(z); DrawBits(me, dt); StepPrize(dt); StepTumble(dt, l, foot); StepFinds_(dt, me); StepDanglers(dt, me); if (z < 420f) StepValley(dt, l, foot); else StepLog(dt, l, foot, fly); if (z > 940f) StepClearing(dt, l, foot);
+            if (sideOn) return; StepCalm(dt); trailTime += dt; save.trailClock = trailTime; save.trailSlips = trailFalls; float z_ = l.z; bool fly = mode == Mode.Fly; route.flying = fly; tuning.cruiseSpeed = FlySpeeds[save.flySpeed] * (z_ > 335f && z_ < 640f ? 0.84f : 1f); Vector3 me = Me; float z = l.z; TrailLight(z < 338f || z > 958f ? 0f : z < 374f ? Mathf.SmoothStep(0f, 1f, (z - 338f) / 36f) : z > 930f ? 1f - Mathf.SmoothStep(0f, 1f, (z - 930f) / 28f) : 1f); if (foot || fly) WakeFoes(z); DrawBits(me, dt); StepPrize(dt); StepTumble(dt, l, foot); StepFinds_(dt, me); StepDanglers(dt, me); if (z < 420f) StepValley(dt, l, foot); else StepLog(dt, l, foot, fly); if (z > 940f) StepClearing(dt, l, foot);
             // The camera turns along the path by itself while he runs on.
             if (lookWait > 0f) lookWait -= dt; if (input.Looking) lookWait = 3f; bool hops = z > 70f && z < 118f || z > 172f && z < 250f || foot && solids.Floor(me.x, me.z, me.y + 0.3f) > solids.Ground(me.x, me.z) + 0.25f;      // never by itself where he jumps from place to place, in the air, or right after you turned the view
             if (foot && lookWait <= 0f && !hops && walk.OnGround && input.Steer.y > 0.35f && Mathf.Abs(input.Steer.x) < 0.6f && !Aiming && toss == null && swing < 0 && !climbing) { Vector3 on = TrailRoute.OnWay(z + 8f) - TrailRoute.OnWay(z - 1f); camYaw = Mathf.MoveTowardsAngle(camYaw, Mathf.Atan2(on.x, on.z) * Mathf.Rad2Deg, 45f * dt); }

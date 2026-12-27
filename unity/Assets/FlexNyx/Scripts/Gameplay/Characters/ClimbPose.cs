@@ -6,15 +6,18 @@ namespace FlexNyx.Gameplay
     [DefaultExecutionOrder(60)]
     public class ClimbPose : MonoBehaviour
     {
-        Transform upP, upS, foreP, foreS, legP, legS, shinP, shinS, body; float weight, phase, speed; bool on;
+        Transform upP, upS, foreP, foreS, legP, legS, shinP, shinS, body; float weight, phase, speed; bool on; float cheer, cheerTo;
         public static ClimbPose On(CharacterRig rig)
         {
             if (!rig.TryGetComponent<ClimbPose>(out var c)) { c = rig.gameObject.AddComponent<ClimbPose>(); c.body = rig.transform; c.upP = rig.Bone("upper_p"); c.upS = rig.Bone("upper_n"); c.foreP = rig.Bone("fore_p"); c.foreS = rig.Bone("fore_n"); c.legP = rig.Bone("thigh_p"); c.legS = rig.Bone("thigh_n"); c.shinP = rig.Bone("shin_p"); c.shinS = rig.Bone("shin_n"); } return c;
         }
         public void Set(bool climbing, float up) { on = climbing; speed = up; }
+        /// <summary>One fist straight up, 0 to 1.</summary>
+        public void Cheer(float k) => cheerTo = k;
         static void Turn(Transform b, Vector3 to, float w) { if (b != null) b.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(b.up, to.normalized), w) * b.rotation; }
         void LateUpdate()
         {
+            cheer = Mathf.MoveTowards(cheer, cheerTo, Time.unscaledDeltaTime * 6f); if (cheer > 0f) { float k = Mathf.SmoothStep(0f, 1f, cheer); Vector3 u = Vector3.up, a = transform.parent != null ? transform.parent.forward : body.forward, q = Vector3.Cross(u, a); Turn(upP, u + a * 0.1f + q * 0.25f, k); Turn(foreP, u + a * 0.12f - q * 0.05f, k); }
             weight = Mathf.MoveTowards(weight, on ? 1f : 0f, Time.deltaTime * 7f); if (weight <= 0f) return; phase += speed * Time.deltaTime * 2.6f; float s = Mathf.Sin(phase), w = Mathf.SmoothStep(0f, 1f, weight); Vector3 up = Vector3.up, f = transform.parent != null ? transform.parent.forward : body.forward, r = Vector3.Cross(up, f);
             Turn(upP, up * (0.75f + 0.75f * s) + f * 0.8f + r * 0.35f, w); Turn(upS, up * (0.75f - 0.75f * s) + f * 0.8f - r * 0.35f, w); Turn(foreP, up * 1.1f + f * 0.45f - r * 0.2f, w); Turn(foreS, up * 1.1f + f * 0.45f + r * 0.2f, w);
             Turn(legP, -up * (0.75f + 0.55f * s) + f * (0.85f - 0.45f * s) + r * 0.3f, w); Turn(legS, -up * (0.75f - 0.55f * s) + f * (0.85f + 0.45f * s) - r * 0.3f, w); Turn(shinP, -up - f * 0.25f, w); Turn(shinS, -up - f * 0.25f, w);
