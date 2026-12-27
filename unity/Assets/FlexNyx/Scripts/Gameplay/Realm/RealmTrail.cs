@@ -75,6 +75,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void EnterTrail(bool fresh)
         {
+            teach = null;
             Hush(); if (place != Place.Out) LeaveInside(); if (gunner != null) OffCannon(); place = Place.Trail; paused = false; DropLoad(); DropRide(); greys.shots.ForEach(s => s.on = false); while (beasts.Count > 0) { var b = beasts[0]; if (b.nest != null) b.nest.here = false; Forget(b); } while (souls.Count > 0) RemoveSoul(souls[0]); foreach (var v in pals) PutAway(v); pals.Clear(); lamps.Clear();
             foreach (var g in greys.all) { onHold.Add(g); if (views.TryGetValue(g, out var gv)) { gv.root.gameObject.SetActive(false); gv.beam.enabled = false; if (gv.glow != null) gv.glow.enabled = false; } } greys.all.Clear(); comeBack = doorIn.Spot(0f, 0f, -7f); comeYaw = doorIn.yaw + 180f; if (route == null) route = new TrailRoute(); solids.trail = route; route.flying = false; ceilingWas = tuning.ceiling; tuning.ceiling = 1400f; sky.gameObject.SetActive(true); Shader.SetGlobalVector("_RealmOut", Vector4.zero); if (trailRoot == null) BuildTrail(); trailRoot.SetActive(true); ResetTrail(); TrailCrack(); SaveGuns();
             bool later = !fresh && (save.trail & (TrailSaved | SideBit * 3)) != 0; if (!later) save.trail &= ~(TrailSaved | SideBit * 3); int inside = later ? save.trail / SideBit % 4 : 0; trailTime = later ? save.trailClock : 0f; trailFalls = later ? save.trailSlips : 0; bitsGot = 0; trailCarvings = 0; if (inside > 0) { fx.PlayMusic("HollowRun", 1f); point = new Point_ { at = TL(0f, 0f, 560f), side = inside }; EnterSide(inside, inside == 1 ? 260f : -1f, 0f); Toast("On from inside the Hollow Tree"); } else if (later) { fx.PlayMusic("HollowRun", 1f); point = new Point_ { at = TL(0f, 21f, 322f), yaw = 0f, fly = true }; FlyAt(point.at, 0f); Toast("On from where Nyx caught you"); }
@@ -205,7 +206,7 @@ namespace FlexNyx.Gameplay.Realm
             goalAll = (save.trail & GoalBit * 7) == GoalBit * 7 && (save.trail & GoalBit << 3) == 0; if (goalAll) { save.trail |= GoalBit << 3; var c = GameState.Data.cosmetics; if (!c.flexSkins.Contains("sunbeam")) c.flexSkins.Add("sunbeam"); } if (moths > 0) GameState.AddMoths(moths); GameState.Save();
             Through(() => { LeaveInside(); Light(doorOut, true); doorOut.open = 1f; doorIn.ajar = doorOut.ajar = 0.25f; Vector3 at = comeBack; at.y = land.Height(at.x, at.z); StandAt(at, comeYaw); land.Update(at, true); trailAsk = 4f; fx.PlayMusic(RealmMusic, 1f); fx.Play("LevelClear", 1f); trailPage = 3; pageT = 0f; pageTime = time; pageMoths = got; pageFirst = first; });
         }
-        const int GoalBit = 8192; const float TrailTarget = 480f; readonly bool[] goalNow = new bool[3], goalNew = new bool[3]; bool goalAll; int pageTime, pageMoths; float pageT; bool pageFirst; static readonly string[] GoalPrize = { "150 moths", "100 moths", "A golden heart" };
+        const int GoalBit = 8192; const float TrailTarget = 270f; readonly bool[] goalNow = new bool[3], goalNew = new bool[3]; bool goalAll; int pageTime, pageMoths; float pageT; bool pageFirst; static readonly string[] GoalPrize = { "150 moths", "100 moths", "A golden heart" };
         static string Clock_(float t) => $"{(int)t / 60}:{(int)t % 60:00}";
 
     }

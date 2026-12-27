@@ -15,7 +15,7 @@ namespace FlexNyx.Gameplay.Realm
         void SetUpTeach()
         {
             // People who already know the game (saves from before) only hear about what is new: the gold form.
-            if (save.taught == 0 && (save.welcomed || save.awake || save.runTime > 240f)) save.taught = 255; System.Func<float> R(float r) => () => r; bool Foot() => mode == Mode.Walk && ride == null && gunner == null && !sideOn && (place == Place.Out || place == Place.Trail);
+            if (save.taught == 0 && (save.welcomed || save.awake || save.trail != 0 || save.runTime > 240f)) save.taught = 255; System.Func<float> R(float r) => () => r; bool Foot() => mode == Mode.Walk && ride == null && gunner == null && !sideOn && (place == Place.Out || place == Place.Trail);
             lessons = new List<Lesson>
             {
                 new Lesson { name = "First steps", when = () => Foot() && playT > 1.6f && walk.OnGround, steps = new (string, string, System.Func<Vector2>, System.Func<float>)[] { ("Move with your left thumb.", "Move with the left stick.", () => StickHome, R(60f)), ("Drag here to look around.", "Look around with the right stick.", () => new Vector2(W * 0.72f, H * 0.44f), R(52f)), ("Tap JUMP. Tap it again in the air to jump higher.", "Press A to jump. Press it again in the air to jump higher.", () => MainAt, R(SmallR)) } },
