@@ -101,6 +101,7 @@ namespace FlexNyx.Gameplay.Realm
 
         /// <summary>The test bot plays with the same controls as a person.</summary>
         public void Drive(Vector2 steer, Vector2 look, bool fire, bool main, bool mainPress, bool action, bool nyx) { Steer = Vector2.ClampMagnitude(steer, 1f); Look = look; Looking = look != Vector2.zero; Fire = fire; FirePressed = fire; Main = main || mainPress; MainPressed = mainPress; ActionPressed = action; NyxPressed = nyx; }
+        bool droveItem; public void DriveItem(bool held) { ItemReleased = droveItem && !held; ItemHeld = held ? ItemHeld + Time.unscaledDeltaTime : 0f; droveItem = held; }
         public void DriveBeam(bool held, bool press) { Beam = held; BeamPressed = press; }
 
         void Touch(int id, Vector2 at, bool began)

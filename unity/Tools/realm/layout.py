@@ -176,6 +176,9 @@ scatter('Flowers', 1500, lambda x, z, y: green(x, z) and slope(x, z) < .5 and 1.
 scatter('GlowCluster', 260, lambda x, z, y: dd('Glowshroom Caves', x, z) < 175 and pd(x, z) > 2, .8, 1.8, .9)
 scatter('GlowCluster', 60, lambda x, z, y: dd('Enchanted Forest', x, z) < 170 and pd(x, z) > 2, .7, 1.3, .9)
 scatter('Rock', 420, lambda x, z, y: pd(x, z) > 2.4, .6, 1.7, 1.3)
+for x, y, z, _, s in plants['Rock']:                      # the knee-high ones stop you, and you can stand on them
+    if s >= .9: disc(x, z, .72 * s, y + .78 * s)
+for k in (-1, 1): solid(-395 + k * 8.9, -204.4, 2.3, 5, 16); solid(-395 + k * 11.5, -200.8, 2.7, 5, 16)      # the cave mouth's two sides
 scatter('Shells', 90, lambda x, z, y: y < 6 and (dd('Tropical Beach', x, z) < 135 or dd('Crab Cove', x, z) < 100), .8, 1.5, .8)
 n0 = len(plants['Rock'])
 scatter('Boulder', 170, lambda x, z, y: pd(x, z) > 5 and all(math.hypot(x - u, z - v) > 15 for u, v in SPOTS), .7, 1.7, 3.0, sink=.4)

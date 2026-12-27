@@ -24,6 +24,11 @@ namespace FlexNyx.Gameplay.OnFoot
         public float Silk;
         public class Swing { public Anchor a; public float L, th, w, age; }
         public Swing SwingOn;
+        /// <summary>He catches a rope by himself when his hands come near it (level 1). The player only picks when to let go.</summary>
+        public bool AutoCatch;
+        /// <summary>How far a rope hangs down from its anchor when nobody is on it.</summary>
+        public const float RopeLong = 210f;
+        Anchor left; float leftT;
         public System.Action RideEnded, SwingStarted;
         public float SafeX, SafeY;
         public bool LandedOnMover;
@@ -36,7 +41,7 @@ namespace FlexNyx.Gameplay.OnFoot
             X = 120f; Y = map.groundY; VX = 0f; VY = 0f; PrevY = Y;
             OnGround = true; Hold = false; Flutter = true; CanCut = false;
             HoldT = 0f; PressT = 0f; Lift = 0f; Carry = 0f; Face = 1; Climb = null;
-            Ride = 0f; RideAge = 0f; Silk = 0f; SwingOn = null;
+            Ride = 0f; RideAge = 0f; Silk = 0f; SwingOn = null; left = null; leftT = 0f;
             SafeX = X; SafeY = Y;
         }
 
@@ -49,8 +54,9 @@ namespace FlexNyx.Gameplay.OnFoot
             if (!OnGround && Climb == null)
             {
                 Hold = true; CanCut = false;
-                var a = Silk > 0f ? NearAnchor() : null;
+                var a = Silk > 0f ? AutoCatch ? RopeAt(X, Y, 1.5f) : NearAnchor() : null;
                 if (a != null) { Attach(a); return; }
+                if (AutoCatch && Silk > 0f && SoonCaught(0.25f)) { Hold = false; return; }      // a little early: the rope is coming, keep the second jump
                 if (Flutter && Ride <= 0f) { Flutter = false; VY = Mathf.Min(VY, -t.doubleJumpSpeed); Lift = 0.45f; }
                 return;
             }
@@ -94,6 +100,8 @@ namespace FlexNyx.Gameplay.OnFoot
             LandedOnMover = false;
 
             if (Silk > 0f) Silk -= Dt;
+            if (leftT > 0f && (leftT -= Dt) <= 0f) left = null;
+            if (AutoCatch && Silk > 0f && SwingOn == null && !OnGround && Climb == null && Carry <= 0f && Ride <= 0f) { var r = RopeAt(X, Y, 1f); if (r != null) Attach(r); }
             if (SwingOn != null) { StepSwing(ax); return false; }
 
             if (Carry > 0f)
@@ -233,6 +241,20 @@ namespace FlexNyx.Gameplay.OnFoot
             return best;
         }
 
+        /// <summary>The rope his hands are near right now, or null. wide = 1.5: a press on JUMP reaches a bit further.</summary>
+        public Anchor RopeAt(float x, float y, float wide)
+        {
+            Anchor best = null; float bd = 62f * wide, hx = x + Face * 6f, hy = y - 54f;
+            foreach (var a in map.anchors)
+            {
+                if (a == left) continue; float down = Mathf.Clamp(hy - a.y, 60f, RopeLong), dx = hx - a.x, dy = hy - (a.y + down), d = Mathf.Sqrt(dx * dx + dy * dy);
+                if (d < bd) { bd = d; best = a; }
+            }
+            return best;
+        }
+        /// <summary>Would he catch a rope within this time if nothing is pressed?</summary>
+        bool SoonCaught(float time) { float x = X, y = Y, vy = VY; for (float s = 0f; s < time; s += Dt) { vy = Mathf.Min(vy + t.gravity * Dt, t.maxFallSpeed); x += VX * Dt; y += vy * Dt; if (RopeAt(x, y, 1f) != null) return true; } return false; }
+
         void Attach(Anchor a)
         {
             float hx = X, hy = Y - 40f;
@@ -247,7 +269,8 @@ namespace FlexNyx.Gameplay.OnFoot
         {
             var sw = SwingOn; if (sw == null) return;
             VX = sw.L * sw.w * Mathf.Cos(sw.th); VY = -sw.L * sw.w * Mathf.Sin(sw.th) - 120f;
-            SwingOn = null; OnGround = false;
+            if (AutoCatch && sw.w > 0f && sw.th > 0.2f) { VX = Mathf.Max(VX, 300f); VY = Mathf.Min(VY, -430f); }      // let go on the way forward: always a good jump
+            SwingOn = null; OnGround = false; left = sw.a; leftT = 0.6f;
         }
 
         void StepSwing(float pu)

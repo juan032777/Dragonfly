@@ -60,7 +60,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>In the open world: the doors swing open when you come close, and you walk through.</summary>
         void StepTrailDoors(float dt, Vector3 me)
         {
-            float a = Vector3.Distance(me, doorIn.at), b = Vector3.Distance(me, doorOut.at); StepDoors(doorIn, dt, a); StepDoors(doorOut, dt, b); var d = a < b ? doorIn : doorOut; float n = Mathf.Min(a, b); if (n > 26f) { trailAsk = 0f; return; } if (trailAsk > 0f) trailAsk -= dt;
+            StepDoorMarks(); float a = Vector3.Distance(me, doorIn.at), b = Vector3.Distance(me, doorOut.at); StepDoors(doorIn, dt, a); StepDoors(doorOut, dt, b); var d = a < b ? doorIn : doorOut; float n = Mathf.Min(a, b); if (n > 26f) { trailAsk = 0f; return; } if (trailAsk > 0f) trailAsk -= dt;
             if (!d.lit) { if (n < 9f && toastT <= 0f && mode == Mode.Walk) Toast(d == doorOut ? "Carved doors. Something opens them from the inside" : "The vines hold these doors shut"); return; }
             if (n < 22f && !toldDoor1 && d == doorIn && !Talking) { toldDoor1 = true; Toast(DoorsOpenForTesting && !save.awake ? "Level 1: Mossy Trail. The doors are open" : "The doors are open"); } if (mode == Mode.Fly && n < 10f && toastT <= 0f) Toast("Land to go in"); if (mode != Mode.Walk || mount != null) return;
             Vector3 l = Quaternion.Euler(0f, -d.yaw, 0f) * (me - d.at); if (l.z < 0.2f || l.z > 4f || Mathf.Abs(l.x) > 3.2f || l.y < -2f || l.y > 4f) return; if (TrailBeaten) { if (trailAsk <= 0f) { trailPage = d == doorIn ? 1 : 2; } return; } Through(() => EnterTrail(false));
@@ -113,7 +113,7 @@ namespace FlexNyx.Gameplay.Realm
             foreach (var f in foes) f.done = false; foreach (var b in bits) b.got = false; crack = -1f; swing = -1; toss = null; film = null; gateT = 0f; foreach (var w in waspNests) { w.down = -1f; w.view.gameObject.SetActive(true); w.view.localPosition = w.home; } foreach (var t in thorns) { t.gone = false; t.view.gameObject.SetActive(true); } foreach (var g in hiddens) { g.got = false; g.view.gameObject.SetActive(true); } ResetTumble(); toldBits = 0; endT = -1f;
             for (int i = looses.Count - 1; i >= 0; i--) if (looses[i].inside) { Destroy(looses[i].view.gameObject); looses.RemoveAt(i); } ResetGate(); ResetNest(); Light(inOut, false);
         }
-        int toldBits; bool TellOnce(int bit) { if ((toldBits & 1 << bit) != 0) return false; toldBits |= 1 << bit; return true; }
+        long toldBits; bool TellOnce(int bit) { if ((toldBits & 1L << bit) != 0) return false; toldBits |= 1L << bit; return true; }
 
         void BuildTrail()
         {
@@ -200,29 +200,12 @@ namespace FlexNyx.Gameplay.Realm
         {
             bool first = !TrailBeaten; save.trail |= TrailWon; save.trail &= ~(TrailSaved | SideBit * 3); if (save.trailBest <= 0f || trailTime < save.trailBest) save.trailBest = trailTime; int time = (int)trailTime, got = bitsGot, moths = 0; comeBack = doorOut.Spot(0f, 0f, -6.5f); comeYaw = doorOut.yaw + 180f; if (first) save.golden++;
             // The three goals. Each gives something once, all three together an outfit.
-            goalNow[0] = (save.trail & CarvingBit * 7) == CarvingBit * 7; goalNow[1] = trailTime <= TrailTarget; goalNow[2] = trailFalls == 0; for (int i = 0; i < 3; i++) { goalNew[i] = goalNow[i] && (save.trail & GoalBit << i) == 0; if (goalNew[i]) save.trail |= GoalBit << i; } if (goalNew[0]) moths = 150; if (goalNew[1]) GameState.Data.boosts.infinite++; if (goalNew[2]) save.golden++;
+            goalNow[0] = (save.trail & CarvingBit * 7) == CarvingBit * 7; goalNow[1] = trailTime <= TrailTarget; goalNow[2] = trailFalls == 0; for (int i = 0; i < 3; i++) { goalNew[i] = goalNow[i] && (save.trail & GoalBit << i) == 0; if (goalNew[i]) save.trail |= GoalBit << i; } if (goalNew[0]) moths = 150; if (goalNew[1]) moths += 100; if (goalNew[2]) save.golden++;
             goalAll = (save.trail & GoalBit * 7) == GoalBit * 7 && (save.trail & GoalBit << 3) == 0; if (goalAll) { save.trail |= GoalBit << 3; var c = GameState.Data.cosmetics; if (!c.flexSkins.Contains("sunbeam")) c.flexSkins.Add("sunbeam"); } if (moths > 0) GameState.AddMoths(moths); GameState.Save();
             Through(() => { LeaveInside(); Light(doorOut, true); doorOut.open = 1f; doorIn.ajar = doorOut.ajar = 0.25f; Vector3 at = comeBack; at.y = land.Height(at.x, at.z); StandAt(at, comeYaw); land.Update(at, true); trailAsk = 4f; fx.PlayMusic(RealmMusic, 1f); fx.Play("LevelClear", 1f); trailPage = 3; pageT = 0f; pageTime = time; pageMoths = got; pageFirst = first; });
         }
-        const int GoalBit = 8192; const float TrailTarget = 480f; readonly bool[] goalNow = new bool[3], goalNew = new bool[3]; bool goalAll; int pageTime, pageMoths; float pageT; bool pageFirst; static readonly string[] GoalPrize = { "150 moths", "A Lightning Jar", "A golden heart" };
+        const int GoalBit = 8192; const float TrailTarget = 480f; readonly bool[] goalNow = new bool[3], goalNew = new bool[3]; bool goalAll; int pageTime, pageMoths; float pageT; bool pageFirst; static readonly string[] GoalPrize = { "150 moths", "100 moths", "A golden heart" };
         static string Clock_(float t) => $"{(int)t / 60}:{(int)t % 60:00}";
 
-        /// <summary>1 and 2: a beaten door asks where you want to go. 3: level 1 is done.</summary>
-        void TrailPage(float w, float h)
-        {
-            GUI.color = new Color(0.01f, 0.06f, 0.05f, 0.80f); GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture); GUI.color = Color.white; bool done = trailPage == 3; float x = w * 0.5f, y = Mathf.Max(Top + 4f, h * 0.5f - (done ? 285f : 210f)); big.fontSize = 34; Label(new Rect(0f, y, w, 46f), done ? "Level 1 complete!" : "The carved doors", big, new Color(0.75f, 1f, 0.8f)); y += 48f;
-            if (done)
-            {
-                pageT += Time.unscaledDeltaTime * 0.5f; bool wide = Wide && h < 460f; float cw = Mathf.Min(w - 28f, 360f), cx = wide ? w * 0.5f - cw - 8f : x - cw * 0.5f; Label(new Rect(20f, y, w - 40f, 26f), "Mossy Trail to Hollow Tree Run", mid, new Color(1f, 0.93f, 0.75f)); y += 38f; float top = y;
-                for (int i = 0; i < 3; i++)
-                {
-                    var r = new Rect(cx, y, cw, 62f); bool had = (save.trail & GoalBit << i) != 0, now = goalNow[i], show = pageT > 0.5f + i * 0.45f; Box(r, now && show ? new Color(0.13f, 0.36f, 0.24f) : new Color(0.12f, 0.2f, 0.3f)); TouchHud.Disc(r.x + 31f, r.center.y, 19f, had && show ? new Color(0.95f, 0.7f, 0.15f) : new Color(0.2f, 0.28f, 0.38f), new Color(1f, 1f, 1f, 0.9f)); if (had && show) GoalIcon(3, new Vector2(r.x + 31f, r.center.y), 32f);
-                    string name = i == 0 ? $"All 3 carvings:  {Count(save.trail / CarvingBit & 7)} of 3" : i == 1 ? $"Under {Clock_(TrailTarget)}:  {Clock_(pageTime)}" : trailFalls == 0 ? "No falls:  clean!" : $"No falls:  fell {trailFalls} time" + (trailFalls == 1 ? "" : "s"); words.fontSize = 17; words.alignment = TextAnchor.MiddleLeft; Plain(new Rect(r.x + 62f, r.y + 8f, cw - 66f, 24f), name, words, Color.white); note.fontSize = 13; note.alignment = TextAnchor.UpperLeft; Plain(new Rect(r.x + 62f, r.y + 34f, cw - 66f, 20f), goalNew[i] ? "You won: " + GoalPrize[i] : had ? "Prize already won" : "Prize: " + GoalPrize[i], note, goalNew[i] ? new Color(1f, 0.85f, 0.4f) : new Color(0.75f, 0.87f, 0.97f)); y += 69f;
-                }
-                if (wide) { y = top; x = w * 0.5f + cw * 0.5f + 8f; cx = w * 0.5f + 8f; } { var r = new Rect(cx, y, cw, 62f); bool all = (save.trail & GoalBit << 3) != 0; Box(r, all ? new Color(0.45f, 0.32f, 0.08f) : new Color(0.12f, 0.2f, 0.3f)); TouchHud.Disc(r.x + 31f, r.center.y, 19f, all ? new Color(1f, 0.78f, 0.2f) : new Color(0.2f, 0.28f, 0.38f), Color.white); words.fontSize = 17; words.alignment = TextAnchor.MiddleLeft; Plain(new Rect(r.x + 62f, r.y + 8f, cw - 66f, 24f), "All three marks", words, Color.white); Plain(new Rect(r.x + 62f, r.y + 34f, cw - 66f, 20f), all ? goalAll ? "New outfit: Sunbeam! Look in your Bag" : "You have the Sunbeam outfit" : "Prize: a new outfit for Flex", note, all ? new Color(1f, 0.85f, 0.4f) : new Color(0.75f, 0.87f, 0.97f)); y += 72f; }
-                Label(new Rect(cx, y, cw, 24f), $"{pageMoths} moths" + (pageFirst ? "  ·  first time: a golden heart" : $"  ·  best time {Clock_(save.trailBest)}"), mid, new Color(1f, 0.93f, 0.75f)); y += 34f; Label(new Rect(cx, y, cw, 44f), "The doors stay open now. They are a shortcut between the two places.", mid, new Color(0.85f, 0.95f, 0.85f)); y += 58f; if (Btn(x, y, "Back to the forest", new Color(0.27f, 0.7f, 0.4f))) { trailPage = 0; trailAsk = 4f; } return;
-            }
-            y += 26f; var go = trailPage == 1 ? doorOut : doorIn; { string t = ""; for (int i = 0; i < 3; i++) t += (i > 0 ? "\n" : "") + new[] { $"All 3 carvings ({Count(save.trail / CarvingBit & 7)} of 3)", $"Under {Clock_(TrailTarget)} (best {Clock_(save.trailBest)})", "No falls" }[i] + ((save.trail & GoalBit << i) != 0 ? ":  done" : ":  open"); Label(new Rect(20f, y - 20f, w - 40f, 76f), t, mid, new Color(1f, 0.93f, 0.75f)); y += 66f; } if ((save.trail & (TrailSaved | SideBit * 3)) != 0) { if (Btn(x, y, "Go on where you were", new Color(0.85f, 0.6f, 0.18f))) { trailPage = 0; Through(() => EnterTrail(false)); } y += 62f; } if (Btn(x, y, "Play level 1", new Color(0.27f, 0.7f, 0.4f))) { trailPage = 0; Through(() => EnterTrail(true)); } y += 62f; if (Btn(x, y, trailPage == 1 ? "Shortcut: Hollow Tree Run" : "Shortcut: Mossy Trail", new Color(0.55f, 0.38f, 0.88f))) { trailPage = 0; Through(() => { Vector3 at = go.Spot(0f, 0f, -6.5f); at.y = land.Height(at.x, at.z); go.open = 1f; StandAt(at, go.yaw + 180f); land.Update(at, true); trailAsk = 4f; }); } y += 62f; if (Btn(x, y, "Stay here", new Color(0.3f, 0.38f, 0.5f))) { trailPage = 0; trailAsk = 5f; Vector3 back = (trailPage == 1 ? doorIn : go == doorIn ? doorOut : doorIn).Spot(0f, 0f, -3f); }
-        }
     }
 }

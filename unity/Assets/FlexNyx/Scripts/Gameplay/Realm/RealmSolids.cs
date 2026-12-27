@@ -124,7 +124,7 @@ namespace FlexNyx.Gameplay.Realm
             if (p.y < Ground(p.x, p.z)) return true; if (trail != null && trail.Solid(p)) return true; var l = Near(posts, p.x, p.z);
             if (l != null) foreach (var s in l) if (s.r > thin && p.y > s.y0 && p.y < s.y1 && (p.x - s.x) * (p.x - s.x) + (p.z - s.z) * (p.z - s.z) < s.r * s.r) return true;
             var n = Near(decks, p.x, p.z);
-            if (n != null) foreach (var d in n) if (d.thick > 0.6f && Over(d, p.x, p.z, 0f, out float y) && p.y < y && p.y > y - d.thick) return true;
+            if (n != null) foreach (var d in n) if (!d.soft && d.thick > 0.6f && Over(d, p.x, p.z, 0f, out float y) && p.y < y && p.y > y - d.thick) return true;
             if (LogAt(p.x, p.z, out float side, out float axis)) { float r = Mathf.Sqrt(side * side + (p.y - axis) * (p.y - axis)); if (r > log.inner - 0.2f && r < log.outer) return true; }
             return false;
         }

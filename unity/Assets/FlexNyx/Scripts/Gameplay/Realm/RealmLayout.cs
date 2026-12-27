@@ -12,7 +12,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>An upright post or trunk you can't walk or fly through.</summary>
         [System.Serializable] public class Solid { public float x, z, r, y0, y1; }
         /// <summary>Something flat to stand on. a, b = half sizes; box: y at one end, y2 at the other (stairs). thick = solid that far down.</summary>
-        [System.Serializable] public class Deck { public string kind; public float x, z, y, a, b, yaw, y2, bounce, thick; }
+        [System.Serializable] public class Deck { public string kind; public float x, z, y, a, b, yaw, y2, bounce, thick; [System.NonSerialized] public bool soft; }
         [System.Serializable] public class Log { public float x0, y0, z0, x1, y1, z1, inner, outer; }
         [System.Serializable] public class Moss { public float a, b, top, sink, headZ, headA, headB, headTop; }
         [System.Serializable] public class Spot { public float x, z, yaw; }

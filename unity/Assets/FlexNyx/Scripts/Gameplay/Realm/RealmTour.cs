@@ -1,0 +1,49 @@
+#if UNITY_EDITOR
+using System.IO;
+using UnityEngine;
+
+namespace FlexNyx.Gameplay.Realm
+{
+    /// <summary>
+    /// Pictures for checking, only in the editor: reads Builds/shots/tour.txt when F6 is pressed and does what it says, line by line. side x h lantern · foot z x · air x y z ·
+    /// go x z · wait s · stick x y s · jump · hold s · fire s · gold · act · shot name · call Method · skip s. Drives the game the way the test player does.
+    /// </summary>
+    public partial class RealmLevel
+    {
+        string[] trip; int tripAt; float tripWait; Vector2 tripStick; float tripStickT, tripFire, tripHold, tripItem; bool tripJump, tripAct; int tripSwing;
+        void StepTour(float dt)
+        {
+            var kb = UnityEngine.InputSystem.Keyboard.current; if (kb != null && kb.f6Key.wasPressedThisFrame && File.Exists("Builds/shots/tour.txt")) { trip = File.ReadAllLines("Builds/shots/tour.txt"); tripAt = 0; tripWait = 0.2f; Debug.Log("[Tour] on"); }
+            if (trip == null) return; float real = Time.unscaledDeltaTime; if (tripStickT > 0f) tripStickT -= real; if (tripFire > 0f) tripFire -= real; if (tripHold > 0f) tripHold -= real; if (tripItem > 0f) tripItem -= real; input.Drive(tripStickT > 0f ? tripStick : Vector2.zero, Vector2.zero, tripFire > 0f, tripHold > 0f, tripJump, tripAct, false); input.DriveItem(tripItem > 0f); tripJump = tripAct = false;
+            tripWait -= real; int most = 0; while (trip != null && tripWait <= 0f && most++ < 20)
+            {
+                if (tripAt >= trip.Length) { trip = null; Debug.Log("[Tour] done"); return; } var w = trip[tripAt++].Trim().Split(' '); float F(int i, float or = 0f) => i < w.Length && float.TryParse(w[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : or;
+                switch (w[0])
+                {
+                    case "side": if (place != Place.Trail) { EnterTrail(true); film = null; glance = 0f; } LeaveSide(); hearts = maxHearts; halfGone = false; { int lit = (int)F(3, 1f); point = new Point_ { at = SW(F(1), F(2)), side = lit }; EnterSide(lit, F(1), F(2)); } break;
+                    case "foot": if (place != Place.Trail) { EnterTrail(true); film = null; glance = 0f; } LeaveSide(); route.flying = false; route.minZ = -999f; route.maxZ = 9999f; { Vector3 p = TRP(TrailRoute.OnWay(F(1), F(2))); StandAt(p, F(3)); point = new Point_ { at = p }; checkpoint = lastDry = p; } break;
+                    case "air": if (place != Place.Trail) { EnterTrail(true); film = null; glance = 0f; } LeaveSide(); point = new Point_ { at = TL(F(1), F(2), F(3)), fly = true }; FlyAt(point.at, 0f); break;
+                    case "go": if (place != Place.Out) LeaveInside(); { Vector3 p = new Vector3(F(1), 0f, F(2)); p.y = solids.Floor(p.x, p.z, land.Height(p.x, p.z) + F(4, 3f)); StandAt(p, F(3)); land.Update(p, true); } break;
+                    case "wait": tripWait = F(1); break;
+                    case "stick": tripStick = new Vector2(F(1), F(2)); tripStickT = F(3); break;
+                    case "jump": tripJump = true; tripHold = F(1, 0.15f); tripWait = 0.02f; break;
+                    case "hold": tripHold = F(1); break;
+                    case "fire": tripFire = F(1); break;
+                    case "item": tripItem = F(1, 0.1f); break;
+                    case "swing": if (sf == null || sf.SwingOn == null || sf.SwingOn.w <= 0f || sf.SwingOn.th < 0.6f) { if (F(1) <= 0f || tripSwing++ < 400) { tripAt--; tripWait = 0.01f; break; } } tripSwing = 0; tripJump = true; tripWait = 0.02f; break;
+                    case "act": tripAct = true; tripWait = 0.02f; break;
+                    case "speed": Time.timeScale = F(1, 1f); break;
+                    case "safe": noHurt = F(1) > 0f; break;
+                    case "shot": ScreenCapture.CaptureScreenshot("Builds/shots/t_" + w[1] + ".png"); tripWait = 0.1f; break;
+                    case "note": Debug.Log($"[Tour] {string.Join(" ", w)} side {(sideOn ? SX : 0f):0},{(sideOn ? SH : 0f):0} me {Me} hearts {hearts} mode {mode}"); break;
+                    case "call": { var m = GetType().GetMethod(w[1], System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance); if (m == null) { Debug.LogWarning("[Tour] no " + w[1]); break; } var ps = m.GetParameters(); var a = new object[ps.Length]; for (int i = 0; i < a.Length; i++) a[i] = ps[i].ParameterType == typeof(float) ? F(2 + i) : ps[i].ParameterType == typeof(int) ? (int)F(2 + i) : ps[i].ParameterType == typeof(bool) ? F(2 + i) > 0f : ps[i].ParameterType == typeof(string) ? (2 + i < w.Length ? w[2 + i] : null) : ps[i].HasDefaultValue ? ps[i].DefaultValue : null; m.Invoke(this, a); break; }
+                    case "set": { var f = GetType().GetField(w[1], System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance); if (f != null) f.SetValue(this, f.FieldType == typeof(float) ? F(2) : f.FieldType == typeof(int) ? (int)F(2) : (object)(F(2) > 0f)); break; }
+                    case "acorn": sm.acornX = TrailSideMap.PlateX - 40f; sm.acornH = 40f; acornV = 60f; break;
+                    case "plug": foreach (var l in sm.lights) if (Mathf.Abs(l.x - F(1)) < 5f) OpenLight(l); break;
+                }
+            }
+        }
+    }
+}
+
+#endif
