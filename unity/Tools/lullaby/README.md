@@ -3,6 +3,7 @@
 - `index.html`: the screen (start, hum, result, tap). Online for testing at flexnyx-test1/hum/.
 - `Lullaby.jslib`: shows that screen over the Unity web game and returns the tune. NOT tried in Unity yet.
 - Checked: `humtest` with 14 made-up hummed tunes (off key, wobbly, noisy, joined up): every note right. The page was run in Chrome with a pretend microphone. NOT checked on an iPhone by Claude; P tests that.
+- Dec 27: on P's iPhone the original was silent and humming never opened, although the mic was on. The page waited for Web Audio, which never started there (the exact reason isn't proven). Now the tune plays as a sound file, and a second recorder (MediaRecorder) catches the hum if Web Audio doesn't start. Checked in Chrome with Web Audio blocked on purpose: both work. When these two files change, copy them to `hum/` on the test site too; no Unity build is needed.
 
 ## The tune, as saved
 `{"v":1,"own":true,"split":7,"notes":[[midi,start,length],...]}` seconds, home note D (same key as the game's music), 3 to 24 notes. `split`: Nyx's half is notes 0 to split-1, the player's half is the rest. The original is `Lullaby.ORIGINAL`.

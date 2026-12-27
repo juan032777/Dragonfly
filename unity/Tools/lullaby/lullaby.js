@@ -82,21 +82,56 @@
     var L = song.notes[b - 1]; return L[1] + L[2] - t0;
   }
 
-  // ------------------------------------------------------------ the microphone
-  /** Must be called from a tap. level(rms, midi or 0) runs while recording. Resolves to { samples, rate }. The mic is switched off again before it resolves, so the phone gives the game its full sound back. */
-  function record(seconds, level) {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('no microphone here'));
-    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (stream) {
-      var ac = new (root.AudioContext || root.webkitAudioContext)(); return Promise.resolve(ac.resume()).then(function () {
-        return new Promise(function (done) {
-          var src = ac.createMediaStreamSource(stream), sp = ac.createScriptProcessor(2048, 1, 1), mute = ac.createGain(), parts = [], n = 0, over = false; mute.gain.value = 0;
-          function finish() { if (over) return; over = true; sp.onaudioprocess = null; src.disconnect(); sp.disconnect(); stream.getTracks().forEach(function (t) { t.stop(); }); var x = new Float32Array(n), at = 0; parts.forEach(function (p) { x.set(p, at); at += p.length; }); parts = null; var rate = ac.sampleRate; Promise.resolve(ac.close()).catch(function () { }).then(function () { done({ samples: x, rate: rate }); }); }
-          sp.onaudioprocess = function (e) { var d = new Float32Array(e.inputBuffer.getChannelData(0)); parts.push(d); n += d.length; if (level) { var R = 11025, y = downsample(d, ac.sampleRate, R), w = Math.min(260, y.length - 160), p = w > 100 ? pitchAt(y, 0, R, w, 147, 10) : { f: 0, rms: 0 }; level(p.rms, p.f && p.rms > 0.004 ? midi(p.f) : 0); } if (n >= seconds * ac.sampleRate) finish(); };
-          src.connect(sp); sp.connect(mute); mute.connect(ac.destination); record.stop = finish;
-        });
-      });
+  /** iPhone: web sound is silent when the phone is in silent mode, unless the page says it plays music. 'playback', 'play-and-record' (while the mic is on) or 'auto'. */
+  function session(type) { try { if (root.navigator && root.navigator.audioSession) root.navigator.audioSession.type = type; } catch (e) { } }
+  /** The same music box as numbers, 22,050 a second, echo included. */
+  function render(song, which) {
+    var R = 22050, a = which === 'second' ? song.split : 0, b = which === 'first' ? song.split : song.notes.length, t0 = song.notes[a][1], L = song.notes[b - 1], n = Math.ceil((L[1] + L[2] - t0 + 2.2) * R), x = new Float32Array(n), P = [[1, 0.5, 1.4], [2, 0.22, 0.7], [5.4, 0.12, 0.28]], i, k;
+    for (i = a; i < b; i++) P.forEach(function (p) {
+      var w = 2 * Math.PI * 440 * Math.pow(2, (song.notes[i][0] + 12 - 69) / 12) * p[0] / R, at = Math.round((song.notes[i][1] - t0 + 0.08) * R), up = Math.round(0.004 * R), len = Math.round(p[2] * R), fall = Math.pow(0.0001 / p[1], 1 / (len - up)), v = p[1];
+      for (var j = 0; j < len && at + j < n; j++) { if (j > up) v *= fall; x[at + j] += Math.sin(w * j) * (j < up ? p[1] * j / up : v) * 0.55; }
     });
+    var d = Math.round(0.27 * R), e = new Float32Array(n); for (k = d; k < n; k++) e[k] = x[k - d] + 0.34 * e[k - d]; var top = 0; for (k = 0; k < n; k++) { x[k] += 0.30 * e[k]; top = Math.max(top, Math.abs(x[k])); } if (top > 0.95) for (k = 0; k < n; k++) x[k] *= 0.95 / top;
+    return { rate: R, samples: x };
   }
-  var api = { ORIGINAL: ORIGINAL, hear: hear, tune: tune, fromSamples: fromSamples, fromTaps: fromTaps, play: play, ding: ding, record: record };
+  function wav(song, which) {
+    var q = render(song, which), n = q.samples.length, v = new DataView(new ArrayBuffer(44 + n * 2)), t = function (o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    t(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, q.rate, true); v.setUint32(28, q.rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); t(36, 'data'); v.setUint32(40, n * 2, true); for (var i = 0; i < n; i++) v.setInt16(44 + i * 2, q.samples[i] * 32767, true); return v.buffer;
+  }
+
+  // ------------------------------------------------------------ the microphone
+  /** Must be called from a tap. level(rms, midi or 0) runs while recording, first with (0, 0) the moment the mic opens. Resolves to { samples, rate }.
+   *  Two recorders run side by side: Web Audio (gives the live meter) and MediaRecorder. On an iPhone, Web Audio may never start; the other one still gets the tune. */
+  function record(seconds, level) {
+    var md = root.navigator.mediaDevices, AC = root.AudioContext || root.webkitAudioContext, ac = null; if (!md || !md.getUserMedia) return Promise.reject(new Error('no microphone here'));
+    session('play-and-record'); try { ac = new AC(); var q = ac.resume(); if (q && q.catch) q.catch(function () { }); } catch (e) { ac = null; }   // inside the tap, before the question about the mic
+    return md.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (stream) {
+      return new Promise(function (done, fail) {
+        var parts = [], n = 0, over = false, src = null, sp = null, mr = null, bits = [], began = performance.now(), timer = 0;
+        function quiet() { stream.getTracks().forEach(function (t) { t.stop(); }); if (ac && ac.state !== 'closed') try { var c = ac.close(); if (c && c.catch) c.catch(function () { }); } catch (e) { } session('playback'); }
+        function finish() {
+          if (over) return; over = true; clearTimeout(timer); if (sp) { sp.onaudioprocess = null; src.disconnect(); sp.disconnect(); }
+          var rate = ac ? ac.sampleRate : 44100, want = (performance.now() - began) / 1000;
+          function live() { quiet(); var x = new Float32Array(n), at = 0; parts.forEach(function (p) { x.set(p, at); at += p.length; }); parts = null; done({ samples: x, rate: rate, how: 'live' }); }
+          if (n > 0.8 * want * rate || !mr) { if (mr) try { mr.ondataavailable = mr.onstop = null; mr.stop(); } catch (e) { } live(); return; }
+          var sent = false, go = function () { if (sent) return; sent = true; quiet(); decode(new Blob(bits, { type: mr.mimeType || 'audio/mp4' })).then(done, fail); }; mr.onstop = go; try { mr.stop(); } catch (e) { go(); } setTimeout(go, 1500);
+        }
+        try { if (root.MediaRecorder) { mr = new root.MediaRecorder(stream); mr.ondataavailable = function (e) { if (e.data && e.data.size) bits.push(e.data); }; mr.start(); } } catch (e) { mr = null; }
+        if (ac) try {
+          src = ac.createMediaStreamSource(stream); sp = ac.createScriptProcessor(2048, 1, 1); var mute = ac.createGain(); mute.gain.value = 0;
+          sp.onaudioprocess = function (e) { var d = new Float32Array(e.inputBuffer.getChannelData(0)); parts.push(d); n += d.length; if (level) { var R = 11025, y = downsample(d, ac.sampleRate, R), w = Math.min(260, y.length - 160), p = w > 100 ? pitchAt(y, 0, R, w, 147, 10) : { f: 0, rms: 0 }; level(p.rms, p.f && p.rms > 0.004 ? midi(p.f) : 0); } };
+          src.connect(sp); sp.connect(mute); mute.connect(ac.destination);
+        } catch (e) { src = sp = null; }
+        record.stop = finish; timer = setTimeout(finish, seconds * 1000); if (level) level(0, 0);
+      });
+    }).catch(function (e) { if (ac && ac.state !== 'closed') try { ac.close(); } catch (x) { } session('playback'); throw e; });
+  }
+  /** A recorded file to samples. An offline context needs no tap and no running sound. */
+  function decode(blob) {
+    return new Promise(function (ok, no) { var f = new FileReader(); f.onload = function () { ok(f.result); }; f.onerror = function () { no(f.error); }; f.readAsArrayBuffer(blob); }).then(function (buf) {
+      return new Promise(function (ok, no) { var O = root.OfflineAudioContext || root.webkitOfflineAudioContext, o = new O(1, 44100, 44100), p = o.decodeAudioData(buf, ok, no); if (p && p.then) p.then(ok, no); });
+    }).then(function (b) { return { samples: new Float32Array(b.getChannelData(0)), rate: b.sampleRate, how: 'file' }; });
+  }
+  var api = { ORIGINAL: ORIGINAL, hear: hear, tune: tune, fromSamples: fromSamples, fromTaps: fromTaps, play: play, ding: ding, session: session, render: render, wav: wav, record: record };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Lullaby = api;
 })(typeof window !== 'undefined' ? window : this);
