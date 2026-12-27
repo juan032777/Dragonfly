@@ -358,6 +358,8 @@ ADV = {'StormStone': stormstone, 'StormMark': stormmark, 'SnipeTower': tower, 'T
        'GiantHead': gianthead, 'GiantEye': gianteye, 'GiantTorso': gianttorso, 'GiantArm': giantarm, 'GiantHand': gianthand, 'GiantLeg': giantleg, 'MoonMark': moonmark, 'MoonLit': moonlit, 'StoneFace': stoneface, 'MoonBridge': moonbridge, 'BigFrog': bigfrog, 'BigFrogJaw': bigfrogjaw, 'FrogParty': frogparty, 'Pike': pike, 'PikeJaw': pikejaw, 'BubbleFlower': bubbleflower, 'Kelp': kelp, 'OwlEgg': owlegg, 'Knot': knot, 'Perch': perch,
        'Scooter': scooter, 'Meteor': meteor, 'Bell': bell, 'BellPost': bellpost, 'WaveWall': wavewall, 'Drawing': drawing, 'DigMark': digmark, 'HeartPiece': heartpiece, 'Beacon': beacon, 'BubbleGun': bubblegun, 'AcornGun': acorngun, 'StormGun': stormgun, 'GunRack': gunrack, 'CrabCave': crabcave, 'CrabTide': crabtide, 'CrabWall': crabwall, 'CrabSlab': crabslab, 'SeaTreasure': seatreasure}
 ADV.update(TRAIL); ADV.update(SIDE)
+# the new termites (props_termite.py, Dec 27)
+P.COL.update({'tcream': '#f6e6bf', 'tband': '#d9b26c', 'thead': '#f08a2c', 'thead2': '#ffa948', 'tjaw': '#5a3020', 'shead': '#a83f1c'})      # the palette holds 256 names and is nearly full: everything else uses old colours
 if __name__ == '__main__':
     out, pal = sys.argv[1:3]; only = sys.argv[3].split(',') if len(sys.argv) > 3 else None; P.NAMES[:] = list(P.COL); P.write_palette(pal); rep = {}
     for i, (name, fn) in enumerate(ADV.items()):
