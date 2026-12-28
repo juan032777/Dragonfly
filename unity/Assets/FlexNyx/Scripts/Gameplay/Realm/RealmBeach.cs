@@ -1,0 +1,122 @@
+using System.Collections.Generic;
+using FlexNyx.Gameplay.Hub;
+using FlexNyx.Save;
+using UnityEngine;
+
+namespace FlexNyx.Gameplay.Realm
+{
+    /// <summary>
+    /// Level 2, Tropical Beach (claude/level-2-final-plan.md; built in the parts of claude/level-2-build-parts.md). Build part 2 is here: the driftwood doors in the open world and
+    /// the scene that opens them after level 1, going in and out, and the beach up to the first lantern. Then a small "To be continued" page.
+    /// The shape is in BeachRoute.cs, the look in RealmBeachLook.cs, crabs, gulls and Tumble's ring in RealmBeachLife.cs.
+    /// </summary>
+    public partial class RealmLevel
+    {
+        // ---------------------------------------------------------------- how it feels: change these
+
+        /// <summary>Seconds of the first view; how strong an umbrella throws him (14 = about 5 m, 6 with JUMP held); how high its top stands over the sand; how wide it is.</summary>
+        const float BeachFilm = 5.6f, BrollyUp = 14f, BrollyTop = 1.7f, BrollyWide = 2.7f;
+        /// <summary>The umbrellas: z, metres to the side of the middle, colour (0 blue, 1 yellow, 2 red), how strong, on a ledge this high (0 = on the sand).</summary>
+        static readonly float[][] Brollies = { new[] { 57f, 4.5f, 1f, 14f, 0f }, new[] { 70.5f, 9.6f, 0f, 14.5f, 1f }, new[] { 106.2f, 1.5f, 2f, 14.5f, 0f }, new[] { 143f, -1f, 1f, 16f, 0f } };
+        /// <summary>The ledges beside the path: z, side, height of the top above the sand there, size, turned.</summary>
+        static readonly float[][] Ledges = { new[] { 67f, 10f, 5.2f, 1.05f, 0f }, new[] { 82f, 10.5f, 10.2f, 0.95f, 40f } };
+
+        // ---------------------------------------------------------------- the doors in the open world
+
+        const int BeachSaved = 1, BeachWon = 2, BeachSeen = 64, BeachPlayed = 128; Doors beachIn, beachBack; float beachAsk; bool toldDoor2; bool BeachOpen => TrailBeaten && (save.doorsSeen & 4) != 0;
+        void SetUpBeach()
+        {
+            // A spot looked up on the map: flat, no palm in front of it, a few steps from the beach's lantern, the sea behind.
+            Vector3 at = new Vector3(-358f, 0f, -406f); at.y = land.Height(at.x, at.z); beachIn = MakeDoors(at, 195f, null, true, "Beach"); foreach (var b in breaks.ToArray()) { Vector3 l = Quaternion.Euler(0f, -beachIn.yaw, 0f) * (b.mid - at); if (Mathf.Abs(l.x) < 10f && l.z > -14f && l.z < 5f) { plants.Show(b.item, false); breaks.Remove(b); } } Light(beachIn, BeachOpen);
+        }
+        void StepBeachDoors(float dt, Vector3 me)
+        {
+            // Level 1 is beaten: once, as soon as they are outside again and nothing else is going on, the driftwood doors wake up.
+            if (TrailBeaten && !beachIn.lit && (save.doorsSeen & 4) == 0 && doorsSoon <= 0f && trailPage == 0 && !changeBack && !Talking && fightT <= 0f && film == null && !Racing && ride == null && mount == null && trailAsk < 3.4f) { doorsNext = 1; doorsSoon = 1.4f; }
+            float n = Vector3.Distance(me, beachIn.at); StepDoors(beachIn, dt, n); if (n > 26f) { beachAsk = 0f; return; } if (beachAsk > 0f) beachAsk -= dt; if (!beachIn.lit) { if (n < 9f && toastT <= 0f && mode == Mode.Walk) Toast("Kelp and sand hold these doors shut"); return; }
+            if (n < 22f && !toldDoor2 && !Talking) { toldDoor2 = true; Toast("Level 2: Tropical Beach. The doors are open"); } if (mode == Mode.Fly && n < 10f && toastT <= 0f) Toast("Land to go in"); if (mode != Mode.Walk || mount != null || beachAsk > 0f) return;
+            Vector3 l = Quaternion.Euler(0f, -beachIn.yaw, 0f) * (me - beachIn.at); if (l.z < 0.2f || l.z > 4f || Mathf.Abs(l.x) > 3.2f || l.y < -2f || l.y > 4f) return; Through(() => EnterBeach(false));
+        }
+        /// <summary>What they say when level 2 opens (drafts).</summary>
+        void StoryAfterBeachDoors() { Say("Flex", "Doors made of driftwood?"); Say("Nyx", "And I can smell the sea."); }
+
+        // ---------------------------------------------------------------- going in and out
+
+        GameObject beachRoot; BeachRoute shore; int beachFalls; bool beachLamp; Transform beachLight; Vector3 beachDry; float beachDryYaw, beachT; Vector3 BP(Vector3 local) => BeachRoute.O + local; Vector3 BeachMe => Me - BeachRoute.O;
+        void EnterBeach(bool fresh)
+        {
+            teach = null; EndJar(); Hush(); if (place != Place.Out) LeaveInside(); if (gunner != null) OffCannon(); place = Place.Beach; paused = false; DropLoad(); DropRide(); greys.shots.ForEach(s => s.on = false); while (beasts.Count > 0) { var b = beasts[0]; if (b.nest != null) b.nest.here = false; Forget(b); } while (souls.Count > 0) RemoveSoul(souls[0]); foreach (var v in pals) PutAway(v); pals.Clear(); lamps.Clear();
+            foreach (var g in greys.all) { onHold.Add(g); if (views.TryGetValue(g, out var gv)) { gv.root.gameObject.SetActive(false); gv.beam.enabled = false; if (gv.glow != null) gv.glow.enabled = false; } } greys.all.Clear(); comeBack = beachIn.Spot(0f, 0f, -7f); comeYaw = beachIn.yaw + 180f; if (shore == null) shore = new BeachRoute(); solids.beach = shore; ceilingWas = tuning.ceiling; tuning.ceiling = 1400f; if (beachRoot == null) BuildBeach(); beachRoot.SetActive(true); ResetBeach(); SaveGuns(); BeachSky(); fx.PlayMusic("BeachDay", 1f);
+            bool later = !fresh && (save.beach & BeachSaved) != 0; if (!later) save.beach &= ~BeachSaved; beachT = later ? save.beachClock : 0f; beachFalls = later ? save.beachSlips : 0; if (later) { LightBeachLamp(false); point = new Point_ { at = BP(BeachRoute.On(LampZ + 1f)), yaw = 0f }; checkpoint = beachDry = point.at; StandAt(point.at, 0f); Toast("On from the lantern"); } else { point = new Point_ { at = BP(BeachRoute.On(2f)), yaw = 0f }; checkpoint = beachDry = point.at; StandAt(point.at, 0f); FilmBeach(); }
+        }
+        void LeaveBeach()
+        {
+            if (beachRoot == null || solids.beach == null) return; EndJar(); foreach (var g in onHold) { greys.all.Add(g); if (views.TryGetValue(g, out var gv)) gv.root.gameObject.SetActive(true); } onHold.Clear(); solids.beach = null; tuning.ceiling = ceilingWas; ClearBeachLife(); beachRoot.SetActive(false); film = null; toss = null; walk.runSpeed = RunSpeeds[save.runSpeed]; flexView.gameObject.SetActive(true); Clock_();
+        }
+        void ResetBeach() { foreach (var b in bits) b.got = false; foreach (var g in hiddens) { g.got = false; g.view.gameObject.SetActive(true); } film = null; toss = null; swing = -1; climbing = false; halfGone = false; beachLamp = false; beachLight.gameObject.SetActive(false); foreach (var b in brollies) b.t = 9f; ResetBeachLife(); }
+
+        // ---------------------------------------------------------------- the order of things
+
+        const float LampZ = 168f;
+        void StepBeach(float dt, Vector3 l, bool foot)
+        {
+            beachT += dt; save.beachClock = beachT; save.beachSlips = beachFalls; Vector3 me = Me; BeachSky(); DrawBits(me, dt); StepFinds_(dt, me); StepPrize(dt); StepBrollies(dt, me); StepBeachLife(dt, l, foot);
+            // The camera turns along the beach by itself while he runs on; never while he's in the air or right after you turned the view.
+            if (lookWait > 0f) lookWait -= dt; if (input.Looking) lookWait = 3f; if (foot && lookWait <= 0f && walk.OnGround && input.Steer.y > 0.35f && Mathf.Abs(input.Steer.x) < 0.6f && !Aiming) { Vector3 on = BeachRoute.On(l.z + 12f) - BeachRoute.On(l.z - 1f); camYaw = Mathf.MoveTowardsAngle(camYaw, Mathf.Atan2(on.x, on.z) * Mathf.Rad2Deg, 45f * dt); }
+            if (foot && walk.OnGround && l.y > 0.25f) { BeachRoute.Way(l.z, out float cx, out _, out float w); if (l.x > cx - w - 2f) { beachDry = walk.Position; beachDryYaw = camYaw; } }
+            if (foot && l.y < BeachRoute.Deep && inBlack == null) { fx.Burst(new Vector3(me.x, BeachRoute.O.y + 0.1f, me.z), new Color(0.7f, 0.95f, 1f), 22, 4f, 0.4f, 0.7f); fx.Play("Whoosh", 0.8f); if (BeachFall()) { Toast("Splash! Nyx pulls you out"); StartRescue(beachDry); } return; }
+            if (foot && l.z > 97f && l.z < 111f && walk.OnGround && TellOnce(40)) { tip = "Jump on the umbrella!"; tipT = 4f; }
+            if (!beachLamp && Vector3.Distance(me, BP(LampAt)) < 7f) { LightBeachLamp(true); point = new Point_ { at = BP(BeachRoute.On(LampZ + 1f)), yaw = 0f }; checkpoint = point.at; if (hearts < maxHearts || halfGone) { halfGone = false; hearts = maxHearts; heartShake = 0.4f; } save.beach |= BeachSaved; GameState.Save(); Say("Nyx", "See the castle? Somebody lives there."); Say("Flex", "Somebody with a lot of buckets."); }
+            if (foot && beachLamp && l.z > BeachRoute.EndZ && walk.OnGround && inBlack == null && !Talking) BeachToBeContinued();
+        }
+        static readonly Vector3 LampAt = BeachRoute.On(LampZ, 5.5f);
+        void LightBeachLamp(bool show) { beachLamp = true; beachLight.gameObject.SetActive(true); if (!show) return; fx.Play("Chime", 1f); fx.Play("Star", 0.6f); fx.Burst(BP(LampAt) + Vector3.up * 1.8f, new Color(1f, 0.75f, 0.35f), 50, 5f, 0.35f, 1f); Toast("Lantern lit. You go on from here"); }
+        /// <summary>Into the deep water: half a heart on Normal, a whole one on Hard, nothing on Easy. False when that was the last one.</summary>
+        bool BeachFall()
+        {
+            save.beachSlips = ++beachFalls; if (noHurt || Difficulty.Level == 0) return true; heartShake = 0.5f; fx.Play("Hurt", 0.6f); if (Difficulty.Level == 1 && !halfGone) { halfGone = true; return true; } halfGone = false; hearts--; save.heartsLost++; if (hearts > 0 || UseGolden()) return true; BeachDown(); return false;
+        }
+        void BeachDown() { halfGone = false; hearts = maxHearts; safeT = 3f; Difficulty.Lost("beach"); if (Difficulty.OfferEasy) diffOpen = true; fx.Play("GameOver", 0.6f); Through(() => { ResetBeachLife(); StandAt(point.at, point.yaw); beachDry = point.at; Toast("Nyx has you. Try again from here"); }); }
+
+        // ---------------------------------------------------------------- umbrellas
+
+        class Brolly { public Vector3 at; public Transform view; public float t = 9f, up; } readonly List<Brolly> brollies = new List<Brolly>();
+        void StepBrollies(float dt, Vector3 me)
+        {
+            foreach (var b in brollies)
+            {
+                if (walk.JustBounced && mode == Mode.Walk && b.t > 0.2f && new Vector2(me.x - b.at.x, me.z - b.at.z).magnitude < BrollyWide + 0.6f && Mathf.Abs(me.y - b.at.y) < 1.6f) { b.t = 0f; fx.Play("Pop", 0.9f, 0.05f, 0f); fx.Play("Flap", 0.7f); fx.Burst(b.at, new Color(1f, 0.95f, 0.8f), 16, 3.5f, 0.3f, 0.5f); }
+                if (b.t > 1.6f) continue; b.t += dt; float k = Mathf.Exp(-b.t * 4f) * Mathf.Cos(b.t * 21f); b.view.localScale = new Vector3(1f + 0.16f * k, 1f - 0.30f * k, 1f + 0.16f * k);
+            }
+        }
+
+        // ---------------------------------------------------------------- the first view
+
+        /// <summary>The driftwood doors open on white sand and a bright sea; far away the sandcastle with its flag; then the camera settles behind him.</summary>
+        void FilmBeach()
+        {
+            beachBack.open = 1f; Vector3 a = BP(BeachRoute.On(-3.4f)), b = BP(BeachRoute.On(2f)); bool seen = (save.beach & BeachSeen) != 0, bird = false; save.beach |= BeachSeen; glance = glanceLong = BeachFilm + 1f; glanceWords = ""; glanceThen = null; shadow.gameObject.SetActive(false); Vector3 castle = BP(new Vector3(BeachRoute.CastleX, BeachRoute.CastleY + 13f, BeachRoute.CastleZ)); Vector3 end = b + Vector3.up * 1.35f - Quaternion.Euler(14f, 0f, 0f) * Vector3.forward * 6f + Vector3.up * 0.5f;
+            film = new Film { time = BeachFilm, fast = seen, end = () => { Big("Tropical Beach"); fx.Play("LevelStart", 0.6f); StandAt(b, 0f); shadow.gameObject.SetActive(true); }, step = (t, dt) =>
+            {
+                float u = Mathf.Clamp01(t / 1.7f); walk.Position = Vector3.Lerp(a, b, u); bodyYaw = 0f; SyncFlex(); flexRig?.SetVisible(true); flexRig?.Play(u < 1f ? "Walk" : "Idle", 0.2f, 1.2f); nyxView.SetPositionAndRotation(walk.Position + new Vector3(2.0f, 2.4f + 0.12f * Mathf.Sin(t * 2.1f), 0.4f), Quaternion.identity); nyxRig?.Play("Hover", 0.2f); beachBack.ajar = 0f; if (dt > 0f) { StepDoors(beachBack, dt, t < 1.5f ? 0f : 99f); StepBeachLife(dt, walk.Position - BeachRoute.O, false); }
+                if (dt > 0f && !bird && t > 1.5f) { bird = true; fx.Play("Gull", 0.5f); }
+                // From in front of the doors, up and round to the castle, and back down behind him.
+                float k = S(1.4f, 3.0f, t), home = S(4.0f, BeachFilm, t); Vector3 eye = Vector3.Lerp(BP(new Vector3(-2.6f, 4.9f, 13f)), BP(new Vector3(-7f, 9.5f, 6f)), k), look = Vector3.Lerp(walk.Position + new Vector3(0.3f, 2.4f, 0f), castle, S(1.4f, 2.7f, t)); Shot(Vector3.Lerp(eye, end, home), Vector3.Lerp(look, b + new Vector3(0f, 1.6f, 30f), home), Mathf.Lerp(Mathf.Lerp(46f, 19f, S(1.7f, 3.3f, t)), Fov - (cam.aspect < 1f ? 14f : 0f), home));
+            } }; film.step(0f, 0f);
+        }
+
+        // ---------------------------------------------------------------- the end of what is built
+
+        /// <summary>Until the next build part is there: out again, with a small page. The next time the level starts from the beginning.</summary>
+        void BeachToBeContinued()
+        {
+            Fill(Charge.Level, "To be continued", Me); save.beach = save.beach & ~BeachSaved | BeachPlayed; GameState.Save(); comeBack = beachIn.Spot(0f, 0f, -6.5f); comeYaw = beachIn.yaw + 180f; Through(() => { LeaveInside(); Vector3 at = comeBack; at.y = land.Height(at.x, at.z); StandAt(at, comeYaw); land.Update(at, true); beachIn.open = 1f; beachAsk = 4f; fx.Play("LevelClear", 0.8f); trailPage = 4; pageT = 0f; });
+        }
+        void BeachPage(float w, float h)
+        {
+            GUI.color = new Color(0.01f, 0.07f, 0.11f, 0.72f); GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture); GUI.color = Color.white; float cw = Mathf.Min(w - 40f, 340f), ch = 292f, x = (w - cw) * 0.5f, y = Mathf.Max(6f, (h - ch) * 0.5f); Box(new Rect(x - 3f, y - 3f, cw + 6f, ch + 6f), new Color(0.96f, 0.86f, 0.62f), 21f); Box(new Rect(x, y, cw, ch), new Color(0.07f, 0.30f, 0.38f), 18f);
+            big.fontSize = 29; Label(new Rect(x, y + 20f, cw, 40f), "To be continued...", big, new Color(1f, 0.95f, 0.78f)); Label(new Rect(x + 18f, y + 66f, cw - 36f, 78f), "That's level 2 so far.\nThe rocks, the castle and the big wave come next.", mid, Color.white);
+            if (PageButton(new Rect(x + 20f, y + 160f, cw - 40f, 50f), "Back to the beach", new Color(0.27f, 0.7f, 0.4f))) { trailPage = 0; beachAsk = 4f; } if (PageButton(new Rect(x + 20f, y + 222f, cw - 40f, 48f), "Play again", new Color(0.85f, 0.6f, 0.18f))) { trailPage = 0; Through(() => EnterBeach(true)); }
+        }
+    }
+}

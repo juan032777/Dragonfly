@@ -14,11 +14,12 @@ namespace FlexNyx.Gameplay.Realm
 
         enum LevelIs { Closed, Open, Beaten }
         /// <summary>One line for each level. Levels 2 to 5 are added here when they can be played: number, name, doors, and how far the player is.</summary>
-        class LevelSpot { public int n; public string name; public Doors doors; public System.Func<LevelIs> state; public System.Func<string> best; public (string words, System.Func<bool> won)[] goals; }
+        class LevelSpot { public int n; public string name, shut = "The vines still hold these doors shut"; public Doors doors; public System.Func<LevelIs> state; public System.Func<string> best; public (string words, System.Func<bool> won)[] goals; }
         readonly List<LevelSpot> levels = new List<LevelSpot>();
         void SetUpLevels()
         {
             levels.Add(new LevelSpot { n = 1, name = "Mossy Trail", doors = doorIn, state = () => TrailBeaten ? LevelIs.Beaten : doorIn.lit ? LevelIs.Open : LevelIs.Closed, best = () => save.trailBest > 0f ? Clock_(save.trailBest) : "", goals = new (string, System.Func<bool>)[] { ("All 3 carvings", () => (save.trail & GoalBit) != 0), ($"Under {Clock_(TrailTarget)}", () => (save.trail & GoalBit * 2) != 0), ("No falls", () => (save.trail & GoalBit * 4) != 0) } });
+            levels.Add(new LevelSpot { n = 2, name = "Tropical Beach", shut = "Still shut. Beat level 1 first", doors = beachIn, state = () => (save.beach & BeachWon) != 0 ? LevelIs.Beaten : beachIn.lit ? LevelIs.Open : LevelIs.Closed, best = () => (save.beach & BeachPlayed) != 0 ? "To be continued" : "", goals = new (string, System.Func<bool>)[0] });
             if (doorIn.lit) save.doorsSeen |= 2;      // an older save: these doors are open already, no scene
         }
 
@@ -39,16 +40,17 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>About five seconds, only the first time: the view flies to the doors, moths land on them, the plants slide off, the carvings light up line by line, the stone glows, they open a crack, and back.</summary>
         void OpenDoorsScene(LevelSpot l)
         {
-            var d = l.doors; int bit = 1 << l.n; if (d == null || d.lit || (save.doorsSeen & bit) != 0) { Light(d, true); return; } save.doorsSeen |= bit; GameState.Save(); Hush(); foreach (var s in greys.shots) s.on = false; Vector3 e0 = cam.transform.position; Quaternion q0 = cam.transform.rotation; float f0 = cam.fieldOfView; Vector3 vines = d.vines.transform.position, eye = d.Spot(1.6f, 4.4f, -15.5f), look = d.Spot(0f, 5.4f, 0f); sceneLook = look; int line = 0; bool stone = false, crack_ = false; fx.Play("Whoosh", 0.4f);
-            var show = new Film { time = 5.4f }; show.step = (t, dt) =>
+            var d = l.doors; int bit = 1 << l.n; if (d == null || d.lit || (save.doorsSeen & bit) != 0) { Light(d, true); return; } save.doorsSeen |= bit; GameState.Save(); Hush(); foreach (var s in greys.shots) s.on = false; Vector3 e0 = cam.transform.position; Quaternion q0 = cam.transform.rotation; float f0 = cam.fieldOfView; Vector3 vines = d.vines.transform.position, eye = d.Spot(1.6f, 4.4f, -15.5f), look = d.Spot(0f, 5.4f, 0f); sceneLook = look; float dist = Vector3.Distance(e0, eye), more = Mathf.Clamp(dist / 170f, 0f, 1.6f); Color loose = d.beach ? new Color(0.92f, 0.82f, 0.55f) : new Color(0.3f, 0.6f, 0.25f); int line = 0; bool stone = false, crack_ = false; fx.Play("Whoosh", 0.4f);
+            var show = new Film { time = 5.4f + 2f * more }; show.step = (t0, dt) =>
             {
-                float go = S(0f, 1.05f, t), home = S(4.55f, 5.4f, t), k = go * (1f - home); Vector3 at = Vector3.Lerp(e0, eye + d.Spot(-1.2f * S(1f, 4.5f, t), 0f, 0f) - d.at, k) + Vector3.up * 9f * Mathf.Sin(k * Mathf.PI) * 0.5f; cam.transform.SetPositionAndRotation(at, Quaternion.Slerp(q0, Quaternion.LookRotation(look - at), k)); cam.fieldOfView = Mathf.Lerp(f0, cam.aspect < 1f ? 58f : 42f, k); camPos = at;
+                // Far away: a longer flight there and back, high over the trees. t is the time as it runs at the doors.
+                float t = Mathf.Clamp(t0 - more, 0f, 4.55f + 0.85f), go = S(0f, 1.05f + more, t0), home = S(4.55f + more, 5.4f + 2f * more, t0), k = go * (1f - home); Vector3 at = Vector3.Lerp(e0, eye + d.Spot(-1.2f * S(1f, 4.5f, t), 0f, 0f) - d.at, k) + Vector3.up * Mathf.Max(4.5f, dist * 0.24f) * Mathf.Sin(k * Mathf.PI); cam.transform.SetPositionAndRotation(at, Quaternion.LookRotation(Vector3.Slerp(q0 * Vector3.forward, (look - at).normalized, k))); cam.fieldOfView = Mathf.Lerp(f0, cam.aspect < 1f ? 58f : 42f, k); camPos = at;
                 if (dt > 0f && t > 0.6f && t < 2.3f) for (int i = 0; i < 2; i++) { Vector3 to = d.Spot(Random.Range(-3.2f, 3.2f), Random.Range(1f, 9f), -0.8f), from_ = to + new Vector3(Random.Range(-4f, 4f), Random.Range(2f, 5f), Random.Range(-4f, 4f)); fx.Mote(from_, (to - from_) / 0.8f, new Color(0.95f, 0.9f, 1f), 0.5f, 0.9f); }
-                float off = S(1.5f, 2.5f, t); d.vines.transform.position = vines + Vector3.down * 10f * off * off; if (dt > 0f && off > 0f && off < 1f && Mathf.Repeat(t, 0.12f) < dt) fx.Burst(d.Spot(Random.Range(-3f, 3f), Random.Range(0.5f, 5f), -1f), new Color(0.3f, 0.6f, 0.25f), 10, 3f, 0.35f, 0.8f); if (off >= 1f) d.vines.SetActive(false);
+                float off = S(1.5f, 2.5f, t); d.vines.transform.position = vines + Vector3.down * 10f * off * off; if (dt > 0f && off > 0f && off < 1f && Mathf.Repeat(t, 0.12f) < dt) fx.Burst(d.Spot(Random.Range(-3f, 3f), Random.Range(0.5f, 5f), -1f), loose, 10, 3f, 0.35f, 0.8f); if (off >= 1f) d.vines.SetActive(false);
                 int lines = Mathf.Clamp(Mathf.FloorToInt((t - 2.2f) / 0.22f), 0, 5); if (lines > line) { line = lines; fx.Play("Ting", 0.6f, 0.03f, 0f); fx.Burst(d.Spot(line % 2 == 0 ? 2f : -2f, 1.4f + line * 1.5f, -0.9f), new Color(0.4f, 1f, 0.55f), 16, 2.5f, 0.3f, 0.7f); } DoorGlow(d, line * 0.17f + (stone ? 0.15f : 0f)); if (t > 3.35f) { if (!stone) { stone = true; fx.Play("Chime", 1f); fx.Play("LevelStart", 0.6f); fx.Burst(d.Spot(0f, 9.5f, -1.2f), new Color(0.4f, 1f, 0.55f), 70, 6f, 0.4f, 1.2f); } } else d.heart?.Set(0f, 0f);
                 if (t > 3.6f) { if (!crack_) { crack_ = true; fx.Play("Boom", 0.5f); shake = 0.3f; d.lit = true; d.ajar = 0.2f; } if (dt > 0f) StepDoors(d, dt, 99f); }
             };
-            show.end = () => { d.vines.transform.position = vines; Light(d, true); d.ajar = 0.12f; iconPop = 2.2f; popLevel = l.n; fx.Play("Pop", 0.7f); Toast($"Level {l.n} is open: {l.name}. It's on your map"); if (l.n == 1) StoryAfterDoors(); }; film = show; glance = glanceLong = show.time + 1f; glanceWords = ""; glanceThen = null; show.step(0f, 0f);
+            show.end = () => { d.vines.transform.position = vines; Light(d, true); d.ajar = 0.12f; iconPop = 2.2f; popLevel = l.n; fx.Play("Pop", 0.7f); Toast($"Level {l.n} is open: {l.name}. It's on your map"); if (l.n == 1) StoryAfterDoors(); else if (l.n == 2) StoryAfterBeachDoors(); }; film = show; glance = glanceLong = show.time + 1f; glanceWords = ""; glanceThen = null; show.step(0f, 0f);
         }
         float iconPop; int popLevel;
         /// <summary>What the two of them say when level 1 is open: go where you like.</summary>
@@ -79,7 +81,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>The next step of the story, only ever one: the picture of what it leads to, with a red "!" on it. goal: 0 to 4 an objective, 100 the first aliens, 101 level 1's doors.</summary>
         void StoryMark(Vector2 p, float r)
         {
-            int g = StoryGoal; float beat = 1.2f * Mathf.Sin(Time.unscaledTime * 3.2f); if (g == 101) LevelIcon(p, r + beat * 0.5f, levels[0]); else { int i = g == 100 ? Camps : Mathf.Clamp(g, 0, Goals - 1); TouchHud.Disc(p.x, p.y, r + beat * 0.5f, GoalColors[i], Color.white); GoalIcon(i, p, r * 1.62f); } RedMark(p + new Vector2(r * 0.80f, -r * 0.62f), Mathf.Max(6.5f, r * 0.52f));
+            int g = StoryGoal; float beat = 1.2f * Mathf.Sin(Time.unscaledTime * 3.2f); if (g == 101) LevelIcon(p, r + beat * 0.5f, StoryLevel); else { int i = g == 100 ? Camps : Mathf.Clamp(g, 0, Goals - 1); TouchHud.Disc(p.x, p.y, r + beat * 0.5f, GoalColors[i], Color.white); GoalIcon(i, p, r * 1.62f); } RedMark(p + new Vector2(r * 0.80f, -r * 0.62f), Mathf.Max(6.5f, r * 0.52f));
         }
         int StoryGoal { get { if (!save.welcomed && !save.awake) return 100; int f = Following; return f >= 0 ? f : 101; } }
 

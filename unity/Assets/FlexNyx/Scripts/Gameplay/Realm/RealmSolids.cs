@@ -15,6 +15,8 @@ namespace FlexNyx.Gameplay.Realm
         readonly Dictionary<long, List<RealmLayout.Deck>> decks = new Dictionary<long, List<RealmLayout.Deck>>();
         /// <summary>Level 1 while you are in it (RealmTrail.cs); its ground and tunnels then count too.</summary>
         public TrailRoute trail;
+        /// <summary>Level 2 while you are in it (RealmBeach.cs).</summary>
+        public BeachRoute beach;
         readonly Vector3 logA, logDir; readonly float logLen;
 
         public void Add(RealmLayout.Deck d) => Put(decks, d.x, d.z, Mathf.Sqrt(d.a * d.a + d.b * d.b) + 1.5f, d);
@@ -44,7 +46,7 @@ namespace FlexNyx.Gameplay.Realm
             float q = 1f - (x / moss.a) * (x / moss.a) - (z / moss.b) * (z / moss.b), dz = (z - moss.headZ) / moss.headB, p = 1f - (x / moss.headA) * (x / moss.headA) - dz * dz;
             float y = -99f; if (q > 0f) y = moss.top * Mathf.Pow(q, 0.85f) - moss.sink; if (p > 0f) y = Mathf.Max(y, (moss.headTop + 1.5f) * Mathf.Pow(p, 0.6f) - 1.5f); return y;
         }
-        public float Ground(float x, float z) => trail != null ? Mathf.Max(land.Height(x, z), TrailRoute.O.y + TrailRoute.Ground(x - TrailRoute.O.x, z - TrailRoute.O.z)) : Mathf.Max(land.Height(x, z), Hill(x, z));
+        public float Ground(float x, float z) => beach != null ? BeachRoute.O.y + BeachRoute.Ground(x - BeachRoute.O.x, z - BeachRoute.O.z) : trail != null ? Mathf.Max(land.Height(x, z), TrailRoute.O.y + TrailRoute.Ground(x - TrailRoute.O.x, z - TrailRoute.O.z)) : Mathf.Max(land.Height(x, z), Hill(x, z));
 
         static bool Over(RealmLayout.Deck d, float x, float z, float grow, out float y)
         {
@@ -98,7 +100,7 @@ namespace FlexNyx.Gameplay.Realm
                 if (ec < ea) across = Mathf.Sign(across) * (d.a + radius); else along = Mathf.Sign(along) * (d.b + radius);
                 p.x = d.x + along * sn + across * c; p.z = d.z + along * c - across * sn;
             }
-            if (trail != null) { if (p.y > 500f) hit |= trail.Keep(ref p, radius, height); return hit; }
+            if (beach != null) return beach.Keep(ref p, radius) || hit; if (trail != null) { if (p.y > 500f) hit |= trail.Keep(ref p, radius, height); return hit; }
             if (LogAt(p.x, p.z, out float side, out float axis))
             {
                 float dy = p.y + height * 0.5f - axis, r = Mathf.Sqrt(side * side + dy * dy), mid = (log.inner + log.outer) * 0.5f, half = Mathf.Max(radius, height * 0.5f); float want = side;
