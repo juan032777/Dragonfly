@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, props_wave as W
 from props_wave import M
 T = math.tau; W.PRE = 'Beach_'
-COL = {'gull': ('#ffffff', .05), 'gull2': ('#e3e9ee', 0), 'grey': ('#9fb0bd', 0), 'tip': ('#39434d', 0), 'beak': ('#ffb52e', 0), 'eye': ('#1c1420', 0), 'ring': ('#ffd23f', .05), 'ring2': ('#ff6f5e', .05), 'rock': ('#c99a68', 0), 'rock2': ('#b98a5c', 0), 'rock3': ('#a67a52', 0), 'rtop': ('#e6c78c', 0), 'rtop2': ('#dbb878', 0), 'edge': ('#fbeccb', 0)}
+COL = {'gull': ('#ffffff', .05), 'gull2': ('#e3e9ee', 0), 'grey': ('#9fb0bd', 0), 'tip': ('#39434d', 0), 'beak': ('#ffb52e', 0), 'eye': ('#1c1420', 0), 'ring': ('#ffd23f', .05), 'ring2': ('#ff6f5e', .05), 'rock': ('#c99a68', 0), 'rock2': ('#b98a5c', 0), 'rock3': ('#a67a52', 0), 'rtop': ('#a8997a', 0), 'rtop2': ('#9c8b6b', 0), 'edge': ('#b9b09c', 0)}
 W.COL.clear(); W.COL.update(COL)
 def body(b):
     prof = [(-.72, .02, .10), (-.45, .13, .05), (-.05, .23, .0), (.30, .20, .03), (.48, .13, .10), (.62, .15, .17), (.76, .09, .17), (.80, .02, .16)]
@@ -24,7 +24,7 @@ def shelf(b, a, c, deep=7.0):
     wob = lambda u, y: 1 + .06 * math.sin(u * T * 3 + .7) + .035 * math.sin(u * T * 5 + y * .7)
     sq = lambda u: 1 / max(abs(math.cos(u * T)), abs(math.sin(u * T))) ** .45
     def side(u, v): y = -deep * v; k = sq(u) * wob(u, y) * (1 + .10 * v + .02 * math.sin(y * 2.2 + u * T * 2)); return (math.cos(u * T) * a * k * .93, y, math.sin(u * T) * c * k * .93)
-    b.grid(side, 26, 7, lambda u, v, i, j: b.r.choice(['rock', 'rock2', 'rock3'] if (j % 3) else ['rock', 'rock', 'rtop2']), wrap=True)
+    b.grid(side, 26, 7, lambda u, v, i, j: b.r.choice(['rock', 'rock2', 'rock3'] if (j % 3) else ['rock', 'rock', 'rtop2']), wrap=True, flip=True)
     b.grid(lambda u, v: (math.cos(u * T) * a * sq(u) * wob(u, 0) * .93 * (.02 + .98 * v), 0, math.sin(u * T) * c * sq(u) * wob(u, 0) * .93 * (.02 + .98 * v)), 26, 4, lambda u, v, i, j: 'rtop' if j < 2 else b.r.choice(['rtop', 'rtop', 'rtop2']), wrap=True, flip=True)
     for i in range(26): u = (i + .5) / 26; k = sq(u) * wob(u, 0) * .93; b.lump((math.cos(u * T) * a * k, -.10, math.sin(u * T) * c * k), (.42, .16, .42), ['edge', 'edge', 'rtop'], 1, .15)
 SET = {'GullBody': (body, 1), 'GullWing': (wing, 2), 'SwimRing': (ring, 3), 'ShelfRock': (lambda b: shelf(b, 4, 4), 4), 'ShelfLong': (lambda b: shelf(b, 6, 3.2), 5)}

@@ -14,7 +14,7 @@ namespace FlexNyx.Gameplay.Realm
         const float GoldTime = 20f, GoldMost = 40f, ChangeTime = InfiniteForm.GoldAt; static readonly Color GoldC = new Color(0.95f, 0.72f, 0.15f);
         bool JarOn, goldNow, goldFilm, wantGold, toldJar, toldBeam; float jarT, goldLeft, goldSpent, breathT, burnT, ramT, goldFade; bool Golden => JarOn || Infi; bool Ghosted => false;
         /// <summary>Is she beside him or under him here? Not inside the tree, the caves, the ship and the other places she doesn't fit into.</summary>
-        bool NyxWithHim => place == Place.Out || place == Place.Beach || place == Place.Trail && !sideOn && !climbing; bool ItemShown => !Seated && NyxWithHim && (mode == Mode.Walk || mode == Mode.Fly); Vector2 ItemAt => new Vector2(W - 234f, H - 136f);
+        bool NyxWithHim => place == Place.Out || place == Place.Beach || place == Place.Trail && !sideOn && !climbing; bool ItemShown => !Seated && !Slinging && NyxWithHim && (mode == Mode.Walk || mode == Mode.Fly); Vector2 ItemAt => new Vector2(W - 234f, H - 136f);
         class Spark_ { public Vector2 from; public float t; } readonly List<Spark_> toJar = new List<Spark_>(); float jarFlash;
 
         // ---------------------------------------------------------------- the bar

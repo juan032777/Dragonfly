@@ -39,7 +39,7 @@ namespace FlexNyx.Gameplay.Realm
             return g.x < W * 0.48f && g.y > H * 0.32f ? RealmInput.Role.Stick : RealmInput.Role.Look;
         }
 
-        bool NyxShown => mode == Mode.Walk && !Seated && nyxNext != Job.None; string tip; float tipT; Texture2D icons, ringTex;
+        bool NyxShown => mode == Mode.Walk && slingNext == null && !Seated && nyxNext != Job.None; string tip; float tipT; Texture2D icons, ringTex;
         /// <summary>One of the 8 little pictures (Tools/art/icons_guns.py).</summary>
         Texture2D icons2; static int GI(Gun g) => (int)g > 4 ? 95 + (int)g : (int)g;
         void Icon(int i, Vector2 at, float size, float a = 1f) { if (i >= 100) { if (icons2 == null) icons2 = Resources.Load<Texture2D>("Realm/GunIcons2"); GUI.color = new Color(1f, 1f, 1f, a); GUI.DrawTextureWithTexCoords(new Rect(at.x - size / 2f, at.y - size / 2f, size, size), icons2, new Rect((i - 100) * 0.25f, 0f, 0.25f, 1f)); GUI.color = Color.white; return; } if (icons == null) return; GUI.color = new Color(1f, 1f, 1f, a); GUI.DrawTextureWithTexCoords(new Rect(at.x - size / 2f, at.y - size / 2f, size, size), icons, new Rect(i % 4 * 0.25f, i < 4 ? 0.5f : 0f, 0.25f, 0.5f)); GUI.color = Color.white; }
