@@ -36,7 +36,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>Looks whether something new is worth a word right now.</summary>
         void StepTeach(float dt)
         {
-            teachRest -= dt; if (teachRest > 0f || lessons == null || save.taught == (1 << lessons.Count) - 1) return; bool quiet = !Talking && glance <= 0f && scene <= 0f && film == null && !Racing && !BirdFights && toastT < 2f; for (int i = 0; i < lessons.Count; i++)
+            teachRest -= dt; if (teachRest > 0f || lessons == null || save.taught == (1 << lessons.Count) - 1) return; bool quiet = waveS == Wave_.No && !Talking && glance <= 0f && scene <= 0f && film == null && !Racing && !BirdFights && toastT < 2f; for (int i = 0; i < lessons.Count; i++)
             {
                 if (Taught(i) || i > 0 && !Taught(0) && mode == Mode.Walk || !quiet || i != 3 && i != 5 && fightT > 0f || !lessons[i].when()) continue; save.taught |= 1 << i; GameState.MarkDirty(); teach = lessons[i]; teachStep = 0; teachT = 0f; tipT = 0f; fx.Play("Chime", 0.4f); return;
             }

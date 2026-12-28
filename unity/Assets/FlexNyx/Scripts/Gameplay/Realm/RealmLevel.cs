@@ -157,7 +157,7 @@ namespace FlexNyx.Gameplay.Realm
 #if UNITY_EDITOR
             StepTour(dt);
 #endif
-            BotStep(dt); TrailBot(dt); StepBlack(dt); StepLook(dt); if (!paused && teach == null) StepTalk(dt); if (!paused) StepLesson();
+            BotStep(dt); TrailBot(dt); BeachBot(dt); StepBlack(dt); StepLook(dt); if (!paused && teach == null) StepTalk(dt); if (!paused) StepLesson();
             if (scene > 0f) StepScene(dt);
             else if (glance > 0f) { if (!paused) StepGlance(dt); }
             else if (ride != null) { if (!paused && inBlack == null) StepRide(dt); }
@@ -188,6 +188,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void Fly(float dt)
         {
+            if (WaveMoves(dt)) return;
             sim.Step(input.Steer, input.Main, dt);
             Vector3 body = sim.Position - Vector3.up * 0.6f; if (solids.Push(ref body, 1.15f, 1.5f)) { sim.Position.x = body.x; sim.Position.z = body.z; }
             float roof = solids.Ceiling(sim.Position); if (sim.Position.y > roof - 0.9f) sim.Position.y = roof - 0.9f;
@@ -219,7 +220,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void Walk(float dt)
         {
-            if (SlingMoves(dt) || TrailMoves(dt)) return; Vector2 s = input.Steer; float c = Mathf.Cos(camYaw * Mathf.Deg2Rad), n = Mathf.Sin(camYaw * Mathf.Deg2Rad); var move = new Vector2(s.x * c + s.y * n, -s.x * n + s.y * c);
+            if (SlingMoves(dt) || TrailMoves(dt)) return; Vector2 s = WaveSteer(input.Steer); float c = Mathf.Cos(camYaw * Mathf.Deg2Rad), n = Mathf.Sin(camYaw * Mathf.Deg2Rad); var move = new Vector2(s.x * c + s.y * n, -s.x * n + s.y * c);
             if (Aiming && input.Fire) move *= GunInfo.Of(arms.Current).slow; walk.Step(move, input.MainPressed, input.Main, dt); float v = walk.Velocity.magnitude;
             // He faces the way he runs. Aiming turns his upper body; his feet only follow when he stands still or the target is behind him.
             float aimAt = Mathf.Atan2(aimDir.x, aimDir.z) * Mathf.Rad2Deg; bool target = Aiming && Target, still = move.sqrMagnitude < 0.02f; if (target && still) walk.Yaw = Mathf.MoveTowardsAngle(walk.Yaw, aimAt, 720f * dt);

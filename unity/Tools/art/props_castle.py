@@ -39,8 +39,8 @@ def shell(b, a, r, y, s, col, out=1):
     from mathutils import Vector; o = Vector(P(a, r, y)); n = Vector((math.cos(a), 0, math.sin(a))) * out; t = Vector((-math.sin(a), 0, math.cos(a))); n0 = len(b.v); b.v.append(W.uu(*(o - Vector((0, s * .6, 0)) + n * .1))); b.uv.append((0, 0)); m = 12
     for q in range(m + 1): e = math.pi * (q / m); b.v.append(W.uu(*(o + (t * math.cos(e) + Vector((0, 1, 0)) * (math.sin(e) * .95)) * s * (1.0 if q % 2 else .9) + n * (.30 * s if q % 2 else .10)))); b.uv.append((0, 0))
     b.f += [((n0, n0 + 1 + q, n0 + 2 + q), col if q % 2 else 'white') for q in range(m)]
-def crenel(b, a0, a1, r0, r1, y, n, h=1.5):
-    for i in range(n): a = a0 + (a1 - a0) * (i + .5) / n; w = (a1 - a0) / n * .31; arc(b, a - w, a + w, r0, r1, y, y + h, 1.2, .04); q = P(a, (r0 + r1) / 2, y + h); b.lump((q[0], q[1] + .05, q[2]), (.75, .4, .6), ['top', 's3'], 1, .25); b.lump((q[0] + b.r.uniform(-.2, .2), q[1] + .42, q[2] + b.r.uniform(-.2, .2)), (.4, .32, .38), 'top', 1, .2); b.lump((q[0], q[1] + .75, q[2]), (.17, .3, .17), 's3', 0, .1)
+def crenel(b, a0, a1, r0, r1, y, n, h=1.5, skip=()):
+    for i in [q for q in range(n) if q not in skip]: a = a0 + (a1 - a0) * (i + .5) / n; w = (a1 - a0) / n * .31; arc(b, a - w, a + w, r0, r1, y, y + h, 1.2, .04); q = P(a, (r0 + r1) / 2, y + h); b.lump((q[0], q[1] + .05, q[2]), (.75, .4, .6), ['top', 's3'], 1, .25); b.lump((q[0] + b.r.uniform(-.2, .2), q[1] + .42, q[2] + b.r.uniform(-.2, .2)), (.4, .32, .38), 'top', 1, .2); b.lump((q[0], q[1] + .75, q[2]), (.17, .3, .17), 's3', 0, .1)
 def window(b, a, r, y, out=1):
     """A warm lit arch, only on the surface."""
     from mathutils import Vector; n = Vector((math.cos(a), 0, math.sin(a))) * out; t = Vector((-math.sin(a), 0, math.cos(a))); o = Vector(P(a, r, y))
@@ -56,7 +56,7 @@ def tower(b, a, h=22.5):
     for y in (h * .3, h * .62): [window(b, a + e / (RO + 5), RO + .8 + 3.75, y) for e in (0,)]
 def keep(b, sticks=True):
     G = .165          # half the gate, in radians
-    lo, hi = -T / 4 + G, T * 3 / 4 - G; arc(b, lo, hi, RO - 1.2, RO, -.5, F3, 2.0, .12); arc(b, -T / 4 - G, -T / 4 + G, RO - 1.2, RO, 7.4, F3, 1.2, .1); crenel(b, 0, T, RO - .75, RO + .12, F3, 34)
+    lo, hi = -T / 4 + G, T * 3 / 4 - G; arc(b, lo, hi, RO - 1.2, RO, -.5, F3, 2.0, .12); arc(b, -T / 4 - G, -T / 4 + G, RO - 1.2, RO, 7.4, F3, 1.2, .1); crenel(b, 0, T, RO - .75, RO + .12, F3, 34, skip=(0, 33) if not sticks else ())
     [b.lump(P(-T / 4 + s * (G + .012), RO + .1, y), (.8, .62, .7), ['s3', 's2', 'top'], 1, .2) for s in (-1, 1) for y in [.5 + q * .95 for q in range(7)]]; [b.lump((math.cos(e) * 3.2, 6.9 + math.sin(e) * 1.4, -RO - .1), (.75, .65, .7), ['s3', 'top'], 1, .2) for e in [math.pi * q / 7 for q in range(8)]]; shell(b, -T / 4, RO + .3, 10.9, 1.9, 'pink')
     b.grid(lambda u, v: P(u * T, .02 + (RO - 1) * v, .06 * math.sin(u * T * 5 + v * 9)), 30, 8, lambda u, v, i, j: b.r.choice(['s2', 's3', 's3', 'top']), wrap=True)
     # the rings: ring 1 has its gap on the left (-x), ring 2 on the right (+x); edges marked with pale stones, so you see where the floor ends
@@ -99,7 +99,7 @@ def rubble(b): [b.lump((b.r.uniform(-1.9, 1.9), .05, b.r.uniform(-1.6, 1.2)), (b
 def run(b, L=46.0):
     """Starts at the keep's wall top (x 0 = the wall), floor at y 0, 5 m wide; the last 9 m are bitten away, a clear pale edge where to jump."""
     w = lambda x: 2.5 - (.9 * max(0, (x - 37) / 9) ** 1.5) + .12 * math.sin(x * 1.1)
-    b.grid(lambda u, v: (u * L, .05 * math.sin(u * 40 + v * 5), (v * 2 - 1) * w(u * L)), 30, 4, lambda u, v, i, j: b.r.choice(['s2', 's3', 'top', 'top']))
+    b.grid(lambda u, v: (u * L, .05 * math.sin(u * 40 + v * 5), (v * 2 - 1) * w(u * L)), 30, 4, lambda u, v, i, j: b.r.choice(['s0', 's1', 's1', 's2']))
     for s in (-1, 1): b.grid(lambda u, v, s=s: (u * L - 1.2 * v * u, -18.5 * v, s * (w(u * L) + 1.3 * v)), 30, 8, lambda u, v, i, j: sand(b, v * 18), flip=s > 0)
     b.grid(lambda u, v: (L - 1.2 * v + .5 * math.sin(u * 9) * (1 - v), -18.5 * v, (u * 2 - 1) * (w(L) + 1.3 * v)), 4, 8, lambda u, v, i, j: b.r.choice(['s1', 's0', 'wet']))
     for i in range(13): x = 1.8 + i * 2.8; [box(b, (x, .55, s * (w(x) - .35)), (1.5, 1.1, .7), ['s2', 's3', 'top'], 0, b.r.uniform(-.03, .03)) for s in (-1, 1) if not (s < 0 and i in (5, 9))]; [b.lump((x, 1.15, s * (w(x) - .35)), (.62, .28, .42), ['top', 's3'], 1, .25) for s in (-1, 1) if not (s < 0 and i in (5, 9))]

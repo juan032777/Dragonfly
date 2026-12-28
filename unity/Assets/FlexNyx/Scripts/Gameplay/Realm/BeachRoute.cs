@@ -27,14 +27,14 @@ namespace FlexNyx.Gameplay.Realm
 
         public static float Ground(float x, float z)
         {
-            Way(z, out float cx, out float y, out float w); float d = x - cx, sea = -d, bump = Wob(x, z);
+            if (z > 1000f) return -7f; Way(z, out float cx, out float y, out float w); float d = x - cx, sea = -d, bump = Wob(x, z);
             // Left of the step the ground goes up slowly: the way round for those who miss the umbrella.
             if (z > 90f && z < 122f) y = Mathf.Lerp(y, Mathf.Lerp(1.6f, 5.9f, Mathf.Clamp01((z - 93f) / 26f)), Ease(4.2f, 6.2f, sea));
             float h = y + 0.10f * bump; if (sea > 1f) h -= (sea - 1f) * 0.08f; if (sea > 7f) h -= (sea - 7f) * (0.10f + 0.10f * Mathf.Max(0f, y - 2.4f)); if (sea > w) h -= (sea - w) * 0.08f;
             if (d > w) { float o = d - w; h += 0.34f * Mathf.Min(o, 6f) + bump * Mathf.Min(o * 0.2f, 1.2f); h += (15f + 5f * Mathf.Sin(z * 0.045f) + 2f * bump) * Ease(5.5f, 12f, o) + Mathf.Max(0f, o - 14f) * 0.25f; }
             h = Mathf.Max(h, -5.2f + 0.4f * bump);
             // The bay, and the castle's hill on the other side of it.
-            if (z > BayZ - 6f) { float open = Ease(BayZ - 6f, BayZ + 14f, z) * (1f - Ease(250f, 264f, z)) + Ease(350f, 362f, z), wall = Ease(16f, 30f, d); h = Mathf.Lerp(h, Mathf.Lerp(-5.5f, h, wall), open); float hx = (x - CastleX) / 1.15f, r = Mathf.Sqrt(hx * hx + (z - CastleZ) * (z - CastleZ)); float hill = CastleY - (CastleY + 6f) * Ease(26f, 78f, r) + 0.3f * bump * Ease(24f, 34f, r), away = Ease(27f, 46f, Mathf.Sqrt((x - CastleX) * (x - CastleX) + (z - CastleZ) * (z - CastleZ))); h = Mathf.Lerp(hill, Mathf.Max(h, hill), away); }
+            if (z > BayZ - 6f) { float open = Ease(BayZ - 6f, BayZ + 14f, z) * (1f - Ease(250f, 264f, z)) + Ease(350f, 362f, z), past = 82f * Ease(346f, 364f, z), wall = Ease(16f + past, 30f + past, d); h = Mathf.Lerp(h, Mathf.Lerp(-5.5f, h, wall), open); float hx = (x - CastleX) / 1.15f, r = Mathf.Sqrt(hx * hx + (z - CastleZ) * (z - CastleZ)); float hill = CastleY - (CastleY + 6f) * Ease(26f, 78f, r) + 0.3f * bump * Ease(24f, 34f, r), away = Ease(27f, 46f, Mathf.Sqrt((x - CastleX) * (x - CastleX) + (z - CastleZ) * (z - CastleZ))); h = Mathf.Lerp(hill, Mathf.Max(h, hill), away); }
             h += 17f * Ease(-7.5f, -15f, z); return h;
         }
 
@@ -42,7 +42,7 @@ namespace FlexNyx.Gameplay.Realm
         public float minZ = -4.2f, maxZ = 392f;
         public bool Keep(ref Vector3 world, float radius)
         {
-            if (world.z - O.z > 338f) { Vector3 q = world - O; float qx = Mathf.Clamp(q.x, CastleX - 27f, CastleX + 26f), qz = Mathf.Clamp(q.z, minZ, maxZ); if (qx == q.x && qz == q.z) return false; world.x = qx + O.x; world.z = qz + O.z; return true; }
+            if (world.z - O.z > 338f) { Vector3 q = world - O; float qx = Mathf.Clamp(q.x, CastleX - 27f, CastleX + (runOpen ? 110f : 26f)), qz = Mathf.Clamp(q.z, minZ, maxZ); if (qx == q.x && qz == q.z) return false; world.x = qx + O.x; world.z = qz + O.z; return true; }
             Vector3 p = world - O; Way(p.z, out float cx, out _, out float w); float x = Mathf.Clamp(p.x, cx - w - 24f, cx + w + 5f - radius), z = Mathf.Clamp(p.z, minZ, maxZ); if (x == p.x && z == p.z) return false; world.x = x + O.x; world.z = z + O.z; return true;
         }
 
@@ -50,7 +50,7 @@ namespace FlexNyx.Gameplay.Realm
 
         public const float RingIn = 13f, WallIn = 17.3f, WallOut = 18.75f, Floor1 = 6f, Floor2 = 12f, Floor3 = 18f, Gap = 0.36f, GateHalf = 0.165f, DeckFrom = -0.56f, DeckTo = 2.76f;
         /// <summary>The gate is broken; the shell's groove runs from here to the gate.</summary>
-        public bool gateOpen; public static readonly Vector2 GrooveA = new Vector2(6.6f, 286f), GrooveB = new Vector2(CastleX, 354.4f);
+        public bool gateOpen, runOpen; public const float RunLong = 46f, RunWide = 2.0f; static bool OnRun(float x, float z) => x > CastleX + 16.9f && x < CastleX + 17.5f + RunLong && Mathf.Abs(z - CastleZ) < 2.7f; public static readonly Vector2 GrooveA = new Vector2(6.6f, 286f), GrooveB = new Vector2(CastleX, 354.4f);
         static float Turn(float a, float b) => Mathf.Repeat(a - b + Mathf.PI, 2f * Mathf.PI) - Mathf.PI;
         public static Vector3 InCastle(float angle, float r, float y) => new Vector3(CastleX + Mathf.Cos(angle) * r, CastleY + y, CastleZ + Mathf.Sin(angle) * r);
         static void Polar(float x, float z, out float r, out float a) { x -= CastleX; z -= CastleZ; r = Mathf.Sqrt(x * x + z * z); a = Mathf.Atan2(z, x); }
@@ -63,7 +63,7 @@ namespace FlexNyx.Gameplay.Realm
         public float Floor(float x, float z, float fromY)
         {
             if (z < 270f) return -999f; Polar(x, z, out float r, out float a); float best = -999f; void Try(float y) { if (y <= fromY && y > best) best = y; }
-            if (r < WallIn) { Try(CastleY + 0.08f); if (r > RingIn - 0.05f) { if (Ring1(a)) Try(CastleY + Floor1); if (Ring2(a)) Try(CastleY + Floor2); } } if (r > 13.45f && r < WallOut && Deck(a) || r > WallIn && r < WallOut) Try(CastleY + Floor3);
+            if (r < WallIn) { Try(CastleY + 0.08f); if (r > RingIn - 0.05f) { if (Ring1(a)) Try(CastleY + Floor1); if (Ring2(a)) Try(CastleY + Floor2); } } if (r > 13.45f && r < WallOut && Deck(a) || r > WallIn && r < WallOut) Try(CastleY + Floor3); if (OnRun(x, z)) Try(CastleY + Floor3);
             if (z > GrooveA.y - 2f && z < GrooveB.y - 1f) { float d = Mathf.Abs(Beside(x, z, out _)); if (d < 4.4f) { float up = d < 1.35f ? 0.05f : d < 2.2f ? Mathf.Lerp(0.05f, 0.80f, (d - 1.35f) / 0.85f) : Mathf.Lerp(0.80f, 0f, (d - 2.2f) / 2.2f); Try(Ground(x, z) + up); } } return best;
         }
         /// <summary>Walls, floors from below and the closed gate stop him. Local position of his feet.</summary>
@@ -72,6 +72,8 @@ namespace FlexNyx.Gameplay.Realm
             if (p.z < 345f) return false; Polar(p.x, p.z, out float r, out float a); float was = r, turn = a, y = p.y - CastleY;
             // The foot of the wall bulges out; beside the gate he slides along it to the opening.
             if (y < 1.1f && r > 18f && r < 20.1f + radius && Mathf.Abs(Turn(a, -Mathf.PI * 0.5f)) > GateHalf - 0.02f) { float side = Turn(a, -Mathf.PI * 0.5f); if (Mathf.Abs(side) < 0.42f) turn -= Mathf.Sign(side) * 0.012f; r = 20.1f + radius; p.x = CastleX + Mathf.Cos(turn) * r; p.z = CastleZ + Mathf.Sin(turn) * r; return true; }
+            // The long wall towards the cliff: open once the sea has gone; he can only leave it at its end.
+            if (runOpen && y > Floor3 - 1.2f && p.x > CastleX + 16.5f && p.x < CastleX + 17.5f + RunLong && Mathf.Abs(p.z - CastleZ) < 4f) { float zz = Mathf.Clamp(p.z, CastleZ - RunWide, CastleZ + RunWide); if (zz == p.z) return false; p.z = zz; return true; }
             if (r > WallOut + radius + 0.1f || y < -3f) return false; bool gate = Mathf.Abs(Turn(a, -Mathf.PI * 0.5f)) < GateHalf - 0.02f && y < 6.4f;
             if (y < Floor3 - 0.55f) { if (r > WallIn - radius && !(gate && gateOpen)) { if (gate && !gateOpen && r > 16.4f) r = WallOut + radius; else r = r > 18f ? WallOut + radius : WallIn - radius; } else if (gate && gateOpen && r > WallIn - radius) { float side = Turn(a, -Mathf.PI * 0.5f), most = GateHalf - 0.02f - radius / Mathf.Max(8f, r); turn = -Mathf.PI * 0.5f + Mathf.Clamp(side, -most, most); } }
             else if (y < Floor3 + 1.6f && !StepOver(a) && r > 17.45f - radius && r < WallOut + 0.4f) r = 17.45f - radius;

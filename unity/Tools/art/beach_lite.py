@@ -4,7 +4,7 @@
 # The rolling shell has its own picture, ShellPalette.bytes (the first one is nearly full). Colours keep their place as long as new sets come last.
 import sys, os, json, subprocess, tempfile
 here = os.path.dirname(os.path.abspath(__file__)); out, res = sys.argv[1:3]; tmp = tempfile.mkdtemp()
-NAMES = {'CrabBody': 0, 'CrabFace': 0, 'CrabArm': 0, 'CrabClaw': 0, 'CrabThumb': 0, 'CrabLegs': 0, 'CrabSandball': 0, 'CrabBucketGreen': 0, 'CrabBucketBlue': 0, 'CrabBucketYellow': 0, 'CrabSpade': 0, 'CastleKeep': 9000, 'CastleNear': 0, 'CastleDeck': 0, 'CastleStick': 0, 'CastleGateSmashed': 0, 'CastleCrack': 0, 'CastleRubble': 0, 'CastleGate': 0, 'CastleRun': 900, 'CastleFlag': 0, 'GullBody': 0, 'GullWing': 0, 'SwimRing': 0, 'ShelfRock': 0, 'ShelfLong': 0}
+NAMES = {'CrabBody': 0, 'CrabFace': 0, 'CrabArm': 0, 'CrabClaw': 0, 'CrabThumb': 0, 'CrabLegs': 0, 'CrabSandball': 0, 'CrabBucketGreen': 0, 'CrabBucketBlue': 0, 'CrabBucketYellow': 0, 'CrabSpade': 0, 'CastleKeep': 9000, 'CastleNear': 0, 'CastleDeck': 0, 'CastleStick': 0, 'CastleGateSmashed': 0, 'CastleCrack': 0, 'CastleRubble': 0, 'CastleGate': 0, 'CastleRun': 0, 'CastleFlag': 0, 'GullBody': 0, 'GullWing': 0, 'SwimRing': 0, 'ShelfRock': 0, 'ShelfLong': 0}
 cols = []
 for s, j in (('props_bucketcrab.py', 'Crab'), ('props_castle.py', 'Castle'), ('props_beach.py', 'Beach')): subprocess.run([sys.executable, os.path.join(here, s), tmp], check=True, stdout=subprocess.DEVNULL); cols += json.load(open(f'{tmp}/{j}_Materials.json'))['materials']
 import bpy, math
@@ -33,7 +33,7 @@ castle('CastleNear', lambda b: K.keep(b, False)); castle('CastleDeck', deck); ca
 names = [c['name'] for c in cols]; assert len(names) <= 64, len(names); rgb = lambda h: [int(h[i:i + 2], 16) for i in (1, 3, 5)]
 def lite(NAMES, names):
     for name, want in NAMES.items():
-        bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=f'{tmp}/{name}.fbx'); o = [q for q in bpy.data.objects if q.type == 'MESH'][0]; bpy.context.view_layer.objects.active = o; o.select_set(True); n0 = sum(len(p.vertices) - 2 for p in o.data.polygons)
+        bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=f'{tmp}/{name}.fbx'); o = [q for q in bpy.data.objects if q.type == 'MESH'][0]; bpy.context.view_layer.objects.active = o; o.select_set(True); o.data.shape_keys and o.shape_key_clear(); n0 = sum(len(p.vertices) - 2 for p in o.data.polygons)
         o.data.transform(o.matrix_world.inverted() @ Matrix.Rotation(math.pi, 4, 'Z') @ o.matrix_world)          # the wave kit's x and z come out the other way round in Unity
         if want and n0 > want: m = o.modifiers.new('d', 'DECIMATE'); m.ratio = want / n0; m.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier='d')
         mats = [s.material.name.split('.')[0] for s in o.material_slots]; uv = o.data.uv_layers[0] if o.data.uv_layers else o.data.uv_layers.new(name='UVMap')
@@ -48,3 +48,9 @@ def picture(file, cols): pad = lambda q: q + [0, 0, 0, 255] * (64 - len(cols)); 
 lite(NAMES, names); picture('BeachPalette.bytes', cols)
 subprocess.run([sys.executable, os.path.join(here, 'props_rollshell.py'), tmp], check=True, stdout=subprocess.DEVNULL); cols = json.load(open(f'{tmp}/Shell_Materials.json'))['materials']
 lite({'RollShell': 0, 'ShellHermit': 0, 'ShellGroove': 0, 'ShellPeg': 0, 'ShellPegBroken': 0}, [c['name'] for c in cols]); picture('ShellPalette.bytes', cols)
+# The wave, the cliff and the cave where they are torn apart (props_wave.py, props_split.py); the mushrooms (props_mushrooms.py) with one picture for lit and one for dark.
+cols = []
+for s, j in (('props_wave.py', 'Wave'), ('props_split.py', 'Split')): subprocess.run([sys.executable, os.path.join(here, s), tmp], check=True, stdout=subprocess.DEVNULL); cols += json.load(open(f'{tmp}/{j}_Materials.json'))['materials']
+lite({'WaveTube': 0, 'WaveMouth': 0, 'WaveFront': 12000, 'WaveFoam': 0, 'WaveSpray': 0, 'WaveWeed': 0, 'WaveWood': 0, 'WaveFish': 0, 'SeaCliff': 0, 'SplitCave': 0, 'SplitRock': 0}, [c['name'] for c in cols]); picture('WavePalette.bytes', cols)
+subprocess.run([sys.executable, os.path.join(here, 'props_mushrooms.py'), tmp], check=True, stdout=subprocess.DEVNULL); cols = json.load(open(f'{tmp}/Mush_Materials.json'))['materials']; lit = [c for c in cols if not c['name'].endswith('_off')]; off = {c['name'][:-4]: c for c in cols if c['name'].endswith('_off')}
+lite({'MushSinger': 0, 'MushTiny': 0}, [c['name'] for c in lit]); picture('MushPalette.bytes', lit); picture('MushOffPalette.bytes', [off.get(c['name'], c) for c in lit])
