@@ -31,6 +31,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void Awake()
         {
+            LevelLooks.Wear("");
             Application.targetFrameRate = 60; testKeys = Application.isEditor || (Application.absoluteURL ?? "").Contains("?dev");
             tuning.cruiseSpeed = 15.5f; tuning.ceiling = 222f; tuning.islandRadius = 650f; tuning.windStartRadius = 640f; tuning.windBand = 45f; tuning.hardRadius = 708f; tuning.camBack = 7.6f; tuning.camUp = 2.9f; tuning.speedChange = 11f; tuning.landMaxAltitude = 16f;
             map = RealmLayout.Load(); land = new RealmLand(); solids = new RealmSolids(land, map); props = PropSet.Load("realm"); save = GameState.Data.Realm(SaveId); if (save.build < Build) NewRun();
@@ -156,7 +157,7 @@ namespace FlexNyx.Gameplay.Realm
 #if UNITY_EDITOR
             StepTour(dt);
 #endif
-            BotStep(dt); TrailBot(dt); StepBlack(dt); if (!paused && teach == null) StepTalk(dt); if (!paused) StepLesson();
+            BotStep(dt); TrailBot(dt); StepBlack(dt); StepLook(dt); if (!paused && teach == null) StepTalk(dt); if (!paused) StepLesson();
             if (scene > 0f) StepScene(dt);
             else if (glance > 0f) { if (!paused) StepGlance(dt); }
             else if (ride != null) { if (!paused && inBlack == null) StepRide(dt); }
@@ -358,7 +359,7 @@ namespace FlexNyx.Gameplay.Realm
         void OnApplicationPause(bool p) { if (p) GameState.SaveIfDirty(); }
         /// <summary>Not in a fall, a fade, a film or a fight with the ground far below.</summary>
         bool CalmNow() => inBlack == null && black <= 0f && scene <= 0f && glance <= 0f && ride == null && (mode == Mode.Fly || mode == Mode.Walk && walk.OnGround);
-        void OnDestroy() { GameState.Saving -= CountAll; GameState.CanAutosave = null; Time.timeScale = 1f; Pale(0f, 0f); Shader.SetGlobalVector("_RealmOut", Vector4.zero); Shader.SetGlobalFloat("_RealmLamps", 0f); if (cam != null) { RealmLight.Clock(0f); RealmLight.Mood(cam, 0f); } GameState.SaveIfDirty(); }
+        void OnDestroy() { LevelLooks.Wear(""); GameState.Saving -= CountAll; GameState.CanAutosave = null; Time.timeScale = 1f; Pale(0f, 0f); Shader.SetGlobalVector("_RealmOut", Vector4.zero); Shader.SetGlobalFloat("_RealmLamps", 0f); if (cam != null) { RealmLight.Clock(0f); RealmLight.Mood(cam, 0f); } GameState.SaveIfDirty(); }
 
         bool testKeys;
         int tour = -1, spot = -1, patrolTour, crateTour, chestTour, frogTour, geraldTour;

@@ -17,6 +17,7 @@ namespace FlexNyx.Gameplay.Realm
         void EndGreys() { foreach (var g in greys.all.ToArray()) if (g.Alive && g.group == WelcomeGroup) HitGrey(g, 99f, Vector3.up, g.Chest, true); }
         /// <summary>The doors scene again, with nothing in the way.</summary>
         void SeeDoors() { teach = null; save.taught = 0xffff; save.welcomed = true; save.doorsSeen = 0; EndGreys(); Light(doorIn, false); doorIn.ajar = doorIn.open = 0f; OpenDoorsScene(levels[0]); }
+        void SceneNow() { FillJar(); GoldFilm(() => { }); }
         void NoBoxes() { teach = null; save.taught = 0xffff; }
         void SoulNow() { CountSoul(Me + Vector3.forward * 6f); }
         void TripleNow() { Fill(Charge.Triple, "Triple!", Me + Vector3.forward * 6f); }

@@ -1,0 +1,318 @@
+{
+ "Nyx": [
+  {
+   "material": "Nyx_violet",
+   "color": "#7a4fd0",
+   "glow": 0.03,
+   "alpha": 1,
+   "metal": 0.15,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_dviolet",
+   "color": "#5b3a26",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_lilac",
+   "color": "#f0dfae",
+   "glow": 0.04,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_gold",
+   "color": "#d9a53a",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0.5,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_glow",
+   "color": "#ffb02e",
+   "glow": 1.4,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": true
+  },
+  {
+   "material": "Nyx_dark",
+   "color": "#2a1a12",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_saddle",
+   "color": "#5c8a34",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_saddle2",
+   "color": "#6b4629",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_beetle",
+   "color": "#ffe27a",
+   "glow": 0.7,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": true
+  },
+  {
+   "material": "Nyx_vein",
+   "color": "#ffd768",
+   "glow": 0.45,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_tongue",
+   "color": "#e0567a",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_wing0",
+   "color": "#fff0a0",
+   "glow": 0.32,
+   "alpha": 0.62,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_wing1",
+   "color": "#cfe86a",
+   "glow": 0.28,
+   "alpha": 0.6,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_wing2",
+   "color": "#8fd850",
+   "glow": 0.26,
+   "alpha": 0.6,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_wing3",
+   "color": "#5cc048",
+   "glow": 0.26,
+   "alpha": 0.6,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_wing4",
+   "color": "#a8d040",
+   "glow": 0.28,
+   "alpha": 0.6,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_wing5",
+   "color": "#ff9f3a",
+   "glow": 0.38,
+   "alpha": 0.65,
+   "metal": 0,
+   "pulse": false
+  }
+ ],
+ "Flex": [
+  {
+   "material": "Flex_green",
+   "color": "#6f9c34",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0.05,
+   "pulse": false
+  },
+  {
+   "material": "Flex_dgreen",
+   "color": "#5e3f26",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Flex_gold",
+   "color": "#d09a42",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0.45,
+   "pulse": false
+  },
+  {
+   "material": "Flex_glow",
+   "color": "#ffb02e",
+   "glow": 1.4,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": true
+  },
+  {
+   "material": "Flex_suit",
+   "color": "#2b1c12",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Flex_gun",
+   "color": "#7a5838",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0.05,
+   "pulse": false
+  },
+  {
+   "material": "Flex_wing",
+   "color": "#a8e060",
+   "glow": 0.3,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Flex_eye",
+   "color": "#ffd257",
+   "glow": 1.6,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": true
+  },
+  {
+   "material": "Flex_mark",
+   "color": "#fff2b8",
+   "glow": 0.6,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": true
+  }
+ ],
+ "parts": [
+  {
+   "material": "Mossy_l0",
+   "color": "#3f8a34",
+   "glow": 0,
+   "pulse": false
+  },
+  {
+   "material": "Mossy_l1",
+   "color": "#5cae3c",
+   "glow": 0,
+   "pulse": false
+  },
+  {
+   "material": "Mossy_l2",
+   "color": "#8fd04a",
+   "glow": 0,
+   "pulse": false
+  },
+  {
+   "material": "Mossy_l3",
+   "color": "#c8e85e",
+   "glow": 0.08,
+   "pulse": false
+  },
+  {
+   "material": "Mossy_m0",
+   "color": "#5b8a2e",
+   "glow": 0,
+   "pulse": false
+  },
+  {
+   "material": "Mossy_m1",
+   "color": "#79ab38",
+   "glow": 0,
+   "pulse": false
+  },
+  {
+   "material": "Mossy_m2",
+   "color": "#9cc84a",
+   "glow": 0,
+   "pulse": false
+  },
+  {
+   "material": "Mossy_vine",
+   "color": "#4d7330",
+   "glow": 0,
+   "pulse": false
+  },
+  {
+   "material": "Mossy_bark",
+   "color": "#7c5636",
+   "glow": 0,
+   "pulse": false
+  },
+  {
+   "material": "Mossy_bark2",
+   "color": "#5a3b24",
+   "glow": 0,
+   "pulse": false
+  },
+  {
+   "material": "Mossy_bark3",
+   "color": "#9a7048",
+   "glow": 0,
+   "pulse": false
+  },
+  {
+   "material": "Mossy_fl",
+   "color": "#fffaf0",
+   "glow": 0.22,
+   "pulse": false
+  },
+  {
+   "material": "Mossy_fl2",
+   "color": "#ffd9ea",
+   "glow": 0.15,
+   "pulse": false
+  },
+  {
+   "material": "Mossy_yolk",
+   "color": "#ffc93a",
+   "glow": 0.5,
+   "pulse": false
+  },
+  {
+   "material": "Mossy_ac",
+   "color": "#c98a3e",
+   "glow": 0,
+   "pulse": false
+  },
+  {
+   "material": "Mossy_ac2",
+   "color": "#7a4f2a",
+   "glow": 0,
+   "pulse": false
+  },
+  {
+   "material": "Mossy_amber",
+   "color": "#ffb02e",
+   "glow": 1.3,
+   "pulse": true
+  }
+ ]
+}

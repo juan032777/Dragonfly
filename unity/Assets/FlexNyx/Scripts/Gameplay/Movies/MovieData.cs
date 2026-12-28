@@ -14,6 +14,9 @@ namespace FlexNyx.Gameplay.Movies
     public static class MovieFiles
     {
         static readonly Dictionary<string, byte[]> got = new Dictionary<string, byte[]>(); static readonly HashSet<string> asked = new HashSet<string>();
+#if UNITY_EDITOR
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Fresh() { got.Clear(); asked.Clear(); }      // a changed film file shows on the next Play
+#endif
         public static bool Has(string n) => got.ContainsKey(n);
         public static byte[] Get(string n) => got.TryGetValue(n, out var b) ? b : null;
         public static void Forget(string n) { got.Remove(n); asked.Remove(n); }

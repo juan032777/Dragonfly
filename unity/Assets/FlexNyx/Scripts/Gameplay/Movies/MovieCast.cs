@@ -51,6 +51,8 @@ namespace FlexNyx.Gameplay.Movies
                 }
             }
         }
+        /// <summary>Only a mesh with its colours: the extra parts of a level look, on the bones of the body they belong to.</summary>
+        public MovieCast(Mesh m, string[] names_, float[] look, Vector4 box_) { mesh = m; names = names_; looks[""] = look; box = box_; bones = new string[0]; }
         public int Bone(string n) => System.Array.IndexOf(bones, n); public int Mat(string n) => System.Array.IndexOf(names, n);
         static readonly HashSet<string> once = new HashSet<string> { "A", "C", "Table", "Grab", "Stir", "SitUp", "Hum", "Shrug", "Jump", "Fall", "Guard", "Promise", "Touch", "Scared", "Brave", "Pull", "Hit", "Infinite", "Inf" };
         readonly Dictionary<string, float[]> strides = new Dictionary<string, float[]>();
@@ -85,8 +87,12 @@ namespace FlexNyx.Gameplay.Movies
             int n = c.names.Length; pal = new Texture2D(n, 2, TextureFormat.RGBAHalf, false, true) { filterMode = FilterMode.Point }; cells = new Color[n * 2]; basis = (float[])(c.looks.TryGetValue(look, out var t) ? t : First(c)).Clone(); now = new float[basis.Length];
             if (hero) for (int i = 0; i < n; i++) if (Outfits.Look((c.mesh.name.StartsWith("flex") ? "Flex_" : "Nyx_") + c.names[i], c.mesh.name.StartsWith("flex"), out var col, out var glow))
                     { var l = col.linear; float was = Mathf.Max(basis[i * 7 + 3], basis[i * 7 + 4], basis[i * 7 + 5]); for (int k = 0; k < 3; k++) { basis[i * 7 + k] = l[k]; if (was > 0.001f) basis[i * 7 + 3 + k] = l[k] / Mathf.Max(0.05f, l.maxColorComponent) * was; } }
+            if (hero) { bool fx = c.mesh.name.StartsWith("flex"); var e = LevelLooks.ForFilm(LevelLooks.Parts(fx), c, fx); if (e != null) { var g = new GameObject("Level look"); g.transform.SetParent(go.transform, false); g.layer = go.layer; g.AddComponent<MeshFilter>().sharedMesh = e.mesh; extra = g.AddComponent<MeshRenderer>(); extra.sharedMaterial = new Material(shader); extra.shadowCastingMode = ShadowCastingMode.Off; extra.receiveShadows = false; extraBox = e.box; int w = e.names.Length; var l = e.looks[""]; var px = new Color[w * 2]; for (int i = 0; i < w; i++) { px[i] = new Color(l[i * 7], l[i * 7 + 1], l[i * 7 + 2], l[i * 7 + 6]); px[w + i] = new Color(l[i * 7 + 3], l[i * 7 + 4], l[i * 7 + 5], 1f); } var q = new Texture2D(w, 2, TextureFormat.RGBAHalf, false, true) { filterMode = FilterMode.Point }; q.SetPixels(px); q.Apply(false); extra.sharedMaterial.SetTexture("_Pal", q); } }
             System.Array.Copy(basis, now, now.Length); view.sharedMaterial.SetTexture("_Pal", pal); block.SetFloat("_Skin", 1f); block.SetVector("_Dec", c.box);
         }
+        readonly MeshRenderer extra; readonly Vector4 extraBox;
+        /// <summary>The extra parts of a level look: gone once her shell breaks and she is gold.</summary>
+        public bool Extra { set { if (extra != null && extra.enabled != value) extra.enabled = value; } }
         static float[] First(MovieCast c) { foreach (var v in c.looks.Values) return v; return null; }
         public Renderer View => view; public void Set(string what, float v) => block.SetFloat(what, v); public void Set(string what, Vector4 v) => block.SetVector(what, v);
         public void Plain() { System.Array.Copy(basis, now, now.Length); dirty = true; }
@@ -110,7 +116,7 @@ namespace FlexNyx.Gameplay.Movies
         public void Done()
         {
             if (dirty) { int n = cast.names.Length; for (int i = 0; i < n; i++) { cells[i] = new Color(now[i * 7], now[i * 7 + 1], now[i * 7 + 2], now[i * 7 + 6]); cells[n + i] = new Color(now[i * 7 + 3], now[i * 7 + 4], now[i * 7 + 5], 1); } pal.SetPixels(cells); pal.Apply(false); dirty = false; }
-            view.SetPropertyBlock(block);
+            view.SetPropertyBlock(block); if (extra != null && extra.enabled) { extra.bounds = view.bounds; block.SetVector("_Dec", extraBox); extra.SetPropertyBlock(block); block.SetVector("_Dec", cast.box); }
         }
     }
 }

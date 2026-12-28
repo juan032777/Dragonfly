@@ -10,13 +10,13 @@ namespace FlexNyx.Gameplay.Realm
     /// </summary>
     public partial class RealmLevel
     {
-        class Film { public float t, time; public System.Action<float, float> step; public System.Action end; } Film film; const int SeenFilm = 64;
-        /// <summary>number: 0 to 3; seen before and it plays faster.</summary>
-        void Roll(int number, float time, System.Action<float, float> step, System.Action end) { bool seen = (save.trail & SeenFilm << number) != 0; save.trail |= SeenFilm << number; film = new Film { time = time, step = step, end = end, t = seen && number == 0 ? time * 0.55f : 0f }; glance = glanceLong = time + 1f; glanceWords = ""; glanceThen = null; shadow.gameObject.SetActive(false); foreach (var b in beasts.ToArray()) Forget(b); step(film.t, 0f); }
+        class Film { public float t, time; public bool fast; public System.Action<float, float> step; public System.Action end; } Film film; const int SeenFilm = 64;
+        /// <summary>number: 0 to 3; seen before and the first one shows them changing, then hurries over the valley.</summary>
+        void Roll(int number, float time, System.Action<float, float> step, System.Action end) { bool seen = (save.trail & SeenFilm << number) != 0; save.trail |= SeenFilm << number; film = new Film { time = time, step = step, end = end, fast = seen && number == 0 }; glance = glanceLong = time + 1f; glanceWords = ""; glanceThen = null; shadow.gameObject.SetActive(false); foreach (var b in beasts.ToArray()) Forget(b); step(film.t, 0f); }
         /// <summary>Called instead of the usual glance while a film runs.</summary>
         void StepFilm(float dt)
         {
-            var f = film; f.t += dt; glance = 1f; float z = cam.transform.position.z - TrailRoute.O.z; if (!sideOn && place == Place.Trail) TrailLight(z < 338f || z > 958f ? 0f : z < 374f ? Mathf.SmoothStep(0f, 1f, (z - 338f) / 36f) : z > 930f ? 1f - Mathf.SmoothStep(0f, 1f, (z - 930f) / 28f) : 1f); bool skip = trailAuto && f.t > 1.5f && autoSkips; if (f.t < f.time && !skip) { f.step(f.t, dt); if (film == f) return; }
+            var f = film; f.t += dt * (f.fast && f.t > 2.2f ? 2.4f : 1f); glance = 1f; float z = cam.transform.position.z - TrailRoute.O.z; if (!sideOn && place == Place.Trail) TrailLight(z < 338f || z > 958f ? 0f : z < 374f ? Mathf.SmoothStep(0f, 1f, (z - 338f) / 36f) : z > 930f ? 1f - Mathf.SmoothStep(0f, 1f, (z - 930f) / 28f) : 1f); bool skip = trailAuto && f.t > 1.5f && autoSkips; if (f.t < f.time && !skip) { f.step(f.t, dt); if (film == f) return; }
             f.step(f.time, 0f); glance = 0f; if (film == f) film = null; cam.fieldOfView = Fov; f.end(); if (sideOn) { SideCamera(0f, true); return; } if (mode == Mode.Walk) camPos = WalkCameraWant();
         }
         void Shot(Vector3 eye, Vector3 look, float fov) { cam.transform.SetPositionAndRotation(eye + (shake > 0f ? new Vector3(Mathf.Sin(Time.time * 61f), Mathf.Sin(Time.time * 53f), 0f) * 0.14f * shake : Vector3.zero), Quaternion.LookRotation(look - eye)); if (shake > 0f) shake -= Time.deltaTime; cam.fieldOfView = fov + (cam.aspect < 1f ? 14f : 0f); camPos = eye; }
@@ -27,10 +27,10 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>1. The doors close behind them and the valley opens up, with the log far away at the end of it.</summary>
         void FilmValley()
         {
-            inIn.open = 1f; Vector3 a = TRP(new Vector3(0f, 26f, -3.4f)), b = TRP(new Vector3(0f, 26f, 2f)); Roll(0, 6.4f, (t, dt) =>
+            inIn.open = 1f; Vector3 a = TRP(new Vector3(0f, 26f, -3.4f)), b = TRP(new Vector3(0f, 26f, 2f)); Roll(0, 7.4f, (t, dt) =>
             {
-                float u = Mathf.Clamp01(t / 2f); walk.Position = Vector3.Lerp(a, b, u); bodyYaw = 0f; SyncFlex(); flexRig?.SetVisible(true); flexRig?.Play(u < 1f ? "Walk" : "Idle", 0.2f, 1.2f); nyxView.SetPositionAndRotation(walk.Position + new Vector3(2.1f, 2.3f + 0.12f * Mathf.Sin(t * 2.1f), 0.2f), Quaternion.identity); nyxRig?.Play("Hover", 0.2f); if (dt > 0f) StepDoors(inIn, dt, t < 1.4f ? 0f : 99f); inIn.ajar = 0f;
-                float k = S(1.2f, 5.6f, t); Shot(TRP(Vector3.Lerp(new Vector3(-2.6f, 27.6f, 7.5f), new Vector3(-1f, 48f, 3f), k)), TRP(Vector3.Lerp(new Vector3(0.6f, 27.4f, 0f), new Vector3(0f, 25f, 200f), S(1.0f, 3.2f, t))), Mathf.Lerp(46f, 38f, k)); if (dt > 0f && Mathf.Repeat(t, 0.1f) < dt) fx.Mote(TRP(new Vector3(Random.Range(-12f, 12f), Random.Range(22f, 34f), Random.Range(8f, 40f))), new Vector3(0.6f, -0.2f, 0f), new Color(1f, 0.95f, 0.6f), 0.35f, 3f);
+                float u = Mathf.Clamp01(t / 2f); walk.Position = Vector3.Lerp(a, b, u); bodyYaw = 0f; SyncFlex(); if (t > 0.95f) ChangeInto(TrailLook); flexRig?.SetVisible(true); flexRig?.Play(u < 1f ? "Walk" : "Idle", 0.2f, 1.2f); nyxView.SetPositionAndRotation(walk.Position + new Vector3(2.1f, 2.3f + 0.12f * Mathf.Sin(t * 2.1f), 0.2f), Quaternion.identity); nyxRig?.Play("Hover", 0.2f); if (dt > 0f) StepDoors(inIn, dt, t < 1.4f ? 0f : 99f); inIn.ajar = 0f;
+                float k = S(2.3f, 6.7f, t); Shot(TRP(Vector3.Lerp(new Vector3(-2.6f, 27.6f, 7.5f), new Vector3(-1f, 48f, 3f), k)), TRP(Vector3.Lerp(new Vector3(0.6f, 27.4f, 0f), new Vector3(0f, 25f, 200f), S(2.2f, 4.4f, t))), Mathf.Lerp(46f, 38f, k)); if (dt > 0f && Mathf.Repeat(t, 0.1f) < dt) fx.Mote(TRP(new Vector3(Random.Range(-12f, 12f), Random.Range(22f, 34f), Random.Range(8f, 40f))), new Vector3(0.6f, -0.2f, 0f), new Color(1f, 0.95f, 0.6f), 0.35f, 3f);
             }, () => { Big("Mossy Trail"); fx.Play("LevelStart", 0.6f); StandAt(b, 0f); });
         }
 
@@ -75,7 +75,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         float film3 = -1f;
         /// <summary>The dark bark that slides past between the two views.</summary>
-        void SqueezeHud(float w, float h) { if (film != null && filmWordT > 0f) { big.fontSize = 34; Label(new Rect(0f, h * 0.16f, w, 50f), filmWord, big, new Color(1f, 0.93f, 0.6f), Mathf.Clamp01(filmWordT * 2f) * Mathf.Clamp01((2.2f - filmWordT) * 6f)); } if (film != null && filmFlash > 0f) { GUI.color = new Color(1f, 0.95f, 0.80f, filmFlash * (save.softFlash ? 0.7f : 0.95f)); GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture); GUI.color = Color.white; } if (film3 < 1.35f || film3 > 2.2f || film == null) return; float u = (film3 - 1.35f) / 0.85f, x = Mathf.Lerp(w * 1.05f, -w * 2.1f, u); GUI.color = new Color(0.075f, 0.043f, 0.03f, 1f); GUI.DrawTexture(new Rect(x, 0f, w * 2f, h), Texture2D.whiteTexture); for (int i = 0; i < 16; i++) { GUI.color = new Color(0.13f, 0.08f, 0.05f, 1f); GUI.DrawTexture(new Rect(x + w * 2f * (i + 0.3f) / 16f, 0f, w * (0.02f + 0.02f * (i % 3)), h), Texture2D.whiteTexture); } GUI.color = Color.white; }
+        void SqueezeHud(float w, float h) { if (film != null) LookFlash(w, h); if (film != null && filmWordT > 0f) { big.fontSize = 34; Label(new Rect(0f, h * 0.16f, w, 50f), filmWord, big, new Color(1f, 0.93f, 0.6f), Mathf.Clamp01(filmWordT * 2f) * Mathf.Clamp01((2.2f - filmWordT) * 6f)); } if (film != null && filmFlash > 0f) { GUI.color = new Color(1f, 0.95f, 0.80f, filmFlash * (save.softFlash ? 0.7f : 0.95f)); GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture); GUI.color = Color.white; } if (film3 < 1.35f || film3 > 2.2f || film == null) return; float u = (film3 - 1.35f) / 0.85f, x = Mathf.Lerp(w * 1.05f, -w * 2.1f, u); GUI.color = new Color(0.075f, 0.043f, 0.03f, 1f); GUI.DrawTexture(new Rect(x, 0f, w * 2f, h), Texture2D.whiteTexture); for (int i = 0; i < 16; i++) { GUI.color = new Color(0.13f, 0.08f, 0.05f, 1f); GUI.DrawTexture(new Rect(x + w * 2f * (i + 0.3f) / 16f, 0f, w * (0.02f + 0.02f * (i % 3)), h), Texture2D.whiteTexture); } GUI.color = Color.white; }
 
         /// <summary>After the last hit: slow motion, his fist goes up, the Queen bites through her own wall and is gone, the tree breaks, Nyx smashes in, he runs, jumps, and out they go. It ends right behind them.</summary>
         void FilmBreakout()

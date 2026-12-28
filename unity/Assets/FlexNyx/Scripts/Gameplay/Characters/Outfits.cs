@@ -31,14 +31,14 @@ namespace FlexNyx.Gameplay
         /// <summary>Puts the chosen skin on this Flex or Nyx. Call again after a change.</summary>
         public static void Dress(CharacterRig rig, bool flex)
         {
-            if (rig == null || rig.Renderers == null) return; if (!rigs.Contains(rig)) rigs.Add(rig); var n = NyxNow; var f = FlexNow; bool own = flex ? f == null || f.g == null || f.g.Length < 3 : n == null || n.id == "default"; string id = flex ? f?.id : n?.id;
+            if (rig == null || rig.Renderers == null) return; if (!rigs.Contains(rig)) rigs.Add(rig); var n = NyxNow; var f = FlexNow; bool own = flex ? f == null || f.g == null || f.g.Length < 3 : n == null || n.id == "default"; string id = flex ? f?.id : n?.id, level = LevelLooks.Now(flex); if (level != "") { own = false; id = "level " + level; } rig.Wear(LevelLooks.Parts(flex));
             foreach (var r in rig.Renderers)
             {
                 if (r == null) continue; if (!plain.TryGetValue(r, out var was)) { if (own) continue; plain[r] = was = r.sharedMaterials; } if (own) { r.sharedMaterials = was; continue; }
                 var ms = (Material[])was.Clone(); for (int i = 0; i < ms.Length; i++)
                 {
-                    if (ms[i] == null) continue; string name = ms[i].name.Split(' ')[0]; if (!(flex ? Of(f, name, out var c, out var glow) : Of(n, name, out c, out glow))) continue;
-                    string key = id + "/" + ms[i].name; if (!made.TryGetValue(key, out var m) || m == null) { m = new Material(ms[i]) { name = ms[i].name }; float a = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor").a : 1f; c.a = a; m.SetColor("_BaseColor", c); if (m.HasProperty("_Color")) m.SetColor("_Color", c); if (m.HasProperty("_EmissionColor") && m.IsKeywordEnabled("_EMISSION")) m.SetColor("_EmissionColor", c * glow); made[key] = m; } ms[i] = m;
+                    if (ms[i] == null) continue; string name = ms[i].name.Split(' ')[0]; float metal = -1f; Color c; float glow; if (level != "") { if (!LevelLooks.Colour(name, flex, out c, out glow, out metal)) continue; } else if (!(flex ? Of(f, name, out c, out glow) : Of(n, name, out c, out glow))) continue;
+                    string key = id + "/" + ms[i].name; if (!made.TryGetValue(key, out var m) || m == null) { m = new Material(ms[i]) { name = ms[i].name }; float a = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor").a : 1f; c.a = a; m.SetColor("_BaseColor", c); if (m.HasProperty("_Color")) m.SetColor("_Color", c); if (m.HasProperty("_EmissionColor") && m.IsKeywordEnabled("_EMISSION")) m.SetColor("_EmissionColor", c * glow); if (metal >= 0f && m.HasProperty("_Metallic")) { m.SetFloat("_Metallic", metal); m.SetFloat("_Smoothness", metal > 0.2f ? 0.5f : 0.22f); } made[key] = m; } ms[i] = m;
                 }
                 r.sharedMaterials = ms;
             }
@@ -51,7 +51,7 @@ namespace FlexNyx.Gameplay
         }
 
         /// <summary>The colour the chosen skin gives this part (the movies ask for it), or false when it keeps its own.</summary>
-        public static bool Look(string part, bool flex, out Color c, out float glow) { c = Color.white; glow = 1f; if (flex) { var f = FlexNow; return f != null && f.g != null && f.g.Length > 2 && Of(f, part, out c, out glow); } var n = NyxNow; return n != null && n.id != "default" && Of(n, part, out c, out glow); }
+        public static bool Look(string part, bool flex, out Color c, out float glow) { c = Color.white; glow = 1f; if (LevelLooks.Now(flex) != "") return LevelLooks.Colour(part, flex, out c, out glow, out _); if (flex) { var f = FlexNow; return f != null && f.g != null && f.g.Length > 2 && Of(f, part, out c, out glow); } var n = NyxNow; return n != null && n.id != "default" && Of(n, part, out c, out glow); }
 
         static bool Of(FlexLook s, string name, out Color c, out float glow)
         {

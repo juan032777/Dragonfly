@@ -36,7 +36,7 @@ namespace FlexNyx.Gameplay.Movies
             foreach (var q in actors.Values) if (q.cast.mesh.name == "nyxinf")
                 {
                     float wx = t < InfShell ? -9f : t < InfSolid + 0.1f ? -3.6f + 5.2f * Mathf.Pow(GoldLights.S(t, InfShell + 0.02f, InfSolid), 0.85f) : 9f, cr = t > 7.9f ? 0.28f * GoldLights.S(t, 7.95f, 8.1f) + 0.42f * GoldLights.S(t, 8.55f, 8.7f) + 0.60f * GoldLights.S(t, 9.05f, 9.2f) + 1.6f * GoldLights.S(t, 9.35f, 9.95f) : 0f; int eyes = 0; if (t > InfEye - 0.02f) foreach (var n in new[] { "eyeo", "iris", "irisl", "pupil", "white" }) eyes |= 1 << Mathf.Max(0, q.cast.Mat(n));
-                    q.Set("_InfOn", gold ? 0f : 1f); q.Set("_InfA", new Vector4(wx, cr, 0.0016f + 0.0034f * GoldLights.S(t, 8.5f, 9.95f), (0.85f + 0.5f * GoldLights.S(t, 9.2f, 10f)) * (1f + 0.35f * Mathf.Sin(t * 17f)) * 0.75f)); q.Set("_Skip", gold ? 0f : q.cast.Mat("spark")); q.Set("_Eyes", eyes); q.Done();
+                    q.Extra = !gold; q.Set("_InfOn", gold ? 0f : 1f); q.Set("_InfA", new Vector4(wx, cr, 0.0016f + 0.0034f * GoldLights.S(t, 8.5f, 9.95f), (0.85f + 0.5f * GoldLights.S(t, 9.2f, 10f)) * (1f + 0.35f * Mathf.Sin(t * 17f)) * 0.75f)); q.Set("_Skip", gold ? 0f : q.cast.Mat("spark")); q.Set("_Eyes", eyes); q.Done();
                 }
             var M = ny.at; var centre = M.MultiplyPoint3x4(new Vector3(-0.05f, 0.35f, 0f)); var mid = fx.Px(centre); char shot = t < 2.3f ? 'A' : t < InfShell ? 'B' : t < 6.35f ? 'C' : t < 7.75f ? 'D' : t < InfBurst ? 'E' : t < 11.75f ? 'F' : 'G';
             // the sky

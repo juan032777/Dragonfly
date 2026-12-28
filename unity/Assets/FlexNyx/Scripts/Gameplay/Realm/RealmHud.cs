@@ -131,7 +131,7 @@ namespace FlexNyx.Gameplay.Realm
             if (toastT > 0f && !paused) Label(new Rect(20f, sayT > 0f ? TalkBox.yMax + 8f : h * 0.31f, w - 40f, 44f), toast, mid, Color.white, Mathf.Clamp01(toastT * 2f));
             if (false && playT > 1.4f && playT < 10f && !paused && tipT <= 0f && sayT <= 0f) Label(new Rect(20f, h * 0.60f, w - 40f, 60f), "Left thumb moves · drag on the right to look\nFLY calls Nyx, any time, even in mid-air", mid, new Color(1f, 1f, 0.9f), Mathf.Clamp01(10f - playT));
             if (sim.Wind > 0.05f && mode == Mode.Fly) Label(new Rect(0f, h * 0.36f, w, 26f), "The wind turns you back", mid, Color.white);
-            GoldFlash(w, h); RestHud(); TalkHud(); if (!paused) TeachHud(w, h); Black(w, h);
+            GoldFlash(w, h); LookFlash(w, h); RestHud(); TalkHud(); if (!paused) TeachHud(w, h); Black(w, h);
         }
 
         void Round(Vector2 at, float r, string words, Color c, bool held, int size) { c.a = held ? 1f : 0.86f; TouchHud.Disc(at.x, at.y, r * (held ? 0.94f : 1f), c, new Color(1f, 1f, 1f, 0.95f)); button.fontSize = size; Label(new Rect(at.x - r, at.y - 14f, r * 2f, 28f), words, button, Color.white); }

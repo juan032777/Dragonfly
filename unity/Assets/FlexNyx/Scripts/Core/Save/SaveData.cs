@@ -205,6 +205,7 @@ namespace FlexNyx.Save
         public string nyxSkin = "default";                             // activeSkin
         public List<string> flexSkins = new List<string> { "classic" }; // fn_tw_owned + earned sets
         public string flexSkin = "classic";                            // fn_flex_skin
+        public List<string> levelLooks = new List<string>();           // level looks the player may wear anywhere: all of them once the last boss is beaten (LevelLooks.All)
         public List<string> trails = new List<string>();               // ownedTrails
         public string trail = "";                                      // activeTrail
         public bool transformationPowers;                              // fn_w5_power
@@ -260,6 +261,7 @@ namespace FlexNyx.Save
         public bool easyOffered;             // Easy has been offered after three game overs in one place
         public bool banter = true;           // fn_banter ('1' meant off in the HTML game)
         public bool skipChange;              // the scene in which Nyx turns gold is switched off: lightning strikes her instead
+        public bool ownLooks;                // level looks are switched off: Flex and Nyx keep their own skins inside the levels
         public bool sfx = true;              // not saved in the HTML game
         public bool music = true;
         public bool haptics = true;

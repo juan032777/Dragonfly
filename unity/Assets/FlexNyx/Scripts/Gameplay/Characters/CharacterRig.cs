@@ -159,6 +159,21 @@ namespace FlexNyx.Gameplay
             foreach (var r in Renderers) { var ms = r.materials; foreach (var m in ms) if (m.HasProperty("_EmissionColor") && m.IsKeywordEnabled("_EMISSION")) m.SetColor("_EmissionColor", m.GetColor("_EmissionColor") * times); }
         }
 
+        // The extra parts of a level look (LevelLooks): one skinned drawing on the bones of this rig.
+        SkinnedMeshRenderer parts; LevelLooks.Extra worn; bool shown = true, partsOff;
+        void ShowParts() { if (parts != null) parts.enabled = shown && !partsOff && worn != null; }
+        /// <summary>While she is gold the leaves and the like are gone: her crown is lightning then.</summary>
+        public bool PartsOff { set { partsOff = value; ShowParts(); } }
+        public void Wear(LevelLooks.Extra x)
+        {
+            if (x == worn) return; worn = x; if (x != null)
+            {
+                if (parts == null) { SkinnedMeshRenderer near = null; foreach (var r in Renderers) if (r is SkinnedMeshRenderer q && q.name != "Level look" && (near == null || q.bones.Length > near.bones.Length)) near = q; if (near == null) { worn = null; return; } var g = new GameObject("Level look"); g.layer = near.gameObject.layer; g.transform.SetParent(near.transform.parent, false); g.transform.localPosition = near.transform.localPosition; g.transform.localRotation = near.transform.localRotation; g.transform.localScale = near.transform.localScale; parts = g.AddComponent<SkinnedMeshRenderer>(); parts.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; parts.receiveShadows = near.receiveShadows; parts.rootBone = near.rootBone; parts.localBounds = near.localBounds; parts.quality = SkinQuality.Bone1; shown = near.enabled; }
+                parts.sharedMesh = x.mesh; parts.bones = System.Array.ConvertAll(x.bones, b => Bone(b) ?? Model); parts.sharedMaterial = x.mat; var box = parts.localBounds; box.Expand(box.size.magnitude * 0.12f); parts.localBounds = box;
+            }
+            ShowParts();
+        }
+
         /// <summary>Nyx only: shows Happy, Focus, Shout or Sad for a moment (see NyxFace).</summary>
         public void Face(string clip, float keep = 0f) { if (TryGetComponent<NyxFace>(out var f)) f.Show(clip, keep); }
 
@@ -177,7 +192,7 @@ namespace FlexNyx.Gameplay
 
         public void SetVisible(bool visible)
         {
-            foreach (var r in Renderers) r.enabled = visible; if (hearts != null) foreach (var h in hearts) if (h != null) h.gameObject.SetActive(visible);
+            shown = visible; foreach (var r in Renderers) r.enabled = visible; ShowParts(); if (hearts != null) foreach (var h in hearts) if (h != null) h.gameObject.SetActive(visible);
         }
 
         /// <summary>Seats Flex on Nyx's saddle, facing her head, and attaches him to her thorax so he follows her body.</summary>

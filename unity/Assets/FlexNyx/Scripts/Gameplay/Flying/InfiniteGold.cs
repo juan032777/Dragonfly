@@ -46,7 +46,7 @@ namespace FlexNyx.Gameplay
 
         void GoldPaint(float g)
         {
-            foreach (var c in crown) if (!c.activeSelf) c.SetActive(true); for (int i = 0; i < body.Length; i++)
+            if (rig != null) rig.PartsOff = true; foreach (var c in crown) if (!c.activeSelf) c.SetActive(true); for (int i = 0; i < body.Length; i++)
             {
                 if (instance[i] == null) continue; for (int k = 0; k < instance[i].Length; k++)
                 {
@@ -55,7 +55,7 @@ namespace FlexNyx.Gameplay
                 }
             }
         }
-        void GoldOff() { foreach (var c in crown) if (c != null) c.SetActive(false); if (blaze != null) blaze.On = false; if (lightView != null) { lightView.SetActive(false); frontView.SetActive(false); beamView.SetActive(false); } foreach (var h in hitViews) h.SetActive(false); goldG = 0f; }
+        void GoldOff() { if (rig != null) rig.PartsOff = false; foreach (var c in crown) if (c != null) c.SetActive(false); if (blaze != null) blaze.On = false; if (lightView != null) { lightView.SetActive(false); frontView.SetActive(false); beamView.SetActive(false); } foreach (var h in hitViews) h.SetActive(false); goldG = 0f; }
         void GoldGone() { blaze?.Drop(); blaze = null; }
 
         // ---------------------------------------------------------------- the flame beam
