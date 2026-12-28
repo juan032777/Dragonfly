@@ -12,9 +12,10 @@ S = 1.5; T = math.tau; R_ = math.radians
 COL = {'fur': '#6f55b5', 'fur2': '#8a70cf', 'furd': '#4b3585', 'belly': '#a88fe0', 'belly2': '#bba6ec', 'white': '#f6f2ff', 'white2': '#d6cbf2', 'pink': '#e58fc4', 'pink2': '#c56aa8', 'eye': '#e6efff', 'iris': '#b4c6f2', 'wing': '#58408f', 'wing2': '#69509f', 'wing3': '#8760b4',
        'bone': '#7d62c0', 'claw': '#efe6d8', 'nose': '#5a2f6a', 'mouth': '#4a1238', 'tongue': '#d96b93', 'cap': '#2fe6d2', 'cap2': '#d8fff6', 'stem': '#e8e0d4', 'gem': '#ff8fdc'}
 GLOW = {'eye': .55, 'iris': .35, 'cap': 1.0, 'cap2': .9, 'gem': .8, 'white': .10}
+PRE = 'Echo_'          # skin_glowshroom.py uses this kit with its own colours
 MM, PARTS = {}, []
 def M(n):
-    if n not in MM: MM[n] = mat('Echo_' + n, COL[n], rough=.25 if n in ('eye', 'iris', 'nose', 'gem') else .8, coat=0, emit=COL[n] if n in GLOW else None, emit_str=GLOW.get(n, 0))
+    if n not in MM: MM[n] = mat(PRE + n, COL[n], rough=.25 if n in ('eye', 'iris', 'nose', 'gem') else .8, coat=0, emit=COL[n] if n in GLOW else None, emit_str=GLOW.get(n, 0))
     return MM[n]
 def put(name, bm, mats, bone, recalc=True):
     """bone = a bone name, or a list with one {bone: weight} per vertex."""
