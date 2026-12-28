@@ -62,6 +62,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             float best = Ground(x, z); bounce = 0f; var l = Near(decks, x, z);
             if (l != null) foreach (var d in l) if (Over(d, x, z, 0f, out float y) && y <= fromY + StepUp && y > best) { best = y; bounce = d.bounce; }
+            if (beach != null) { float y = BeachRoute.O.y + beach.Floor(x - BeachRoute.O.x, z - BeachRoute.O.z, fromY + StepUp - BeachRoute.O.y); if (y > best) { best = y; bounce = 0f; } return best; }
             if (LogAt(x, z, out float side, out float axis))
             {
                 float s = Mathf.Abs(side);
@@ -100,7 +101,7 @@ namespace FlexNyx.Gameplay.Realm
                 if (ec < ea) across = Mathf.Sign(across) * (d.a + radius); else along = Mathf.Sign(along) * (d.b + radius);
                 p.x = d.x + along * sn + across * c; p.z = d.z + along * c - across * sn;
             }
-            if (beach != null) return beach.Keep(ref p, radius) || hit; if (trail != null) { if (p.y > 500f) hit |= trail.Keep(ref p, radius, height); return hit; }
+            if (beach != null) { Vector3 q = p - BeachRoute.O; if (beach.Push(ref q, radius, height)) { p = q + BeachRoute.O; hit = true; } return beach.Keep(ref p, radius) || hit; } if (trail != null) { if (p.y > 500f) hit |= trail.Keep(ref p, radius, height); return hit; }
             if (LogAt(p.x, p.z, out float side, out float axis))
             {
                 float dy = p.y + height * 0.5f - axis, r = Mathf.Sqrt(side * side + dy * dy), mid = (log.inner + log.outer) * 0.5f, half = Mathf.Max(radius, height * 0.5f); float want = side;
@@ -123,7 +124,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>True inside land, a wall or a thick trunk: for shots and for keeping the camera out of things.</summary>
         public bool Inside(Vector3 p, float thin)
         {
-            if (p.y < Ground(p.x, p.z)) return true; if (trail != null && trail.Solid(p)) return true; var l = Near(posts, p.x, p.z);
+            if (p.y < Ground(p.x, p.z)) return true; if (trail != null && trail.Solid(p)) return true; if (beach != null && beach.Solid(p - BeachRoute.O)) return true; var l = Near(posts, p.x, p.z);
             if (l != null) foreach (var s in l) if (s.r > thin && p.y > s.y0 && p.y < s.y1 && (p.x - s.x) * (p.x - s.x) + (p.z - s.z) * (p.z - s.z) < s.r * s.r) return true;
             var n = Near(decks, p.x, p.z);
             if (n != null) foreach (var d in n) if (!d.soft && d.thick > 0.6f && Over(d, p.x, p.z, 0f, out float y) && p.y < y && p.y > y - d.thick) return true;

@@ -45,11 +45,11 @@ namespace FlexNyx.Gameplay.Realm
         void ScareCrosser() { if (crossGone > 0f) return; crossGone = CrossGone; crosser.from = crosser.at; crosser.t = 0f; fx.Play("Gull", 0.9f, 0.1f); fx.Burst(crosser.at, Color.white, 26, 4f, 0.32f, 0.9f); }
         void ResetRocks()
         {
-            ClearSling(); crossGone = 0f; if (crosser == null) return; marks.RemoveAll(m => m == crossMark); marks.Add(crossMark = new Mark { r = 1.5f, inside = true, foe = true, view = crosser.root, live = () => crossGone <= 0f && place == Place.Beach && (crosser.at - Me).sqrMagnitude < 1600f, hit = (p, d) => { ScareCrosser(); Moths(3, crosser.at); CountWin(crosser.at); } });
+            ResetCastle(); ClearSling(); crossGone = 0f; if (crosser == null) return; marks.RemoveAll(m => m == crossMark); marks.Add(crossMark = new Mark { r = 1.5f, inside = true, foe = true, view = crosser.root, live = () => crossGone <= 0f && place == Place.Beach && (crosser.at - Me).sqrMagnitude < 1600f, hit = (p, d) => { ScareCrosser(); Moths(3, crosser.at); CountWin(crosser.at); } });
         }
         void StepRocks(float dt, Vector3 l, bool foot)
         {
-            float T = Time.time; if (l.z > 176f && beachLamp && foot && !Talking && TellOnce(44)) { Say("Nyx", "Jump! I'll catch you."); Say("Flex", "And if you don't?"); Say("Nyx", "Then you'll be wet."); tip = "Jump toward Nyx!"; tipT = 5f; }
+            float T = Time.time; if (l.z > 176f && l.z < 240f && beachLamp && foot && !Talking && TellOnce(44)) { Say("Nyx", "Jump! I'll catch you."); Say("Flex", "And if you don't?"); Say("Nyx", "Then you'll be wet."); tip = "Jump toward Nyx!"; tipT = 5f; }
             // The gull on the line, to and fro; shot, it leaves for a while.
             if (crossGone > 0f) { crossGone -= dt; crosser.t += dt; float k = Mathf.Clamp01(crosser.t / 1.6f); crosser.at = crosser.from + new Vector3(18f, 16f, 22f) * k * k; crosser.root.gameObject.SetActive(k < 1f); Flap(crosser, 38f * Mathf.Sin(T * 20f)); crosser.root.SetPositionAndRotation(crosser.at, Quaternion.LookRotation(new Vector3(18f, 16f, 22f)) * Quaternion.Euler(0f, 0f, 540f * crosser.t * (1f - k))); }
             else { crosser.at = CrossAt(0f); float a = T * CrossSpeed, c = Mathf.Cos(a); crosser.root.gameObject.SetActive(true); crosser.root.SetPositionAndRotation(crosser.at, Quaternion.Euler(0f, 90f * Mathf.Clamp(c * 5f, -1f, 1f), -16f * Mathf.Sin(a))); Flap(crosser, 28f * Mathf.Sin(T * 11f)); } if (crossMark != null) crossMark.pos = crosser.at;

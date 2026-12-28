@@ -16,6 +16,8 @@ namespace FlexNyx.Gameplay.Realm
         const float CrabSees = 19f, CrabLift = 1.0f, SandHurts = 1.2f, CrabPace = 2.6f; static float CrabRest => Difficulty.Of(3.2f, 2.3f, 1.6f);
         /// <summary>Gull: seconds the shadow follows you, seconds it stands still before the dive ends there, how close hurts.</summary>
         const float GullShadow = 1.3f, GullWarn = 0.75f, GullHurts = 1.3f;
+        /// <summary>With a bucket: seconds he stands there shocked, how fast he runs to get it back. A guard's spade: how near it hurts.</summary>
+        const float ShockTime = 1.0f, ShockSafe = 0.4f, FetchPace = 4.4f, SpadeHurts = 2.9f;
         /// <summary>Waves per second.</summary>
         const float SurfOften = 0.19f;
         /// <summary>z, side, 1 = only on Normal and Hard.</summary>
@@ -27,7 +29,7 @@ namespace FlexNyx.Gameplay.Realm
 
         class CrabView
         {
-            public Transform root, body; public readonly Transform[] face = new Transform[2], arm = new Transform[2], claw = new Transform[2], thumb = new Transform[2], legs = new Transform[2]; public Transform ball;
+            public Transform root, body; public readonly Transform[] face = new Transform[2], arm = new Transform[2], claw = new Transform[2], thumb = new Transform[2], legs = new Transform[2]; public Transform ball, bucket, spade;
             /// <summary>walk: how far he has gone (legs), lift: 0 to 1, the claw with the sand (side 0 or 1), snap: 0 to 1, stretch: 1 = normal height, shock: eyes wide.</summary>
             public void Pose(float walk, float lift, int side, float snap, float stretch, float shock, float t)
             {
@@ -35,17 +37,19 @@ namespace FlexNyx.Gameplay.Realm
                 for (int i = 0; i < 2; i++) { float up = i == side ? lift : 0.22f * lift, open = i == side ? 34f * snap : 12f * snap; face[i].localScale = Vector3.one * (1f + 0.35f * shock); face[i].localRotation = Quaternion.Euler(-9f * lift, 0f, 5f * Mathf.Sin(t * 2.1f + i)); arm[i].localRotation = Quaternion.Euler(0f, -28f * up, 58f * up + 4f * Mathf.Sin(t * 3f + i * 2f)); claw[i].localRotation = Quaternion.Euler(Mathf.Lerp(-28f, 14f, up), 14f * (1f - up), 8f - 50f * up); thumb[i].localRotation = Quaternion.Euler(0f, 0f, open); legs[i].localRotation = Quaternion.Euler(0f, 14f * Mathf.Sin(walk * 7f + i * 2.6f), 7f * Mathf.Sin(walk * 7f + 1.5f + i * 2.6f)); }
             }
         }
-        CrabView MakeCrab()
+        CrabView MakeCrab(string bucket = null, bool spade = false)
         {
             var v = new CrabView { root = new GameObject("Crab").transform }; v.root.SetParent(beachRoot.transform, false); Transform Node(string n, Transform up, Vector3 at, float mirror = 1f) { var t = new GameObject(n).transform; t.SetParent(up, false); t.localPosition = at; t.localScale = new Vector3(mirror, 1f, 1f); return t; }
             Transform PartOf(string model, Transform up) { var g = Spawn(model, Vector3.zero, Quaternion.identity, 1f, beachMat); var t = g.transform; Quaternion q = t.localRotation; Vector3 s = t.localScale; t.SetParent(up, false); t.localPosition = Vector3.zero; t.localRotation = q; t.localScale = s; return t; }
             v.body = Node("body", v.root, new Vector3(0f, 0.52f, 0f)); PartOf("CrabBody", v.body);
             for (int i = 0; i < 2; i++) { var half = Node("side", v.body, Vector3.zero, i == 0 ? -1f : 1f); v.face[i] = Node("eye", half, new Vector3(0.21f, 0.30f, -0.44f)); PartOf("CrabFace", v.face[i]); v.arm[i] = Node("arm", half, new Vector3(0.60f, 0.02f, -0.22f)); PartOf("CrabArm", v.arm[i]); v.claw[i] = Node("claw", v.arm[i], new Vector3(0.31f, 0.12f, -0.30f)); PartOf("CrabClaw", v.claw[i]); v.thumb[i] = Node("thumb", v.claw[i], new Vector3(-0.13f, 0.37f, 0f)); PartOf("CrabThumb", v.thumb[i]); v.legs[i] = Node("legs", half, Vector3.zero); PartOf("CrabLegs", v.legs[i]); }
-            v.ball = PartOf("CrabSandball", v.root); v.ball.gameObject.SetActive(false); return v;
+            v.ball = PartOf("CrabSandball", v.root); v.ball.gameObject.SetActive(false); if (bucket != null) { v.bucket = PartOf("CrabBucket" + bucket, v.root); v.bucket.gameObject.SetActive(false); } if (spade) { v.spade = PartOf("CrabSpade", v.claw[1]); v.spade.localPosition = new Vector3(0.02f, 0.30f, -0.12f); v.spade.localRotation = Quaternion.Euler(30f, 0f, 0f) * v.spade.localRotation; } return v;
         }
 
-        enum Crab_ { Away, Walk, Lift, Throw, Rest, Out }
-        class BeachCrab { public Vector3 home, at, aim; public float yaw, t, walk, dir = 1f, wait, gone, spin, turn; public int side; public bool extra, told; public Crab_ s; public CrabView v; }
+        enum Crab_ { Away, Walk, Lift, Throw, Shock, Fetch, Out }
+        class BeachCrab { public Vector3 home, at, aim; public float yaw, t, walk, dir = 1f, wait, gone, spin, turn; public int side; public bool extra, told; public Crab_ s; public CrabView v;
+            // Build part 4: buckets, spades, and floors that are not the sand.
+            public bool castle, guard, bucketOn; public string bucket; public float a0, a, rad, floor, bucketT; public Vector3 bucketFrom, bucketTo; }
         readonly List<BeachCrab> shoreCrabs = new List<BeachCrab>(); class SandBall { public Vector3 from, to; public float t, time; public Transform view; public Renderer ring; public bool on; } readonly List<SandBall> sandBalls = new List<SandBall>();
         class Gull { public Vector3 from, to, at; public float t, yaw; public int s; public Transform root, left, right, shade; } Gull gull; readonly bool[] gullDone = new bool[8]; readonly List<Gull> farGulls = new List<Gull>(); Transform swimRing; OwletView bather; float batheT, surfT; bool batheTold;
 
@@ -70,7 +74,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             ClearBeachLife(); marks.RemoveAll(m => m.view != null && m.view.name == "Crab" || m.view != null && m.view == gull.root); float from = point.at.z; foreach (var c in shoreCrabs)
             {
-                c.s = Crab_.Away; c.at = c.home; c.v.root.gameObject.SetActive(false); if (beachLamp && c.home.z < point.at.z) { c.gone = 1f; continue; } c.gone = 0f; var k = c; marks.Add(new Mark { pos = c.home + Vector3.up * 0.6f, r = 1.0f, inside = true, foe = true, view = c.v.root, live = () => k.s != Crab_.Away && k.s != Crab_.Out, hit = (p, d) => BeatCrab(k, d) });
+                c.s = Crab_.Away; c.at = c.home; c.v.root.gameObject.SetActive(false); c.a = c.a0; c.bucketOn = c.bucket != null; c.bucketT = 9f; if (c.castle) c.rad = c.floor > 1f ? 15.1f : 8f; if (c.v.bucket != null) c.v.bucket.gameObject.SetActive(false); if (beachLamp && c.home.z < point.at.z || topLamp) { c.gone = 1f; continue; } c.gone = 0f; var k = c; marks.Add(new Mark { pos = c.home + Vector3.up * 0.6f, r = 1.0f, inside = true, foe = true, view = c.v.root, live = () => k.s != Crab_.Away && k.s != Crab_.Out, hit = (p, d) => HitCrab(k, d) });
             }
             marks.Add(new Mark { r = 1.2f, inside = true, foe = true, view = gull.root, live = () => gull.s == 2 || gull.s == 3, hit = (p, d) => { gull.s = 4; gull.t = 0f; gull.from = gull.at; gull.to = gull.at + new Vector3(-26f, 20f, 14f); fx.Play("Gull", 0.8f, 0.1f); fx.Burst(gull.at, Color.white, 24, 4f, 0.3f, 0.9f); Moths(3, gull.at); CountWin(gull.at); } });
             gull.s = 0; gull.root.gameObject.SetActive(false); gull.shade.gameObject.SetActive(false); for (int i = 0; i < gullDone.Length; i++) gullDone[i] = false; if (!beachLamp) { batheT = -1f; batheTold = false; } ResetRocks();
@@ -83,28 +87,53 @@ namespace FlexNyx.Gameplay.Realm
             for (int i = 0; i < farGulls.Count; i++) { var g = farGulls[i]; float a = T * (0.16f + 0.03f * i) + i * 1.9f, r = 16f + 7f * i; Vector3 mid_ = BP(new Vector3(-26f + 9f * (i % 3), 19f + 3.5f * i, l.z + 46f + 13f * (i % 4))); Vector3 p = mid_ + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(T * 0.7f + i) * 1.2f, Mathf.Sin(a) * r); g.root.SetPositionAndRotation(p, Quaternion.LookRotation(new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a))) * Quaternion.Euler(0f, 0f, 16f)); float beat = Mathf.Repeat(T * 0.31f + i * 0.37f, 1f); Flap(g, beat < 0.35f ? 30f * Mathf.Sin(T * 13f) : 9f); }
         }
 
+        float CrabGround(BeachCrab c) => c.castle ? BeachRoute.O.y + BeachRoute.CastleY + c.floor : BeachRoute.O.y + BeachRoute.Ground(c.at.x - BeachRoute.O.x, c.at.z - BeachRoute.O.z);
         void StepBeachCrab(BeachCrab c, float dt, bool foot, ref int busy)
         {
+            if (c.castle && c.s == Crab_.Away && (!shore.gateOpen || (Me - c.home).sqrMagnitude > 42f * 42f)) return;
             Vector3 me = Me, d = me - c.at; float far = new Vector2(d.x, d.z).magnitude; if (c.s == Crab_.Away) { if (c.gone > 0f || c.extra && Difficulty.Level == 0 || Mathf.Abs(me.z - c.home.z) > 60f) return; c.s = Crab_.Walk; c.at = c.home; c.wait = 0.6f + 0.3f * (c.home.z % 3f); c.yaw = 0f; c.v.root.gameObject.SetActive(true); }
             else if (c.s != Crab_.Out && Mathf.Abs(me.z - c.home.z) > 75f) { c.s = Crab_.Away; c.v.root.gameObject.SetActive(false); return; }
             c.t += dt; var v = c.v; bool close = foot && far < CrabSees && Mathf.Abs(d.y) < 4.5f; float snap = 0f, lift = 0f, shock = 0f, stretch = 1f; foreach (var m in marks) if (m.view == v.root) m.pos = c.at + Vector3.up * 0.6f;
-            if (c.s != Crab_.Out) { float want = Bearing(c.at, me) + 180f; if (close || far < 32f) c.yaw = Mathf.MoveTowardsAngle(c.yaw, want, 200f * dt); }
+            if (c.s != Crab_.Out && c.s != Crab_.Fetch && c.s != Crab_.Shock) { float want = Bearing(c.at, me) + 180f; if (close || far < 32f) c.yaw = Mathf.MoveTowardsAngle(c.yaw, want, 200f * dt); }
             void Sidle(float pace)
             {
+                if (c.castle)
+                {
+                    // Round the ring: always sideways, never far from his place. A guard stays between you and the way on.
+                    Vector3 along = new Vector3(-Mathf.Sin(c.a), 0f, Mathf.Cos(c.a)); float sign = Mathf.Sign(Vector3.Dot(along, Quaternion.Euler(0f, c.yaw, 0f) * Vector3.right)) * c.dir, wide = c.floor > 1f ? 0.20f : 0.55f; if (Mathf.Abs(c.a - c.a0) > wide && Mathf.Sign(c.a - c.a0) == sign) { c.dir = -c.dir; sign = -sign; } c.a += sign * pace * dt / c.rad; if (c.guard && close) { float pr = new Vector2(me.x - BeachRoute.O.x - BeachRoute.CastleX, me.z - BeachRoute.O.z - BeachRoute.CastleZ).magnitude; c.rad = Mathf.MoveTowards(c.rad, Mathf.Clamp(pr, 13.9f, 16.2f), 1.6f * dt); } c.at = BP(BeachRoute.InCastle(c.a, c.rad, c.floor)); c.walk += pace * dt; return;
+                }
                 Vector3 side = Quaternion.Euler(0f, c.yaw, 0f) * Vector3.right * c.dir, next = c.at + side * pace * dt, l = next - BeachRoute.O; BeachRoute.Way(l.z, out float cx, out _, out float w); float g = BeachRoute.Ground(l.x, l.z); if ((next - c.home).magnitude > 4.5f && Vector3.Dot(side, next - c.home) > 0f || Mathf.Abs(l.x - cx) > w || Mathf.Abs(BeachRoute.O.y + g - c.at.y) > 1.2f) { c.dir = -c.dir; return; } next.y = BeachRoute.O.y + g; c.at = next; c.walk += pace * dt;
             }
             switch (c.s)
             {
-                case Crab_.Walk: Sidle(close ? CrabPace : CrabPace * 0.6f); c.wait -= dt; snap = Mathf.Repeat(c.t, 1.7f) < 0.22f ? 1f : 0f; if (close && c.wait <= 0f && busy < (Difficulty.Level == 2 ? 2 : 1) && safeT <= 0.4f && far > 2.2f) { busy++; c.s = Crab_.Lift; c.t = 0f; c.side = 1 - c.side; fx.Play("Snap", 0.5f, 0.1f); } break;
-                case Crab_.Lift: lift = Mathf.SmoothStep(0f, 1f, c.t / 0.35f); snap = c.t > 0.45f && Mathf.Repeat(c.t, 0.24f) < 0.12f ? 1f : 0f; if (c.t > 0.5f && c.t - dt <= 0.5f) fx.Play("Snap", 0.8f, 0.05f); stretch = 1f + 0.07f * lift; if (c.t >= CrabLift) { c.s = Crab_.Throw; c.t = 0f; ThrowSand(c, me); } break;
+                case Crab_.Walk: if (c.guard) { Sidle(close ? CrabPace * 0.5f : CrabPace * 0.35f); c.wait -= dt; if (close && far < 3.6f && Mathf.Abs(d.y) < 2f && c.wait <= 0f && safeT <= 0.2f) { c.s = Crab_.Lift; c.t = 0f; c.side = 1; fx.Play("Snap", 0.6f, 0.1f); } break; } Sidle(close ? CrabPace : CrabPace * 0.6f); c.wait -= dt; snap = Mathf.Repeat(c.t, 1.7f) < 0.22f ? 1f : 0f; if (close && c.wait <= 0f && busy < (Difficulty.Level == 2 ? 2 : 1) && safeT <= 0.4f && far > 2.2f) { busy++; c.s = Crab_.Lift; c.t = 0f; c.side = 1 - c.side; fx.Play("Snap", 0.5f, 0.1f); } break;
+                case Crab_.Lift: lift = Mathf.SmoothStep(0f, 1f, c.t / 0.35f); snap = c.t > 0.45f && Mathf.Repeat(c.t, 0.24f) < 0.12f ? 1f : 0f; if (c.t > 0.5f && c.t - dt <= 0.5f) fx.Play("Snap", 0.8f, 0.05f); stretch = 1f + 0.07f * lift; if (c.t >= CrabLift) { c.s = Crab_.Throw; c.t = 0f; if (c.guard) { fx.Play("Whoosh", 0.8f, 0.05f); fx.Burst(c.at - Quaternion.Euler(0f, c.yaw, 0f) * Vector3.forward * 1.8f + Vector3.up * 0.2f, new Color(0.96f, 0.84f, 0.55f), 20, 4f, 0.32f, 0.5f); shake = 0.2f; if (foot && mode == Mode.Walk && far < SpadeHurts && d.y < 1.2f && d.y > -1.5f && !noHurt && safeT <= 0f) { Hurt("Bonk!"); Vector3 off = new Vector3(d.x, 0f, d.z).normalized; walk.Velocity = new Vector2(off.x, off.z) * 9f; } } else ThrowSand(c, me); } break;
                 case Crab_.Throw: lift = 1f - Mathf.SmoothStep(0f, 1f, c.t / 0.18f); stretch = 1f - 0.12f * Mathf.Sin(Mathf.Clamp01(c.t / 0.4f) * Mathf.PI); if (c.t > 0.45f) { c.s = Crab_.Walk; c.t = 0f; c.wait = CrabRest * (0.85f + 0.3f * Mathf.Repeat(c.home.x, 1f)); } break;
+                case Crab_.Shock: shock = 1f; stretch = 1f + 0.10f * Mathf.Sin(c.t * 34f) * Mathf.Exp(-c.t * 3f); lift = 0.5f; if (c.t > ShockTime) { c.s = c.guard ? Crab_.Walk : Crab_.Fetch; c.t = 0f; c.wait = 0.8f; } break;
+                case Crab_.Fetch:
+                {
+                    // Sideways to his bucket, as quick as he can, and back on with it.
+                    Vector3 to = c.bucketTo - c.at; to.y = 0f; if (to.magnitude < 0.7f) { c.bucketOn = true; c.s = Crab_.Walk; c.t = 0f; c.wait = 0.9f; fx.Play("Kong", 0.35f, 0.1f); fx.Play("Pop", 0.6f); break; } if (c.t > 7f) { c.s = Crab_.Walk; c.t = 0f; break; } if (c.castle) { float want = Mathf.Atan2(c.bucketTo.z - BeachRoute.O.z - BeachRoute.CastleZ, c.bucketTo.x - BeachRoute.O.x - BeachRoute.CastleX), da = Mathf.Repeat(want - c.a + Mathf.PI, 2f * Mathf.PI) - Mathf.PI; c.a += Mathf.Clamp(da, -FetchPace * dt / c.rad, FetchPace * dt / c.rad); c.rad = Mathf.MoveTowards(c.rad, new Vector2(c.bucketTo.x - BeachRoute.O.x - BeachRoute.CastleX, c.bucketTo.z - BeachRoute.O.z - BeachRoute.CastleZ).magnitude, 2f * dt); c.at = BP(BeachRoute.InCastle(c.a, c.rad, c.floor)); } else { c.at += to.normalized * FetchPace * dt; c.at.y = CrabGround(c); }
+                    c.walk += FetchPace * dt; c.yaw = Mathf.MoveTowardsAngle(c.yaw, Bearing(Vector3.zero, to) + 90f, 500f * dt); break;
+                }
                 case Crab_.Out:
                     // Thrown up, over on his back, legs in the air, and gone into the sand.
-                    shock = 1f; float u = Mathf.Clamp01(c.t / 0.55f), g0 = BeachRoute.O.y + BeachRoute.Ground(c.at.x - BeachRoute.O.x, c.at.z - BeachRoute.O.z); c.at += c.aim * dt * (1f - u); c.walk += dt * 9f; float down = Mathf.Clamp01((c.t - 1.1f) / 0.35f); v.root.SetPositionAndRotation(new Vector3(c.at.x, g0 + 2.1f * 4f * u * (1f - u) + 0.95f * u - 1.4f * down, c.at.z), Quaternion.Euler(0f, c.yaw + 200f * u, 180f * u)); v.Pose(c.walk, 0.4f, c.side, 1f, 1f, shock, c.t * 3f); v.ball.gameObject.SetActive(false); if (c.t > 1.5f) { fx.Burst(new Vector3(c.at.x, g0 + 0.2f, c.at.z), new Color(0.96f, 0.86f, 0.6f), 16, 2.5f, 0.3f, 0.5f); c.s = Crab_.Away; c.gone = 1f; v.root.gameObject.SetActive(false); } return;
+                    shock = 1f; float u = Mathf.Clamp01(c.t / 0.55f), g0 = CrabGround(c); c.at += c.aim * dt * (1f - u); c.walk += dt * 9f; float down = Mathf.Clamp01((c.t - 1.1f) / 0.35f); v.root.SetPositionAndRotation(new Vector3(c.at.x, g0 + 2.1f * 4f * u * (1f - u) + 0.95f * u - 1.4f * down, c.at.z), Quaternion.Euler(0f, c.yaw + 200f * u, 180f * u)); v.Pose(c.walk, 0.4f, c.side, 1f, 1f, shock, c.t * 3f); v.ball.gameObject.SetActive(false); StepBucket(c, dt); if (c.t > 1.5f) { fx.Burst(new Vector3(c.at.x, g0 + 0.2f, c.at.z), new Color(0.96f, 0.86f, 0.6f), 16, 2.5f, 0.3f, 0.5f); c.s = Crab_.Away; c.gone = 1f; v.root.gameObject.SetActive(false); } return;
             }
-            v.root.SetPositionAndRotation(c.at, Quaternion.Euler(0f, c.yaw, 0f)); v.Pose(c.walk, lift, c.side, snap, stretch, shock, c.t + c.home.z); bool ball = c.s == Crab_.Lift && c.t > 0.18f; v.ball.gameObject.SetActive(ball); if (ball) { v.ball.position = v.claw[c.side].TransformPoint(new Vector3(0f, 0.98f, 0f)); v.ball.localScale = Vector3.one * Mathf.Clamp01((c.t - 0.18f) / 0.4f); }
+            v.root.SetPositionAndRotation(c.at, Quaternion.Euler(0f, c.yaw, 0f)); v.Pose(c.walk, lift, c.side, snap, stretch, shock, c.t + c.home.z); StepBucket(c, dt); bool ball = c.s == Crab_.Lift && c.t > 0.18f && !c.guard; v.ball.gameObject.SetActive(ball); if (ball) { v.ball.position = v.claw[c.side].TransformPoint(new Vector3(0f, 0.98f, 0f)); v.ball.localScale = Vector3.one * Mathf.Clamp01((c.t - 0.18f) / 0.4f); }
             // On him from above beats him; from the side he is just solid.
-            if (!foot || mode != Mode.Walk || far > 1.35f || Mathf.Abs(d.y) > 1.7f) return; if (!walk.OnGround && walk.VY < -1f && d.y > 0.45f) { walk.Launch(9.5f); BeatCrab(c, Vector3.down); return; } if (d.y < 0.9f && far < 1.15f) { Vector3 o = far > 0.05f ? new Vector3(d.x, 0f, d.z) / far : Vector3.back; walk.Position += o * (1.15f - far); }
+            if (!foot || mode != Mode.Walk || far > 1.35f || Mathf.Abs(d.y) > 1.7f) return; if (!walk.OnGround && walk.VY < -1f && d.y > 0.45f) { walk.Launch(9.5f); HitCrab(c, Vector3.down); return; } if (d.y < 0.9f && far < 1.15f) { Vector3 o = far > 0.05f ? new Vector3(d.x, 0f, d.z) / far : Vector3.back; walk.Position += o * (1.15f - far); }
+        }
+        /// <summary>The first hit knocks his bucket off (kong!) and he stands there shocked; without it one hit is enough.</summary>
+        void HitCrab(BeachCrab c, Vector3 dir)
+        {
+            if (c.s == Crab_.Out || c.s == Crab_.Away || c.s == Crab_.Shock && c.t < ShockSafe) return; if (!c.bucketOn) { BeatCrab(c, dir); return; } c.bucketOn = false; c.s = Crab_.Shock; c.t = 0f; c.bucketT = 0f; c.bucketFrom = c.v.bucket.position; fightT = 4f; fx.Play("Kong", 1f, 0.06f); fx.Burst(c.bucketFrom + Vector3.up * 0.4f, Gold, 18, 4f, 0.28f, 0.5f);
+            if (c.castle) { float s = (c.home.x * 7.3f) % 1f > 0f ? 1f : -1f, a = c.a + s * 3.2f / c.rad; if (Mathf.Abs(a - c.a0) > 0.45f) a = c.a - s * 3.2f / c.rad; c.bucketTo = BP(BeachRoute.InCastle(a, Mathf.Clamp(c.rad, 14f, 16f) * (c.floor > 1f ? 1f : 0f) + (c.floor > 1f ? 0f : c.rad), c.floor)); } else { dir.y = 0f; Vector3 to = c.at + (dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.forward) * 3.2f; to.y = BeachRoute.O.y + BeachRoute.Ground(to.x - BeachRoute.O.x, to.z - BeachRoute.O.z); c.bucketTo = to; }
+        }
+        void StepBucket(BeachCrab c, float dt)
+        {
+            if (c.v.bucket == null) return; c.v.bucket.gameObject.SetActive(c.s != Crab_.Out || c.t < 1.1f); if (c.bucketOn) { c.v.bucket.SetPositionAndRotation(c.v.body.TransformPoint(new Vector3(0f, 0.26f, 0.06f)), c.v.body.rotation); return; }
+            c.bucketT += dt; float u = Mathf.Clamp01(c.bucketT / 0.75f); Vector3 p = Vector3.Lerp(c.bucketFrom, c.bucketTo, u) + Vector3.up * 3.4f * 4f * u * (1f - u); c.v.bucket.SetPositionAndRotation(p, Quaternion.Euler(720f * u * (1f - u * 0.5f), 60f + 300f * u, u < 1f ? 90f * u : 0f)); if (u >= 1f && c.bucketT - dt < 0.75f) fx.Play("Kong", 0.4f, 0.15f);
         }
         void BeatCrab(BeachCrab c, Vector3 dir)
         {

@@ -1,5 +1,5 @@
 # Level 2's beach: a sunny tune (steel pan over a small guitar, shaker and hand drum), one wave running up the sand, and a gull.
-# Usage: python3 beach.py <Resources>      writes Music/BeachDay.ogg (loops), Sfx/Surf.wav, Sfx/Gull.wav, Sfx/Snap.wav
+# Usage: python3 beach.py <Resources>      writes Music/BeachDay.ogg (loops), Sfx/Surf.wav, Sfx/Gull.wav, Sfx/Snap.wav, Roll.wav (the big shell), Kong.wav (a bucket is hit)
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from crab_king import *
 import wave, subprocess, tempfile
@@ -41,4 +41,6 @@ def gull(path):
         n = int(d * SR); t = np.arange(n) / SR; u = t / d; f = 1050 + 750 * np.sin(np.pi * np.minimum(1, u * 1.25)) - 260 * u; ph = 2 * np.pi * np.cumsum(f) / SR; put(x, sum(np.sin(ph * h) / h ** 1.1 for h in (1, 2, 3, 4)) * np.minimum(1, t / .02) * np.clip((d - t) / .07, 0, 1) * (1 + .25 * np.sin(2 * np.pi * 34 * t)) * g, at)
     save(x / np.abs(x).max() * .5, path)
 def snap(path): x = np.zeros(int(.35 * SR)); [put(x, bp(np.random.default_rng(i).standard_normal(int(.05 * SR)), 1500, 7000) * np.exp(-np.arange(int(.05 * SR)) / SR * 90), at) for i, at in enumerate((0, .13))]; save(x / np.abs(x).max() * .6, path)
-if __name__ == '__main__': o = sys.argv[1]; song(o + '/Music/BeachDay.ogg'); surf(o + '/Sfx/Surf.wav'); gull(o + '/Sfx/Gull.wav'); snap(o + '/Sfx/Snap.wav')
+def roll(path): n = int(.8 * SR); t = np.arange(n) / SR; x = bp(np.random.default_rng(8).standard_normal(n), 45, 260) * (1 + .5 * np.sin(2 * np.pi * 7.5 * t)) + .25 * bp(np.random.default_rng(9).standard_normal(n), 700, 2200); save(x / np.abs(x).max() * .6 * np.minimum(1, t / .15) * np.clip((.8 - t) / .25, 0, 1), path)
+def kong(path): n = int(.7 * SR); t = np.arange(n) / SR; x = sum(g * np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, g, d in ((410, 1, 9), (655, .7, 11), (1010, .5, 14), (1480, .3, 20))) + .5 * bp(np.random.default_rng(4).standard_normal(n), 1500, 6000) * np.exp(-t * 70); save(x / np.abs(x).max() * .6 * np.minimum(1, t / .002), path)
+if __name__ == '__main__': o = sys.argv[1]; song(o + '/Music/BeachDay.ogg'); surf(o + '/Sfx/Surf.wav'); gull(o + '/Sfx/Gull.wav'); snap(o + '/Sfx/Snap.wav'); roll(o + '/Sfx/Roll.wav'); kong(o + '/Sfx/Kong.wav')

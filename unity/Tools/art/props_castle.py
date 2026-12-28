@@ -54,7 +54,7 @@ def tower(b, a, h=22.5):
     drum(b, c, 3.3, .25, h + 1.0, h + 6.2, 12, 4)
     for k in range(30): e = b.r.random(); q = b.r.random() * T; r = 3.3 - 3.05 * e; s = b.r.uniform(.28, .6) * (1.2 - .5 * e); b.lump((c[0] + math.cos(q) * r, h + 1.1 + 5.0 * e, c[2] + math.sin(q) * r), (s, s * .8, s), ['s3', 'top', 's2'], 0, .1)
     for y in (h * .3, h * .62): [window(b, a + e / (RO + 5), RO + .8 + 3.75, y) for e in (0,)]
-def keep(b):
+def keep(b, sticks=True):
     G = .165          # half the gate, in radians
     lo, hi = -T / 4 + G, T * 3 / 4 - G; arc(b, lo, hi, RO - 1.2, RO, -.5, F3, 2.0, .12); arc(b, -T / 4 - G, -T / 4 + G, RO - 1.2, RO, 7.4, F3, 1.2, .1); crenel(b, 0, T, RO - .75, RO + .12, F3, 34)
     [b.lump(P(-T / 4 + s * (G + .012), RO + .1, y), (.8, .62, .7), ['s3', 's2', 'top'], 1, .2) for s in (-1, 1) for y in [.5 + q * .95 for q in range(7)]]; [b.lump((math.cos(e) * 3.2, 6.9 + math.sin(e) * 1.4, -RO - .1), (.75, .65, .7), ['s3', 'top'], 1, .2) for e in [math.pi * q / 7 for q in range(8)]]; shell(b, -T / 4, RO + .3, 10.9, 1.9, 'pink')
@@ -73,7 +73,7 @@ def keep(b):
     for i in range(14): a = i / 14 * T + .1; (star if i % 2 else shell)(b, a, RO + .1, b.r.uniform(4, 13), b.r.uniform(.7, 1.1), b.r.choice(['coral', 'pink', 'gold', 'violet', 'blue']))
     for k in range(60): a = b.r.random() * T; s = b.r.uniform(.3, 1.3); b.lump(P(a, RO + b.r.uniform(.2, 2.4), 0), (s, s * .5, s), ['s2', 's3', 's1'], 0, .2)
     # the quick way up outside: popsicle sticks stuck into the wall on the right of the gate
-    for i in range(11): a = -T / 4 + .30 + i * .062; q = P(a, RO + 1.1, 1.6 + i * 1.62); box(b, q, (2.6, .22, 1.1), ['cut', 'wood'], -a)
+    for i in range(11 if sticks else 0): a = -T / 4 + .30 + i * .062; q = P(a, RO + 1.1, 1.6 + i * 1.62); box(b, q, (2.6, .22, 1.1), ['cut', 'wood'], -a)
 def plank(b, x, y, z, w, h, col, roll=0, yaw=0): box(b, (x, y, z), (w, h, .32), col, yaw, roll)
 def gate(b):
     for s in (-1, 1):

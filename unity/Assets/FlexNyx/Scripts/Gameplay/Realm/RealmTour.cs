@@ -44,6 +44,7 @@ namespace FlexNyx.Gameplay.Realm
                     case "foot": if (place != Place.Trail) { EnterTrail(true); film = null; glance = 0f; } LeaveSide(); route.flying = false; route.minZ = -999f; route.maxZ = 9999f; { Vector3 p = TRP(TrailRoute.OnWay(F(1), F(2))); StandAt(p, F(3)); point = new Point_ { at = p }; checkpoint = lastDry = p; } break;
                     case "air": if (place != Place.Trail) { EnterTrail(true); film = null; glance = 0f; } LeaveSide(); point = new Point_ { at = TL(F(1), F(2), F(3)), fly = true }; FlyAt(point.at, 0f); break;
                     case "beach": if (place != Place.Beach) { EnterBeach(true); film = null; glance = 0f; shadow.gameObject.SetActive(true); } { Vector3 p = BP(BeachRoute.On(F(1), F(2))); p.y = solids.Floor(p.x, p.z, p.y + F(4, 12f)); StandAt(p, F(3)); beachDry = p; } break;
+                    case "castle": { Vector3 p = BP(BeachRoute.InCastle(F(1) * Mathf.Deg2Rad, F(2), F(3) + 0.3f)); if (!shore.gateOpen) ResetShell(true); StandAt(p, F(4)); beachDry = p; } break;
                     case "go": if (place != Place.Out) LeaveInside(); { Vector3 p = new Vector3(F(1), 0f, F(2)); p.y = solids.Floor(p.x, p.z, land.Height(p.x, p.z) + F(4, 3f)); StandAt(p, F(3)); land.Update(p, true); } break;
                     case "wait": tripWait = F(1); break;
                     case "stick": tripStick = new Vector2(F(1), F(2)); tripStickT = F(3); break;
