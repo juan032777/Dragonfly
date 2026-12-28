@@ -19,7 +19,7 @@ namespace FlexNyx.Gameplay.Realm
         void SetUpLevels()
         {
             levels.Add(new LevelSpot { n = 1, name = "Mossy Trail", doors = doorIn, state = () => TrailBeaten ? LevelIs.Beaten : doorIn.lit ? LevelIs.Open : LevelIs.Closed, best = () => save.trailBest > 0f ? Clock_(save.trailBest) : "", goals = new (string, System.Func<bool>)[] { ("All 3 carvings", () => (save.trail & GoalBit) != 0), ($"Under {Clock_(TrailTarget)}", () => (save.trail & GoalBit * 2) != 0), ("No falls", () => (save.trail & GoalBit * 4) != 0) } });
-            levels.Add(new LevelSpot { n = 2, name = "Tropical Beach", shut = "Still shut. Beat level 1 first", doors = beachIn, state = () => (save.beach & BeachWon) != 0 ? LevelIs.Beaten : beachIn.lit ? LevelIs.Open : LevelIs.Closed, best = () => (save.beach & BeachPlayed) != 0 ? "To be continued" : "", goals = new (string, System.Func<bool>)[0] });
+            levels.Add(new LevelSpot { n = 2, name = "Tropical Beach", shut = "Still shut. Beat level 1 first", doors = beachIn, state = () => (save.beach & BeachWon) != 0 ? LevelIs.Beaten : beachIn.lit ? LevelIs.Open : LevelIs.Closed, best = () => save.beachBest > 0f ? Clock_(save.beachBest) : "", goals = new (string, System.Func<bool>)[] { ("All 3 shells", () => (save.beach & BeachGoal) != 0), ($"Under {Clock_(BeachTarget)}", () => (save.beach & BeachGoal * 2) != 0), ("No falls", () => (save.beach & BeachGoal * 4) != 0) } });
             if (doorIn.lit) save.doorsSeen |= 2;      // an older save: these doors are open already, no scene
         }
 

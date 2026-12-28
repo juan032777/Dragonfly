@@ -55,7 +55,7 @@ namespace FlexNyx.Gameplay.Realm
         void ResetOutside() { outHole = -1; outThere = false; lookIn = null; peerT = -1f; looked.Clear(); foreach (var l in sm.lights) if (l.open) looked.Add(l); chat = null; chatRest = 0f; }
         bool InPicture(int i) { Vector3 v = cam.WorldToViewportPoint(SW(Holes[i].x, Holes[i].y)); return v.x > 0.14f && v.x < 0.86f && v.y > 0.1f && v.y < 0.88f; }
         /// <summary>Where she looks in right now (for her bubble), or null.</summary>
-        Vector3? NyxSeen => lookIn != null && peerT > 0.5f && peerT < 5f ? SW(lookIn.x, lookIn.h - 30f) : outThere && outHole >= 0 && InPicture(outHole) ? SW(Holes[outHole].x, Holes[outHole].y - 82f) : (Vector3?)null;
+        Vector3? NyxSeen => gloomOn ? nyxBack ? nyxView.position + Vector3.up * 1.2f : (Vector3?)null : lookIn != null && peerT > 0.5f && peerT < 5f ? SW(lookIn.x, lookIn.h - 30f) : outThere && outHole >= 0 && InPicture(outHole) ? SW(Holes[outHole].x, Holes[outHole].y - 82f) : (Vector3?)null;
 
         void StepOutside(float dt)
         {
@@ -82,7 +82,7 @@ namespace FlexNyx.Gameplay.Realm
 
         class Chat_ { public int bit; public string[] lines; public System.Func<bool> when; } List<Chat_> chats; Chat_ chat; int chatLine; float chatT, chatLong, chatRest, chatWait;
         /// <summary>Nothing to jump, nothing to fight.</summary>
-        bool SideCalm { get { if (!sf.OnGround || sf.Carry > 0f || sf.SwingOn != null || sideDark > 0.05f || film != null || inBlack != null || peekT > 0f || queen != Queen_.None || rush.Count > 0 || swarmGo && lanternLit < 3 && SH - swarmH < 280f) return false; foreach (var s in sideFoes) if (!s.fled && beasts.Contains(s.b) && s.stun <= 0f && Mathf.Abs(s.x - SX) < 320f && Mathf.Abs(s.h - SH) < 240f) return false; return true; } }
+        bool SideCalm { get { if (gloomOn) return GloomCalm; if (!sf.OnGround || sf.Carry > 0f || sf.SwingOn != null || sideDark > 0.05f || film != null || inBlack != null || peekT > 0f || queen != Queen_.None || rush.Count > 0 || swarmGo && lanternLit < 3 && SH - swarmH < 280f) return false; foreach (var s in sideFoes) if (!s.fled && beasts.Contains(s.b) && s.stun <= 0f && Mathf.Abs(s.x - SX) < 320f && Mathf.Abs(s.h - SH) < 240f) return false; return true; } }
         void SetUpChats()
         {
             bool In(float a, float b, float low = -100f, float high = 9999f) => SX > a && SX < b && SH > low && SH < high; bool Soldier() { foreach (var f in sm.foes) if (f.kind == TrailSideMap.Kind.Soldier && f.x - SX > 325f && f.x - SX < 640f && Mathf.Abs(f.h - SH) < 70f) return true; return false; }
@@ -102,7 +102,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         void StepChat(float dt)
         {
-            if (chats == null) SetUpChats(); if (chat != null)
+            if (chats == null) { if (gloomOn) GloomChats(); else SetUpChats(); } if (chat != null)
             {
                 chatT += dt; if (chatT < chatLong) return; if (chatLine + 1 >= chat.lines.Length) { chat = null; chatRest = 20f; return; } if (!SideCalm) { chatWait += dt; if (chatWait > 3f) { chat = null; chatRest = 20f; } return; } chatLine++; SayLine(); return;
             }
@@ -117,7 +117,7 @@ namespace FlexNyx.Gameplay.Realm
             Vector2 Screen_(Vector3 p) { Vector3 v = cam.WorldToScreenPoint(p); return new Vector2(v.x / UiScale, h - v.y / UiScale); } bool seen = NyxSeen.HasValue; Vector2 tail = her ? seen ? Screen_(NyxSeen.Value) : new Vector2(w * 0.5f, Top + 96f) : Screen_(SW(SX, SH + 78f)); float bw = tw + 24f, bh = th + 18f, top = Top + 104f; bool below = her; if (her && seen && tail.y + bh + 16f > Screen_(SW(SX, SH + 62f)).y) { below = false; tail = Screen_(NyxSeen.Value + Vector3.up * 5.4f); if (lookIn != null) { below = true; tail.y = top; } } float x = Mathf.Clamp(tail.x - bw * 0.5f, 10f, w - bw - 10f), y = below ? Mathf.Max(top, tail.y + 12f) : Mathf.Max(top, tail.y - bh - 12f), tx = Mathf.Clamp(tail.x, x + 18f, x + bw - 18f);
             Color c = her ? new Color(0.62f, 0.42f, 0.95f, a) : new Color(0.2f, 0.62f, 0.36f, a), paper = new Color(0.98f, 0.98f, 0.94f, 0.97f * a); for (int i = 0; i < 6; i++) { float q = 12f - i * 2f; GUI.DrawTexture(new Rect(tx - q * 0.5f, below ? y - i * 2f - 2f : y + bh + i * 2f, q, 2.4f), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, c, 0f, 0f); }
             Box(new Rect(x - 2f, y - 2f, bw + 4f, bh + 4f), c, 15f); Box(new Rect(x, y, bw, bh), paper, 13f); Plain(new Rect(x + 12f, y + 9f, tw + 2f, th + 2f), s, note, new Color(0.08f, 0.12f, 0.16f, a));
-            if (her && !seen) { words.fontSize = 12; words.alignment = TextAnchor.MiddleCenter; words.wordWrap = false; Box(new Rect(x + 8f, y - 15f, 92f, 19f), c, 9f); Plain(new Rect(x + 8f, y - 15f, 92f, 19f), "Nyx, outside", words, new Color(1f, 1f, 1f, a)); words.wordWrap = true; }
+            if (her && !seen) { words.fontSize = 12; words.alignment = TextAnchor.MiddleCenter; words.wordWrap = false; Box(new Rect(x + 8f, y - 15f, 92f, 19f), c, 9f); Plain(new Rect(x + 8f, y - 15f, 92f, 19f), gloomOn ? "Nyx, far off" : "Nyx, outside", words, new Color(1f, 1f, 1f, a)); words.wordWrap = true; }
         }
     }
 }

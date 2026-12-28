@@ -12,7 +12,7 @@ namespace FlexNyx.Gameplay.Realm
     /// </summary>
     public partial class RealmLevel
     {
-        static readonly Vector3 SideO = TrailRoute.O + new Vector3(600f, 0f, 0f); bool sideOn; TrailSideMap sm; FlexOnFoot sf; OnFootTuning st; float sideAcc, sideDark, sideVy; bool sideAir, sideFell; int sideFrom; const int SideBit = 2048;
+        static Vector3 SideO = TrailRoute.O + new Vector3(600f, 0f, 0f); bool sideOn; TrailSideMap sm; FlexOnFoot sf; OnFootTuning st; float sideAcc, sideDark, sideVy; bool sideAir, sideFell; int sideFrom; const int SideBit = 2048;
         /// <summary>From the plan's measures to the world: x along, h up, deep toward the camera.</summary>
         static Vector3 SW(float x, float h, float deep = 0f) => SideO + new Vector3(deep, h / TrailSideMap.Px, x / TrailSideMap.Px);
         float SX => sf.X; float SH => -sf.Y;
@@ -198,12 +198,12 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>What FIRE leans toward in the side view: creatures ahead, plugs above and ahead.</summary>
         void SideTarget(Vector3 at, float range)
         {
-            aimGrey = null; aimBeast = null; aimBreak = null; aimShip = aimBird = false; aimMark = null; range = Mathf.Min(range, 15f); float f = walk.Yaw < 90f ? 1f : -1f, best = 1e9f; bool hard = false; foreach (var s in sideFoes) { if (s.fled || !beasts.Contains(s.b)) continue; Vector3 d = s.b.Mid - at; if (d.z * f < 0.2f || d.magnitude > range || Mathf.Abs(d.y) > Mathf.Abs(d.z) * 1.3f + 1f) continue; bool armored = s.f.kind == TrailSideMap.Kind.Soldier && s.stun <= 0f; float score = d.magnitude + (armored ? 6f : 0f); if (score < best && SideClear(at, s.b.Mid)) { best = score; aimBeast = s.b; hard = armored; } }
+            if (gloomOn) { GloomTarget(at, range); return; } aimGrey = null; aimBeast = null; aimBreak = null; aimShip = aimBird = false; aimMark = null; range = Mathf.Min(range, 15f); float f = walk.Yaw < 90f ? 1f : -1f, best = 1e9f; bool hard = false; foreach (var s in sideFoes) { if (s.fled || !beasts.Contains(s.b)) continue; Vector3 d = s.b.Mid - at; if (d.z * f < 0.2f || d.magnitude > range || Mathf.Abs(d.y) > Mathf.Abs(d.z) * 1.3f + 1f) continue; bool armored = s.f.kind == TrailSideMap.Kind.Soldier && s.stun <= 0f; float score = d.magnitude + (armored ? 6f : 0f); if (score < best && SideClear(at, s.b.Mid)) { best = score; aimBeast = s.b; hard = armored; } }
             if (QueenThere) { Vector3 d = QueenMid - at; if (d.z * f > 0f) { aimMark = queenMark; aimBeast = null; best = queenStun > 0f ? 0f : 9f; hard = true; } }
             foreach (var m in marks) { if (m.view != sideMark || m == queenMark || !m.live()) continue; Vector3 d = m.pos - at; if (d.magnitude > range || d.z * f < -2.4f || d.y < -2f) continue; float score = d.magnitude * 0.9f + (aimBeast != null && !hard ? 5f : 0f); if (hard && queenStun > 0f) score += 50f; if (hard && QueenThere && Mathf.Abs(m.pos.z - QueenMid.z) < 3.6f) score = 1f; if (score < best && SideClear(at, Vector3.MoveTowards(m.pos, at, m == wallMark ? 2.6f : 1.5f))) { best = score; aimBeast = null; aimMark = m; } }
         }
         bool SideClear(Vector3 a, Vector3 b) { for (int i = 1; i < 12; i++) if (SideInside(Vector3.Lerp(a, b, i / 12f))) return false; return true; }
-        bool SideInside(Vector3 p) { p -= SideO; return Mathf.Abs(p.x) < 3f && sm.Inside(p.z * 30f, p.y * 30f); }
+        bool SideInside(Vector3 p) { p -= SideO; return Mathf.Abs(p.x) < 3f && (gloomOn ? gm.Inside(p.z * 30f, p.y * 30f) : sm.Inside(p.z * 30f, p.y * 30f)); }
 
         // ---------------------------------------------------------------- the woodpecker lets the light in
 

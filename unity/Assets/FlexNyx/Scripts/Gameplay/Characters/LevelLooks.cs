@@ -25,7 +25,9 @@ namespace FlexNyx.Gameplay
         const float Dim = 0.74f;
         static readonly Dictionary<string, Look> looks = new Dictionary<string, Look>(); static string nyxWears = "", flexWears = "";
         /// <summary>The name of the level look this one wears right now, or "" for the player's own skin.</summary>
-        public static string Now(bool flex) => GameState.Data.settings.ownLooks ? "" : flex ? flexWears : nyxWears;
+        public static string Now(bool flex) { string s = GameState.Data.settings.ownLooks ? "" : flex ? flexWears : nyxWears; return s == "" && !flex && GameState.Data.cosmetics.nyxSkin == "littleecho" ? "LittleEcho" : s; }
+        /// <summary>How bright the glowing parts are right now (1 = as painted): in level 2 they follow Nyx's tune.</summary>
+        public static void Pulse(float k) { if (looks.TryGetValue("Glowshroom", out var l) && l != null) l.mat.SetColor("_EmissionColor", new Color(k, k, k)); }
         public static bool Wears(string name) => nyxWears == name && flexWears == name;
         /// <summary>Both change; "" = back to their own skins.</summary>
         public static void Wear(string name) => Wear(name, name);

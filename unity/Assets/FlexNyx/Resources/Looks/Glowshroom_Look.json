@@ -1,0 +1,270 @@
+{
+ "Nyx": [
+  {
+   "material": "Nyx_violet",
+   "color": "#6a3fe0",
+   "glow": 0.06,
+   "alpha": 1,
+   "metal": 0.2,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_dviolet",
+   "color": "#33208f",
+   "glow": 0.03,
+   "alpha": 1,
+   "metal": 0.2,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_lilac",
+   "color": "#2fc9c4",
+   "glow": 0.35,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": true
+  },
+  {
+   "material": "Nyx_gold",
+   "color": "#bfeee6",
+   "glow": 0.05,
+   "alpha": 1,
+   "metal": 0.35,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_glow",
+   "color": "#ff7cc8",
+   "glow": 1.5,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": true
+  },
+  {
+   "material": "Nyx_dark",
+   "color": "#0d0a2c",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_saddle",
+   "color": "#4a2f7c",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_saddle2",
+   "color": "#7a58b4",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_beetle",
+   "color": "#c8fff4",
+   "glow": 0.8,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": true
+  },
+  {
+   "material": "Nyx_vein",
+   "color": "#9dfff0",
+   "glow": 0.9,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": true
+  },
+  {
+   "material": "Nyx_tongue",
+   "color": "#e0567a",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Nyx_wing0",
+   "color": "#c9fff4",
+   "glow": 0.5,
+   "alpha": 0.55,
+   "metal": 0,
+   "pulse": true
+  },
+  {
+   "material": "Nyx_wing1",
+   "color": "#86f3e6",
+   "glow": 0.45,
+   "alpha": 0.5,
+   "metal": 0,
+   "pulse": true
+  },
+  {
+   "material": "Nyx_wing2",
+   "color": "#4fdce0",
+   "glow": 0.42,
+   "alpha": 0.5,
+   "metal": 0,
+   "pulse": true
+  },
+  {
+   "material": "Nyx_wing3",
+   "color": "#6fa8ff",
+   "glow": 0.42,
+   "alpha": 0.5,
+   "metal": 0,
+   "pulse": true
+  },
+  {
+   "material": "Nyx_wing4",
+   "color": "#b48cff",
+   "glow": 0.45,
+   "alpha": 0.5,
+   "metal": 0,
+   "pulse": true
+  },
+  {
+   "material": "Nyx_wing5",
+   "color": "#ff8ad4",
+   "glow": 0.55,
+   "alpha": 0.55,
+   "metal": 0,
+   "pulse": true
+  }
+ ],
+ "Flex": [
+  {
+   "material": "Flex_green",
+   "color": "#1fae92",
+   "glow": 0.03,
+   "alpha": 1,
+   "metal": 0.2,
+   "pulse": false
+  },
+  {
+   "material": "Flex_dgreen",
+   "color": "#25318a",
+   "glow": 0.02,
+   "alpha": 1,
+   "metal": 0.2,
+   "pulse": false
+  },
+  {
+   "material": "Flex_gold",
+   "color": "#bfeee6",
+   "glow": 0.05,
+   "alpha": 1,
+   "metal": 0.35,
+   "pulse": false
+  },
+  {
+   "material": "Flex_glow",
+   "color": "#5ff5e6",
+   "glow": 1.5,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": true
+  },
+  {
+   "material": "Flex_suit",
+   "color": "#120f34",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": false
+  },
+  {
+   "material": "Flex_gun",
+   "color": "#3a3672",
+   "glow": 0,
+   "alpha": 1,
+   "metal": 0.2,
+   "pulse": false
+  },
+  {
+   "material": "Flex_wing",
+   "color": "#7df5e4",
+   "glow": 0.6,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": true
+  },
+  {
+   "material": "Flex_eye",
+   "color": "#a8fff2",
+   "glow": 1.6,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": true
+  },
+  {
+   "material": "Flex_mark",
+   "color": "#c8fff4",
+   "glow": 0.8,
+   "alpha": 1,
+   "metal": 0,
+   "pulse": true
+  }
+ ],
+ "parts": [
+  {
+   "material": "Glowshroom_cap0",
+   "color": "#1596b8",
+   "glow": 0.22,
+   "pulse": true
+  },
+  {
+   "material": "Glowshroom_cap1",
+   "color": "#1cc4c4",
+   "glow": 0.3,
+   "pulse": true
+  },
+  {
+   "material": "Glowshroom_cap2_",
+   "color": "#5fe6d6",
+   "glow": 0.36,
+   "pulse": true
+  },
+  {
+   "material": "Glowshroom_dot",
+   "color": "#d9fff6",
+   "glow": 0.45,
+   "pulse": true
+  },
+  {
+   "material": "Glowshroom_gill",
+   "color": "#8ffbe6",
+   "glow": 0.8,
+   "pulse": true
+  },
+  {
+   "material": "Glowshroom_bead",
+   "color": "#f4fffc",
+   "glow": 1.3,
+   "pulse": true
+  },
+  {
+   "material": "Glowshroom_frill",
+   "color": "#a9d8d2",
+   "glow": 0.08,
+   "pulse": true
+  },
+  {
+   "material": "Glowshroom_stem",
+   "color": "#d8cdbf",
+   "glow": 0,
+   "pulse": false
+  },
+  {
+   "material": "Glowshroom_thread",
+   "color": "#8ffbe6",
+   "glow": 0.5,
+   "pulse": true
+  }
+ ]
+}

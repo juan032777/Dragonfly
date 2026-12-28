@@ -63,6 +63,7 @@ namespace FlexNyx.Gameplay.Realm
         void PlantB(string model, Vector3 local, float yaw, float size, float far) { if (local.z > 340f && (BeachRoute.Ground(local.x, local.z) < 0.8f || local.x > BeachRoute.CastleX + 8f && local.z > 346f && local.z < 410f)) return; if (!beachClumps.TryGetValue(model, out var c)) { c = new Clump { far = far, m = still }; if (!RealmPlants.Get(props, model, out c.mesh, out c.local)) return; beachClumps[model] = c; } c.at.Add(Matrix4x4.TRS(BP(local), Quaternion.Euler(0f, yaw, 0f), Vector3.one * size) * c.local); c.z.Add(local.z); }
         void DrawBeach()
         {
+            if (gloomOn || shaftOn || eveningRoot != null && eveningRoot.gameObject.activeSelf) return;
             float z = cam.transform.position.z - BeachRoute.O.z, look = cam.transform.forward.z; foreach (var c in beachClumps.Values) { int n = 0; float a = look > 0.3f ? z - 30f : z - c.far, b = look < -0.3f ? z + 30f : z + c.far; for (int i = 0; i < c.at.Count && n < clumpNow.Length; i++) if (c.z[i] > a && c.z[i] < b) clumpNow[n++] = c.at[i]; if (n > 0) Graphics.RenderMeshInstanced(new RenderParams(c.m) { worldBounds = new Bounds(BeachRoute.O + new Vector3(0f, 0f, z), Vector3.one * 1400f), shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off }, c.mesh, 0, clumpNow, n); }
             float t = Time.time; if (castleFlag != null) castleFlag.rotation = Quaternion.Euler(0f, -20f + 7f * Mathf.Sin(t * 1.3f) + 3f * Mathf.Sin(t * 3.7f), 0f);
         }

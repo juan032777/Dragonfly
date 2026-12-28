@@ -85,6 +85,8 @@ namespace FlexNyx.Gameplay
             musicTarget = 1f; musicFade = Mathf.Max(0.01f, fadeSeconds);
         }
 
+        /// <summary>Seconds into the piece that is playing, or -1 when nothing plays. For levels that move with the music.</summary>
+        public float MusicTime => music != null && music.isPlaying && musicTarget > 0f ? music.time : -1f; public bool MusicIs(string track) => music != null && music.clip != null && musicTarget > 0f && music.clip.name == track;
         public void StopMusic(float fadeSeconds = 1f) { MusicCarry.Track = null; musicTarget = 0f; musicFade = Mathf.Max(0.01f, fadeSeconds); }
 
         /// <summary>Pause keeps the place in the song.</summary>

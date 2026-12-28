@@ -6,7 +6,7 @@ namespace FlexNyx.Gameplay.Realm
     /// <summary>Flex and Nyx change as they come through a level's doors, with a flash of light, and change back outside (LevelLooks has the looks).</summary>
     public partial class RealmLevel
     {
-        const float ChangeFlash = 0.75f; float lookFlash; bool byDoor, changeBack;
+        const float ChangeFlash = 0.75f; float lookFlash; bool byDoor, changeBack; int glowLook;      // level 2: 1 = Flex wears the Glowshroom look, 2 = both
         /// <summary>The change you can see: a flash, light round both of them, and they wear it. "" = their own skins again.</summary>
         void ChangeInto(string look)
         {
@@ -14,8 +14,8 @@ namespace FlexNyx.Gameplay.Realm
         }
         void StepLook(float dt)
         {
-            lookFlash = Mathf.MoveTowards(lookFlash, 0f, dt * 1.5f); if (place == Place.Trail) { changeBack = false; if (film == null && inBlack == null && !LevelLooks.Wears(TrailLook)) LevelLooks.Wear(TrailLook); return; }
-            if (changeBack) { if (trailPage != 3 && inBlack == null && black <= 0.05f) { changeBack = false; ChangeInto(""); } } else if (!LevelLooks.Wears("")) LevelLooks.Wear("");
+            lookFlash = Mathf.MoveTowards(lookFlash, 0f, dt * 1.5f); if (place == Place.Beach && glowLook > 0) { changeBack = false; string n = glowLook > 1 || gloomOn && nyxBack ? GloomLook : ""; if (film == null && inBlack == null) LevelLooks.Wear(GloomLook, n); return; } if (place == Place.Trail) { changeBack = false; if (film == null && inBlack == null && !LevelLooks.Wears(TrailLook)) LevelLooks.Wear(TrailLook); return; }
+            if (changeBack) { if (trailPage != 3 && trailPage != 5 && inBlack == null && black <= 0.05f) { changeBack = false; ChangeInto(""); } } else if (!LevelLooks.Wears("")) LevelLooks.Wear("");
         }
         void LookFlash(float w, float h) { if (lookFlash <= 0f) return; GUI.color = new Color(1f, 1f, 0.86f, Mathf.Clamp01(lookFlash)); GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture); GUI.color = Color.white; }
     }

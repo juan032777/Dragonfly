@@ -36,6 +36,8 @@ def lite(NAMES, names):
         bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=f'{tmp}/{name}.fbx'); o = [q for q in bpy.data.objects if q.type == 'MESH'][0]; bpy.context.view_layer.objects.active = o; o.select_set(True); o.data.shape_keys and o.shape_key_clear(); n0 = sum(len(p.vertices) - 2 for p in o.data.polygons)
         o.data.transform(o.matrix_world.inverted() @ Matrix.Rotation(math.pi, 4, 'Z') @ o.matrix_world)          # the wave kit's x and z come out the other way round in Unity
         if want and n0 > want: m = o.modifiers.new('d', 'DECIMATE'); m.ratio = want / n0; m.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier='d')
+        if name.startswith('MushStep'):          # an open fan: seen from both sides
+            import bmesh; bm = bmesh.new(); bm.from_mesh(o.data); d = bmesh.ops.duplicate(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:]); bmesh.ops.reverse_faces(bm, faces=[g for g in d['geom'] if isinstance(g, bmesh.types.BMFace)]); bm.to_mesh(o.data); bm.free()
         mats = [s.material.name.split('.')[0] for s in o.material_slots]; uv = o.data.uv_layers[0] if o.data.uv_layers else o.data.uv_layers.new(name='UVMap')
         for p in o.data.polygons:
             u = (names.index(mats[p.material_index]) + .5) / 64; p.use_smooth = False
@@ -51,6 +53,8 @@ lite({'RollShell': 0, 'ShellHermit': 0, 'ShellGroove': 0, 'ShellPeg': 0, 'ShellP
 # The wave, the cliff and the cave where they are torn apart (props_wave.py, props_split.py); the mushrooms (props_mushrooms.py) with one picture for lit and one for dark.
 cols = []
 for s, j in (('props_wave.py', 'Wave'), ('props_split.py', 'Split')): subprocess.run([sys.executable, os.path.join(here, s), tmp], check=True, stdout=subprocess.DEVNULL); cols += json.load(open(f'{tmp}/{j}_Materials.json'))['materials']
-lite({'WaveTube': 0, 'WaveMouth': 0, 'WaveFront': 12000, 'WaveFoam': 0, 'WaveSpray': 0, 'WaveWeed': 0, 'WaveWood': 0, 'WaveFish': 0, 'SeaCliff': 0, 'SplitCave': 0, 'SplitRock': 0}, [c['name'] for c in cols]); picture('WavePalette.bytes', cols)
+lite({'WaveTube': 0, 'WaveMouth': 0, 'WaveFront': 12000, 'WaveFoam': 0, 'WaveSpray': 0, 'WaveWeed': 0, 'WaveWood': 0, 'WaveFish': 0, 'SeaCliff': 0, 'SplitCave': 0, 'SplitRock': 0, 'CaveSpike': 0, 'CaveSpikeUp': 0, 'CaveChunk': 0, 'CaveJelly': 0, 'ShaftPiece': 0, 'ShaftFork': 0, 'MushHill': 0}, [c['name'] for c in cols]); picture('WavePalette.bytes', cols)
 subprocess.run([sys.executable, os.path.join(here, 'props_mushrooms.py'), tmp], check=True, stdout=subprocess.DEVNULL); cols = json.load(open(f'{tmp}/Mush_Materials.json'))['materials']; lit = [c for c in cols if not c['name'].endswith('_off')]; off = {c['name'][:-4]: c for c in cols if c['name'].endswith('_off')}
-lite({'MushSinger': 0, 'MushTiny': 0}, [c['name'] for c in lit]); picture('MushPalette.bytes', lit); picture('MushOffPalette.bytes', [off.get(c['name'], c) for c in lit])
+import props_mushrooms as Q          # the step folded up against the wall as a model of its own: simpler in the game than a blend shape
+bpy.ops.wm.read_factory_settings(use_empty=True); W.COL.clear(); b = Q.make('MushStep', 1.0); b.obj('MushStepShut'); bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.fbx(filepath=f'{tmp}/MushStepShut.fbx', use_selection=True, axis_forward='-Z', axis_up='Y', apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True, mesh_smooth_type='FACE')
+lite({'MushSinger': 0, 'MushTiny': 0, 'MushStep': 0, 'MushStepShut': 0, 'MushBounce': 0}, [c['name'] for c in lit]); picture('MushPalette.bytes', lit); picture('MushOffPalette.bytes', [off.get(c['name'], c) for c in lit])

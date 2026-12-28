@@ -1,6 +1,7 @@
 # What the wave part of level 2 needs besides props_wave.py (claude/level-2-final-plan.md, part 4 and "The split"). Not from a design: made by the building chat to fit wave.jpg and mushrooms.jpg.
 # Usage: python3 props_split.py <folder>      Unity metres, y up. Own colours: Split_Materials.json. The game's copies come from beach_lite.py
 #   WaveFish     lies on the bare sand and flaps, looks to +x, 0.9 m   SeaCliff   the cliff with the hole, seen from -x; middle of the hole at the origin, 2.9 m wide each way; a tunnel goes 46 m in
+#   CaveSpike hangs from a roof (origin on top), CaveSpikeUp stands, CaveChunk is what's left of one, CaveJelly a jellyfish; ShaftPiece (24 m along x), ShaftFork, MushHill: the way out
 #   SplitCave    where they are torn apart, seen from -z: floor at y 0, x -30 to 30, 13 m high   SplitRock   one boulder of the jam, about 4 m
 import sys, os, math, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -9,7 +10,7 @@ from props_wave import M
 from mathutils import Vector, noise
 T = math.tau; W.PRE = 'Split_'
 COL = {'fish': ('#ff7a45', .06), 'fish2': ('#ffa45c', .06), 'fishb': ('#ffe3c4', .05), 'eye': ('#1c1420', 0), 'k0': ('#6d5648', 0), 'k1': ('#7f6655', 0), 'k2': ('#8f7763', 0), 'k3': ('#5a463c', 0), 'moss': ('#6f8f4a', 0), 'hole': ('#0d0b1c', 0), 'hole2': ('#171432', 0),
-       'c0': ('#2b2966', .03), 'c1': ('#343179', .03), 'c2': ('#3d3a8a', .03), 'c3': ('#282458', .02), 'f0': ('#4b4aa3', .03), 'f1': ('#5a56b3', .03), 'f2': ('#4447a0', .03), 'r0': ('#5c5480', .02), 'r1': ('#6b6292', .02), 'r2': ('#4c4570', .02)}
+       'c0': ('#2b2966', .03), 'c1': ('#343179', .03), 'c2': ('#3d3a8a', .03), 'c3': ('#282458', .02), 'f0': ('#4b4aa3', .03), 'f1': ('#5a56b3', .03), 'f2': ('#4447a0', .03), 'r0': ('#5c5480', .02), 'r1': ('#6b6292', .02), 'r2': ('#4c4570', .02), 'j0': ('#ff9fe0', .55), 'j1': ('#d58cff', .5), 'j2': ('#ffd0f2', .6), 'g0': ('#3f7f56', 0), 'g1': ('#4c9162', 0), 'g2': ('#356b52', 0)}
 W.COL.clear(); W.COL.update(COL)
 n3 = lambda x, y, z: noise.noise(Vector((x, y, z)))
 def fish(b):
@@ -34,7 +35,31 @@ def cave(b):
         x, z = b.r.uniform(-28, 28), b.r.uniform(-3, 4.5); L = b.r.uniform(1.0, 3.6); r = L * .17; b.grid(lambda u, v, x=x, z=z, L=L, r=r: (x + math.cos(u * T) * r * (1 - v), 13.2 - L * v, z + math.sin(u * T) * r * (1 - v)), 6, 3, lambda *a: b.r.choice(['c1', 'c2', 'c0']), wrap=True)
     for i in range(22): x = b.r.uniform(-28, 28); s = b.r.uniform(.3, .9); b.lump((x, .1, b.r.uniform(3.4, 5.0)), (s, s * .8, s), ['r0', 'r1', 'c2'], 1, .3)
 def rock(b): b.lump((0, 0, 0), (2.1, 1.9, 2.0), ['r0', 'r1', 'r1', 'r2'], 2, .3)
-SET = {'WaveFish': (fish, 1), 'SeaCliff': (cliff, 2), 'SplitCave': (cave, 3), 'SplitRock': (rock, 4)}
+def spike(b, L=4.2, R=.95, up=False):
+    """Hangs from the roof, origin at the top."""
+    s = 1 if up else -1
+    b.grid(lambda u, v: (math.cos(u * T) * R * (1 - v) ** .85 * (1 + .22 * math.sin(u * T * 3 + v * 6)), s * L * v, math.sin(u * T) * R * (1 - v) ** .85 * (1 + .2 * math.sin(u * T * 2 + 1 + v * 5))), 9, 6, lambda u, v, i, j: b.r.choice(['r0', 'r1', 'r2'] if j % 2 else ['r1', 'c2', 'r1']), wrap=True, flip=up)
+    for k in range(4): a = k / 4 * T + .4; b.grid(lambda u, v, a=a: (math.cos(a) * R * .8 + math.cos(u * T) * .28 * (1 - v), s * L * .42 * v, math.sin(a) * R * .8 + math.sin(u * T) * .28 * (1 - v)), 6, 2, lambda *q: b.r.choice(['r0', 'c1']), wrap=True, flip=up)
+def chunk(b): [b.lump((b.r.uniform(-.9, .9), b.r.uniform(0, .5), b.r.uniform(-.7, .7)), (b.r.uniform(.25, .6),) * 3, ['r0', 'r1', 'r2'], 1, .35) for _ in range(7)]
+def jelly(b):
+    b.grid(lambda u, v: (math.cos(u * T) * .55 * math.sin(v * 1.75), .42 * math.cos(v * 1.75), math.sin(u * T) * .55 * math.sin(v * 1.75)), 12, 5, lambda u, v, i, j: 'j0' if (i + j) % 2 else 'j1', wrap=True)
+    for i in range(7): a = i / 7 * T; b.strip([(math.cos(a) * .34 + .08 * math.sin(q * 1.3 + i), -.05 - q * .22, math.sin(a) * .34) for q in range(6)], [.10 - .014 * q for q in range(6)], 'j2', [(math.sin(a), 0, -math.cos(a))] * 6)
+def shaft(b, L=24.0, R=8.2):
+    """One piece of the way up, 24 m along x, both ends alike."""
+    per = lambda x, a, k: noise.noise(Vector((math.cos(x / L * T) * 1.7 * k, math.sin(x / L * T) * 1.7 * k, a * 2.1 + k)))
+    def p(u, v): a = u * T; x = v * L; r = R * (1 + .22 * per(x, math.cos(a), 1.0) + .12 * per(x, math.sin(a), 2.0)); return (x, math.sin(a) * r, math.cos(a) * r)
+    b.grid(p, 22, 14, lambda u, v, i, j: b.r.choice(['c0', 'c1', 'c2', 'c1', 'c3', 'r2']), wrap=True, flip=True)
+    for i in range(10): a = b.r.random() * T; x = b.r.uniform(1, L - 1); s = b.r.uniform(.5, 1.3); b.lump((x, math.sin(a) * R * .97, math.cos(a) * R * .97), (s * 1.3, s, s), ['r0', 'r1', 'c2'], 1, .3)
+def fork(b, L=46.0):
+    """The rock that parts the way: thin at both ends, a little off the middle, so one side is narrow."""
+    def p(u, v): a = u * T; k = math.sin(max(.02, min(.98, v)) * math.pi) ** .5; return (L * v, math.sin(a) * 9.5, 1.5 + math.cos(a) * 1.5 * k * (1 + .2 * math.sin(v * 17 + a * 3)))
+    b.grid(p, 14, 16, lambda u, v, i, j: b.r.choice(['r0', 'r1', 'r2', 'c2']), wrap=True)
+def hill(b):
+    """The mushroom hill from outside, the shaft's hole on top at the origin."""
+    def p(u, v): a = u * T; r = 5 + 95 * v ** 1.4; h = -34 * (v ** 1.25) - 6 * n3(math.cos(a) * r * .06, math.sin(a) * r * .06, 3) * min(1, v * 6); return (math.cos(a) * r, h, math.sin(a) * r)
+    b.grid(p, 36, 12, lambda u, v, i, j: b.r.choice(['g0', 'g1', 'g1', 'g2']) if j > 0 else 'r1', wrap=True, flip=True); b.grid(lambda u, v: (math.cos(u * T) * 5, -12 * v, math.sin(u * T) * 5), 18, 3, lambda *a: b.r.choice(['c0', 'c1']), wrap=True)
+    for i in range(14): a = i / 14 * T; s = b.r.uniform(.7, 1.2); b.lump((math.cos(a) * 5.2, .1, math.sin(a) * 5.2), (s, s * .7, s), ['r0', 'r1'], 1, .3)
+SET = {'CaveSpike': (spike, 5), 'CaveSpikeUp': (lambda b: spike(b, 2.6, .8, True), 6), 'CaveChunk': (chunk, 7), 'CaveJelly': (jelly, 8), 'ShaftPiece': (shaft, 9), 'ShaftFork': (fork, 10), 'MushHill': (hill, 11), 'WaveFish': (fish, 1), 'SeaCliff': (cliff, 2), 'SplitCave': (cave, 3), 'SplitRock': (rock, 4)}
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); rep = {}
     for n in SET:

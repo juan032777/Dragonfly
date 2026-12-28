@@ -28,6 +28,12 @@ namespace FlexNyx.Gameplay.Realm
         void DoorTwo() { save.welcomed = true; save.trail |= 2; save.doorsSeen &= ~4; save.beach = 0; trailPage = 0; Light(beachIn, false); beachIn.ajar = beachIn.open = 0f; toldDoor2 = false; }
         void AtDoorTwo() { Vector3 p = beachIn.Spot(3f, 0f, -14f); p.y = land.Height(p.x, p.z); StandAt(p, beachIn.yaw - 8f); land.Update(p, true); }
         void AtDoorOut() { Vector3 p = doorOut.Spot(0f, 0f, -6f); p.y = land.Height(p.x, p.z); StandAt(p, doorOut.yaw + 180f); land.Update(p, true); }
+        void AtBeachOut() { Vector3 p = beachOut.Spot(2f, 0f, -13f); p.y = land.Height(p.x, p.z); StandAt(p, beachOut.yaw - 6f); land.Update(p, true); }
+        void WearEcho() { var c = GameState.Data.cosmetics; if (!c.nyxSkins.Contains("littleecho")) c.nyxSkins.Add("littleecho"); c.nyxSkin = "littleecho"; Outfits.DressAll(); }
+        void WearOld() { GameState.Data.cosmetics.nyxSkin = "default"; GameState.Data.cosmetics.nyxSkins.Remove("littleecho"); Outfits.DressAll(); }
+        void SaveBits(int bits) { save.beach |= bits; }
+        void PageSix() { trailPage = 6; }
+        void PageOff() { trailPage = 0; beachAsk = 5f; }
         void TourMap() { paused = true; tab = 1; }
         void NoPause() { paused = false; }
         void Card() => mapLevel = mapLevel == null ? levels[0] : null;
@@ -44,6 +50,7 @@ namespace FlexNyx.Gameplay.Realm
                     case "foot": if (place != Place.Trail) { EnterTrail(true); film = null; glance = 0f; } LeaveSide(); route.flying = false; route.minZ = -999f; route.maxZ = 9999f; { Vector3 p = TRP(TrailRoute.OnWay(F(1), F(2))); StandAt(p, F(3)); point = new Point_ { at = p }; checkpoint = lastDry = p; } break;
                     case "air": if (place != Place.Trail) { EnterTrail(true); film = null; glance = 0f; } LeaveSide(); point = new Point_ { at = TL(F(1), F(2), F(3)), fly = true }; FlyAt(point.at, 0f); break;
                     case "beach": if (place != Place.Beach) { EnterBeach(true); film = null; glance = 0f; shadow.gameObject.SetActive(true); } { Vector3 p = BP(BeachRoute.On(F(1), F(2))); p.y = solids.Floor(p.x, p.z, p.y + F(4, 12f)); StandAt(p, F(3)); beachDry = p; } break;
+                    case "gloom": if (place != Place.Beach) { EnterBeach(true); film = null; glance = 0f; } EnterGloom((int)F(1, 3f), F(2, -1f), F(3)); break;
                     case "castle": { Vector3 p = BP(BeachRoute.InCastle(F(1) * Mathf.Deg2Rad, F(2), F(3) + 0.3f)); if (!shore.gateOpen) ResetShell(true); StandAt(p, F(4)); beachDry = p; } break;
                     case "go": if (place != Place.Out) LeaveInside(); { Vector3 p = new Vector3(F(1), 0f, F(2)); p.y = solids.Floor(p.x, p.z, land.Height(p.x, p.z) + F(4, 3f)); StandAt(p, F(3)); land.Update(p, true); } break;
                     case "wait": tripWait = F(1); break;

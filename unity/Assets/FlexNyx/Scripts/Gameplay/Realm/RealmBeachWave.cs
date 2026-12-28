@@ -112,7 +112,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>The flight itself: forward by itself, the joystick moves her inside the tunnel. False when she flies the usual way.</summary>
         bool WaveMoves(float dt)
         {
-            if (waveS != Wave_.Fly) return false; waveT += dt; if (calmT > 0f) calmT -= dt; Vector2 st = input.Steer; bool spun = StepSpin(dt, st.x, input.MainPressed); float slow = weedT >= 0f && weedT < 0.7f ? 0.55f : 1f; if (weedT >= 0f) weedT += dt; float fast = Golden ? 1.15f : 1f, close = Mathf.InverseLerp(MouthAt - 40f, HoleAt - 4f, waveX);
+            if (shaftOn) return ShaftMoves(dt); if (waveS != Wave_.Fly) return false; waveT += dt; if (calmT > 0f) calmT -= dt; Vector2 st = input.Steer; bool spun = StepSpin(dt, st.x, input.MainPressed); float slow = weedT >= 0f && weedT < 0.7f ? 0.55f : 1f; if (weedT >= 0f) weedT += dt; float fast = Golden ? 1.15f : 1f, close = Mathf.InverseLerp(MouthAt - 40f, HoleAt - 4f, waveX);
             waveX += WaveSpeed * slow * fast * dt; Vector2 want = new Vector2(st.y * WaveUp, -st.x * WaveSide) * (1f - close); waveV = Vector2.MoveTowards(waveV, want, WaveAnswer * dt); waveP += waveV * dt; waveP.y -= SpinPush * (1f - close) * dt;
             // The room there is: round on the wall's side, open towards the beach, and it gets narrower at the end.
             waveP.x = Mathf.Clamp(waveP.x, 1.7f, 10.6f); waveP.y = Mathf.Clamp(waveP.y, -8.2f, 5.6f); Vector2 mid = new Vector2(6.6f, 0f), o = waveP - mid; float room = o.y > 0f || o.x > 0f ? 5.0f : 8.4f; if (o.y > 0f && o.magnitude > room) waveP = mid + o.normalized * room; if (o.x > 0f && o.y <= 0f) waveP.x = Mathf.Min(waveP.x, 6.6f + 5.0f * Mathf.Sqrt(Mathf.Max(0f, 1f - o.y * o.y / 90f))); if (close > 0f) waveP = Vector2.Lerp(waveP, new Vector2(2.7f, 0f), 1f - Mathf.Exp(-close * 7f * dt));
@@ -171,7 +171,7 @@ namespace FlexNyx.Gameplay.Realm
                 if (dt > 0f && !w1 && s > 2.7f) { w1 = true; Say("Nyx", "Flex? Say something!"); Say("Flex", "...Something."); Say("Nyx", "I'll find a way in. Don't touch anything!"); }
                 if (boomAt < 0f && s > 10.2f && dt > 0f)
                 {
-                    boomAt = t; Mush(true); splitGlow.enabled = true; splitLight.gameObject.SetActive(true); shake = 0.6f; fx.Play("Boom", 0.8f); fx.Sing("Ting", 1f, 0.5f); fx.Sing("Ting", 0.9f, 0.75f); fx.Play("Chime", 1f); fx.Burst(CP(8.6f, 3.4f, 0f), new Color(0.4f, 1f, 0.95f), 70, 8f, 0.5f, 1.4f); Big("BOOM"); Moths(5, CP(8.6f, 4f, 0f)); save.beach |= BeachSplit; GameState.Save(); Toast("Lantern lit. You go on from here"); film.time = t + 3.2f;
+                    boomAt = t; glowLook = 1; LevelLooks.Wear(GloomLook, ""); Mush(true); splitGlow.enabled = true; splitLight.gameObject.SetActive(true); shake = 0.6f; fx.Play("Boom", 0.8f); fx.Sing("Ting", 1f, 0.5f); fx.Sing("Ting", 0.9f, 0.75f); fx.Play("Chime", 1f); fx.Burst(CP(8.6f, 3.4f, 0f), new Color(0.4f, 1f, 0.95f), 70, 8f, 0.5f, 1.4f); Big("BOOM"); Moths(5, CP(8.6f, 4f, 0f)); save.beach |= BeachSplit; GameState.Save(); Toast("Lantern lit. You go on from here"); film.time = t + 3.2f;
                 }
                 float ring = boomAt < 0f ? 0f : Mathf.Exp(-(t - boomAt) * 3f) * Mathf.Sin((t - boomAt) * 24f); splitMush.localScale = new Vector3(1f + 0.10f * ring, 1f - 0.12f * ring, 1f + 0.10f * ring);
                 // Upright the picture is narrow: it goes to whoever speaks. Sideways both are in it.
@@ -180,6 +180,6 @@ namespace FlexNyx.Gameplay.Realm
         }
         /// <summary>Dark violet, and blue when the mushroom shines.</summary>
         void CaveLight(float lit) { RealmLight.Clock(330f); RealmLight.Mood(cam, 0f); Color C(float a, float b, float c, float d, float e, float f) => Color.Lerp(new Color(a, b, c), new Color(d, e, f), lit); RealmLight.Inside(cam, C(0.62f, 0.60f, 0.86f, 0.95f, 1.25f, 1.45f), C(0.40f, 0.38f, 0.62f, 0.70f, 0.85f, 1.15f), new Color(0.06f, 0.05f, 0.16f), 26f, 90f, Mathf.Lerp(0.5f, 0.9f, lit)); }
-        void EndSplit() { filmFlash = 0f; BeachToBeContinued(); }
+        void EndSplit() { filmFlash = 0f; Through(() => { ResetWave(); EnterGloom(3); }); }
     }
 }
