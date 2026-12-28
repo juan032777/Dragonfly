@@ -42,9 +42,10 @@ class M:
         u = me.uv_layers.new(name='UVMap')
         for l in me.loops: u.data[l.index].uv = s.uv[l.vertex_index]
         o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); return o
+PRE = 'Wave_'          # other sets (props_castle.py) use this kit with their own colours and name
 def mat(n):
-    if 'Wave_' + n in bpy.data.materials: return bpy.data.materials['Wave_' + n]
-    m = bpy.data.materials.new('Wave_' + n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; c, e = COL[n]; b.inputs['Base Color'].default_value = hx(c) + [1]; b.inputs['Emission Color'].default_value = hx(c) + [1]; b.inputs['Emission Strength'].default_value = e * 1.6; b.inputs['Roughness'].default_value = .22 if n[0] in 'wb' and n[:2] not in ('we', 'wo') else .75; return m
+    if PRE + n in bpy.data.materials: return bpy.data.materials[PRE + n]
+    m = bpy.data.materials.new(PRE + n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; c, e = COL[n]; b.inputs['Base Color'].default_value = hx(c) + [1]; b.inputs['Emission Color'].default_value = hx(c) + [1]; b.inputs['Emission Strength'].default_value = e * 1.6; b.inputs['Roughness'].default_value = .22 if PRE == 'Wave_' and n in ('w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'back') else .8; return m
 def curve(t, R=R_):
     """The wave cut through: t 0 = flat water in front (beach side), .16 = foot of the wall, up the back, over the roof, 1 = tip of the lip. Returns (y, z)."""
     if t < .16: k = t / .16; return .25 * (1 - k), -R * 1.55 * (1 - k)
