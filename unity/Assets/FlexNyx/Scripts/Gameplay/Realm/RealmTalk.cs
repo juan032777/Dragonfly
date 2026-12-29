@@ -61,13 +61,13 @@ namespace FlexNyx.Gameplay.Realm
 
         // ---------------------------------------------------------------- the plants
 
-        class Talker { public int i; public Vector3 pos; public Transform view; public Renderer glow; public float t, yaw, near; public bool told, busy; }
+        class Talker { public int i; public Vector3 pos; public Transform view; public Renderer glow; public float t, yaw, near, hide, duck; public bool told, busy; }
         readonly List<Talker> talkers = new List<Talker>(); int talkTour;
         void SetUpTalkers()
         {
             if (map.talkers == null) return; for (int i = 0; i < map.talkers.Length; i++)
             {
-                var p = map.talkers[i]; var at = new Vector3(p.x, 0f, p.z); at.y = p.y > 0f ? solids.Floor(p.x, p.z, p.y) : land.Height(p.x, p.z); var v = new GameObject("Talking " + p.name).transform; v.SetParent(transform, false); v.position = at; Part("Talk" + p.name, v, Vector3.zero);
+                var p = map.talkers[i]; var at = new Vector3(p.x, 0f, p.z); at.y = p.y > 0f ? solids.Floor(p.x, p.z, p.y) : land.Height(p.x, p.z); var v = new GameObject("Talking " + p.name).transform; v.SetParent(transform, false); v.position = at; Part(i == 7 ? "TalkShy" : i == 4 ? "TalkNosy" : i == 3 ? "TalkSleepy" : "Talk" + p.name, v, Vector3.zero);
                 var t = new Talker { i = i, pos = at, view = v, t = i * 1.7f, glow = fx.Glow(v, new Color(0.6f, 1f, 0.5f) * 0.4f, 5f) }; t.glow.transform.localPosition = Vector3.up * (p.name == "Tree" ? 3f : 1.2f); talkers.Add(t);
             }
         }
@@ -80,15 +80,19 @@ namespace FlexNyx.Gameplay.Realm
                 float d = Vector3.Distance(t.pos, me); bool on = d < 130f; if (t.view.gameObject.activeSelf != on) t.view.gameObject.SetActive(on); if (!on) { if (t.busy) Hush(); t.busy = false; continue; } t.t += dt; bool dozes = t.i == OldTree && !Night, fresh = !Knows(t.i) && !dozes, speaking = t.busy && Talking && saying.who == Clues[t.i].who;
                 // It turns to look at you, sways, and shivers its leaves; while it speaks it bounces.
                 float want = d < 26f ? Bearing(t.pos, me) + 180f : 0f; t.yaw = Mathf.MoveTowardsAngle(t.yaw, want, 90f * dt); float shiver = fresh && Mathf.Repeat(t.t, 3.6f) < 0.7f ? Mathf.Sin(t.t * 46f) * 2.6f : 0f, bob = speaking ? 0.05f * Mathf.Abs(Mathf.Sin(t.t * 9f)) : 0.012f * Mathf.Sin(t.t * 1.6f); t.view.rotation = Quaternion.Euler(shiver * 0.5f, t.yaw, shiver + Mathf.Sin(t.t * 1.1f) * 1.4f); t.view.localScale = new Vector3(1f - bob, 1f + bob * 1.6f, 1f - bob);
+                if (t.i == 7)
+                {
+                    // The shy one ducks when somebody comes close, waits a moment and peeks out again.
+                    if (d < 8f && foot) t.hide += dt; else if (d > 11f) t.hide = 0f; float low = speaking ? 0.12f : t.hide <= 0f ? 0f : t.hide < 1.3f ? 1f : 0.38f + 0.14f * Mathf.Sin(t.t * 1.3f); if (t.hide > 0f && t.hide <= dt) fx.Play("Wind", 0.4f, 0.4f); t.duck = Mathf.MoveTowards(t.duck, low, dt * (low > t.duck ? 5f : 1.4f)); t.view.localScale = Vector3.Scale(t.view.localScale, new Vector3(1f + 0.10f * t.duck, 1f - 0.42f * t.duck, 1f + 0.10f * t.duck)); t.view.position = t.pos + Vector3.down * 0.42f * t.duck;
+                }
                 t.glow.enabled = fresh; if (fresh) { t.glow.transform.rotation = cam.transform.rotation; LevelFx.SetGlow(t.glow, new Color(0.6f, 1f, 0.5f) * (0.42f + 0.2f * Mathf.Sin(t.t * 2f))); if ((int)(t.t * 1.4f) != (int)((t.t - dt) * 1.4f)) fx.Mote(t.pos + new Vector3(Random.Range(-1.3f, 1.3f), Random.Range(0.4f, 2f), Random.Range(-1.3f, 1.3f)), Vector3.up * 0.7f, new Color(0.7f, 1f, 0.5f), 0.32f, 1.6f); if (d < 22f && Mathf.Repeat(t.t, 3.6f) < dt) fx.Play("Wind", 0.22f, 0.3f); }
                 if (d > 14f) { if (t.busy && Talking && !Racing) Hush(); t.busy = false; } if (!foot) { if (fresh && mode == Mode.Fly && d < 24f && !t.told && !Racing && toastT <= 0f) { t.told = true; Toast("Nyx hears something whispering. Land to listen"); } continue; }
-                if (d > (Clues[t.i].who.Contains("tree") || Clues[t.i].who.Contains("Tree") ? 6.5f : 5f) || t.busy || Talking || fightT > 0f || drop == DropState.Warn || drop == DropState.Fight) continue;
-                if (t.i == OldTree && OldTreeSleeps(t, dozes)) continue;
-                t.busy = true; foreach (var l in Clues[t.i].lines) { int k = l.IndexOf('|'); Say(l.Substring(0, k), l.Substring(k + 1)); }
-                if (fresh) { save.clues |= Bit(t.i); fx.Play("Chime", 0.6f); Toast(Clues[t.i].goal >= 0 ? "New clue. See the pause screen" : "Not a clue"); GameState.MarkDirty(); }
+                // The first time it starts by itself; after that there's the TALK button (RealmTalkTo.cs).
+                if (d > NearOf(t) || t.busy || Talking || fightT > 0f || drop == DropState.Warn || drop == DropState.Fight || !fresh && !dozes && save.plantMet) continue; PlantTalks(t);
             }
+            StepThing(me);
         }
         int PlantClues { get { int n = 0; for (int i = 0; i < Plants; i++) if (Clues[i].goal >= 0 && Knows(i)) n++; return n; } }
-        void TalkSigns(Vector3 me, float w, float h) { foreach (var t in talkers) if (!Knows(t.i) && (t.i != OldTree || Night)) { float d = Vector3.Distance(t.pos, me); if (d < 55f && d > 7f) TouchSign(t.pos + Vector3.up * 2.4f, me, new Color(0.45f, 0.75f, 0.35f, 0.95f), 5, w, h); } }
+        void TalkSigns(Vector3 me, float w, float h) { foreach (var t in talkers) { float d = Vector3.Distance(t.pos, me); if (TalkBubble(t, d, w, h) || Knows(t.i) || t.i == OldTree && !Night) continue; if (d < 55f && d > 7f) TouchSign(t.pos + Vector3.up * 2.4f, me, new Color(0.45f, 0.75f, 0.35f, 0.95f), 5, w, h); } }
     }
 }

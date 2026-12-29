@@ -27,7 +27,7 @@ namespace FlexNyx.Gameplay.Realm
         void Glance(Vector3 from, System.Func<Vector3> to, float time, string words, System.Action then = null, [System.Runtime.CompilerServices.CallerMemberName] string who = "") { glanceId = who + words.Substring(0, Mathf.Min(8, words.Length)); glance = glanceLong = time; glanceFrom = from; glanceTo = to; glanceWords = words; glanceThen = then; glanceDrift = 2.2f; }
         void StepGlance(float dt)
         {
-            if (film != null) { StepFilm(dt); return; }
+            if (film != null) { StepFilm(dt); return; } if (glanceTo == null) { glance = 0f; return; }
             glance -= dt; float t = glanceLong - glance; if (SkipAsked(glanceId, t)) { glance = 0f; Hush(); } Vector3 to = glanceTo(), side = Vector3.Cross(Vector3.up, to - glanceFrom).normalized; cam.transform.SetPositionAndRotation(glanceFrom + side * (t - glanceLong * 0.5f) * glanceDrift, Quaternion.LookRotation(to - glanceFrom)); cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, cam.aspect < 1f ? 60f : 44f, 6f * dt); StepShipOut(dt); GiantInGlance(dt); CrabsInGlance(dt);
             if (glance > 0f) return; glance = 0f; MarkScene(glanceId); var a = glanceThen; glanceThen = null; a?.Invoke(); if (glance > 0f) return; cam.fieldOfView = Fov; if (mode == Mode.Walk) camPos = WalkCameraWant(); else camPos = sim.Position - sim.Forward * tuning.camBack + Vector3.up * tuning.camUp;
         }

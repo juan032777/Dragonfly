@@ -49,7 +49,7 @@ namespace FlexNyx.Gameplay.Realm
         enum Crab_ { Away, Walk, Lift, Throw, Shock, Fetch, Out }
         class BeachCrab { public Vector3 home, at, aim; public float yaw, t, walk, dir = 1f, wait, gone, spin, turn; public int side; public bool extra, told; public Crab_ s; public CrabView v;
             // Build part 4: buckets, spades, and floors that are not the sand.
-            public bool castle, guard, bucketOn; public string bucket; public float a0, a, rad, floor, bucketT; public Vector3 bucketFrom, bucketTo; }
+            public bool castle, guard, bucketOn, hid; public string bucket; public float a0, a, rad, floor, bucketT; public Vector3 bucketFrom, bucketTo; }
         readonly List<BeachCrab> shoreCrabs = new List<BeachCrab>(); class SandBall { public Vector3 from, to; public float t, time; public Transform view; public Renderer ring; public bool on; } readonly List<SandBall> sandBalls = new List<SandBall>();
         class Gull { public Vector3 from, to, at; public float t, yaw; public int s; public Transform root, left, right, shade; } Gull gull; readonly bool[] gullDone = new bool[8]; readonly List<Gull> farGulls = new List<Gull>(); Transform swimRing; OwletView bather; float batheT, surfT; bool batheTold;
 
@@ -74,10 +74,10 @@ namespace FlexNyx.Gameplay.Realm
         {
             ClearBeachLife(); marks.RemoveAll(m => m.view != null && m.view.name == "Crab" || m.view != null && m.view == gull.root); float from = point.at.z; foreach (var c in shoreCrabs)
             {
-                c.s = Crab_.Away; c.at = c.home; c.v.root.gameObject.SetActive(false); c.a = c.a0; c.bucketOn = c.bucket != null; c.bucketT = 9f; if (c.castle) c.rad = c.floor > 1f ? 15.1f : 8f; if (c.v.bucket != null) c.v.bucket.gameObject.SetActive(false); if (beachLamp && c.home.z < point.at.z || topLamp) { c.gone = 1f; continue; } c.gone = 0f; var k = c; marks.Add(new Mark { pos = c.home + Vector3.up * 0.6f, r = 1.0f, inside = true, foe = true, view = c.v.root, live = () => k.s != Crab_.Away && k.s != Crab_.Out, hit = (p, d) => HitCrab(k, d) });
+                c.s = Crab_.Away; c.at = c.home; c.v.root.gameObject.SetActive(false); c.a = c.a0; c.bucketOn = c.bucket != null; c.bucketT = 9f; if (c.castle) c.rad = c.floor > 1f ? 15.1f : 8f; if (c.v.bucket != null) c.v.bucket.gameObject.SetActive(false); if (beachLamp && c.home.z < point.at.z || topLamp) { c.gone = 1f; continue; } c.gone = 0f; var k = c; marks.Add(new Mark { pos = c.home + Vector3.up * 0.6f, r = 1.0f, inside = true, foe = true, view = c.v.root, live = () => k.s != Crab_.Away && k.s != Crab_.Out, hit = (p, d) => HitCrab(k, d) }); if (c.hid) c.gone = 1f;
             }
             marks.Add(new Mark { r = 1.2f, inside = true, foe = true, view = gull.root, live = () => gull.s == 2 || gull.s == 3, hit = (p, d) => { gull.s = 4; gull.t = 0f; gull.from = gull.at; gull.to = gull.at + new Vector3(-26f, 20f, 14f); fx.Play("Gull", 0.8f, 0.1f); fx.Burst(gull.at, Color.white, 24, 4f, 0.3f, 0.9f); Moths(3, gull.at); CountWin(gull.at); } });
-            gull.s = 0; gull.root.gameObject.SetActive(false); gull.shade.gameObject.SetActive(false); for (int i = 0; i < gullDone.Length; i++) gullDone[i] = false; if (!beachLamp) { batheT = -1f; batheTold = false; } ResetRocks();
+            gull.s = 0; gull.root.gameObject.SetActive(false); gull.shade.gameObject.SetActive(false); for (int i = 0; i < gullDone.Length; i++) gullDone[i] = false; if (!beachLamp) { batheT = -1f; batheTold = false; } ResetRocks(); ResetSand();
         }
 
         void StepBeachLife(float dt, Vector3 l, bool foot)
@@ -102,7 +102,7 @@ namespace FlexNyx.Gameplay.Realm
                     // Round the ring: always sideways, never far from his place. A guard stays between you and the way on.
                     Vector3 along = new Vector3(-Mathf.Sin(c.a), 0f, Mathf.Cos(c.a)); float sign = Mathf.Sign(Vector3.Dot(along, Quaternion.Euler(0f, c.yaw, 0f) * Vector3.right)) * c.dir, wide = c.floor > 1f ? 0.20f : 0.55f; if (Mathf.Abs(c.a - c.a0) > wide && Mathf.Sign(c.a - c.a0) == sign) { c.dir = -c.dir; sign = -sign; } c.a += sign * pace * dt / c.rad; if (c.guard && close) { float pr = new Vector2(me.x - BeachRoute.O.x - BeachRoute.CastleX, me.z - BeachRoute.O.z - BeachRoute.CastleZ).magnitude; c.rad = Mathf.MoveTowards(c.rad, Mathf.Clamp(pr, 13.9f, 16.2f), 1.6f * dt); } c.at = BP(BeachRoute.InCastle(c.a, c.rad, c.floor)); c.walk += pace * dt; return;
                 }
-                Vector3 side = Quaternion.Euler(0f, c.yaw, 0f) * Vector3.right * c.dir, next = c.at + side * pace * dt, l = next - BeachRoute.O; BeachRoute.Way(l.z, out float cx, out _, out float w); float g = BeachRoute.Ground(l.x, l.z); if ((next - c.home).magnitude > 4.5f && Vector3.Dot(side, next - c.home) > 0f || Mathf.Abs(l.x - cx) > w || Mathf.Abs(BeachRoute.O.y + g - c.at.y) > 1.2f) { c.dir = -c.dir; return; } next.y = BeachRoute.O.y + g; c.at = next; c.walk += pace * dt;
+                Vector3 side = Quaternion.Euler(0f, c.yaw, 0f) * Vector3.right * c.dir, next = c.at + side * pace * dt, l = next - BeachRoute.O, touch = next; if (solids.Push(ref touch, 0.7f, 1f) && Vector3.Dot(touch - next, side) < 0f) { c.dir = -c.dir; return; } BeachRoute.Way(l.z, out float cx, out _, out float w); float g = BeachRoute.Ground(l.x, l.z); if ((next - c.home).magnitude > 4.5f && Vector3.Dot(side, next - c.home) > 0f || Mathf.Abs(l.x - cx) > w || Mathf.Abs(BeachRoute.O.y + g - c.at.y) > 1.2f) { c.dir = -c.dir; return; } next.y = BeachRoute.O.y + g; c.at = next; c.walk += pace * dt;
             }
             switch (c.s)
             {

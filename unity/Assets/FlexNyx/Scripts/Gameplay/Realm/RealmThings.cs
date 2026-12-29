@@ -22,7 +22,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         void StepThings()
         {
-            foreach (var b in breaks) if (b.item.kind != "Puffball") Stand(b, !b.item.gone, b.item.kind, b.item.pos, b.item.yaw, b.item.scale); foreach (var s in supplies) Stand(s, !s.gone && s.view != null && s.view.gameObject.activeSelf, "Crate", s.pos, 0f, 1f);
+            StepSolidThings();             foreach (var b in breaks) if (b.item.kind != "Puffball") Stand(b, !b.item.gone, b.item.kind, b.item.pos, b.item.yaw, b.item.scale); foreach (var s in supplies) Stand(s, !s.gone && s.view != null && s.view.gameObject.activeSelf, "Crate", s.pos, 0f, 1f);
             foreach (var l in looses) { bool ball = l.model == "CaveBoulder"; Stand(l, !l.held && !l.flying && (!l.gone || l == boulder), l.model, ball ? l.pos - Vector3.up * l.r : l.pos, l.view != null ? l.view.eulerAngles.y : 0f, l.size, ball); }
             thingGone.Clear(); foreach (var k in things.Keys) if (k is Loose l && !looses.Contains(l) || k is Supply u && !supplies.Contains(u)) thingGone.Add(k); foreach (var k in thingGone) { if (things[k].on) solids.Remove(things[k].deck); things.Remove(k); }
         }

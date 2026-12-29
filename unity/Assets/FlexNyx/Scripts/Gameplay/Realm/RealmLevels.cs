@@ -78,7 +78,7 @@ namespace FlexNyx.Gameplay.Realm
                 }
                 else
                 {
-                    float w = v + 0.56f, r = Mathf.Sqrt(u * u + w * w), a = Mathf.Atan2(u, w) * Mathf.Rad2Deg; inside = w > 0f ? Edge(1.14f + 0.055f * Mathf.Cos(a * 12f * Mathf.Deg2Rad) - 0.0021f * Mathf.Abs(a) - r) * Edge((66f - Mathf.Abs(a)) / 40f) : 0f; float rib = Mathf.Abs(Mathf.Repeat(a + 15f, 30f) - 15f); rib = Mathf.Abs(rib - 15f) / 57.3f * r; g = Mathf.Lerp(1f, 0.70f, Edge(0.020f - rib) * Mathf.Clamp01(r * 3f - 0.6f)); float foot = v < -0.44f && v > -0.68f ? Edge(0.17f + (v + 0.68f) * 0.35f - Mathf.Abs(u)) : 0f; inside = Mathf.Max(inside, foot); if (r > 1.02f) g *= 0.93f;
+                    float w = v + 0.56f, r = Mathf.Sqrt(u * u + w * w), a = Mathf.Atan2(u, w) * Mathf.Rad2Deg; inside = w > 0f ? Edge(1.12f + 0.06f * Mathf.Cos(a * 12f * Mathf.Deg2Rad) - 0.0052f * Mathf.Abs(a) * Mathf.Abs(a) / 60f - r) * Edge((60f - Mathf.Abs(a)) / 57.3f * r) : 0f; float rib = Mathf.Abs(Mathf.Repeat(a + 15f, 30f) - 15f); rib = Mathf.Abs(rib - 15f) / 57.3f * r; g = Mathf.Lerp(1f, 0.70f, Edge(0.020f - rib) * Mathf.Clamp01(r * 3f - 0.6f)); float foot = v < -0.44f && v > -0.68f ? Edge(0.17f + (v + 0.68f) * 0.35f - Mathf.Abs(u)) : 0f; inside = Mathf.Max(inside, foot); if (r > 1.02f) g *= 0.93f;
                 }
                 tex.SetPixel(x, y, new Color(g, g, g, inside * 0.96f));
             }

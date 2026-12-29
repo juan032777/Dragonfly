@@ -457,29 +457,53 @@ def accelerator(b):
     b.grid(lambda u, v: ((.5 + .11 * math.cos(v * 6.2832)) * math.cos(u * 6.2832), .11 * math.sin(v * 6.2832), (.5 + .11 * math.cos(v * 6.2832)) * math.sin(u * 6.2832)), 20, 6, lambda c, n: ('steel' if int((math.atan2(c.z, c.x) + 3.1416) / .5236) % 2 else 'accel', .5), wrap=True, flip=True)
     b.blob((0, 0, 0), (.25, .25, .25), 'accel2', sub=2, rough=0, bias=1); [b.cone((0, 0, 0), .045, .045, .46, 'steeldk', seg=5, rot=R(k * 120 + 30, 'Y')) for k in range(3)]
 # ---- things that talk (only Nyx can hear them). They look to Unity south (-z) = Blender +y
-def face(b, y, z, s, mood=0):
-    for q in (-1, 1): b.blob((q * .3 * s, y, z), (.105 * s, .07 * s, .15 * s), 'facedk', sub=2, rough=0, bias=-1); b.blob((q * .3 * s + .035 * s, y + .06 * s, z + .06 * s), (.035 * s, .025 * s, .04 * s), 'white', sub=1, rough=0, bias=1); b.box((q * .3 * s, y + .02 * s, z + .24 * s), (.26 * s, .07 * s, .055 * s), 'bark2', rot=R(q * (14 if mood == 1 else -10), 'Y'))
-    w = .24 * s; b.limb([(-w, y + .02 * s, z - .30 * s + (-.05 if mood == 1 else .06) * s), (0, y + .06 * s, z - .34 * s + (.05 if mood == 1 else 0) * s), (w, y + .02 * s, z - .30 * s + (-.05 if mood == 1 else .06) * s)], [.03 * s, .05 * s, .03 * s], 'facedk', seg=5)
+def face(b, y, z, s, mood=0, brow='bark2'):
+    # mood: 0 friendly, 1 grumpy (brows slant down to the nose), 2 shy (worried brows, small mouth), 3 nosy (brows up, big eyes), 4 sleepy (lids half shut)
+    tilt = {0: 6, 1: -16, 2: 26, 3: 4, 4: 10}[mood]; up = {0: .26, 1: .21, 2: .27, 3: .33, 4: .20}[mood]; eye = {2: 1.08, 3: 1.22}.get(mood, 1.0)
+    for q in (-1, 1): b.blob((q * .3 * s, y, z), (.105 * s * eye, .07 * s, (.15 if mood != 4 else .07) * s * eye), 'facedk', sub=2, rough=0, bias=-1); b.blob((q * .3 * s + .035 * s, y + .06 * s, z + (.06 if mood != 4 else .02) * s), (.035 * s, .025 * s, (.04 if mood != 4 else .02) * s), 'white', sub=1, rough=0, bias=1); b.box((q * .3 * s, y + .02 * s, z + up * s), (.26 * s, .07 * s, (.055 if brow == 'bark2' else .075) * s), brow, rot=R(q * tilt, 'Y'))
+    w = {2: .10, 4: .12}.get(mood, .24) * s; c = -.05 if mood in (1, 2) else .06; m = .05 if mood in (1, 2) else 0
+    if mood == 2: c, m = -.015, .015
+    b.limb([(-w, y + .02 * s, z - .30 * s + c * s), (0, y + .06 * s, z - .34 * s + m * s), (w, y + .02 * s, z - .30 * s + c * s)], [.03 * s, .05 * s * (.8 if mood == 2 else 1), .03 * s], 'facedk', seg=5)
 def talkstump(b):
     b.cone((0, 0, -.3), 1.0, .72, 1.75, ['bark', 'bark2'], seg=10, rough=.03, flat_top='barkpale', turn=False); [b.limb([(math.cos(a) * .7, math.sin(a) * .7, .3), (math.cos(a) * 1.45, math.sin(a) * 1.45, -.08)], [.24, .08], 'bark2', seg=5) for a in (.3, 1.2, 2.4, 3.5, 4.6, 5.6)]
-    face(b, .78, .95, 1.05, 1); b.limb([(0, .78, .84), (0, 1.05, .78)], [.13, .09], 'bark', seg=6); b.blob((-.1, -.1, 1.55), (.55, .5, .2), ['moss', 'moss2'], sub=1, rough=.25); b.cone((.35, 0, 1.45), .06, .05, .3, 'stem', seg=5); b.blob((.35, 0, 1.76), (.22, .22, .14), 'red', sub=1, rough=.05, bias=.4)
-def talkbush(b):
+    face(b, .78, .95, 1.05, 1, 'facedk'); b.limb([(0, .78, .84), (0, 1.05, .78)], [.13, .09], 'bark', seg=6); b.blob((-.1, -.1, 1.55), (.55, .5, .2), ['moss', 'moss2'], sub=1, rough=.25); b.cone((.35, 0, 1.45), .06, .05, .3, 'stem', seg=5); b.blob((.35, 0, 1.76), (.22, .22, .14), 'red', sub=1, rough=.05, bias=.4)
+def talkbush_(mood):
+    def f(b): return talkbush(b, mood)
+    return f
+def talkbush(b, mood=0):
     for x, y, z, r in ((0, 0, .8, 1.05), (-.8, -.1, .6, .75), (.8, -.1, .62, .78), (0, -.4, 1.35, .75), (.35, .1, 1.5, .5)): b.blob((x, y, z), (r, r * .9, r * .85), ['light', 'light2', 'oak2'], sub=2, rough=.16, bias=.3)
-    face(b, .93, .95, 1.1); [b.blob((math.cos(k * 1.9) * .95, .3 + .3 * math.sin(k * 2.3), 1.2 + .35 * math.sin(k * 1.3)), (.13, .13, .13), 'petal' if k % 2 else 'yelfl', sub=1, rough=.05, bias=.6) for k in range(9)]
+    face(b, .93, .95, 1.1, mood); [b.blob((math.cos(k * 1.9) * .95, .3 + .3 * math.sin(k * 2.3), 1.2 + .35 * math.sin(k * 1.3)), (.13, .13, .13), 'petal' if k % 2 else 'yelfl', sub=1, rough=.05, bias=.6) for k in range(9)]
 def talkshroom(b):
     for x, y, h, r, c, s in ((0, 0, 1.55, 1.0, 'capv', 1.0), (-1.25, .25, 1.0, .72, 'capp', .74), (1.2, .3, 1.15, .78, 'capc', .8)):
         b.cone((x, y, -.2), .46 * s, .40 * s, h + .25, 'stem', seg=9, bias=.4, turn=False); b.blob((x, y, h), (r, r, r * .68), c, sub=2, rough=.03, cut=-.12, bias=.5); n0 = len(b.v); face(b, .43 * s, h * .58, .62 * s); b.v[n0:] = [(p[0] + x, p[1] + y, p[2]) for p in b.v[n0:]]
-def talkflower(b):
+def talksleepy(b): talkflower(b, 4)
+def talkflower(b, mood=0):
     b.limb([(0, 0, -.2), (.1, -.1, .9), (0, 0, 1.9)], [.13, .11, .10], 'vine', seg=6)
     for k in range(9): a = k * .698; b.blob((math.cos(a) * .62, -.02, 2.1 + math.sin(a) * .62), (.36, .10, .36), ['petal', 'petal2'], sub=2, rough=.04, bias=.4, rot=None)
-    b.blob((0, .06, 2.1), (.46, .2, .46), 'yelfl', sub=2, rough=.03, bias=.5); face(b, .25, 2.12, .72); [leaf(b, a, 1.0, .26, .5, .35, 'fern', z=.3, n=2) for a in (.3, 2.6)]
+    b.blob((0, .06, 2.1), (.46, .2, .46), 'yelfl', sub=2, rough=.03, bias=.5); face(b, .25, 2.12, .72, mood); [leaf(b, a, 1.0, .26, .5, .35, 'fern', z=.3, n=2) for a in (.3, 2.6)]
 def talktree(b):
     b.limb([(0, 0, -.6), (.1, 0, 1.6), (-.1, -.1, 3.6), (.2, -.1, 5.4)], [1.35, 1.0, .85, .6], ['bark', 'bark2'], seg=9); [b.limb([(math.cos(a) * .9, math.sin(a) * .9, .5), (math.cos(a) * 2.0, math.sin(a) * 2.0, -.1)], [.4, .12], 'bark2', seg=5) for a in (.4, 1.3, 2.3, 3.6, 4.7, 5.7)]
-    face(b, .98, 2.3, 1.7, 0); b.limb([(0, .95, 2.05), (0, 1.5, 1.95), (.05, 1.75, 1.8)], [.26, .2, .1], 'bark', seg=6); [b.limb([(q * .22, 1.0, 1.55), (q * .3, 1.1, 1.1), (q * .12, 1.05, .7)], [.16, .14, .03], ['moss', 'moss2'], seg=5) for q in (-1, 0, 1)]
+    face(b, .98, 2.3, 1.7, 0, 'facedk'); b.limb([(0, .95, 2.05), (0, 1.5, 1.95), (.05, 1.75, 1.8)], [.26, .2, .1], 'bark', seg=6); [b.limb([(q * .22, 1.0, 1.55), (q * .3, 1.1, 1.1), (q * .12, 1.05, .7)], [.16, .14, .03], ['moss', 'moss2'], seg=5) for q in (-1, 0, 1)]
     for s in (-1, 1): b.limb([(s * .5, 0, 4.0), (s * 1.9, 0, 4.9), (s * 2.6, .1, 6.1)], [.36, .22, .1], 'bark', seg=6)
     for x, y, z, r in ((0, -.2, 6.6, 2.1), (-2.2, 0, 6.2, 1.5), (2.3, .1, 6.3, 1.6), (.4, -1.2, 7.4, 1.5), (-.8, .8, 7.3, 1.2)): b.blob((x, y, z), (r, r, r * .78), ['light', 'olive', 'light2'], sub=2, rough=.16, bias=.2)
 # ---- the frog puzzles
 def sandheap(b): b.cone((0, 0, -.15), 1.5, .35, 1.25, ['sand', 'sand2'], seg=11, rough=.05); b.blob((0, 0, 1.0), (.5, .5, .3), 'sand', sub=1, rough=.08); [b.blob((math.cos(k * 2.2) * 1.3, math.sin(k * 2.2) * 1.3, .05), (.3, .25, .14), 'sand2', sub=1, rough=.2) for k in range(6)]; b.cone((.1, 0, 1.2), .02, .02, .5, 'wood', seg=4); b.box((.27, 0, 1.45), (.32, .02, .2), 'red')
+def climbcastle(b):
+    # level 2's big sandcastle, made to climb: heap, low tower, big tower with the flag. RealmSand.cs has the same numbers (Unity x, height, z).
+    def tower(x, z, r, top, seg=12):
+        c = uu(x, -2.0, z); b.cone(c, r * 1.16, r, top + 2.0 - .38, ['sand', 'sand2'], seg=seg, grad=False, rough=.012); b.cone(uu(x, top - .40, z), r * 1.07, r * 1.07, .40, 'sand2', seg=seg)
+    def teeth(x, z, r, top, n, skip=()):
+        for k in range(n):
+            if k in skip: continue
+            a = k * 6.2832 / n; p = uu(x + math.sin(a) * (r - .12), top - .05, z + math.cos(a) * (r - .12)); b.box(p, (.62, .40, .50), 'sand', rot=R(-math.degrees(a)), flat_top='sand2')
+    b.cone(uu(-5.4, -.7, -1.6), 2.6, 1.95, 1.25, ['sand', 'sand2'], seg=12, rough=.03); b.cone(uu(-5.4, .5, -1.6), 1.75, 1.2, .72, ['sand', 'sand2'], seg=11, rough=.03, flat_top='sand2')
+    tower(-2.3, -3.5, 1.9, 2.55); teeth(-2.3, -3.5, 1.9, 2.55, 10, (1, 2, 7, 8)); tower(1.7, 0, 2.75, 3.95, 14); teeth(1.7, 0, 2.75, 3.95, 14, (8, 9, 10))
+    for x, z, r, h, c in ((5.2, 4.4, 1.7, 6.2, 3.1), (-2.6, 4.0, 1.45, 3.6, 2.2), (4.9, -4.3, 1.35, 3.0, 2.0)): tower(x, z, r, h, 11); b.cone(uu(x, h, z), r * 1.0, .08, c, 'sand', seg=11); b.blob(uu(x, h * .62, z - r * .98), (.24, .2, .36), 'dark', sub=1, rough=0)
+    for x0, z0, x1, z1, h in ((-2.4, -2.2, -2.6, 3.2, 1.9), (-2.0, 4.2, 4.4, 4.6, 1.9), (4.9, -3.4, 5.2, 3.4, 1.9), (-1.0, -3.9, 4.2, -4.3, 1.5)):
+        a = math.degrees(math.atan2(x1 - x0, z1 - z0)); l = math.hypot(x1 - x0, z1 - z0); b.box(uu((x0 + x1) / 2, -1.5, (z0 + z1) / 2), (1.1, l, h + 1.5), 'sand', rot=R(-a), flat_top='sand2')
+    b.blob(uu(1.7, 1.0, -2.72), (.85, .35, 1.35), 'wooddk', sub=2, rough=0); [b.blob(uu(1.7 + math.sin(a) * 2.78, 2.7, math.cos(a) * 2.78), (.28, .28, .38), 'dark', sub=1, rough=0) for a in (2.3, 4.0, 5.2, 1.2)]
+    [b.blob(uu(-2.3 + math.sin(a) * 1.95, 1.5, -3.5 + math.cos(a) * 1.95), (.2, .2, .2), c, sub=1, rough=.05, bias=.6) for a, c in ((3.1, 'shellpink'), (2.5, 'white'), (3.7, 'shellpink'))]
+    p = uu(3.0, 3.9, 1.6); b.cone(p, .07, .05, 3.0, 'wooddk', seg=5); n0 = len(b.v); q = [uu(3.0, 6.8, 1.6), uu(3.0, 5.7, 1.6), uu(1.35, 6.25, 1.6)]; b.v += [tuple(v) for v in q]; b.f += [([n0, n0 + 1, n0 + 2], 'ured', 2), ([n0 + 2, n0 + 1, n0], 'ured', 2)]
 def pinklamp(b): b.cone((0, 0, -.4), .5, .34, .7, 'hulldk', seg=8); b.cone((0, 0, .2), .13, .11, 3.2, 'steeldk', seg=7); b.cone((0, 0, 3.3), .26, .5, .3, 'hull', seg=8, turn=False); [b.limb([(math.cos(a) * .5, math.sin(a) * .5, 3.6), (math.cos(a) * .62, math.sin(a) * .62, 4.1), (math.cos(a) * .3, math.sin(a) * .3, 4.7)], [.05, .05, .04], 'steeldk', seg=4) for a in (0, 1.57, 3.14, 4.71)]
 def lampball(b): b.blob((0, 0, 4.1), (.46, .46, .5), 'pinkl', sub=2, rough=0, bias=1)
 # ---- the cargo ship: long and boxy, nothing like the round scouts
@@ -647,7 +671,7 @@ PROPS = {'Oak': oak, 'Oak_Far': oak_far, 'OakLight': oaklight, 'OakLight_Far': o
 for n, c in (('Orange', ['orange', 'gold', 'orange']), ('Gold', ['gold', 'yelfl', 'gold']), ('Olive', ['olive', 'light2', 'gold'])): PROPS['Elder' + n] = elder(c); PROPS['Elder%s_Far' % n] = elder_far(c)
 for n, c in (('Violet', 'capv'), ('Cyan', 'capc'), ('Pink', 'capp')): PROPS['Shroom' + n] = shroom(c); PROPS['Shroom%s_Far' % n] = shroom_far(c)
 PROPS.update({'AmmoCell': ammocell, 'HeartGem': heartgem, 'SupplyCrate': supplycrate, 'GreyShip': greyship, 'Chest': chest, 'ChestLid': chestlid, 'Cage': cage, 'RaceRing': racering, 'Stump': stump, 'GeraldGear': geraldgear})      # last, so the others keep their look
-PROPS.update(PLAN); PROPS.update(NIGHT)
+PROPS.update(PLAN); PROPS.update(NIGHT); PROPS.update({'TalkShy': talkbush_(2), 'TalkNosy': talkbush_(3), 'TalkSleepy': talksleepy, 'ClimbCastle': climbcastle})
 
 if __name__ == '__main__':
     out = sys.argv[1]; pal = sys.argv[2]; only = sys.argv[3].split(',') if len(sys.argv) > 3 else None; os.makedirs(out, exist_ok=True); os.makedirs(pal, exist_ok=True); write_palette(pal); rep = {}

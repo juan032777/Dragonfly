@@ -73,7 +73,7 @@ namespace FlexNyx.Gameplay.Realm
                 p.t += dt; float d = Vector3.Distance(p.pos, me); Vector3 want = p.home; if (hiding) { Vector3 away = p.home - me; away.y = 0f; want = p.home + (away.sqrMagnitude > 0.1f ? away.normalized : Vector3.forward) * 9f; } Vector3 go = want - p.pos; go.y = 0f; bool speaking = sayT > 0f && saying.who == FolkNames[p.who];
                 if (go.magnitude > 0.35f && Stroll(ref p.pos, go, Mathf.Min(go.magnitude, (hiding ? 6.2f : 2.2f) * dt), out var went)) { p.yaw = Mathf.MoveTowardsAngle(p.yaw, Mathf.Atan2(went.x, went.z) * Mathf.Rad2Deg, 540f * dt); p.rig?.Play(hiding ? "Run" : "Walk", 0.15f, hiding ? 1.3f : 1.2f); }
                 else { float look = d < 13f ? Bearing(p.pos, me) : Bearing(p.pos, FolkSpot); p.yaw = Mathf.MoveTowardsAngle(p.yaw, look, 220f * dt); if (p.rig != null) { if (speaking) p.rig.Play("Talk", 0.15f); else if (Mathf.Repeat(p.t + p.who * 3.1f, 13f) < 1.9f && !hiding) p.rig.Play("Laugh", 0.2f); else p.rig.Play("Idle", 0.2f); } }
-                p.Place(); if (d > 5.5f && p.told && !Talking) p.told = false; if (!save.folkFriend || !foot || d > 2.9f || p.told || Talking || fightT > 0f) continue; p.told = true; var lines = FolkLines[p.who]; foreach (var l in FolkTalk[lines[p.line++ % lines.Length]]) { int k = l.IndexOf('|'); Say(l.Substring(0, k), l.Substring(k + 1)); }
+                p.Place(); if (d > 5.5f && p.told && !Talking) p.told = false; if (!save.folkFriend || !foot || d > 2.9f || p.told || Talking || fightT > 0f) continue; PersonTalks(p);
             }
         }
 

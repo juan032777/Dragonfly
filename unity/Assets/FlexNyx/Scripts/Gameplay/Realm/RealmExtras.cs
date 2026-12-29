@@ -104,7 +104,7 @@ namespace FlexNyx.Gameplay.Realm
         int horde; float hordeWait; Vector3 beaconAt; Transform beacon; const int HordeGroup = 70; bool toldBeacon;
         void BuildBeacon()
         {
-            if (beacon != null) return; beaconAt = OpenNear(-98f, -428f, 70f); beacon = Spawn("Beacon", beaconAt, Quaternion.identity, 1f)?.transform; marks.Add(new Mark { pos = beaconAt + Vector3.up * 3.6f, r = 1.3f, live = () => horde == 0 && fightT <= 0f && mode == Mode.Walk, hit = (p, d) => { horde = 1; hordeWait = 3f; Big("Here they come!"); fx.Play("Alarm", 0.9f); fx.PlayMusic("LightDrop", 0.4f); shake = 0.5f; } });
+            if (beacon != null) return; beaconAt = OpenNear(-98f, -428f, 70f); beacon = Spawn("Beacon", beaconAt, Quaternion.identity, 1f)?.transform; Block(beaconAt, Mathf.Min(1.1f, SizeOf("Beacon").x * 0.8f), 3f, 1f, true); marks.Add(new Mark { pos = beaconAt + Vector3.up * 3.6f, r = 1.3f, live = () => horde == 0 && fightT <= 0f && mode == Mode.Walk, hit = (p, d) => { horde = 1; hordeWait = 3f; Big("Here they come!"); fx.Play("Alarm", 0.9f); fx.PlayMusic("LightDrop", 0.4f); shake = 0.5f; } });
         }
         void StepHorde(float dt, Vector3 me)
         {
