@@ -23,10 +23,10 @@ namespace FlexNyx.Gameplay.Realm
         string PartName()
         {
             if (place == Place.Trail) return sideOn ? $"L1 tree, lantern {lanternLit}" : Me.z < TrailRoute.O.z + 320f ? "L1 valley" : Me.z < TrailRoute.O.z + 950f ? "L1 flight" : "L1 end";
-            if (place == Place.Beach) { if (shaftOn) return shaftHalf ? "L2 shaft, 2nd half" : "L2 shaft"; if (gloomOn) return denRound > 0 ? $"L2 Echo's hall, round {denRound}" : songOn ? "L2 song" : seaOn ? "L2 rising sea" : SX < GloomMap.HuntA ? "L2 dark cave" : SX < GloomMap.HuntB ? "L2 Echo's rooms" : SX < GloomMap.Sea0 ? "L2 song hall" : "L2 before Echo's hall"; if (waveS == Wave_.Fly) return "L2 wave flight"; float z = Me.z - BeachRoute.O.z; return z < 186f ? "L2 beach" : z < 262f ? "L2 rocks" : z < 338f ? "L2 far shore" : "L2 castle"; }
+            if (place == Place.Beach) { if (shaftOn) return shaftHalf ? "L2 shaft, 2nd half" : "L2 shaft"; if (gloomOn) return denRound > 0 ? $"L2 Echo's hall, round {denRound}" : songOn ? "L2 song" : seaOn ? "L2 rising sea" : SX < GloomMap.HuntA ? "L2 dark cave" : SX < GloomMap.HuntB ? "L2 Echo's rooms" : SX < GloomMap.Sea0 ? "L2 song hall" : "L2 before Echo's hall"; if (waveS == Wave_.Fly) return waveHalf ? "L2 wave flight, 2nd half" : "L2 wave flight"; float z = Me.z - BeachRoute.O.z; return z < 186f ? "L2 beach" : z < 262f ? "L2 rocks" : z < 338f ? "L2 far shore" : "L2 castle"; }
             return place == Place.Out ? mode == Mode.Fly ? "Open world, flying" : "Open world" : "Open world: " + place;
         }
-        string Spot_() { if (sideOn) return $"x{Mathf.Round(SX / 10f) * 10f:0}"; if (place == Place.Beach) return shaftOn ? $"{shaftX:0} m" : $"z{Me.z - BeachRoute.O.z:0}"; if (place == Place.Trail) return $"z{Me.z - TrailRoute.O.z:0}"; return $"{Me.x:0},{Me.z:0}"; }
+        string Spot_() { if (sideOn) return $"x{Mathf.Round(SX / 10f) * 10f:0}"; if (place == Place.Beach) return shaftOn ? $"{shaftX:0} m" : waveS == Wave_.Fly ? $"{waveX:0} m" : $"z{Me.z - BeachRoute.O.z:0}"; if (place == Place.Trail) return $"z{Me.z - TrailRoute.O.z:0}"; return $"{Me.x:0},{Me.z:0}"; }
 
         /// <summary>A heart (or half of one) is gone. why: what the game told him; lostTo says it better where somebody set it.</summary>
         void RepLost(string why, bool half = false) { if (!Reports || part_ == null) return; string w = lostTo != "" ? lostTo : string.IsNullOrEmpty(why) ? "an enemy" : why.TrimEnd('!'); lostTo = ""; part_.Add((half ? "half heart: " : "heart: ") + w + " @" + Spot_()); }
