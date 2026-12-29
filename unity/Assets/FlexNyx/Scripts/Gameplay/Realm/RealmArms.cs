@@ -10,6 +10,8 @@ namespace FlexNyx.Gameplay.Realm
         public float every, holdEvery, power, range, scale, slow;
         /// <summary>An automatic that warms up: after 'warm' seconds of holding FIRE it shoots every 'fastest' seconds.</summary>
         public float fastest, warm;
+        /// <summary>How much faster it eats an energy shield: the job of the automatics. And its job in a few words, for the bag.</summary>
+        public float shield = 1f; public string job = "";
         /// <summary>One for each hand, and the hands take turns.</summary>
         public bool pair;
         /// <summary>How it feels: speed, length and width of a shot, size of the flash at the muzzle, how hard his arms jump, how much the picture shakes, sparks where it hits, loudness, and its colour.</summary>
@@ -20,23 +22,23 @@ namespace FlexNyx.Gameplay.Realm
         {
             new GunInfo { name = "Glove blaster", model = "", every = 0.2f, holdEvery = 0.2f, power = 0.5f, range = 38f, scale = 1f, slow = 1f, sound = "Shot" },
             // 5.7 a second. The quick one.
-            new GunInfo { name = "Spark Pistol", model = "SparkPistol", every = 0.2f, holdEvery = 0.28f, power = 1.6f, range = 34f, scale = 1f, slow = 1f, load = 20, most = 60, sound = "SparkShot", speed = 74f, length = 1.6f, flash = 1.1f, kick = 1.2f, shake = 0.10f, sparks = 8, r = 0.35f, g = 0.85f, b = 1f },
+            new GunInfo { name = "Spark Pistol", job = "Quick and light", model = "SparkPistol", every = 0.2f, holdEvery = 0.28f, power = 1.6f, range = 34f, scale = 1f, slow = 1f, load = 20, most = 60, sound = "SparkShot", speed = 74f, length = 1.6f, flash = 1.1f, kick = 1.2f, shake = 0.10f, sparks = 8, r = 0.35f, g = 0.85f, b = 1f },
             // 4.6 a second at first, 10.3 once it is warm. The machine gun.
-            new GunInfo { name = "Comet Rifle", model = "CometRifle", big = true, every = 0.13f, holdEvery = 0.13f, fastest = 0.058f, warm = 1.5f, power = 0.6f, range = 42f, scale = 1f, slow = 0.8f, load = 60, most = 180, orange = true, sound = "CometShot", speed = 82f, length = 1.7f, width = 0.22f, flash = 1.25f, kick = 0.75f, shake = 0.10f, loud = 0.42f, sparks = 5, r = 1f, g = 0.6f, b = 0.2f },
+            new GunInfo { name = "Comet Rifle", shield = 2.2f, job = "Swarms and shields", model = "CometRifle", big = true, every = 0.13f, holdEvery = 0.13f, fastest = 0.058f, warm = 1.5f, power = 0.6f, range = 42f, scale = 1f, slow = 0.8f, load = 60, most = 180, orange = true, sound = "CometShot", speed = 82f, length = 1.7f, width = 0.22f, flash = 1.25f, kick = 0.75f, shake = 0.10f, loud = 0.42f, sparks = 5, r = 1f, g = 0.6f, b = 0.2f },
             // 5.6 a second. Slow, heavy pink blobs.
-            new GunInfo { name = "Grey blaster", model = "GreyBlaster", every = 0.3f, holdEvery = 0.36f, power = 2f, range = 32f, scale = 1.1f, slow = 1f, load = 16, most = 48, sound = "GreyShot", speed = 54f, length = 0.8f, width = 0.44f, flash = 1.3f, kick = 1.4f, shake = 0.12f, sparks = 10, r = 1f, g = 0.45f, b = 0.85f },
+            new GunInfo { name = "Grey blaster", job = "Slow and heavy", model = "GreyBlaster", every = 0.3f, holdEvery = 0.36f, power = 2f, range = 32f, scale = 1.1f, slow = 1f, load = 16, most = 48, sound = "GreyShot", speed = 54f, length = 0.8f, width = 0.44f, flash = 1.3f, kick = 1.4f, shake = 0.12f, sparks = 10, r = 1f, g = 0.45f, b = 0.85f },
             // 6.7 a second. Automatic, even and straight.
-            new GunInfo { name = "Grey rifle", model = "GreyRifle", big = true, every = 0.12f, holdEvery = 0.12f, power = 0.8f, range = 40f, scale = 1f, slow = 0.85f, load = 30, most = 90, orange = true, sound = "GreyAuto", speed = 88f, length = 2f, width = 0.18f, flash = 1f, kick = 0.6f, shake = 0.07f, loud = 0.42f, sparks = 5, r = 0.85f, g = 0.5f, b = 1f },
+            new GunInfo { name = "Grey rifle", shield = 2.2f, job = "Swarms and shields", model = "GreyRifle", big = true, every = 0.12f, holdEvery = 0.12f, power = 0.8f, range = 40f, scale = 1f, slow = 0.85f, load = 30, most = 90, orange = true, sound = "GreyAuto", speed = 88f, length = 2f, width = 0.18f, flash = 1f, kick = 0.6f, shake = 0.07f, loud = 0.42f, sparks = 5, r = 0.85f, g = 0.5f, b = 1f },
             // 10.9 a second, one shot at a time and from far away.
-            new GunInfo { name = "Grey lance", model = "GreyLance", big = true, every = 1.0f, holdEvery = 1.1f, power = 12f, range = 90f, scale = 0.9f, slow = 0.6f, load = 8, most = 24, sound = "LanceShot", speed = 170f, length = 6.5f, width = 0.34f, flash = 2.6f, kick = 2.2f, shake = 0.5f, loud = 0.8f, sparks = 30, r = 1f, g = 0.4f, b = 0.8f },
+            new GunInfo { name = "Grey lance", job = "Far away and big", model = "GreyLance", big = true, every = 1.0f, holdEvery = 1.1f, power = 12f, range = 90f, scale = 0.9f, slow = 0.6f, load = 8, most = 24, sound = "LanceShot", speed = 170f, length = 6.5f, width = 0.34f, flash = 2.6f, kick = 2.2f, shake = 0.5f, loud = 0.8f, sparks = 30, r = 1f, g = 0.4f, b = 0.8f },
             // Floats enemies away; the pop at the end takes 5.
-            new GunInfo { name = "Bubble Blaster", model = "BubbleGun", every = 0.5f, holdEvery = 0.6f, power = 5f, range = 26f, scale = 1.15f, slow = 0.95f, load = 10, most = 30, sound = "Pop", flash = 1f, kick = 0.8f, loud = 0.7f, r = 0.7f, g = 0.95f, b = 1f },
+            new GunInfo { name = "Bubble Blaster", job = "Floats aliens. Bounce on a bubble", model = "BubbleGun", every = 0.5f, holdEvery = 0.6f, power = 5f, range = 26f, scale = 1.15f, slow = 0.95f, load = 10, most = 30, sound = "Pop", flash = 1f, kick = 0.8f, loud = 0.7f, r = 0.7f, g = 0.95f, b = 1f },
             // 7.5 a second to everyone close by.
-            new GunInfo { name = "Acorn Launcher", model = "AcornGun", big = true, every = 0.7f, holdEvery = 0.8f, power = 6f, range = 34f, scale = 1.15f, slow = 0.85f, load = 10, most = 30, orange = true, sound = "AcornShot", flash = 1.8f, kick = 2f, shake = 0.35f, loud = 0.8f, r = 1f, g = 0.75f, b = 0.35f },
+            new GunInfo { name = "Acorn Launcher", job = "Blows up groups and cracked rocks", model = "AcornGun", big = true, every = 0.7f, holdEvery = 0.8f, power = 6f, range = 34f, scale = 1.15f, slow = 0.85f, load = 10, most = 30, orange = true, sound = "AcornShot", flash = 1.8f, kick = 2f, shake = 0.35f, loud = 0.8f, r = 1f, g = 0.75f, b = 0.35f },
             // 6.6 a second to the first, 4.8 to each one it jumps to.
-            new GunInfo { name = "Storm Cannon", model = "StormGun", big = true, every = 0.45f, holdEvery = 0.5f, power = 3.3f, range = 32f, scale = 1.1f, slow = 0.8f, load = 16, most = 48, sound = "StormShot", flash = 2.2f, kick = 1.5f, shake = 0.25f, loud = 0.7f, r = 0.65f, g = 0.8f, b = 1f },
+            new GunInfo { name = "Storm Cannon", job = "Jumps on. Wakes dead machines", model = "StormGun", big = true, every = 0.45f, holdEvery = 0.5f, power = 3.3f, range = 32f, scale = 1.1f, slow = 0.8f, load = 16, most = 48, sound = "StormShot", flash = 2.2f, kick = 1.5f, shake = 0.25f, loud = 0.7f, r = 0.65f, g = 0.8f, b = 1f },
             // 7.5 a second from both hands together. Fifteen little stings a second.
-            new GunInfo { name = "The Hornet", model = "Hornet", pair = true, every = 0.0667f, holdEvery = 0.0667f, power = 0.5f, range = 32f, scale = 1f, slow = 0.95f, load = 90, most = 270, orange = true, sound = "HornetShot", speed = 78f, length = 1.5f, width = 0.19f, flash = 0.8f, kick = 0.7f, shake = 0.06f, loud = 0.36f, sparks = 4, r = 1f, g = 0.8f, b = 0.15f },
+            new GunInfo { name = "The Hornet", shield = 2.2f, job = "Swarms and shields", model = "Hornet", pair = true, every = 0.0667f, holdEvery = 0.0667f, power = 0.5f, range = 32f, scale = 1f, slow = 0.95f, load = 90, most = 270, orange = true, sound = "HornetShot", speed = 78f, length = 1.5f, width = 0.19f, flash = 0.8f, kick = 0.7f, shake = 0.06f, loud = 0.36f, sparks = 4, r = 1f, g = 0.8f, b = 0.15f },
         };
         /// <summary>Seconds between two shots while FIRE is held; heat = how warm an automatic is, 0 to 1.</summary>
         public float Wait(float heat) => fastest > 0f ? holdEvery + (fastest - holdEvery) * heat : holdEvery;

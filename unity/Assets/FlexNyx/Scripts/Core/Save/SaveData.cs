@@ -87,6 +87,7 @@ namespace FlexNyx.Save
         public bool note, shell, pearl, sawFalls, groveChest;            // the scratched note, the siren's shell, the Moon Pearl, and he has seen the waterfall
         public bool thunder, sawStorm, sawHunt, toldStone, stoneChest, softFlash; public int feathers, stones, heartPieces;      // the thunderbird has bowed to him, he has seen a storm, and storm feathers in the Bag
         public int gunsKnown; public bool gunGift; public int itemPick;     // guns ever found (bits), Nyx has given him the Spark Pistol, and which power-up is on the item button
+        public int gunFinds, gunSeen;                        // secrets with a gun's picture: found and seen (bits)
         public int bigs;                                     // big adventures done, one bit each: see enum Big_ in RealmAdventure.cs
         public List<int> explored = new List<int>();         // the map page: 32 rows of 32 squares, one bit each
         /// <summary>Level 1 (RealmTrail.cs), bits: 1 saved at the catch, 2 beaten, 4 to 16 the hidden carvings, 64 and up the films seen. trailBest: fastest time.</summary>

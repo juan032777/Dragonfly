@@ -11,7 +11,7 @@ namespace FlexNyx.Gameplay.Realm
     /// </summary>
     public partial class RealmLevel
     {
-        class Bolt { public Transform view; public Renderer look; public Vector3 pos, dir; public float left, power, fair; public bool on, orange; public GunInfo gun; }
+        class Bolt { public Transform view; public Renderer look; public Vector3 pos, dir; public float left, power, fair; public bool on, orange; public GunInfo gun; public Gun which; }
         class Break { public RealmPlants.Item item; public Vector3 mid; public float size; }
         readonly List<Bolt> bolts = new List<Bolt>(); readonly List<Break> breaks = new List<Break>(); Material boltBlue, boltOrange;
         float sinceShot = 9f, tapT, fireHeldT, aimBlend; int nextHeart = 4;
@@ -46,6 +46,7 @@ namespace FlexNyx.Gameplay.Realm
             }
             if (ShipThere) { Vector3 d = cargoAt - at, e = new Vector3(d.x, foot ? 0f : d.y, d.z); if (d.magnitude < CargoRange(range, foot) && Mathf.Min(Vector3.Angle(face, e), Vector3.Angle(view, e)) < (foot ? 60f : 30f) && d.magnitude * 0.6f < score) { aimShip = true; aimGrey = null; aimBeast = null; return; } }
             if (bird == Bird.Duel) { Vector3 d = BirdChest - at, e = new Vector3(d.x, foot ? 0f : d.y, d.z); if (d.magnitude < range * 1.1f && Mathf.Min(Vector3.Angle(face, e), Vector3.Angle(view, e)) < (foot ? 70f : 34f) && d.magnitude * 0.5f < score) { aimBird = true; aimGrey = null; aimBeast = null; return; } }
+            if (aimGrey == null) foreach (var k in marks) if (k.pull > 0f && k.live()) { Vector3 d = k.pos - at, flat = new Vector3(d.x, foot ? 0f : d.y, d.z); if (d.magnitude < range * 1.15f && (aimBeast == null || (aimBeast.Mid - at).magnitude > 7f) && Mathf.Min(Vector3.Angle(face, flat), Vector3.Angle(view, flat)) < (foot ? 62f : 22f) && Clear(at, Vector3.MoveTowards(k.pos, at, k.r + 0.3f))) { aimBeast = null; aimMark = k; return; } }
             if (aimGrey != null || aimBeast != null) return;
             foreach (var b in breaks)
             {
@@ -55,7 +56,7 @@ namespace FlexNyx.Gameplay.Realm
             foreach (var k in marks)
             {
                 if (k.heavy || !k.live()) continue; Vector3 d = k.pos - at; float m = d.magnitude; if (m > range * 1.15f || m < 0.3f) continue; Vector3 flat = new Vector3(d.x, foot ? 0f : d.y, d.z); float a = Vector3.Angle(face, flat); if (foot && (!moving || k.foe)) a = Mathf.Min(a, Vector3.Angle(view, flat)); if (a > (foot ? k.foe ? 62f : 32f : 20f) && m > 2.6f) continue;
-                float s = m * 0.8f + a * range / 45f; if (s < score && Clear(at, Vector3.MoveTowards(k.pos, at, k.r + 0.3f))) { score = s; aimBreak = null; aimMark = k; }
+                float s = m * 0.8f + a * range / 45f - k.pull; if (s < score && Clear(at, Vector3.MoveTowards(k.pos, at, k.r + 0.3f))) { score = s; aimBreak = null; aimMark = k; }
             }
         }
         /// <summary>Where a flying creature will be when the shot gets there.</summary>
@@ -77,7 +78,7 @@ namespace FlexNyx.Gameplay.Realm
         void OneShot(GunInfo gun, Gun which, Vector3 from, Vector3 at, bool foot, int hand = 0)
         {
             Bolt b = null; foreach (var q in bolts) if (!q.on) { b = q; break; } if (b == null) return; float speed = gun.speed + (foot ? 0f : sim.Speed), range = foot ? gun.range : gun.range * 2.1f; Vector3 to = at + aimDir * range - from; if ((from - at).sqrMagnitude > 9f) from = at + aimDir; float near = aimGrey != null ? Vector3.Distance(at, aimGrey.Chest) : aimBeast != null ? Vector3.Distance(at, aimBeast.Mid) : aimBreak != null ? Vector3.Distance(at, aimBreak.mid) : aimMark != null ? Vector3.Distance(at, aimMark.pos) : range; to = at + aimDir * Mathf.Max(2f, near) - from;
-            b.on = true; b.pos = from; b.dir = (to.sqrMagnitude > 0.5f ? to.normalized : aimDir) * speed; b.left = (aimBird ? 95f : aimShip ? CargoRange(range, foot) * 1.15f : range) / speed; b.power = gun.power; b.fair = bossK; b.gun = gun; b.orange = gun.orange; b.look.sharedMaterial = which == Gun.Cannon ? GloveBolt : BoltOf(which);
+            b.on = true; b.pos = from; b.dir = (to.sqrMagnitude > 0.5f ? to.normalized : aimDir) * speed; b.left = (aimBird ? 95f : aimShip ? CargoRange(range, foot) * 1.15f : range) / speed; b.power = gun.power; b.fair = bossK; b.gun = gun; b.which = which; b.orange = gun.orange; b.look.sharedMaterial = which == Gun.Cannon ? GloveBolt : BoltOf(which);
             float big = (foot ? 1f : 1.6f) * (which == Gun.Cannon ? 0.8f : 1f); b.view.localScale = new Vector3(gun.width, gun.width, gun.length) * big; b.view.gameObject.SetActive(true); Turn(b); fx.Play(gun.sound, gun.loud, 0.07f, 0.05f); fx.Burst(from, Tint(gun), 3, 1.4f, 0.16f, 0.16f); Recoil(gun, hand, from);
         }
 
@@ -103,7 +104,7 @@ namespace FlexNyx.Gameplay.Realm
             StepMoonShot(dt, can, foot ? walk.Position + Vector3.up * 1.1f : sim.Position + Vector3.up * 0.5f);
             foreach (var b in bolts)
             {
-                if (!b.on) continue; b.left -= dt; Vector3 step = b.dir * dt, struck = b.pos; bool hit = false; int parts = Mathf.Max(3, Mathf.CeilToInt(step.magnitude / 0.6f)); bossK = b.fair;
+                if (!b.on) continue; b.left -= dt; Vector3 step = b.dir * dt, struck = b.pos; bool hit = false; int parts = Mathf.Max(3, Mathf.CeilToInt(step.magnitude / 0.6f)); bossK = b.fair; hitGun = b.which; greys.ShieldK = b.gun.shield;
                 for (int i = 1; i <= parts && !hit; i++)
                 {
                     Vector3 p = struck = b.pos + step * (i / (float)parts);
@@ -118,7 +119,7 @@ namespace FlexNyx.Gameplay.Realm
                 }
                 if (hit && b.gun != null && b.gun.sparks > 0) { fx.Burst(struck, Tint(b.gun), b.gun.sparks, 2.4f + 0.12f * b.gun.sparks, 0.24f, 0.35f); if (b.gun.sparks > 9) fx.Play("GunHit", 0.5f, 0.1f, 0.05f); } b.pos += step; Turn(b); if (hit || b.left <= 0f) { b.on = false; b.view.gameObject.SetActive(false); }
             }
-            bossK = 1f;
+            bossK = greys.ShieldK = 1f; hitGun = Gun.None;
             // Broken things come back once you are well away. Landing on a puffball pops it too.
             foreach (var k in breaks)
             {

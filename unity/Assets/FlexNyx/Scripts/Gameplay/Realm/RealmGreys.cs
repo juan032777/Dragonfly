@@ -182,12 +182,14 @@ namespace FlexNyx.Gameplay.Realm
             GreyShot s = null; foreach (var q in shots) if (!q.on) { s = q; break; } if (s == null) { if (shots.Count >= 26) return; shots.Add(s = new GreyShot()); } s.on = true; s.pos = at; s.dir = dir.normalized * speed; s.left = 3f; s.from = null;
         }
 
+        /// <summary>How well the gun that is hitting eats shields.</summary>
+        public float ShieldK = 1f;
         public enum Result { Miss, Blocked, ShieldBroken, Hurt, Beaten }
         /// <summary>A shot going in direction dir hits him. The shield stops anything from the front.</summary>
         public Result Hit(Grey g, float power, Vector3 dir, bool pierce = false)
         {
             if (!g.Alive) return Result.Miss; Wake(g.group); g.hurtT = 0.12f;
-            if (g.HasShield && !pierce && Mathf.Abs(Mathf.DeltaAngle(g.yaw, Bearing(dir) + 180f)) < 68f) { g.shield -= power; if (g.shield > 0f) return Result.Blocked; g.shield = 0f; Stun(g, 1.1f); return Result.ShieldBroken; }
+            if (g.HasShield && !pierce && Mathf.Abs(Mathf.DeltaAngle(g.yaw, Bearing(dir) + 180f)) < 68f) { g.shield -= power * ShieldK; if (g.shield > 0f) return Result.Blocked; g.shield = 0f; Stun(g, 1.1f); return Result.ShieldBroken; }
             g.hp -= power; if (g.hp <= 0.001f) { Go(g, Grey.State.Beamed); return Result.Beaten; }
             if (g.state != Grey.State.Hover && (g.kind == GreyKind.Scout || power >= 1f) && rnd.NextDouble() < 0.4 + power * 0.25) Stun(g, 0.4f); return Result.Hurt;
         }

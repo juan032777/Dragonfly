@@ -24,7 +24,7 @@ namespace FlexNyx.Gameplay.Realm
             foreach (var s in GunSpots) { var p = Drop(PickKind.Gun, s.gun, GunInfo.Of(s.gun).load * 2, new Vector3(s.x, land.Height(s.x, s.z) + 1f, s.z)); p.spot = true; p.home = p.pos; }     // tall lights you can see from the air
             armWalk = new Arms(flexRig, tuning.flexHeight / CharacterRig.FlexBlenderHeight); armRide = new Arms(rider, tuning.nyxLength / CharacterRig.NyxBlenderLength * CharacterRig.FlexScaleOnNyx); GunChanged(false);
         }
-        void SaveGuns() { var o = Owned; o.gun0 = (int)arms.slot[0]; o.gun1 = (int)arms.slot[1]; o.ammo0 = arms.ammo[0]; o.ammo1 = arms.ammo[1]; GameState.MarkDirty(); }
+        void SaveGuns() { var o = Owned; o.gun0 = (int)arms.slot[0]; o.gun1 = (int)arms.slot[1]; o.ammo0 = arms.ammo[0]; o.ammo1 = arms.ammo[1]; if (loan != null) { if (loan.slot == 0) { o.gun0 = (int)loan.was; o.ammo0 = loan.rounds; } else { o.gun1 = (int)loan.was; o.ammo1 = loan.rounds; } } GameState.MarkDirty(); }
 
         /// <summary>An open tube, 1 high, for beams of light.</summary>
         static Mesh Tube(float r, int n)
@@ -76,7 +76,7 @@ namespace FlexNyx.Gameplay.Realm
             }
             if (input.SwapPressed && swapFor != null)
             {
-                var p = swapFor; var old = arms.Swap(p.gun, p.ammo); Vector3 at = p.pos; Remove(p); var q = Drop(PickKind.Gun, old.gun, old.ammo, at); q.t = -0.6f; Toast(GunInfo.Of(arms.Current).name); fx.Play("Reload", 0.8f); GunChanged();
+                EndLoan(); var p = swapFor; var old = arms.Swap(p.gun, p.ammo); Vector3 at = p.pos; Remove(p); var q = Drop(PickKind.Gun, old.gun, old.ammo, at); q.t = -0.6f; Toast(GunInfo.Of(arms.Current).name); fx.Play("Reload", 0.8f); GunChanged();
             }
             StepRing(dt); if (kick > 0f) kick = Mathf.Max(0f, kick - dt * 9f); if (flipT > 0f) flipT -= dt;
         }
@@ -86,7 +86,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             switch (p.kind)
             {
-                case PickKind.Gun:
+                case PickKind.Gun: EndLoan();
                     bool first = p.gun == Gun.Hornet && !Knows_(p.gun); Know(p.gun); bool had = arms.Holds(p.gun); if (!arms.Take(p.gun, p.ammo, true)) return false; Toast(had ? "More ammo: " + GunInfo.Of(p.gun).name : GunInfo.Of(p.gun).name + "!"); fx.Play("Reload", 0.9f); if (!had) { fx.Play("Chime", 0.6f); GunChanged(); if (first) { Big("The Hornet!"); tip = "One for each hand. Hold FIRE!"; tipT = 5f; } else if (!toldRing && Taught(4)) { toldRing = true; tip = "Tap the gun button for the next gun, hold it to pick"; tipT = 5f; } } break;
                 case PickKind.Ammo: if (!arms.Reload()) return false; fx.Play("Reload", 0.8f); Toast("Ammo"); break;
                 case PickKind.Heart: if (hearts >= maxHearts) return false; Heal(null); break;
