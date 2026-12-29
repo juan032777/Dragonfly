@@ -80,9 +80,9 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>Into the deep water: half a heart on Normal, a whole one on Hard, nothing on Easy. False when that was the last one.</summary>
         bool BeachFall()
         {
-            save.beachSlips = ++beachFalls; if (noHurt || Difficulty.Level == 0) return true; heartShake = 0.5f; fx.Play("Hurt", 0.6f); if (Difficulty.Level == 1 && !halfGone) { halfGone = true; return true; } halfGone = false; hearts--; save.heartsLost++; if (hearts > 0 || UseGolden()) return true; BeachDown(); return false;
+            save.beachSlips = ++beachFalls; RepFall(!noHurt && Difficulty.Level > 0); if (noHurt || Difficulty.Level == 0) return true; heartShake = 0.5f; fx.Play("Hurt", 0.6f); if (Difficulty.Level == 1 && !halfGone) { halfGone = true; return true; } halfGone = false; hearts--; save.heartsLost++; if (hearts > 0 || UseGolden()) return true; BeachDown(); return false;
         }
-        void BeachDown() { halfGone = false; hearts = maxHearts; safeT = 3f; Difficulty.Lost("beach"); if (Difficulty.OfferEasy) diffOpen = true; fx.Play("GameOver", 0.6f); Through(() => { if (shaftOn) { StartShaft(shaftHalf); Toast("Nyx has you. Try again from here"); return; } if (gloomOn) { GloomBack(); return; } if (waveS == Wave_.Fly) { StartFlight(); Toast("Nyx has you. Try again from here"); return; } ResetShell(point.at.z - BeachRoute.O.z > 340f); ResetBeachLife(); StandAt(point.at, point.yaw); beachDry = point.at; Toast("Nyx has you. Try again from here"); }); }
+        void BeachDown() { RepOver(); halfGone = false; hearts = maxHearts; safeT = 3f; Difficulty.Lost("beach"); if (Difficulty.OfferEasy) diffOpen = true; fx.Play("GameOver", 0.6f); Through(() => { if (shaftOn) { StartShaft(shaftHalf); Toast("Nyx has you. Try again from here"); return; } if (gloomOn) { GloomBack(); return; } if (waveS == Wave_.Fly) { StartFlight(); Toast("Nyx has you. Try again from here"); return; } ResetShell(point.at.z - BeachRoute.O.z > 340f); ResetBeachLife(); StandAt(point.at, point.yaw); beachDry = point.at; Toast("Nyx has you. Try again from here"); }); }
 
         // ---------------------------------------------------------------- umbrellas
 

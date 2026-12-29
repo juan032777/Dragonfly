@@ -168,7 +168,7 @@ namespace FlexNyx.Gameplay.Realm
                 StepMount(dt); StepGold(dt); StepSpecials(dt); StepTractor(dt); StepLoose(dt); StepThings(); StepShots(dt); StepFight(dt); StepBeasts(dt); StepGuns(dt); StepSouls(dt); StepNyx(dt); if (place == Place.Out) { StepPull(dt); StepDrop(dt); StepFinds(dt); StepWorld(dt); StepShipOut(dt); StepTalkers(dt); StepNight(dt); StepStorm(dt); StepPrize(dt); StepMap(dt); StepCamps(dt); StepGiant(dt); StepTree(dt); StepBog(dt); StepWeapons(dt); StepSurprises(dt); StepBeats(dt); StepConga(dt, Me); StepSurf(dt, Me); StepLessons(dt, Me); StepConcert(dt, Me); StepExtras(dt); StepOutfits(dt); StepIntro(); StepHow(); StepCampLook(dt); } else { if (bigT > 0f) bigT -= dt; if (shake > 0f) shake -= dt; } StepPlaces(dt); StepRest(); StepGoals(dt); StepHud(dt); StepGuide(dt); StepTeach(dt);
             }
             SkipRepeats(); StepSnap(); if (!paused) DrawStorm(dt); StepTime(dt); shine.Step(fps, mood, place == Place.Out ? RealmLight.Dark : 0f); sky.position = cam.transform.position; if (place == Place.Trail) DrawClumps(); else if (place == Place.Beach) DrawBeach(); SendLamps(); DrawSwarm(dt); DrawNight(dt); if (place == Place.Out) { land.Update(cam.transform.position); plants.Draw(cam, scene > 0f || results || glance > 0f ? sceneLook : Me + Vector3.up); }
-            fps = Mathf.Lerp(fps, 1f / Mathf.Max(0.001f, Time.unscaledDeltaTime), 0.04f);
+            StepReport(); fps = Mathf.Lerp(fps, 1f / Mathf.Max(0.001f, Time.unscaledDeltaTime), 0.04f);
         }
         /// <summary>Seconds since this page was opened.</summary>
         float playT; int faceTest; RealmShine shine; float fps = 60f; bool flexShown = true;
@@ -310,10 +310,10 @@ namespace FlexNyx.Gameplay.Realm
 
         void Hurt(string why)
         {
-            if (safeT > 0f) return; fightHurt = true; hearts--; save.heartsLost++; safeT = 1.6f * Difficulty.Safe; heartShake = 0.5f; nyxRig?.Face("Sad", 0.6f); fx.Play("Hurt", 0.9f); if (why != null) Toast(why);
+            if (safeT > 0f) return; RepLost(why); fightHurt = true; hearts--; save.heartsLost++; safeT = 1.6f * Difficulty.Safe; heartShake = 0.5f; nyxRig?.Face("Sad", 0.6f); fx.Play("Hurt", 0.9f); if (why != null) Toast(why);
             if (hearts > 0 || UseGolden()) return;
             if (place == Place.Trail) { TrailDown(); return; } if (place == Place.Beach) { BeachDown(); return; } if (place != Place.Out) { hearts = maxHearts; safeT = 3f; DropLoad(); Toast("Nyx pulls you back to safety"); fx.Play("GameOver", 0.6f); foreach (var s in greys.shots) s.on = false; if (alarm && place == Place.Ship) ResetTail(); StartRescue(checkpoint); return; }
-            EndHorde(); Difficulty.Lost("realm"); if (Difficulty.OfferEasy) diffOpen = true; if (gunner != null) OffCannon(); hearts = maxHearts; DropLoad(); EndDrop(20f); if (mode == Mode.Fly || mode == Mode.Landing) { rider?.SetVisible(false); flexView.gameObject.SetActive(true); walk.Position = sim.Position; } safeT = 3f; Toast("Nyx carries you back to the nearest lantern"); fx.Play("GameOver", 0.6f);
+            RepOver(); EndHorde(); Difficulty.Lost("realm"); if (Difficulty.OfferEasy) diffOpen = true; if (gunner != null) OffCannon(); hearts = maxHearts; DropLoad(); EndDrop(20f); if (mode == Mode.Fly || mode == Mode.Landing) { rider?.SetVisible(false); flexView.gameObject.SetActive(true); walk.Position = sim.Position; } safeT = 3f; Toast("Nyx carries you back to the nearest lantern"); fx.Play("GameOver", 0.6f);
             Lantern l = null; float near = 1e9f; foreach (var q in lanterns) if (q.lit) { float d = Vector3.Distance(LanternSpot(q), walk.Position); if (d < near) { near = d; l = q; } } StartRescue(l != null ? LanternSpot(l) : new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z));
         }
 

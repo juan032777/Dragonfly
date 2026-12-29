@@ -34,6 +34,10 @@ namespace FlexNyx.Gameplay.Realm
         void SaveBits(int bits) { save.beach |= bits; }
         void PageSix() { trailPage = 6; }
         void PageOff() { trailPage = 0; beachAsk = 5f; }
+        void Hardness(int n) { Difficulty.Level = n; SetHearts(); }
+        void DenGo(int n) { film = null; glance = 0f; gloomStuck = true; if (!gm.map.solids.Contains(gm.gate)) gm.map.solids.Add(gm.gate); ShowEcho(GloomMap.Den0 + 650f, EchoPerch0); denRound = n; echoHp = DenLife; echoRest = 0.5f; swoopT = 1f; EchoDo(Echo_.Listen); }
+        /// <summary>Shows for a moment where touching her hurts (red = body).</summary>
+        void Balls() { int n = PlaceBalls(); float k = echoView.localScale.x * EchoSkin; for (int i = 0; i < n; i++) fx.Mote(SW(ballAt[i].x, ballAt[i].y, 0.2f), Vector3.zero, echoBalls[i].body ? new Color(1f, 0.2f, 0.2f) : new Color(1f, 0.9f, 0.2f), echoBalls[i].r * 4f * k, 0.4f); Debug.Log("[Tour] balls " + string.Join(" ", System.Array.ConvertAll(ballAt, b => $"{b.x - echoX:0},{b.y - echoH:0}"))); }
         void TourMap() { paused = true; tab = 1; }
         void NoPause() { paused = false; }
         void Card() => mapLevel = mapLevel == null ? levels[0] : null;
@@ -64,7 +68,7 @@ namespace FlexNyx.Gameplay.Realm
                     case "speed": Time.timeScale = F(1, 1f); break;
                     case "safe": noHurt = F(1) > 0f; break;
                     case "shot": ScreenCapture.CaptureScreenshot("Builds/shots/t_" + w[1] + ".png"); tripWait = 0.1f; break;
-                    case "note": Debug.Log($"[Tour] {string.Join(" ", w)} side {(sideOn ? SX : 0f):0},{(sideOn ? SH : 0f):0} me {Me} hearts {hearts} mode {mode} film {(film != null ? film.id : glance > 0f ? glanceId : "none")} song {songOn}"); break;
+                    case "note": Debug.Log($"[Tour] {string.Join(" ", w)} side {(sideOn ? SX : 0f):0},{(sideOn ? SH : 0f):0} me {Me} hearts {hearts} mode {mode} film {(film != null ? film.id : glance > 0f ? glanceId : "none")} song {songOn} echo {echo} {echoX:0},{echoH:0} round {denRound} safe {safeT:0.0}"); break;
                     case "call": { var m = GetType().GetMethod(w[1], System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance); if (m == null) { Debug.LogWarning("[Tour] no " + w[1]); break; } var ps = m.GetParameters(); var a = new object[ps.Length]; for (int i = 0; i < a.Length; i++) a[i] = ps[i].ParameterType == typeof(float) ? F(2 + i) : ps[i].ParameterType == typeof(int) ? (int)F(2 + i) : ps[i].ParameterType == typeof(bool) ? F(2 + i) > 0f : ps[i].ParameterType == typeof(string) ? (2 + i < w.Length ? w[2 + i] : null) : ps[i].HasDefaultValue ? ps[i].DefaultValue : null; m.Invoke(this, a); break; }
                     case "set": { var f = GetType().GetField(w[1], System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance); if (f != null) f.SetValue(this, f.FieldType.IsEnum ? System.Enum.ToObject(f.FieldType, (int)F(2)) : f.FieldType == typeof(float) ? F(2) : f.FieldType == typeof(int) ? (int)F(2) : (object)(F(2) > 0f)); break; }
                     case "acorn": sm.acornX = TrailSideMap.PlateX - 40f; sm.acornH = 40f; acornV = 60f; break;

@@ -14,7 +14,7 @@ namespace FlexNyx.Gameplay.Realm
         public enum Look { Rock, Ledge, Roof }
         public class Block { public Solid s; public Look look; }
         /// <summary>The blue one: shot or landed on, it sings and gives light; its steps open for a while.</summary>
-        public class Singer { public int id, pitch; public float x, h, home, lit, ring, slide; public bool always, off, noHat; public OneWay hat; }
+        public class Singer { public int id, pitch; public float x, h, home, lit, ring, slide, gone; public bool always, off, noHat; public OneWay hat; }
         /// <summary>The gold one, on the wall: only there while its singer shines (by = -1: opened by the song, group 0 or 1).</summary>
         public class Step { public OneWay o; public float x, h, k; public int by = -1, group = -1; public bool open; }
         /// <summary>The pink one: throws him up.</summary>
@@ -58,8 +58,8 @@ namespace FlexNyx.Gameplay.Realm
             S(4236f, 4304f, 660f, 60f, Look.Ledge); Cap_(4270f, 660f); S(4446f, 4514f, 800f, 60f, Look.Ledge); Cap_(4480f, 800f); Ledge(4590f, 4900f, 1010f, 90f); var h1 = Sing(4680f, 1010f, 5); Steps(h1, 4990f, 1050f, 5130f, 1090f); Ledge(5220f, 5540f, 1120f, 90f); var h2 = Sing(5310f, 1120f, 8); Steps(h2, 5440f, 1225f, 5555f, 1330f); Moths(4270f, 850f, 4480f, 990f, 5, 100f); Moths(4490f, 1000f, 4640f, 1100f, 4, 60f); Moths(4970f, 1100f, 5150f, 1140f, 4); finds.Add(new Find { what = "SeaTreasure", x = 4850f, h = 1010f, moths = 12 }); finds.Add(new Find { what = "HeartGem", x = 5470f, h = 1120f, heart = true }); Spider_(5060f, 1420f, 4960f, 5200f, true);
             Ledge(5640f, 5960f, 1400f, 90f); Roof(5640f, 5960f, 1590f, 200f); S(5960f, 6010f, 1790f, 480f, Look.Rock, SolidKind.Wall); cracked = S(5745f, 5775f, 1590f, 190f, Look.Rock, SolidKind.Gate); finds.Add(new Find { what = "RollShell", x = 5880f, h = 1400f, shell = 1 }); Moths(5660f, 1450f, 5720f, 1450f, 2); Moths(5590f, 1050f, 5600f, 480f, 6);
             // ---- Something is listening. Room 1: one mushroom behind him, high up. Room 2: two, one of them right in the way. Room 3: caps, and she is always one behind.
-            Roof(6380f, 8080f, 1010f, 500f); Ledge(6520f, 6680f, 690f); Sing(6600f, 690f, 7); Floor(6600f, 8080f, HuntH, 900f); Tiny(6300f, 330f, 6800f, 330f, 7120f, 330f, 7900f, 330f); Moths(6900f, 375f, 7080f, 375f, 4);
-            Sing(7560f, HuntH, 3); Ledge(7300f, 7440f, 700f); Sing(7370f, 700f, 10); Moths(7660f, 375f, 7860f, 375f, 5); Pool(8080f, 8940f, 60f);
+            Roof(6380f, 8080f, 1010f, 500f); Ledge(6520f, 6690f, 600f); Sing(6645f, 600f, 7); Floor(6600f, 8080f, HuntH, 900f); Tiny(6300f, 330f, 6800f, 330f, 7120f, 330f, 7900f, 330f); Moths(6900f, 375f, 7080f, 375f, 4);
+            Sing(7560f, HuntH, 3); Ledge(7300f, 7440f, 600f); Sing(7330f, 600f, 10); Moths(7660f, 375f, 7860f, 375f, 5); Pool(8080f, 8940f, 60f);
             foreach (var q in new[] { new Vector2(8210f, 300f), new Vector2(8400f, 350f), new Vector2(8590f, 320f), new Vector2(8780f, 380f) }) { S(q.x - 30f, q.x + 30f, q.y, 900f, Look.Rock); Cap_(q.x, q.y, true); } Moths(8210f, 470f, 8780f, 520f, 9, 160f);
             // ---- The cave sings. Black, and no way on, until she hums.
             Floor(8940f, 9720f, HallH, 1000f); Tiny(9010f, 430f, 9240f, 430f, 9400f, 430f, 9690f, 430f); Sing(9300f, HallH, 0); Pool(9720f, 11640f, 250f); float[] up = { 0f, 24f, 60f, 96f, 72f, 40f, 78f, 120f, 150f, 110f, 70f, 30f }; for (int i = 0; i < 12; i++) Beat(i % 2, 9800f + i * 152f, HallH + up[i]); for (int i = 0; i < 12; i += 1) Moths(9800f + i * 152f, HallH + up[i] + 45f, 9800f + i * 152f, HallH + up[i] + 45f, 1);

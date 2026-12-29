@@ -16,7 +16,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>Called instead of the usual glance while a film runs.</summary>
         void StepFilm(float dt)
         {
-            var f = film; if (SkipAsked(f.id, f.t)) { SkipFilm(); return; } f.t += dt * (f.fast && f.t > 2.2f ? 2.4f : 1f); glance = 1f; float z = cam.transform.position.z - TrailRoute.O.z; if (!sideOn && place == Place.Trail) TrailLight(z < 338f || z > 958f ? 0f : z < 374f ? Mathf.SmoothStep(0f, 1f, (z - 338f) / 36f) : z > 930f ? 1f - Mathf.SmoothStep(0f, 1f, (z - 930f) / 28f) : 1f); bool skip = trailAuto && f.t > 1.5f && autoSkips; if (f.t < f.time && !skip) { f.step(f.t, dt); if (film == f) return; }
+            var f = film; if (SkipAsked(f.id, f.t)) { RepSkip(f.id); SkipFilm(); return; } f.t += dt * (f.fast && f.t > 2.2f ? 2.4f : 1f); glance = 1f; float z = cam.transform.position.z - TrailRoute.O.z; if (!sideOn && place == Place.Trail) TrailLight(z < 338f || z > 958f ? 0f : z < 374f ? Mathf.SmoothStep(0f, 1f, (z - 338f) / 36f) : z > 930f ? 1f - Mathf.SmoothStep(0f, 1f, (z - 930f) / 28f) : 1f); bool skip = trailAuto && f.t > 1.5f && autoSkips; if (f.t < f.time && !skip) { f.step(f.t, dt); if (film == f) return; }
             EndFilm(f);
         }
         void Shot(Vector3 eye, Vector3 look, float fov) { cam.transform.SetPositionAndRotation(eye + (shake > 0f ? new Vector3(Mathf.Sin(Time.time * 61f), Mathf.Sin(Time.time * 53f), 0f) * 0.14f * shake : Vector3.zero), Quaternion.LookRotation(look - eye)); if (shake > 0f) shake -= Time.deltaTime; cam.fieldOfView = fov + (cam.aspect < 1f ? 14f : 0f); camPos = eye; }

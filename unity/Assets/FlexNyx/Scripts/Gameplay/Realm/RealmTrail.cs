@@ -88,7 +88,7 @@ namespace FlexNyx.Gameplay.Realm
         void FlyAt(Vector3 at, float yaw) { route.flying = true; route.avoid = null; flexView.gameObject.SetActive(false); rider?.SetVisible(true); sim.Reset(at, yaw); flyLook = 0f; camPos = at - HubFlight.Dir(yaw, 0f) * 7f + Vector3.up * 3f; Set(Mode.Fly); }
 
         /// <summary>All hearts gone, or a fall you can't be lifted out of: back to the last safe point, quickly.</summary>
-        void TrailDown() { halfGone = false; hearts = maxHearts; safeT = 3f; Difficulty.Lost("trail"); if (Difficulty.OfferEasy) diffOpen = true; fx.Play("GameOver", 0.6f); Through(BackToPoint); }
+        void TrailDown() { RepOver(); halfGone = false; hearts = maxHearts; safeT = 3f; Difficulty.Lost("trail"); if (Difficulty.OfferEasy) diffOpen = true; fx.Play("GameOver", 0.6f); Through(BackToPoint); }
         void BackToPoint()
         {
             climbing = false; climbPose?.Set(false, 0f); halfGone = false; swing = -1; toss = null; DropLoad(); if (point.side > 0) { fx.PlayMusic("HollowRun", 0.8f); EnterSide(point.side, point.side == 1 ? 260f : -1f, 0f); Toast(point.side == 1 ? "From the crack again" : "From the lantern again"); return; } while (beasts.Count > 0) Forget(beasts[0]); foreach (var s in greys.shots) s.on = false; float z = point.at.z - TrailRoute.O.z; foreach (var s in foes) if (s.z > z) s.done = false; if (z < 716f) crack = -1f; else StartCrack(); if (point.fly) FlyAt(point.at, point.yaw); else { route.flying = false; StandAt(point.at, point.yaw); } Toast("Nyx has you. Try again from here");
@@ -139,7 +139,7 @@ namespace FlexNyx.Gameplay.Realm
         bool halfGone; int trailFalls;
         bool FallCost()
         {
-            save.trailSlips = ++trailFalls; if (noHurt || Difficulty.Level == 0) return true; heartShake = 0.5f; fx.Play("Hurt", 0.6f); if (Difficulty.Level == 1 && !halfGone) { halfGone = true; if (hearts > 1 || true) return true; } halfGone = false; hearts--; save.heartsLost++; if (hearts > 0 || UseGolden()) return true; TrailDown(); return false;
+            save.trailSlips = ++trailFalls; RepFall(!noHurt && Difficulty.Level > 0); if (noHurt || Difficulty.Level == 0) return true; heartShake = 0.5f; fx.Play("Hurt", 0.6f); if (Difficulty.Level == 1 && !halfGone) { halfGone = true; if (hearts > 1 || true) return true; } halfGone = false; hearts--; save.heartsLost++; if (hearts > 0 || UseGolden()) return true; TrailDown(); return false;
         }
 
         /// <summary>Over the stumps: a ring shows where he comes down, and close to one he is drawn onto it a little.</summary>

@@ -21,7 +21,7 @@ namespace FlexNyx.Gameplay
         [Tooltip("Words for the Earth realm's card; empty = no card.")]
         public string realm = "";
         public Font font;
-        public string version = "";
+        public string version = ""; public static string Version => root != null ? root.version : "editor";
 
         /// <summary>The old list of levels, opened from the main menu (test version only).</summary>
         public static bool ShowLevels;
