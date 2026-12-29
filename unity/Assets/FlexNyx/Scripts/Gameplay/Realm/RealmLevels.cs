@@ -41,7 +41,7 @@ namespace FlexNyx.Gameplay.Realm
         void OpenDoorsScene(LevelSpot l)
         {
             var d = l.doors; int bit = 1 << l.n; if (d == null || d.lit || (save.doorsSeen & bit) != 0) { Light(d, true); return; } save.doorsSeen |= bit; GameState.Save(); Hush(); foreach (var s in greys.shots) s.on = false; Vector3 e0 = cam.transform.position; Quaternion q0 = cam.transform.rotation; float f0 = cam.fieldOfView; Vector3 vines = d.vines.transform.position, eye = d.Spot(1.6f, 4.4f, -15.5f), look = d.Spot(0f, 5.4f, 0f); sceneLook = look; float dist = Vector3.Distance(e0, eye), more = Mathf.Clamp(dist / 170f, 0f, 1.6f); Color loose = d.beach ? new Color(0.92f, 0.82f, 0.55f) : new Color(0.3f, 0.6f, 0.25f); int line = 0; bool stone = false, crack_ = false; fx.Play("Whoosh", 0.4f);
-            var show = new Film { time = 5.4f + 2f * more }; show.step = (t0, dt) =>
+            var show = new Film("Doors" + l.n) { time = 5.4f + 2f * more }; show.step = (t0, dt) =>
             {
                 // Far away: a longer flight there and back, high over the trees. t is the time as it runs at the doors.
                 float t = Mathf.Clamp(t0 - more, 0f, 4.55f + 0.85f), go = S(0f, 1.05f + more, t0), home = S(4.55f + more, 5.4f + 2f * more, t0), k = go * (1f - home); Vector3 at = Vector3.Lerp(e0, eye + d.Spot(-1.2f * S(1f, 4.5f, t), 0f, 0f) - d.at, k) + Vector3.up * Mathf.Max(4.5f, dist * 0.24f) * Mathf.Sin(k * Mathf.PI); cam.transform.SetPositionAndRotation(at, Quaternion.LookRotation(Vector3.Slerp(q0 * Vector3.forward, (look - at).normalized, k))); cam.fieldOfView = Mathf.Lerp(f0, cam.aspect < 1f ? 58f : 42f, k); camPos = at;
@@ -58,14 +58,31 @@ namespace FlexNyx.Gameplay.Realm
 
         // ---------------------------------------------------------------- the pictures
 
-        Texture2D doorPic, vinePic;
+        Texture2D doorPic, vinePic; readonly Dictionary<int, Texture2D> signPics = new Dictionary<int, Texture2D>();
         /// <summary>A small round carved door with the level's number. Closed: gray with vines. Open: glowing green. Beaten: gold, with a mark for each goal.</summary>
         void LevelIcon(Vector2 p, float r, LevelSpot l)
         {
             if (doorPic == null) DoorPictures(); var is_ = l.state(); float beat = is_ == LevelIs.Open ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f) : 0f; if (iconPop > 0f && popLevel == l.n) { float u = Mathf.Clamp01((2.2f - iconPop) / 0.7f); r *= 1f + 0.9f * Mathf.Sin(u * Mathf.PI); beat = 1f; }
-            if (is_ == LevelIs.Open) TouchHud.Disc(p.x, p.y, r * (1.22f + 0.12f * beat), new Color(0.35f, 1f, 0.5f, 0.22f + 0.2f * beat), Color.clear); Color c = is_ == LevelIs.Closed ? new Color(0.60f, 0.63f, 0.66f) : is_ == LevelIs.Open ? new Color(0.30f, 0.86f, 0.44f) : new Color(1f, 0.79f, 0.27f); c.a = TouchHud.Fade; var box = new Rect(p.x - r, p.y - r, r * 2f, r * 2f); GUI.color = c; GUI.DrawTexture(box, doorPic); if (is_ == LevelIs.Closed) { GUI.color = new Color(0.24f, 0.48f, 0.22f); GUI.DrawTexture(box, vinePic); } GUI.color = Color.white;
+            if (is_ == LevelIs.Open) TouchHud.Disc(p.x, p.y, r * (1.22f + 0.12f * beat), new Color(0.35f, 1f, 0.5f, 0.22f + 0.2f * beat), Color.clear); Color c = is_ == LevelIs.Closed ? new Color(0.60f, 0.63f, 0.66f) : is_ == LevelIs.Open ? new Color(0.30f, 0.86f, 0.44f) : new Color(1f, 0.79f, 0.27f); c.a = TouchHud.Fade; var box = new Rect(p.x - r, p.y - r, r * 2f, r * 2f); GUI.color = c; GUI.DrawTexture(box, doorPic); if (is_ == LevelIs.Closed) { GUI.color = new Color(0.24f, 0.48f, 0.22f); GUI.DrawTexture(box, vinePic); } if (SignPic(l.n) is Texture2D sign) { Color s = l.n == 1 ? new Color(0.90f, 1f, 0.72f) : new Color(1f, 0.92f, 0.86f); if (is_ == LevelIs.Closed) s = Color.Lerp(s, new Color(0.72f, 0.74f, 0.76f), 0.75f); s.a = TouchHud.Fade; GUI.color = s; GUI.DrawTexture(box, sign); } GUI.color = Color.white;
             int was = button.fontSize; button.fontSize = Mathf.Max(8, Mathf.RoundToInt(r * 0.95f)); Plain(new Rect(p.x - 20f, p.y - 20f + r * 0.08f, 40f, 40f), l.n.ToString(), button, is_ == LevelIs.Closed ? new Color(0.22f, 0.24f, 0.26f) : new Color(0.05f, 0.17f, 0.08f)); button.fontSize = was;
             if (is_ == LevelIs.Beaten && r > 11f) for (int i = 0; i < l.goals.Length; i++) { bool won = l.goals[i].won(); TouchHud.Disc(p.x + (i - 1) * r * 0.66f, p.y + r * 1.12f, r * 0.24f, won ? new Color(1f, 0.93f, 0.45f) : new Color(0.25f, 0.28f, 0.34f), Color.white); }
+        }
+        /// <summary>What the level is about, on its door behind the number: a leaf for Mossy Trail, a shell for Tropical Beach. New levels: one more shape here.</summary>
+        Texture2D SignPic(int n)
+        {
+            if (signPics.TryGetValue(n, out var had)) return had; if (n > 2) return signPics[n] = null; const int N = 128; var tex = new Texture2D(N, N, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave }; for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+            {
+                float u = (x - 63.5f) / 63.5f, v = (y - 63.5f) / 63.5f, inside, g = 1f; float Edge(float q) => Mathf.Clamp01(q * 26f); if (n == 1)
+                {
+                    float p = (u + v) * 0.7071f, q = (u - v) * 0.7071f, half = 0.47f * (1f - Mathf.Pow(Mathf.Abs(p + 0.04f) / 0.74f, 1.7f)); inside = p > -0.78f && p < 0.70f ? Edge(half - Mathf.Abs(q)) : 0f; float stem = p < -0.55f && p > -0.84f ? Edge(0.05f - Mathf.Abs(q)) : 0f; inside = Mathf.Max(inside, stem); g = Mathf.Lerp(1f, 0.66f, Edge(0.022f - Mathf.Abs(q))); float vein = Mathf.Abs(Mathf.Repeat(p - Mathf.Abs(q) * 0.8f + 2f, 0.26f) - 0.13f); g = Mathf.Min(g, Mathf.Lerp(1f, 0.78f, Edge(0.016f - vein)));
+                }
+                else
+                {
+                    float w = v + 0.56f, r = Mathf.Sqrt(u * u + w * w), a = Mathf.Atan2(u, w) * Mathf.Rad2Deg; inside = w > 0f ? Edge(1.14f + 0.055f * Mathf.Cos(a * 12f * Mathf.Deg2Rad) - 0.0021f * Mathf.Abs(a) - r) * Edge((66f - Mathf.Abs(a)) / 40f) : 0f; float rib = Mathf.Abs(Mathf.Repeat(a + 15f, 30f) - 15f); rib = Mathf.Abs(rib - 15f) / 57.3f * r; g = Mathf.Lerp(1f, 0.70f, Edge(0.020f - rib) * Mathf.Clamp01(r * 3f - 0.6f)); float foot = v < -0.44f && v > -0.68f ? Edge(0.17f + (v + 0.68f) * 0.35f - Mathf.Abs(u)) : 0f; inside = Mathf.Max(inside, foot); if (r > 1.02f) g *= 0.93f;
+                }
+                tex.SetPixel(x, y, new Color(g, g, g, inside * 0.96f));
+            }
+            tex.Apply(); return signPics[n] = tex;
         }
         void DoorPictures()
         {

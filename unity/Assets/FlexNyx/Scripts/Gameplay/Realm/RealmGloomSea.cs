@@ -19,7 +19,7 @@ namespace FlexNyx.Gameplay.Realm
         // ----------------------------------------------------------------
 
         bool seaOn; float seaH; GloomMap.Fling flingNext, fling; int flingS, flingTo; float flingT, flingRest; Vector2 flingA, flingB;
-        void ResetSea(int from) { seaOn = false; seaH = from >= 6 ? GloomMap.SeaTop - 260f : 250f; flingS = 0; fling = flingNext = null; flingRest = 0f; if (from == 5) seaOn = true; if (from == 5) seaH = 200f; climbPose?.Hang(0f); }
+        void ResetSea(int from) { seaOn = false; seaH = from == 6 ? GloomMap.SeaTop - 260f : 250f; flingS = 0; fling = flingNext = null; flingRest = 0f; if (from == 5) seaOn = true; if (from == 5) seaH = 200f; climbPose?.Hang(0f); }
         void StartSea() { seaOn = true; seaH = 180f; fx.PlayMusic("CaveChase", 0.3f); Big("Climb!"); fx.Play("Surf", 1f); }
         void StepSea(float dt)
         {

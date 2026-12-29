@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace FlexNyx.Gameplay.Movies
 {
-    /// <summary>The player's tune in the story, the Skip button, and the small moments the player plays: singing the egg out, staying awake, the heartbeat, and the second half of the song. Nobody can fail them.</summary>
+    /// <summary>The player's tune in the story, three taps to skip, and the small moments the player plays: singing the egg out, staying awake, the heartbeat, and the second half of the song. Nobody can fail them.</summary>
     public partial class MoviePlayer
     {
         // ---------------------------------------------------------------- the tune
@@ -45,17 +45,19 @@ namespace FlexNyx.Gameplay.Movies
         }
         const string StorySeen = "StorySeen"; bool jumped;
         /// <summary>Only after the whole opening has been seen once on this phone, and never in the scene where Nyx turns gold.</summary>
-        bool MaySkip => !overlay && PlayerPrefs.GetInt(StorySeen, 0) == 1;
-        Rect SkipAt(float W, float H, float s) { bool wide = W > H * 0.8f; float w = 118f * s, h = 54f * s; return new Rect(W - w - (wide ? 34f : 26f) * s, (wide ? 26f : 96f) * s, w, h); }
+        /// <summary>Three taps skip, but only what has played to its end before on this phone.</summary>
+        bool MaySkip => PlayerPrefs.GetInt(Opening ? StorySeen : "Seen:" + list[0], 0) == 1; bool Opening => list[0].StartsWith("01"); int tapN; float tapFrom, tapHint;
         static float WordSize(float W, float H) => W > H * 0.8f ? Mathf.Min(H / 760f, W / 1200f) : W / 800f;
         void Holding()
         {
-            Fingers(); float W = Screen.width, H = Screen.height; if (overlay || !playing && !running) return; if (MaySkip) { var r = SkipAt(W, H, WordSize(W, H)); r.xMin -= 14f; r.yMin -= 14f; r.yMax += 14f; r.xMax += 40f; foreach (var p in downs) if (p.x >= 0f && r.Contains(new Vector2(p.x, H - p.y))) { SkipNow(true); return; } }
+            Fingers(); float W = Screen.width, H = Screen.height; if (!playing && !running) return; if (tapHint > 0f) tapHint -= Time.unscaledDeltaTime;
+            bool plays = running || Tapping || moment == Moment.Awake && t > 0.6f && t < 7.2f || moment == Moment.Heart && t > 6.6f && t < 14.7f; if (plays) tapN = 0; else if (downs.Count > 0 && (t > 0.5f || now > 0) && MaySkip) { float at = Time.unscaledTime; if (tapN == 0 || at - tapFrom > 1.1f) { tapN = 0; tapFrom = at; } if (++tapN == 1) tapHint = 2f; if (tapN >= 3) { tapHint = 0f; SkipNow(true); return; } } if (overlay) return;
             var k = Keyboard.current; if (k != null && k.nKey.wasPressedThisFrame && (Application.isEditor || (Application.absoluteURL ?? "").Contains("?dev"))) SkipNow(k.shiftKey.isPressed);      // for testing
         }
-        void SkipNow(bool all) { jumped = true; if (all) skipAll = true; leaveRun = true; playing = false; black = 1f; if (sound != null) sound.Stop(); foreach (var v in voices) v.Stop(); }
+        /// <summary>Was the last movie skipped?</summary>
+        public static bool Skipped; void SkipNow(bool all) { jumped = Skipped = true; if (all) skipAll = true; leaveRun = true; playing = false; black = overlay ? 0f : 1f; if (sound != null) sound.Stop(); foreach (var v in voices) v.Stop(); }
         bool leaveRun;
-        void SkipGui(float W, float H, float s) { if (!MaySkip || over || !playing && !running) return; var r = SkipAt(W, H, s); GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(0.04f, 0.06f, 0.10f, 0.45f), 0f, r.height * 0.5f); GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(1f, 1f, 1f, 0.55f), 2f * s, r.height * 0.5f); say.fontSize = Mathf.RoundToInt(27f * s); Say(r, "Skip", say, new Color(1f, 1f, 1f, 0.9f)); }
+void SkipGui(float W, float H, float s) { if (tapHint <= 0f || over || !playing && !running) return; say.fontSize = Mathf.RoundToInt(27f * s); Say(new Rect(0f, H * 0.90f, W, 40f * s), "Tap 3 times to skip", say, new Color(1f, 1f, 1f, 0.92f * Mathf.Clamp01(tapHint * 3f))); }
 
         // ---------------------------------------------------------------- the moments
 

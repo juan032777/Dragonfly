@@ -14,11 +14,11 @@ namespace FlexNyx.Gameplay.Realm
 
         struct Bubble { public string who, text; }
         readonly Queue<Bubble> talk = new Queue<Bubble>(); Bubble saying; float sayT, sayLong; bool Talking => sayT > 0f || talk.Count > 0;
-        void Say(string who, string text) => talk.Enqueue(new Bubble { who = who, text = text });
+        void Say(string who, string text) { if (!quick) talk.Enqueue(new Bubble { who = who, text = text }); }
         void Hush() { talk.Clear(); sayT = 0f; }
         void StepTalk(float dt)
         {
-            if (sayT > 0f) { sayT -= dt; if (input.TalkPressed && sayLong - sayT > 0.25f) sayT = 0f; } if (sayT > 0f || talk.Count == 0) return;
+            if (sayT > 0f) { sayT -= dt; if (input.TalkPressed && glance <= 0f && scene <= 0f && sayLong - sayT > 0.25f) sayT = 0f; } if (sayT > 0f || talk.Count == 0) return;
             saying = talk.Dequeue(); sayT = sayLong = Mathf.Max(2.2f, 1.3f + saying.text.Length * 0.052f); fx.Play(saying.who == "Nyx" ? "Moth" : "Pop", 0.35f, 0.15f); if (saying.who == "Nyx") nyxRig?.Face("Happy", 1.2f);
         }
         Rect TalkBox { get { float w = Mathf.Min(W - 28f, 440f); note.fontSize = 16; float h = note.CalcHeight(new GUIContent(saying.text ?? ""), w - 32f) + 36f; return new Rect((W - w) * 0.5f, Wide ? Top + 62f : H * 0.215f, w, h); } }

@@ -10,14 +10,14 @@ namespace FlexNyx.Gameplay.Realm
     /// </summary>
     public partial class RealmLevel
     {
-        class Film { public float t, time; public bool fast; public System.Action<float, float> step; public System.Action end; } Film film; const int SeenFilm = 64;
+        class Film { public string id; public Film([System.Runtime.CompilerServices.CallerMemberName] string who = "") { id = who; } public float t, time; public bool fast; public System.Action<float, float> step; public System.Action end; } Film film; const int SeenFilm = 64;
         /// <summary>number: 0 to 3; seen before and the first one shows them changing, then hurries over the valley.</summary>
-        void Roll(int number, float time, System.Action<float, float> step, System.Action end) { bool seen = (save.trail & SeenFilm << number) != 0; save.trail |= SeenFilm << number; film = new Film { time = time, step = step, end = end, fast = seen && number == 0 }; glance = glanceLong = time + 1f; glanceWords = ""; glanceThen = null; shadow.gameObject.SetActive(false); foreach (var b in beasts.ToArray()) Forget(b); step(film.t, 0f); }
+        void Roll(int number, float time, System.Action<float, float> step, System.Action end) { bool seen = (save.trail & SeenFilm << number) != 0; save.trail |= SeenFilm << number; film = new Film("Roll" + number) { time = time, step = step, end = end, fast = seen && number == 0 }; glance = glanceLong = time + 1f; glanceWords = ""; glanceThen = null; shadow.gameObject.SetActive(false); foreach (var b in beasts.ToArray()) Forget(b); step(film.t, 0f); }
         /// <summary>Called instead of the usual glance while a film runs.</summary>
         void StepFilm(float dt)
         {
-            var f = film; f.t += dt * (f.fast && f.t > 2.2f ? 2.4f : 1f); glance = 1f; float z = cam.transform.position.z - TrailRoute.O.z; if (!sideOn && place == Place.Trail) TrailLight(z < 338f || z > 958f ? 0f : z < 374f ? Mathf.SmoothStep(0f, 1f, (z - 338f) / 36f) : z > 930f ? 1f - Mathf.SmoothStep(0f, 1f, (z - 930f) / 28f) : 1f); bool skip = trailAuto && f.t > 1.5f && autoSkips; if (f.t < f.time && !skip) { f.step(f.t, dt); if (film == f) return; }
-            f.step(f.time, 0f); glance = 0f; if (film == f) film = null; cam.fieldOfView = Fov; f.end(); if (gloomOn) { GloomCamera(0f, true); return; } if (sideOn) { SideCamera(0f, true); return; } if (mode == Mode.Walk) camPos = WalkCameraWant();
+            var f = film; if (SkipAsked(f.id, f.t)) { SkipFilm(); return; } f.t += dt * (f.fast && f.t > 2.2f ? 2.4f : 1f); glance = 1f; float z = cam.transform.position.z - TrailRoute.O.z; if (!sideOn && place == Place.Trail) TrailLight(z < 338f || z > 958f ? 0f : z < 374f ? Mathf.SmoothStep(0f, 1f, (z - 338f) / 36f) : z > 930f ? 1f - Mathf.SmoothStep(0f, 1f, (z - 930f) / 28f) : 1f); bool skip = trailAuto && f.t > 1.5f && autoSkips; if (f.t < f.time && !skip) { f.step(f.t, dt); if (film == f) return; }
+            EndFilm(f);
         }
         void Shot(Vector3 eye, Vector3 look, float fov) { cam.transform.SetPositionAndRotation(eye + (shake > 0f ? new Vector3(Mathf.Sin(Time.time * 61f), Mathf.Sin(Time.time * 53f), 0f) * 0.14f * shake : Vector3.zero), Quaternion.LookRotation(look - eye)); if (shake > 0f) shake -= Time.deltaTime; cam.fieldOfView = fov + (cam.aspect < 1f ? 14f : 0f); camPos = eye; }
         static float S(float a, float b, float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a, b, t));

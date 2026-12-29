@@ -51,7 +51,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void GoldFilm(System.Action then)
         {
-            bool first = !Soul_.sawInfinite; goldFilm = true; Soul_.sawInfinite = true; GameState.Save(); fx.StopMusic(0.3f); Hush(); foreach (var s in greys.shots) s.on = false; Movies.MoviePlayer.Over("10_infinite", () => { goldFilm = false; goldFade = 1f; safeT = Mathf.Max(safeT, 2f); then(); if (first) { Say("Flex", "...You can DO that?"); Say("Nyx", "I guess I can do that!"); } });
+            bool first = !Soul_.sawInfinite; goldFilm = true; Soul_.sawInfinite = true; GameState.Save(); fx.StopMusic(0.3f); Hush(); foreach (var s in greys.shots) s.on = false; Movies.MoviePlayer.Skipped = false; Movies.MoviePlayer.Over("10_infinite", () => { goldFilm = false; goldFade = 1f; if (Movies.MoviePlayer.Skipped) { input.Swallow(0.4f); fx.Play("Thunder", 0.7f); } safeT = Mathf.Max(safeT, 2f); then(); if (first) { Say("Flex", "...You can DO that?"); Say("Nyx", "I guess I can do that!"); } });
         }
 
         // ---------------------------------------------------------------- the button

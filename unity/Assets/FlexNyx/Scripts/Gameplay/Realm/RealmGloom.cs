@@ -23,18 +23,18 @@ namespace FlexNyx.Gameplay.Realm
 
         // ----------------------------------------------------------------
 
-        const int GloomFour = 2048, GloomFive = 4096, GloomDen = 8192, GloomOut = 16384, GloomBits = BeachSplit | GloomFour | GloomFive | GloomDen | GloomOut; const string GloomLook = "Glowshroom";
+        const int GloomFour = 2048, GloomFive = 4096, GloomDen = 8192, GloomOut = 16384, GloomSong = 524288, GloomBits = BeachSplit | GloomFour | GloomFive | GloomDen | GloomOut | GloomSong; const string GloomLook = "Glowshroom";
         static readonly Vector3 GloomO = BeachRoute.O + new Vector3(2500f, 0f, 0f); bool gloomOn, nyxBack, gloomStuck; GloomMap gm; float gloomFov, capPitch, gloomT; int gloomLit; Mark gloomCrack; readonly List<Mark> gloomMarks = new List<Mark>();
         bool GloomTold(int bit) => (toldBits & 1L << bit) != 0;
 
-        /// <summary>from: 3 the split, 4 before Old Echo's rooms, 5 after the song, 6 at her hall.</summary>
+        /// <summary>from: 3 the split, 4 before Old Echo's rooms, 5 after the song, 6 at her hall, 7 in the song: Nyx is there and the cave sings already.</summary>
         void EnterGloom(int from, float x = -1f, float h = 0f)
         {
-            EndJar(); DropLoad(); LeaveShaft(); ClearGloomMarks(); while (beasts.Count > 0) Forget(beasts[0]); foreach (var s in greys.shots) s.on = false; ClearSling(); SideO = GloomO; if (gloomRoot == null) BuildGloom(); glowLook = from >= 5 ? 2 : 1; gloomOn = sideOn = true; gloomRoot.gameObject.SetActive(true); gm = new GloomMap(); st ??= new OnFootTuning(); sf = new FlexOnFoot(st); sf.Reset(gm.map); sf.X = x >= 0f ? x : from == 3 ? 180f : from == 4 ? GloomMap.Lamp4 + 40f : from == 5 ? GloomMap.Lamp5 + 60f : 13080f; sf.Y = -(x >= 0f ? h : from == 3 ? 0f : from == 4 ? GloomMap.HuntH : from == 5 ? GloomMap.HallH : GloomMap.SeaTop); sf.SafeX = sf.X; sf.SafeY = sf.Y;
-            gloomLit = Mathf.Min(from, 5); nyxBack = from >= 5; sideAcc = sideDark = 0f; toldBits = 0; chats = null; chat = null; chatRest = from == 3 ? 3f : 1f; point = new Point_ { at = SW(SX, SH), side = from }; checkpoint = point.at; lamps.Clear(); lamps.AddRange(gloomLamps); gloomT = 0f; foreach (var s in gm.singers) { s.lit = s.id == 0 && from == 3 ? 6f : 0f; if (s.noHat && s.x > 13000f) s.off = false; }
+            EndJar(); DropLoad(); LeaveShaft(); ClearGloomMarks(); while (beasts.Count > 0) Forget(beasts[0]); foreach (var s in greys.shots) s.on = false; ClearSling(); SideO = GloomO; if (gloomRoot == null) BuildGloom(); glowLook = from >= 5 ? 2 : 1; gloomOn = sideOn = true; gloomRoot.gameObject.SetActive(true); gm = new GloomMap(); st ??= new OnFootTuning(); sf = new FlexOnFoot(st); sf.Reset(gm.map); sf.X = x >= 0f ? x : from == 3 ? 180f : from == 4 ? GloomMap.Lamp4 + 40f : from == 5 ? GloomMap.Lamp5 + 60f : from == 7 ? GloomMap.HallX + 20f : 13080f; sf.Y = -(x >= 0f ? h : from == 3 ? 0f : from == 4 ? GloomMap.HuntH : from == 5 || from == 7 ? GloomMap.HallH : GloomMap.SeaTop); sf.SafeX = sf.X; sf.SafeY = sf.Y;
+            gloomLit = from == 7 ? 4 : Mathf.Min(from, 5); nyxBack = from >= 5; sideAcc = sideDark = 0f; toldBits = 0; chats = null; chat = null; chatRest = from == 3 ? 3f : 1f; point = new Point_ { at = SW(SX, SH), side = from }; checkpoint = point.at; lamps.Clear(); lamps.AddRange(gloomLamps); gloomT = 0f; foreach (var s in gm.singers) { s.lit = s.id == 0 && from == 3 ? 6f : 0f; if (s.noHat && s.x > 13000f) s.off = false; }
             foreach (var s in gm.singers) { var q = s; AddGloomMark(new Mark { pos = SW(s.x, s.h + 100f, -0.4f), r = 2.1f, inside = true, live = () => gloomOn && !q.off && q.lit < SingTime - 0.8f, hit = (p, d) => Ring(q, true) }); } foreach (var s in gm.spiders) { var q = s; AddGloomMark(new Mark { r = 0.95f, foe = true, inside = true, live = () => gloomOn && !q.out_ && q.doing < 9 && gm.Lit(q.x, q.h), hit = (p, d) => BeatSpider(q) }); }
             AddGloomMark(gloomCrack = new Mark { pos = SW(5760f, 1452f), r = 2.3f, inside = true, live = () => gloomOn && gm.map.solids.Contains(gm.cracked), hit = (p, d) => { gm.map.solids.Remove(gm.cracked); fx.Play("Shatter", 1f); fx.Play("Crack", 0.9f); shake = 0.5f; for (int i = 0; i < 4; i++) { fx.Burst(gloomCrack.pos + Random.insideUnitSphere, new Color(0.45f, 0.42f, 0.70f), 24, 5f, 0.4f, 0.9f); Smoke(gloomCrack.pos + Random.insideUnitSphere, Vector3.up, 2f, 1f); } } });
-            ResetHunt(); ResetSong(from); ResetSea(from); ResetDen(from); mode = Mode.Walk; modeT = 0f; rider?.SetVisible(false); flexView.gameObject.SetActive(true); flexRig?.SetVisible(true); nyxView.gameObject.SetActive(nyxBack); nyxView.localScale = Vector3.one; if (nyxBack) nyxView.position = NyxInGloom(); LevelLooks.Wear(GloomLook, nyxBack ? GloomLook : ""); sideFov = -1f; SyncSide(1f); GloomCamera(0f, true); GloomLight(); fx.PlayMusic(from >= 6 ? "CaveDark" : from == 5 ? "CaveDark" : "CaveDark", 1.2f);
+            ResetHunt(); ResetSong(from); ResetSea(from); ResetDen(from); mode = Mode.Walk; modeT = 0f; rider?.SetVisible(false); flexView.gameObject.SetActive(true); flexRig?.SetVisible(true); nyxView.gameObject.SetActive(nyxBack); nyxView.localScale = Vector3.one; if (nyxBack) nyxView.position = NyxInGloom(); LevelLooks.Wear(GloomLook, nyxBack ? GloomLook : ""); sideFov = -1f; SyncSide(1f); GloomCamera(0f, true); GloomLight(); if (from == 7) StartSong(); else fx.PlayMusic("CaveDark", 1.2f);
         }
         void AddGloomMark(Mark m) { marks.Add(m); gloomMarks.Add(m); } void ClearGloomMarks() { foreach (var m in gloomMarks) marks.Remove(m); gloomMarks.Clear(); }
         void LeaveGloom()
@@ -42,7 +42,7 @@ namespace FlexNyx.Gameplay.Realm
             if (!gloomOn) return; gloomOn = sideOn = false; ClearGloomMarks(); gloomRoot.gameObject.SetActive(false); lamps.Clear(); SideO = TrailRoute.O + new Vector3(600f, 0f, 0f); chats = null; chat = null; nyxView.gameObject.SetActive(true); nyxView.localScale = flexView.localScale = Vector3.one; climbPose?.Set(false, 0f); climbPose?.Hang(0f); shadow.gameObject.SetActive(true); cam.fieldOfView = Fov; sky.gameObject.SetActive(true); HideEcho(); Time.timeScale = 1f;
         }
         /// <summary>All hearts gone: back to the last lantern.</summary>
-        void GloomBack() { int from = point.side; EnterGloom(from); Toast(from == 6 ? "Again, from her door" : "From the lantern again"); }
+        void GloomBack() { int from = point.side; EnterGloom(from); Toast(from == 6 ? "Again, from her door" : from == 7 ? "Again, with the beat" : "From the lantern again"); }
 
         // ---------------------------------------------------------------- the loop
 
@@ -61,7 +61,7 @@ namespace FlexNyx.Gameplay.Realm
             if (gloomLit < 4 && Mathf.Abs(SX - GloomMap.Lamp4) < 80f && SH < 400f) GloomLantern(4, GloomFour); if (gloomLit >= 5 && point.side < 6 && SX > 13000f && SH > GloomMap.SeaTop - 20f && sf.OnGround) { point = new Point_ { at = SW(SX, SH), side = 6 }; save.beach |= GloomDen; GameState.Save(); Toast("You start from here now"); if (hearts < maxHearts || halfGone) { hearts = maxHearts; halfGone = false; heartShake = 0.4f; } } GloomWords();
         }
         void GloomLantern(int i, int bit) { gloomLit = i; point = new Point_ { at = SW(SX, SH), side = i }; save.beach |= bit; GameState.Save(); fx.Play("Chime", 1f); fx.Burst(SW(i == 4 ? GloomMap.Lamp4 : GloomMap.Lamp5, (i == 4 ? GloomMap.HuntH : GloomMap.HallH) + 60f, -1.2f), new Color(1f, 0.75f, 0.3f), 40, 4f, 0.4f, 1f); if (hearts < maxHearts || halfGone) { hearts = maxHearts; halfGone = false; heartShake = 0.4f; } Toast("Lantern lit. You start from here now"); }
-        void GloomFall() { fx.Play("Whoosh", 0.8f); fx.Burst(walk.Position, new Color(0.4f, 0.8f, 1f), 24, 4f, 0.4f, 0.7f); if (!BeachFall()) return; sf.Respawn(); safeT = Mathf.Max(safeT, 2.2f); Toast(TellOnce(21) ? "The little moths lift you back up" : "The moths have you"); }
+        void GloomFall() { if (songOn) { int at = Mathf.RoundToInt((sf.SafeX - 9800f) / 152f); songFell.TryGetValue(at, out int n); songFell[at] = n + 1; } fx.Play("Whoosh", 0.8f); fx.Burst(walk.Position, new Color(0.4f, 0.8f, 1f), 24, 4f, 0.4f, 0.7f); if (!BeachFall()) return; sf.Respawn(); safeT = Mathf.Max(safeT, 2.2f); Toast(TellOnce(21) ? "The little moths lift you back up" : "The moths have you"); }
 
         // ---------------------------------------------------------------- the blue ones, the gold ones, the pink ones
 
@@ -73,7 +73,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             foreach (var q in gm.steps)
             {
-                bool want = q.by >= 0 ? gm.singers[q.by].lit > 0f : BeatOpen(q.group); q.k = Mathf.MoveTowards(q.k, want ? 1f : 0f, dt * (want ? 6f : 5f)); if (want == q.open) continue; q.open = want; if (want) gm.map.oneWays.Add(q.o); else { gm.map.oneWays.Remove(q.o); if (q.by >= 0 && Mathf.Abs(q.x - SX) < 700f) fx.Play("Pop", 0.25f, 0.2f, 0.1f); }
+                bool want = q.by >= 0 ? gm.singers[q.by].lit > 0f : BeatOpen(q.group, SongMore(q.x)); q.k = Mathf.MoveTowards(q.k, want ? 1f : 0f, dt * (want ? 6f : 5f)); if (want == q.open) continue; q.open = want; if (want) gm.map.oneWays.Add(q.o); else { gm.map.oneWays.Remove(q.o); if (q.by >= 0 && Mathf.Abs(q.x - SX) < 700f) fx.Play("Pop", 0.25f, 0.2f, 0.1f); }
             }
         }
         void StepCaps(float dt, float prev)

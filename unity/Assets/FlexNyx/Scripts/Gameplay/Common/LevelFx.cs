@@ -41,9 +41,11 @@ namespace FlexNyx.Gameplay
         /// <summary>Plays a sound. Repeats of the same sound closer than <paramref name="minGap"/> seconds are skipped.</summary>
         AudioSource singer;
         /// <summary>One note at this pitch (1 = as recorded).</summary>
-        public void Sing(string name, float vol, float pitch) { var clip = Clip(name); if (clip == null || !FlexNyx.Save.GameState.Data.settings.sfx) return; if (singer == null) { singer = gameObject.AddComponent<AudioSource>(); singer.playOnAwake = false; singer.spatialBlend = 0f; } singer.pitch = pitch; singer.PlayOneShot(clip, vol); }
+        /// <summary>While a scene is skipped: no sounds and no sparks.</summary>
+        public bool Quiet;
+        public void Sing(string name, float vol, float pitch) { if (Quiet) return; var clip = Clip(name); if (clip == null || !FlexNyx.Save.GameState.Data.settings.sfx) return; if (singer == null) { singer = gameObject.AddComponent<AudioSource>(); singer.playOnAwake = false; singer.spatialBlend = 0f; } singer.pitch = pitch; singer.PlayOneShot(clip, vol); }
         public void Play(string name, float vol = 1f, float pitchJitter = 0.04f, float minGap = 0.03f)
-        {
+        { if (Quiet) return;
             var clip = Clip(name);
             if (clip == null || !FlexNyx.Save.GameState.Data.settings.sfx) return;
             float now = Time.unscaledTime;
@@ -108,7 +110,7 @@ namespace FlexNyx.Gameplay
 
         /// <summary>Plays several sounds one after another (star jingles).</summary>
         public void PlaySequence(string name, int count, float gap, float vol = 1f)
-        {
+        { if (Quiet) return;
             for (int i = 0; i < count; i++) StartCoroutine(Later(name, i * gap, vol, 1f + i * 0.08f));
         }
 
@@ -206,7 +208,7 @@ namespace FlexNyx.Gameplay
 
         /// <summary>Sparks that drift without spreading much (auras and trails).</summary>
         public void Mote(Vector3 pos, Vector3 velocity, Color color, float size, float life)
-        {
+        { if (Quiet) return;
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = false, position = pos, velocity = velocity,
                 startColor = color, startSize = size, startLifetime = life };
             sparks.Emit(p, 1);
@@ -214,7 +216,7 @@ namespace FlexNyx.Gameplay
 
         /// <summary>A burst of glowing sparks flying out from <paramref name="pos"/>.</summary>
         public void Burst(Vector3 pos, Color color, int count, float speed = 2f, float size = 0.12f, float life = 0.5f)
-        {
+        { if (Quiet) return;
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
             for (int i = 0; i < count; i++)
             {

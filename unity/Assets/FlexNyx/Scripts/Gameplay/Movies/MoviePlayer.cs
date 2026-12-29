@@ -70,7 +70,7 @@ namespace FlexNyx.Gameplay.Movies
                 now = i; if (list[i] == "run") { yield return RunGame(); continue; }
                 yield return Load(list[i]); StartCoroutine(Ahead(i + 1)); Open(list[i]); while (playing) yield return null;
             }
-            if (!skipAll && !jumped && !overlay && list[0].StartsWith("01")) { PlayerPrefs.SetInt(StorySeen, 1); PlayerPrefs.Save(); } over = true; black = 1f; if (sound != null) sound.Stop(); yield return null; finished?.Invoke();
+            if (!skipAll && !jumped && !overlay && list[0].StartsWith("01")) { PlayerPrefs.SetInt(StorySeen, 1); PlayerPrefs.Save(); } if (!skipAll && !jumped) { PlayerPrefs.SetInt("Seen:" + list[0], 1); PlayerPrefs.Save(); } over = true; black = overlay && jumped ? 0f : 1f; if (sound != null) sound.Stop(); yield return null; finished?.Invoke();
         }
         IEnumerator Load(string n)
         {

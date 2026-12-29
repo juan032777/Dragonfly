@@ -23,13 +23,13 @@ namespace FlexNyx.Gameplay.Realm
         void StepBlack(float dt) { if (blackDir == 0f) return; black += blackDir * dt; if (black >= 1.15f && blackDir > 0f) { var a = inBlack; a?.Invoke(); inBlack = null; blackDir = -2.2f; } else if (black <= 0f && blackDir < 0f) { black = 0f; blackDir = 0f; } }
 
         float glance, glanceLong, glanceDrift = 2.2f; Vector3 glanceFrom; System.Func<Vector3> glanceTo; string glanceWords; System.Action glanceThen;
-        /// <summary>The game stops for a moment and the camera shows something far away. A tap ends it.</summary>
-        void Glance(Vector3 from, System.Func<Vector3> to, float time, string words, System.Action then = null) { glance = glanceLong = time; glanceFrom = from; glanceTo = to; glanceWords = words; glanceThen = then; glanceDrift = 2.2f; }
+        /// <summary>The game stops for a moment and the camera shows something far away. Three taps end it when he has seen it before.</summary>
+        void Glance(Vector3 from, System.Func<Vector3> to, float time, string words, System.Action then = null, [System.Runtime.CompilerServices.CallerMemberName] string who = "") { glanceId = who + words.Substring(0, Mathf.Min(8, words.Length)); glance = glanceLong = time; glanceFrom = from; glanceTo = to; glanceWords = words; glanceThen = then; glanceDrift = 2.2f; }
         void StepGlance(float dt)
         {
             if (film != null) { StepFilm(dt); return; }
-            glance -= dt; float t = glanceLong - glance; if (input.TalkPressed && t > 0.7f) glance = 0f; Vector3 to = glanceTo(), side = Vector3.Cross(Vector3.up, to - glanceFrom).normalized; cam.transform.SetPositionAndRotation(glanceFrom + side * (t - glanceLong * 0.5f) * glanceDrift, Quaternion.LookRotation(to - glanceFrom)); cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, cam.aspect < 1f ? 60f : 44f, 6f * dt); StepShipOut(dt); GiantInGlance(dt); CrabsInGlance(dt);
-            if (glance > 0f) return; glance = 0f; var a = glanceThen; glanceThen = null; a?.Invoke(); if (glance > 0f) return; cam.fieldOfView = Fov; if (mode == Mode.Walk) camPos = WalkCameraWant(); else camPos = sim.Position - sim.Forward * tuning.camBack + Vector3.up * tuning.camUp;
+            glance -= dt; float t = glanceLong - glance; if (SkipAsked(glanceId, t)) { glance = 0f; Hush(); } Vector3 to = glanceTo(), side = Vector3.Cross(Vector3.up, to - glanceFrom).normalized; cam.transform.SetPositionAndRotation(glanceFrom + side * (t - glanceLong * 0.5f) * glanceDrift, Quaternion.LookRotation(to - glanceFrom)); cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, cam.aspect < 1f ? 60f : 44f, 6f * dt); StepShipOut(dt); GiantInGlance(dt); CrabsInGlance(dt);
+            if (glance > 0f) return; glance = 0f; MarkScene(glanceId); var a = glanceThen; glanceThen = null; a?.Invoke(); if (glance > 0f) return; cam.fieldOfView = Fov; if (mode == Mode.Walk) camPos = WalkCameraWant(); else camPos = sim.Position - sim.Forward * tuning.camBack + Vector3.up * tuning.camUp;
         }
 
         class Lamp { public Vector3 pos; public float reach, power; public Color color; }

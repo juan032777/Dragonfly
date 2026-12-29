@@ -125,7 +125,7 @@ namespace FlexNyx.Gameplay.Realm
 
         class Puff { public Transform view; public Renderer look; public Vector3 pos, vel; public float t, life, size; }
         readonly List<Puff> puffs = new List<Puff>(); int nextPuff;
-        void Smoke(Vector3 at, Vector3 vel, float size, float life) { var p = puffs[nextPuff++ % puffs.Count]; p.pos = at; p.vel = vel + Random.insideUnitSphere * 0.5f; p.t = 0f; p.life = life * Random.Range(0.8f, 1.2f); p.size = size * Random.Range(0.8f, 1.25f); p.view.gameObject.SetActive(true); }
+        void Smoke(Vector3 at, Vector3 vel, float size, float life) { if (quick) return; var p = puffs[nextPuff++ % puffs.Count]; p.pos = at; p.vel = vel + Random.insideUnitSphere * 0.5f; p.t = 0f; p.life = life * Random.Range(0.8f, 1.2f); p.size = size * Random.Range(0.8f, 1.25f); p.view.gameObject.SetActive(true); }
         void StepSmoke(float dt)
         {
             var turn = cam.transform.rotation * Quaternion.Euler(-90f, 0f, 0f); foreach (var p in puffs) { if (p.t >= p.life) { if (p.view.gameObject.activeSelf) p.view.gameObject.SetActive(false); continue; } p.t += dt; float k = p.t / p.life; p.pos += p.vel * dt; p.view.SetPositionAndRotation(p.pos, turn); p.view.localScale = Vector3.one * p.size * Mathf.Lerp(0.6f, 2.4f, k); p.look.sharedMaterial.color = new Color(0.24f, 0.25f, 0.28f, 0.62f * Mathf.Clamp01(k * 8f) * (1f - k)); }
