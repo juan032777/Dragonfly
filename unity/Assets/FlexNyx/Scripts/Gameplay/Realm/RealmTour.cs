@@ -35,6 +35,13 @@ namespace FlexNyx.Gameplay.Realm
         void PageSix() { trailPage = 6; }
         void PageOff() { trailPage = 0; beachAsk = 5f; }
         void Hardness(int n) { Difficulty.Level = n; SetHearts(); }
+        void PageNow(int g) { paused = true; settings = howOpen = false; tab = 3; bagPage = GunsPage; gunSel = (Gun)g; }
+        void LearnSpin(int told) { FlexNyx.Save.GameState.Data.moves = told == 1 ? 3 : 1; if (told == 1) save.taught |= 1 << 9; if (told == 2) save.taught &= ~(1 << 9); }
+        void UpHere() { Vector3 p = Me + Vector3.up * 28f; flexView.gameObject.SetActive(false); rider?.SetVisible(true); sim.Reset(p, camYaw); flyLook = 0f; Set(Mode.Fly); }
+        void ClockTo(int s) { MoveClock(s); }
+        void ShootMe() { Vector3 f = sim.Forward; greys.Fire(sim.Position + f * 9f, -f, 22f); greys.Fire(sim.Position + f * 11f + Vector3.up, -f, 22f); }
+        void SpinSay() { int b = 0; foreach (var q in greys.shots) if (q.on && q.back) b++; Debug.Log($"[Tour] note spin {Spinning} t {spinT:0.00} safe {safeT:0.00} hearts {hearts} back {b} pos {sim.Position} moves {FlexNyx.Save.GameState.Data.moves} guide {guideOn} {guideName}"); }
+        void RackGo(int far) { Vector3 p = rackAt + Dir_(rackYaw) * far; p.y = land.Height(p.x, p.z) + 1f; StandAt(p, rackYaw + 180f); land.Update(p, true); }
         void GunNow(int g) { Know((Gun)g); arms.slot[0] = (Gun)g; arms.ammo[0] = GunInfo.Of((Gun)g).most; arms.slot[1] = Gun.None; arms.Use(1); GunChanged(); }
         /// <summary>Three soldiers in front of him to shoot at: 0 Scouts, 1 Troopers, 2 Shields.</summary>
         void Targets(int k) { foreach (var g in greys.all.ToArray()) if (g.Alive && g.group == 77) HitGrey(g, 99f, Vector3.up, g.Chest, true); welcomeHere = true; save.welcomed = true; for (int i = -1; i <= 1; i++) { var q = Quaternion.Euler(0f, camYaw, 0f); var p = walk.Position + q * new Vector3(i * 2.6f, 0f, 11f); p.y = land.Height(p.x, p.z) + 0.2f; AddGrey((GreyKind)k, p, 77, 30f, false).yaw = camYaw + 180f; } }

@@ -21,7 +21,7 @@ namespace FlexNyx.Gameplay.Realm
         public bool HasShield => shield > 0f;
     }
 
-    public class GreyShot { public Vector3 pos, dir; public float left; public bool on; public Grey from; public object view; }
+    public class GreyShot { public Vector3 pos, dir; public float left; public bool on; public Grey from; public object view; public bool back; }
 
     /// <summary>
     /// The Greys' rules: they patrol, notice you, keep their distance, use cover, and every shot is announced: they stop and their gun glows
@@ -173,13 +173,13 @@ namespace FlexNyx.Gameplay.Realm
         {
             Vector3 at = g.pos + Dir(g.yaw) * 0.7f + Vector3.up * 1.15f, d = me - at; float off = 0.035f * d.magnitude; d.x += R(-off, off); d.y += R(-off, off) * 0.5f; d.z += R(-off, off);
             GreyShot s = null; foreach (var q in shots) if (!q.on) { s = q; break; } if (s == null) { if (shots.Count >= 26) return; shots.Add(s = new GreyShot()); }
-            s.on = true; s.pos = at; s.dir = d.normalized * k.bolt; s.left = 2.4f; s.from = g; Shot(g);
+            s.on = true; s.back = false; s.pos = at; s.dir = d.normalized * k.bolt; s.left = 2.4f; s.from = g; Shot(g);
         }
 
         /// <summary>A pink shot from something else of theirs (a drone).</summary>
         public void Fire(Vector3 at, Vector3 dir, float speed)
         {
-            GreyShot s = null; foreach (var q in shots) if (!q.on) { s = q; break; } if (s == null) { if (shots.Count >= 26) return; shots.Add(s = new GreyShot()); } s.on = true; s.pos = at; s.dir = dir.normalized * speed; s.left = 3f; s.from = null;
+            GreyShot s = null; foreach (var q in shots) if (!q.on) { s = q; break; } if (s == null) { if (shots.Count >= 26) return; shots.Add(s = new GreyShot()); } s.on = true; s.back = false; s.pos = at; s.dir = dir.normalized * speed; s.left = 3f; s.from = null;
         }
 
         /// <summary>How well the gun that is hitting eats shields.</summary>

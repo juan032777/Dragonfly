@@ -51,10 +51,7 @@ namespace FlexNyx.Gameplay.Realm
         void Build_(Secret s)
         {
             s.root = new GameObject("Gun secret " + s.i).transform; s.root.SetParent(transform, false); var st = new GameObject("Stone").transform; st.SetParent(s.root, false); st.SetPositionAndRotation(s.stone, Quaternion.Euler(0f, s.yaw, 0f)); Part("SecretStone", st, Vector3.zero, s.side ? 0.85f : 1.1f);
-            // The gun's picture, from the same little icons as the gun button.
-            int g = GI(s.gun); Rect uv = g >= 104 ? new Rect(0f, 0f, 1f, 1f) : g >= 100 ? new Rect((g - 100) * 0.25f, 0f, 0.25f, 1f) : new Rect(g % 4 * 0.25f, g < 4 ? 0.5f : 0f, 0.25f, 0.5f); var tex = Resources.Load<Texture2D>(g >= 104 ? "Realm/GunIcons3" : g >= 100 ? "Realm/GunIcons2" : "Realm/FightIcons");
-            var m = new Mesh { name = "Picture", vertices = new[] { new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f), new Vector3(0.5f, 0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f) }, uv = new[] { new Vector2(uv.xMin, uv.yMin), new Vector2(uv.xMax, uv.yMin), new Vector2(uv.xMax, uv.yMax), new Vector2(uv.xMin, uv.yMax) }, colors = new[] { Color.white, Color.white, Color.white, Color.white }, triangles = new[] { 0, 2, 1, 0, 3, 2 } }; m.RecalculateBounds();
-            s.pic = new Material(Shader.Find("Sprites/Default")) { mainTexture = tex }; var p = Piece("Picture", m, s.pic); p.SetParent(st, false); float k = s.side ? 0.85f : 1.1f; p.localPosition = new Vector3(0f, 1.42f * k, -0.30f * k); p.localScale = Vector3.one * 0.98f * k;
+            { float k = s.side ? 0.85f : 1.1f; Picture(s.gun, st, new Vector3(0f, 1.42f * k, -0.30f * k), 0f, 0.98f * k, out s.pic); }
             s.thing = new GameObject("Thing").transform; s.thing.SetParent(s.root, false); s.thing.position = s.at; float face = s.kind == Riddle.Eye ? 0f : s.yaw; s.thing.rotation = Quaternion.Euler(0f, face, 0f);
             switch (s.kind)
             {
@@ -195,7 +192,7 @@ namespace FlexNyx.Gameplay.Realm
             if (loan == null) return; var l = loan; loan = null; loanRest = 1.5f; if (arms.slot[l.slot] != l.gun) return; int now = arms.Using; arms.Use(0); arms.slot[l.slot] = l.was; arms.ammo[l.slot] = l.rounds; if (now != l.slot + 1) arms.Use(now); else if (l.use > 0 && arms.slot[l.use - 1] != Gun.None && arms.ammo[l.use - 1] > 0) arms.Use(l.use); GunChanged();
         }
         static string Hint(Secret s) => s.kind == Riddle.Honey ? "Honey that grows back. Hold FIRE on it" : s.kind == Riddle.Rock ? "A cracked rock. Blow it up!" : s.kind == Riddle.Sunken ? "Something is down there. Shoot a bubble at it" : s.kind == Riddle.Machine ? "A dead alien machine. Give it a jolt" : s.kind == Riddle.Eye ? "Something is watching from far away" : "Shoot a bubble at the flower";
-        static string Where(Gun g) => g == Gun.Acorn ? "The owls in the Giant Tree have one" : g == Gun.Bubble ? "The big frog in the bog has one" : g == Gun.Storm ? "Make friends with the thunderbird" : g == Gun.GreyLance ? "The sniper in the tower has one" : "Nyx will bring you one";
+        static string Where(Gun g) => g == Gun.Acorn ? "The owls in the Giant Tree have one" : g == Gun.Bubble ? "The big frog in the bog has one" : g == Gun.Storm ? "Make friends with the thunderbird" : g == Gun.GreyLance ? "The sniper in the tower has one" : g == Gun.Comet ? "One lies by the castle in the Jungle Canopy" : g == Gun.GreyBlaster ? "Beaten aliens drop these" : g == Gun.GreyRifle ? "The big aliens at the camps drop these" : "Nyx will bring you one";
 
         // For the picture tour.
         void SecretGo(int i) { var s = secrets.Find(q => q.i == i); if (s == null) return; s.state = 0; save.gunFinds &= ~(1 << i); Vector3 p = s.stone + Quaternion.Euler(0f, s.yaw, 0f) * new Vector3(0.5f, 0.6f, -5f); StandAt(p, s.yaw); if (!s.level) land.Update(p, true); Debug.Log($"[Tour] note secret {i} stone {s.stone} at {s.at} yaw {s.yaw:0}"); }

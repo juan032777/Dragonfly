@@ -109,7 +109,7 @@ namespace FlexNyx.Gameplay.Realm
         bool guideOn; Vector3 guideAt; string guideName = ""; int guideIcon = -1; LevelSpot guideLevel;
         /// <summary>icon: 0 to 7 a goal picture, -1 a plain pin.</summary>
         void Guide(Vector3 at, string name, int icon, LevelSpot l = null) { guideOn = true; guideAt = at; guideName = name; guideIcon = icon; guideLevel = l; fx.Play("Pop", 0.4f); }
-        void GuideMark(Vector2 p, float r) { if (guideLevel != null) { TouchHud.Disc(p.x, p.y, r + 3f, new Color(0.62f, 0.42f, 0.95f, 0.9f), Color.white); LevelIcon(p, r, guideLevel); return; } TouchHud.Disc(p.x, p.y, r, new Color(0.62f, 0.42f, 0.95f, 0.95f), Color.white); if (guideIcon >= 0) GoalIcon(guideIcon, p, r * 1.6f); else TouchHud.Disc(p.x, p.y, r * 0.36f, Color.white, Color.clear); }
+        void GuideMark(Vector2 p, float r) { if (guideLevel != null) { TouchHud.Disc(p.x, p.y, r + 3f, new Color(0.62f, 0.42f, 0.95f, 0.9f), Color.white); LevelIcon(p, r, guideLevel); return; } TouchHud.Disc(p.x, p.y, r, new Color(0.62f, 0.42f, 0.95f, 0.95f), Color.white); if (guideIcon >= RackIcon) Icon(GI(Gun.Hornet), p, r * 1.7f); else if (guideIcon >= 0) GoalIcon(guideIcon, p, r * 1.6f); else TouchHud.Disc(p.x, p.y, r * 0.36f, Color.white, Color.clear); }
         void StepGuide(float dt) { if (iconPop > 0f) iconPop -= dt; if (!guideOn || place != Place.Out) return; Vector3 d = guideAt - Me; d.y = 0f; if (d.magnitude < 13f) { guideOn = false; Toast("Here it is: " + guideName); fx.Play("Chime", 0.5f); } }
         void GuideSign(Vector3 me, float w, float h) { if (!guideOn || place != Place.Out) return; signIcon = -4; Sign(guideAt + Vector3.up * 3f, me, Color.white, -1, "", w, h, 13f); signIcon = -1; }
     }

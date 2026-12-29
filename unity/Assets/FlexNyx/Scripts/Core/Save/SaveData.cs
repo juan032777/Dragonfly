@@ -30,6 +30,7 @@ namespace FlexNyx.Save
         public string lullaby = "";         // the player's own hummed (or tapped) tune, as notes (new; no HTML equivalent). Empty = the original
         public Bag bag = new Bag();           // key items and treasures that travel between worlds (new; no HTML equivalent)
         public GunSave guns = new GunSave();  // found guns and their ammo: they go with him from world to world (new; no HTML equivalent)
+        public int moves;                     // moves Nyx has learned for good, from finishing levels (bits: 1 the Spin, 2 he has been told)
         public HubSave hub = new HubSave();   // Unity hub islands (new; no HTML equivalent)
         public List<RealmSave> realms = new List<RealmSave>();   // open-world realms (new; no HTML equivalent)
 
@@ -87,6 +88,7 @@ namespace FlexNyx.Save
         public bool note, shell, pearl, sawFalls, groveChest;            // the scratched note, the siren's shell, the Moon Pearl, and he has seen the waterfall
         public bool thunder, sawStorm, sawHunt, toldStone, stoneChest, softFlash; public int feathers, stones, heartPieces;      // the thunderbird has bowed to him, he has seen a storm, and storm feathers in the Bag
         public int gunsKnown; public bool gunGift; public int itemPick;     // guns ever found (bits), Nyx has given him the Spark Pistol, and which power-up is on the item button
+        public bool rackTold;                                // Nyx has told him about the weapon rack
         public int gunFinds, gunSeen;                        // secrets with a gun's picture: found and seen (bits)
         public int bigs;                                     // big adventures done, one bit each: see enum Big_ in RealmAdventure.cs
         public List<int> explored = new List<int>();         // the map page: 32 rows of 32 squares, one bit each

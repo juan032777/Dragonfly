@@ -27,6 +27,8 @@ namespace FlexNyx.Gameplay.Realm
         public Vector2 Steer { get; private set; }
         public Vector2 Look { get; private set; }     // degrees this frame: x turns, y tilts
         public bool Looking { get; private set; }
+        /// <summary>The Spin on a controller: D-pad left (-1) or right (1).</summary>
+        public int SpinDir;
         public bool Fire { get; private set; }
         public bool FirePressed { get; private set; }
         public bool Main { get; private set; }
@@ -62,7 +64,7 @@ namespace FlexNyx.Gameplay.Realm
         public void Swallow(float seconds) { swallow = Time.unscaledTime + seconds; foreach (var f in fingers.Values) f.role = Role.None; }
         public void Poll(float dt)
         {
-            float s = UiScale(); Steer = Look = Vector2.zero; Fire = FirePressed = Main = MainPressed = ActionPressed = PausePressed = Looking = StickOn = NyxPressed = SwapPressed = GunReleased = Beam = BeamPressed = TalkPressed = RestPressed = FrogPressed = BagPressed = ItemReleased = ThingPressed = false; bool item = false; bool gun = false; float real = Time.unscaledDeltaTime;
+            SpinDir = 0; float s = UiScale(); Steer = Look = Vector2.zero; Fire = FirePressed = Main = MainPressed = ActionPressed = PausePressed = Looking = StickOn = NyxPressed = SwapPressed = GunReleased = Beam = BeamPressed = TalkPressed = RestPressed = FrogPressed = BagPressed = ItemReleased = ThingPressed = false; bool item = false; bool gun = false; float real = Time.unscaledDeltaTime;
             foreach (var f in fingers.Values) f.seen = false;
             var ts = Touchscreen.current;
             if (ts != null) foreach (var t in ts.touches) { if (t.press.isPressed || t.press.wasPressedThisFrame) Touch(t.touchId.ReadValue(), t.position.ReadValue(), t.press.wasPressedThisFrame); }
@@ -92,7 +94,7 @@ namespace FlexNyx.Gameplay.Realm
                 if (pad.leftStick.ReadValue().sqrMagnitude > 0.1f || pad.rightStick.ReadValue().sqrMagnitude > 0.1f || pad.buttonSouth.isPressed || pad.buttonNorth.isPressed || pad.buttonWest.isPressed || pad.rightTrigger.isPressed || pad.startButton.isPressed) OnPad = true; if (fingers.Count > 0) OnPad = false;
                 Main |= pad.buttonSouth.isPressed; MainPressed |= pad.buttonSouth.wasPressedThisFrame; ActionPressed |= pad.buttonNorth.wasPressedThisFrame; PausePressed |= pad.startButton.wasPressedThisFrame;
             }
-            if (pad != null) { if (pad.rightShoulder.isPressed) { gun = true; GunAt = new Vector2(-1f, -1f); GunStick = pad.rightStick.ReadValue().sqrMagnitude > 0.2f ? pad.rightStick.ReadValue() : pad.leftStick.ReadValue(); } Beam |= pad.leftTrigger.isPressed; BeamPressed |= pad.leftTrigger.wasPressedThisFrame; NyxPressed |= pad.leftShoulder.wasPressedThisFrame; SwapPressed |= pad.dpad.up.wasPressedThisFrame; RestPressed |= pad.dpad.down.wasPressedThisFrame; ThingPressed |= pad.buttonEast.wasPressedThisFrame; }
+            if (pad != null) { if (pad.rightShoulder.isPressed) { gun = true; GunAt = new Vector2(-1f, -1f); GunStick = pad.rightStick.ReadValue().sqrMagnitude > 0.2f ? pad.rightStick.ReadValue() : pad.leftStick.ReadValue(); } Beam |= pad.leftTrigger.isPressed; BeamPressed |= pad.leftTrigger.wasPressedThisFrame; NyxPressed |= pad.leftShoulder.wasPressedThisFrame; SwapPressed |= pad.dpad.up.wasPressedThisFrame; RestPressed |= pad.dpad.down.wasPressedThisFrame; if (pad.dpad.left.wasPressedThisFrame) SpinDir = -1; if (pad.dpad.right.wasPressedThisFrame) SpinDir = 1; ThingPressed |= pad.buttonEast.wasPressedThisFrame; }
             var kb = Keyboard.current;
             if (kb != null)
             {
@@ -103,7 +105,7 @@ namespace FlexNyx.Gameplay.Realm
                 ActionPressed |= kb.lKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame; PausePressed |= kb.pKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame;
                 if (kb.rKey.isPressed) { gun = true; GunAt = new Vector2(-1f, -1f); GunStick = k; } Beam |= kb.tabKey.isPressed; BeamPressed |= kb.tabKey.wasPressedThisFrame; NyxPressed |= kb.nKey.wasPressedThisFrame; SwapPressed |= kb.xKey.wasPressedThisFrame; ThingPressed |= kb.tKey.wasPressedThisFrame; FrogPressed |= kb.slashKey.wasPressedThisFrame; item |= kb.semicolonKey.isPressed; RestPressed |= kb.hKey.wasPressedThisFrame && kb.shiftKey.isPressed;
             }
-            if (Time.unscaledTime < swallow) { foreach (var f in fingers.Values) if (f.role != Role.Stick) f.role = Role.None; Fire = FirePressed = Main = MainPressed = ActionPressed = NyxPressed = SwapPressed = Beam = BeamPressed = TalkPressed = RestPressed = FrogPressed = BagPressed = PausePressed = ThingPressed = false; gun = item = false; }
+            if (Time.unscaledTime < swallow) { foreach (var f in fingers.Values) if (f.role != Role.Stick) f.role = Role.None; Fire = FirePressed = Main = MainPressed = ActionPressed = NyxPressed = SwapPressed = Beam = BeamPressed = TalkPressed = RestPressed = FrogPressed = BagPressed = PausePressed = ThingPressed = false; gun = item = false; SpinDir = 0; }
             if (gun) { GunHeld = gunDown ? GunHeld + real : 0.0001f; } else if (gunDown) GunReleased = true; else GunHeld = 0f; gunDown = gun; if (item) ItemHeld = itemDown ? ItemHeld + real : 0.0001f; else if (itemDown) ItemReleased = true; else ItemHeld = 0f; itemDown = item;
         }
 
