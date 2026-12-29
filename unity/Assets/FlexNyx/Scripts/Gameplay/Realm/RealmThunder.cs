@@ -144,7 +144,7 @@ namespace FlexNyx.Gameplay.Realm
         Vector3 BirdLead(Vector3 at, bool foot) => BirdChest + (foot ? Vector3.zero : sim.Forward * sim.Speed) * (Vector3.Distance(at, BirdChest) / (62f + (foot ? 0f : sim.Speed)));
         void HitBird(float power, Vector3 at)
         {
-            int was = BirdPhase; birdHp -= power * (Infi ? 0.9f : 1f); if (!Infi && birdHp < BirdLife * 0.14f) birdHp = BirdLife * 0.14f; birdHurt = 0.09f; fx.Play("Ting", 0.35f, 0.2f, 0.05f); fx.Burst(at, new Color(1f, 0.82f, 0.4f), 6, 3f, 0.25f, 0.35f); if (birdHp <= 0f) { Beaten(); return; }
+            int was = BirdPhase; birdHp -= power * (Infi ? 0.9f : Mathf.Min(1f, bossK * GunInfo.BirdMost / GunInfo.BossMost)); if (!Infi && birdHp < BirdLife * 0.14f) birdHp = BirdLife * 0.14f; birdHurt = 0.09f; fx.Play("Ting", 0.35f, 0.2f, 0.05f); fx.Burst(at, new Color(1f, 0.82f, 0.4f), 6, 3f, 0.25f, 0.35f); if (birdHp <= 0f) { Beaten(); return; }
             if (BirdPhase != was && !(does == Does.Swoop && lunged)) { foreach (var l in warn) Fade(l, 0f, Warn); SetDo(Does.Hurt); birdRig?.Restart("Hit", 0.06f); fx.Play("BirdCry", 0.7f, 0.12f); shake = Mathf.Max(shake, 0.3f); nyxRig?.Face("Shout", 0.8f); fx.Burst(birdAt, new Color(1f, 0.78f, 0.3f), 40, 7f, 0.5f, 0.9f); }
         }
 

@@ -35,6 +35,15 @@ namespace FlexNyx.Gameplay.Realm
         void PageSix() { trailPage = 6; }
         void PageOff() { trailPage = 0; beachAsk = 5f; }
         void Hardness(int n) { Difficulty.Level = n; SetHearts(); }
+        void GunNow(int g) { Know((Gun)g); arms.slot[0] = (Gun)g; arms.ammo[0] = GunInfo.Of((Gun)g).most; arms.slot[1] = Gun.None; arms.Use(1); GunChanged(); }
+        /// <summary>Three soldiers in front of him to shoot at: 0 Scouts, 1 Troopers, 2 Shields.</summary>
+        void Targets(int k) { foreach (var g in greys.all.ToArray()) if (g.Alive && g.group == 77) HitGrey(g, 99f, Vector3.up, g.Chest, true); welcomeHere = true; save.welcomed = true; for (int i = -1; i <= 1; i++) { var q = Quaternion.Euler(0f, camYaw, 0f); var p = walk.Position + q * new Vector3(i * 2.6f, 0f, 11f); p.y = land.Height(p.x, p.z) + 0.2f; AddGrey((GreyKind)k, p, 77, 30f, false).yaw = camYaw + 180f; } }
+        void ToHornet() { var q = picks.Find(k => k.keep); if (q != null) { walk.Position = q.pos - Vector3.up; } for (int i = 0; i < 2; i++) { arms.slot[i] = Gun.None; } arms.Use(0); GunChanged(); }
+        void StarsNow() { EchoDo(Echo_.Dizzy); echoTrick = true; }
+        /// <summary>The Termite Queen lies on her back beside him.</summary>
+        void QueenStars() { queenX = SX + 260f; queenRound = 0; queenHp = QueenHpFull; QueenDo(Queen_.Stun); }
+        void ToRack() { Owned.known = 1022; arms.slot[0] = arms.slot[1] = Gun.None; arms.Use(0); GunChanged(); walk.Position = rackAt + Dir_(rackYaw) * 6f; walk.Yaw = camYaw = rackYaw + 180f; }
+        void GunNote() { Debug.Log($"[Tour] note gun {arms.Current} ammo {arms.Ammo} heat {gunHeat:0.00} alive {greys.Alive(77)}/{greys.Alive(WelcomeGroup)} known {Owned.known} echo {echoHp:0.0} round {denRound} queen {queenHp:0.0} {queen} ground {picks.FindAll(q => q.kind == PickKind.Ammo && !q.gone).Count}"); }
         void DenGo(int n) { film = null; glance = 0f; gloomStuck = true; if (!gm.map.solids.Contains(gm.gate)) gm.map.solids.Add(gm.gate); ShowEcho(GloomMap.Den0 + 650f, EchoPerch0); denRound = n; echoHp = DenLife; echoRest = 0.5f; swoopT = 1f; EchoDo(Echo_.Listen); }
         /// <summary>Shows for a moment where touching her hurts (red = body).</summary>
         void Balls() { int n = PlaceBalls(); float k = echoView.localScale.x * EchoSkin; for (int i = 0; i < n; i++) fx.Mote(SW(ballAt[i].x, ballAt[i].y, 0.2f), Vector3.zero, echoBalls[i].body ? new Color(1f, 0.2f, 0.2f) : new Color(1f, 0.9f, 0.2f), echoBalls[i].r * 4f * k, 0.4f); Debug.Log("[Tour] balls " + string.Join(" ", System.Array.ConvertAll(ballAt, b => $"{b.x - echoX:0},{b.y - echoH:0}"))); }
@@ -68,7 +77,7 @@ namespace FlexNyx.Gameplay.Realm
                     case "speed": Time.timeScale = F(1, 1f); break;
                     case "safe": noHurt = F(1) > 0f; break;
                     case "shot": ScreenCapture.CaptureScreenshot("Builds/shots/t_" + w[1] + ".png"); tripWait = 0.1f; break;
-                    case "note": Debug.Log($"[Tour] {string.Join(" ", w)} side {(sideOn ? SX : 0f):0},{(sideOn ? SH : 0f):0} me {Me} hearts {hearts} mode {mode} film {(film != null ? film.id : glance > 0f ? glanceId : "none")} song {songOn} echo {echo} {echoX:0},{echoH:0} round {denRound} safe {safeT:0.0}"); break;
+                    case "note": Debug.Log($"[Tour] {string.Join(" ", w)} side {(sideOn ? SX : 0f):0},{(sideOn ? SH : 0f):0} me {Me} hearts {hearts} mode {mode} film {(film != null ? film.id : glance > 0f ? glanceId : "none")} song {songOn} echo {echo} {echoX:0},{echoH:0} round {denRound} queen {queenHp:0.0} {queen} safe {safeT:0.0}"); break;
                     case "call": { var m = GetType().GetMethod(w[1], System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance); if (m == null) { Debug.LogWarning("[Tour] no " + w[1]); break; } var ps = m.GetParameters(); var a = new object[ps.Length]; for (int i = 0; i < a.Length; i++) a[i] = ps[i].ParameterType == typeof(float) ? F(2 + i) : ps[i].ParameterType == typeof(int) ? (int)F(2 + i) : ps[i].ParameterType == typeof(bool) ? F(2 + i) > 0f : ps[i].ParameterType == typeof(string) ? (2 + i < w.Length ? w[2 + i] : null) : ps[i].HasDefaultValue ? ps[i].DefaultValue : null; m.Invoke(this, a); break; }
                     case "set": { var f = GetType().GetField(w[1], System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance); if (f != null) f.SetValue(this, f.FieldType.IsEnum ? System.Enum.ToObject(f.FieldType, (int)F(2)) : f.FieldType == typeof(float) ? F(2) : f.FieldType == typeof(int) ? (int)F(2) : (object)(F(2) > 0f)); break; }
                     case "acorn": sm.acornX = TrailSideMap.PlateX - 40f; sm.acornH = 40f; acornV = 60f; break;

@@ -137,7 +137,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         void BeatCrab(BeachCrab c, Vector3 dir)
         {
-            if (c.s == Crab_.Out || c.s == Crab_.Away) return; c.s = Crab_.Out; c.t = 0f; dir.y = 0f; c.aim = dir.normalized * 4f; save.creatures++; fightT = 4f; CountHit(c, c.at); CountWin(c.at); if (JarOn) Longer(); AddSoul(c.at + Vector3.up * 0.8f, false, false); Moths(2, c.at + Vector3.up); fx.Play("Pop", 0.9f, 0.12f); fx.Play("Snap", 0.5f, 0.2f); fx.Burst(c.at + Vector3.up * 0.6f, new Color(1f, 0.7f, 0.5f), 20, 3.6f, 0.3f, 0.55f); sinceHeart++; if (hearts < maxHearts && sinceHeart >= 5) { sinceHeart = 0; Drop(PickKind.Heart, Gun.None, 0, c.at + Vector3.up * 0.8f); }
+            if (c.s == Crab_.Out || c.s == Crab_.Away) return; c.s = Crab_.Out; c.t = 0f; dir.y = 0f; c.aim = dir.normalized * 4f; save.creatures++; AmmoBit(c.at + Vector3.up); fightT = 4f; CountHit(c, c.at); CountWin(c.at); if (JarOn) Longer(); AddSoul(c.at + Vector3.up * 0.8f, false, false); Moths(2, c.at + Vector3.up); fx.Play("Pop", 0.9f, 0.12f); fx.Play("Snap", 0.5f, 0.2f); fx.Burst(c.at + Vector3.up * 0.6f, new Color(1f, 0.7f, 0.5f), 20, 3.6f, 0.3f, 0.55f); sinceHeart++; if (hearts < maxHearts && sinceHeart >= 5) { sinceHeart = 0; Drop(PickKind.Heart, Gun.None, 0, c.at + Vector3.up * 0.8f); }
         }
 
         // ---------------------------------------------------------------- sand

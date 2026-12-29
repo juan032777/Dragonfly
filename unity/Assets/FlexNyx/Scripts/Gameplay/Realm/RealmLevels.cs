@@ -26,13 +26,15 @@ namespace FlexNyx.Gameplay.Realm
         // ---------------------------------------------------------------- the first small fight
 
         /// <summary>Two Scouts wait at this place beside the path until he comes. Nothing else of the Greys shows up before they are beaten.</summary>
-        Vector3 FirstFight { get { if (firstFight.y < -900f) firstFight = OpenNear(-62f, -418f, 60f); return firstFight; } } Vector3 firstFight = Vector3.down * 999f; float doorsSoon = -1f; int doorsNext;
+        Vector3 FirstFight { get { if (firstFight.y < -900f) firstFight = OpenNear(-62f, -418f, 60f); return firstFight; } } Vector3 firstFight = Vector3.down * 999f; bool welcomeMore; float doorsSoon = -1f; int doorsNext;
         void Welcome(float dt, Vector3 me, bool there)
         {
             if (doorsSoon > 0f && place == Place.Out && !Talking && fightT <= 0f && there && (mode == Mode.Fly || walk.OnGround)) { doorsSoon -= dt; if (doorsSoon <= 0f) OpenDoorsScene(levels[doorsNext]); } if (save.welcomed) return; float d = Vector3.Distance(me, FirstFight);
-            if (!welcomeHere) { if (there && introDone && playT > 2.2f && !Talking && d < 105f) { welcomeHere = true; Vector3 to = (me - FirstFight).normalized, side = Vector3.Cross(Vector3.up, to); foreach (float s in new[] { -2.6f, 2.6f }) { var p = FirstFight + side * s; p.y = land.Height(p.x, p.z) + 0.3f; AddGrey(GreyKind.Scout, p, WelcomeGroup, 22f, false).yaw = Bearing(FirstFight, me); } } return; }
-            if (greys.Alive(WelcomeGroup) == 0) { save.welcomed = true; save.welcomedAt = save.runTime; GameState.Save(); fx.Play("LevelClear", 0.6f); Big("You beat them!"); Drop(PickKind.Heart, Gun.None, 0, FirstFight + Vector3.up * 1.5f); if (!doorIn.lit) { doorsNext = 0; doorsSoon = 1.2f; } }
-            else if (d > 170f) { welcomeHere = false; SendAway(WelcomeGroup); }
+            if (!welcomeHere) { if (there && introDone && playT > 2.2f && !Talking && d < 105f) { welcomeHere = true; Vector3 to = (me - FirstFight).normalized, side = Vector3.Cross(Vector3.up, to); foreach (float s in new[] { -2.6f, 2.6f }) { var p = FirstFight + side * s; p.y = land.Height(p.x, p.z) + 0.3f; AddGrey(GreyKind.Scout, p, WelcomeGroup, 22f, false).yaw = Bearing(FirstFight, me); } if (!Knows_(Gun.Hornet) && picks.Find(q => q.keep) == null) { var h = FirstFight + to * Mathf.Min(16f, Vector3.Distance(me, FirstFight) * 0.5f); h.y = land.Height(h.x, h.z) + 1f; Drop(PickKind.Gun, Gun.Hornet, GunInfo.Of(Gun.Hornet).load * 2, h).keep = true; } } return; }      // the first automatic lies on the way to the first fight
+            // With the Hornets in his hands two are over in a moment, so three more drop in, once.
+            if (greys.Alive(WelcomeGroup) == 0 && !welcomeMore && arms.Holds(Gun.Hornet)) { welcomeMore = true; Big("More of them!"); fx.Play("Alarm", 0.5f); Vector3 c = Vector3.MoveTowards(FirstFight, me, 2f); for (int i = 0; i < 3; i++) { float a = i * 2.1f + 0.4f; AddGrey(GreyKind.Scout, new Vector3(c.x + Mathf.Sin(a) * 6f, land.Height(c.x, c.z) + 13f + i * 2f, c.z + Mathf.Cos(a) * 6f), WelcomeGroup, 24f, true); } return; }
+            if (greys.Alive(WelcomeGroup) == 0) { welcomeMore = false; save.welcomed = true; save.welcomedAt = save.runTime; GameState.Save(); fx.Play("LevelClear", 0.6f); Big("You beat them!"); Drop(PickKind.Heart, Gun.None, 0, FirstFight + Vector3.up * 1.5f); if (!doorIn.lit) { doorsNext = 0; doorsSoon = 1.2f; } }
+            else if (d > 170f) { welcomeHere = welcomeMore = false; SendAway(WelcomeGroup); }
         }
 
         // ---------------------------------------------------------------- the doors open

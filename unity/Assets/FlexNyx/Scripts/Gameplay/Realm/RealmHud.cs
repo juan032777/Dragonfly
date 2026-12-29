@@ -41,8 +41,8 @@ namespace FlexNyx.Gameplay.Realm
 
         bool NyxShown => mode == Mode.Walk && slingNext == null && !Seated && nyxNext != Job.None; string tip; float tipT; Texture2D icons, ringTex;
         /// <summary>One of the 8 little pictures (Tools/art/icons_guns.py).</summary>
-        Texture2D icons2; static int GI(Gun g) => (int)g > 4 ? 95 + (int)g : (int)g;
-        void Icon(int i, Vector2 at, float size, float a = 1f) { if (i >= 100) { if (icons2 == null) icons2 = Resources.Load<Texture2D>("Realm/GunIcons2"); GUI.color = new Color(1f, 1f, 1f, a); GUI.DrawTextureWithTexCoords(new Rect(at.x - size / 2f, at.y - size / 2f, size, size), icons2, new Rect((i - 100) * 0.25f, 0f, 0.25f, 1f)); GUI.color = Color.white; return; } if (icons == null) return; GUI.color = new Color(1f, 1f, 1f, a); GUI.DrawTextureWithTexCoords(new Rect(at.x - size / 2f, at.y - size / 2f, size, size), icons, new Rect(i % 4 * 0.25f, i < 4 ? 0.5f : 0f, 0.25f, 0.5f)); GUI.color = Color.white; }
+        Texture2D icons2, icons3; static int GI(Gun g) => (int)g > 4 ? 95 + (int)g : (int)g;
+        void Icon(int i, Vector2 at, float size, float a = 1f) { if (i >= 104) { if (icons3 == null) icons3 = Resources.Load<Texture2D>("Realm/GunIcons3"); GUI.color = new Color(1f, 1f, 1f, a); GUI.DrawTexture(new Rect(at.x - size / 2f, at.y - size / 2f, size, size), icons3); GUI.color = Color.white; return; } if (i >= 100) { if (icons2 == null) icons2 = Resources.Load<Texture2D>("Realm/GunIcons2"); GUI.color = new Color(1f, 1f, 1f, a); GUI.DrawTextureWithTexCoords(new Rect(at.x - size / 2f, at.y - size / 2f, size, size), icons2, new Rect((i - 100) * 0.25f, 0f, 0.25f, 1f)); GUI.color = Color.white; return; } if (icons == null) return; GUI.color = new Color(1f, 1f, 1f, a); GUI.DrawTextureWithTexCoords(new Rect(at.x - size / 2f, at.y - size / 2f, size, size), icons, new Rect(i % 4 * 0.25f, i < 4 ? 0.5f : 0f, 0.25f, 0.5f)); GUI.color = Color.white; }
 
         /// <summary>The gun button, the ring of guns, SWAP, Nyx, and arrows to aliens you can't see who are about to shoot.</summary>
         void FightHud(float w, float h)
@@ -50,7 +50,7 @@ namespace FlexNyx.Gameplay.Realm
             if (arms.HasGun && !Seated)
             {
                 bool glow = arms.Refilled && !ringOpen; float pulse = glow ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f) : 0f; if (glow) TouchHud.Disc(GunAt.x, GunAt.y, GunR + 5f + 3f * pulse, new Color(0.3f, 0.9f, 1f, 0.35f + 0.3f * pulse), new Color(0.6f, 1f, 1f, 0.9f));
-                TouchHud.Disc(GunAt.x, GunAt.y, GunR, new Color(0.16f, 0.22f, 0.38f, 0.88f), new Color(1f, 1f, 1f, 0.95f)); Icon(GI(arms.Current), GunAt + Vector2.down * 3f, 50f); if (arms.Ammo >= 0) { button.fontSize = 15; Label(new Rect(GunAt.x - 30f, GunAt.y + 13f, 60f, 20f), arms.Ammo.ToString(), button, arms.Ammo <= 5 ? new Color(1f, 0.55f, 0.4f) : Color.white); }
+                TouchHud.Disc(GunAt.x, GunAt.y, GunR, new Color(0.16f, 0.22f, 0.38f, 0.88f), new Color(1f, 1f, 1f, 0.95f)); Icon(GI(arms.Current), GunAt + Vector2.down * 3f, 50f); if (arms.Ammo >= 0) { button.fontSize = 15; Label(new Rect(GunAt.x - 30f, GunAt.y + 13f, 60f, 20f), arms.Ammo.ToString(), button, arms.Ammo <= GunInfo.Of(arms.Current).load / 5 ? new Color(1f, 0.55f, 0.4f) : Color.white); }
             }
             if (ringOpen)
             {

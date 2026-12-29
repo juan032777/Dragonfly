@@ -75,7 +75,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 var g = s.what == 1 ? Gun.Comet : s.what == 0 ? Gun.Spark : arms.Holds(Gun.Comet) ? Gun.Spark : Gun.Comet; Drop(PickKind.Gun, g, GunInfo.Of(g).load * 2, P(0f, 1.5f));     // a gun you already hold turns into ammo for it
             }
-            if (s.what >= 2) { Drop(PickKind.Ammo, Gun.None, 0, P(1.6f, -0.5f)); Drop(PickKind.Heart, Gun.None, 0, P(-1.6f, -0.5f)); if (!arms.HasGun && s.what == 2) Drop(PickKind.Gun, Gun.Spark, 24, P(0f, 1.5f)); }
+            if (s.what >= 2) { Drop(PickKind.Ammo, Gun.None, 0, P(1.6f, -0.5f)); Drop(PickKind.Heart, Gun.None, 0, P(-1.6f, -0.5f)); if (!arms.HasGun && s.what == 2) Drop(PickKind.Gun, Gun.Spark, GunInfo.Of(Gun.Spark).load * 2, P(0f, 1.5f)); }
             if (s.once) { Destroy(s.view.gameObject); Destroy(s.beam.gameObject); supplies.Remove(s); } else { s.gone = true; s.back = 240f; s.view.gameObject.SetActive(false); s.beam.gameObject.SetActive(false); }
         }
 

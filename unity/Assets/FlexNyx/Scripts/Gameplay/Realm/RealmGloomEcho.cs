@@ -162,7 +162,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         void HitEcho(float power)
         {
-            if (echo != Echo_.Dizzy || echoHp <= 0f) return; echoHp -= power; echoHurt = 0.14f; fx.Play("Pop", 0.5f, 0.15f, 0.05f); fx.Burst(echoMark.pos + new Vector3(1.4f, Random.Range(-0.6f, 1.2f), Random.Range(-1.4f, 1.4f)), Gold, 8, 3f, 0.25f, 0.35f); if (echoHp > 0f) return;
+            if (echo != Echo_.Dizzy || echoHp <= 0f) return; echoHp -= power * bossK; echoHurt = 0.14f; fx.Play("Pop", 0.5f, 0.15f, 0.05f); fx.Burst(echoMark.pos + new Vector3(1.4f, Random.Range(-0.6f, 1.2f), Random.Range(-1.4f, 1.4f)), Gold, 8, 3f, 0.25f, 0.35f); if (echoHp > 0f) return;
             fx.Play("Star", 1f); shake = 1f; fx.Burst(echoMark.pos, Gold, 70, 7f, 0.45f, 1f); Moths(10, echoMark.pos); if (denRound >= 3) { Fill(Charge.Boss, null, echoMark.pos); FilmEchoSulks(); return; } denRound++; echoHp = DenLife; echoTrick = false; echoRest = 1.4f; echoSeek = echoSeekNext = false; swoopT = 1.2f; dustT = -1f; EchoDo(Echo_.Rise); fx.Play("Screech", 0.9f); shake = 0.9f; Big(denRound == 2 ? "Two more!" : "One more!"); if (hearts < maxHearts) Heal("A heart!"); if (denRound == 3) { Say("Flex", "Who turned off the light?"); Say("Nyx", "Listen to me. I'll hum where it is."); }
         }
 

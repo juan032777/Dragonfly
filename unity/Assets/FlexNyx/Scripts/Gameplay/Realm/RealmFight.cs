@@ -129,8 +129,8 @@ namespace FlexNyx.Gameplay.Realm
         bool toldShield; int sinceAmmo, sinceHeart;
         void Loot(Grey g)
         {
-            Moths(3, g.Chest); sinceAmmo++; sinceHeart++; bool ammo = arms.NeedsAmmo && (sinceAmmo >= 3 || Random.value < 0.35f), heart = hearts < maxHearts && (sinceHeart >= 4 || Random.value < 0.15f);
-            if (heart) { sinceHeart = 0; Drop(PickKind.Heart, Gun.None, 0, g.Chest); } else if (ammo) { sinceAmmo = 0; Drop(PickKind.Ammo, Gun.None, 0, g.Chest); }
+            Moths(3, g.Chest); sinceAmmo++; sinceHeart++; bool ammo = arms.NeedsAmmo, heart = hearts < maxHearts && (sinceHeart >= 4 || Random.value < 0.15f);
+            if (heart) { sinceHeart = 0; Drop(PickKind.Heart, Gun.None, 0, g.Chest); } if (ammo) { sinceAmmo = 0; Drop(PickKind.Ammo, Gun.None, 0, g.Chest); }
             if (g.armed && place != Place.Cave) LeaveGun(g.kind == GreyKind.Trooper ? Gun.GreyRifle : Gun.GreyBlaster, g.Chest);
         }
     }

@@ -29,11 +29,21 @@ namespace FlexNyx.Save
         public Lives lives = new Lives();
         public string lullaby = "";         // the player's own hummed (or tapped) tune, as notes (new; no HTML equivalent). Empty = the original
         public Bag bag = new Bag();           // key items and treasures that travel between worlds (new; no HTML equivalent)
+        public GunSave guns = new GunSave();  // found guns and their ammo: they go with him from world to world (new; no HTML equivalent)
         public HubSave hub = new HubSave();   // Unity hub islands (new; no HTML equivalent)
         public List<RealmSave> realms = new List<RealmSave>();   // open-world realms (new; no HTML equivalent)
 
         /// <summary>This realm's save, made the first time it is asked for.</summary>
         public RealmSave Realm(string id) { foreach (var r in realms) if (r.id == id) return r; var n = new RealmSave { id = id }; realms.Add(n); return n; }
+    }
+
+    /// <summary>Flex's found guns. The numbers are the enum Gun in RealmArms.cs: never change their order.</summary>
+    [Serializable]
+    public class GunSave
+    {
+        public int known;                                    // every kind ever found, one bit each
+        public int gun0 = -1, gun1 = -1, ammo0, ammo1;       // the two he carries, and what is in them
+        public bool moved;                                   // taken over from an older save, which kept them in the realm
     }
 
     /// <summary>One bag for the whole game. Key items are never lost or used up; every world and level can ask for them.</summary>

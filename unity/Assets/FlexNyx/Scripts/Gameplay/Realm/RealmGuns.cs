@@ -12,7 +12,7 @@ namespace FlexNyx.Gameplay.Realm
     public partial class RealmLevel
     {
         enum PickKind { Gun, Ammo, Heart, Stick }
-        class Pick { public PickKind kind; public Gun gun; public int ammo; public Vector3 pos; public Transform view; public Renderer post; public float t, back; public bool spot, carried, gone, rack; public Vector3 home; }
+        class Pick { public PickKind kind; public Gun gun; public int ammo; public Vector3 pos; public Transform view; public Renderer post; public float t, back; public bool spot, carried, gone, rack, keep; public Vector3 home; }
         readonly List<Pick> picks = new List<Pick>(); readonly RealmArms arms = new RealmArms(); PropSet guns; Material postMat; Mesh postMesh; Pick swapFor;
         /// <summary>Places a gun is always waiting while you don't have one like it.</summary>
         static readonly (Gun gun, float x, float z)[] GunSpots = { (Gun.Spark, -94f, -480f), (Gun.GreyBlaster, -40f, -408f), (Gun.Comet, 321f, 308f), (Gun.GreyRifle, -238f, -262f), (Gun.Spark, 320f, -180f) };
@@ -20,11 +20,11 @@ namespace FlexNyx.Gameplay.Realm
         void SetUpGuns()
         {
             guns = PropSet.Load("guns");
-            if (save.gun0 >= 0) arms.Take((Gun)save.gun0, save.ammo0, false); if (save.gun1 >= 0) arms.Take((Gun)save.gun1, save.ammo1, false); arms.Refilled = false;
+            var own = Owned; if (own.gun0 >= 0) arms.Take((Gun)own.gun0, own.ammo0, false); if (own.gun1 >= 0) arms.Take((Gun)own.gun1, own.ammo1, false); arms.Refilled = false;
             foreach (var s in GunSpots) { var p = Drop(PickKind.Gun, s.gun, GunInfo.Of(s.gun).load * 2, new Vector3(s.x, land.Height(s.x, s.z) + 1f, s.z)); p.spot = true; p.home = p.pos; }     // tall lights you can see from the air
             armWalk = new Arms(flexRig, tuning.flexHeight / CharacterRig.FlexBlenderHeight); armRide = new Arms(rider, tuning.nyxLength / CharacterRig.NyxBlenderLength * CharacterRig.FlexScaleOnNyx); GunChanged(false);
         }
-        void SaveGuns() { save.gun0 = (int)arms.slot[0]; save.gun1 = (int)arms.slot[1]; save.ammo0 = arms.ammo[0]; save.ammo1 = arms.ammo[1]; GameState.MarkDirty(); }
+        void SaveGuns() { var o = Owned; o.gun0 = (int)arms.slot[0]; o.gun1 = (int)arms.slot[1]; o.ammo0 = arms.ammo[0]; o.ammo1 = arms.ammo[1]; GameState.MarkDirty(); }
 
         /// <summary>An open tube, 1 high, for beams of light.</summary>
         static Mesh Tube(float r, int n)
@@ -38,14 +38,27 @@ namespace FlexNyx.Gameplay.Realm
         GameObject GunModel(Gun g, Transform parent, float scale)
         {
             var p = guns != null ? guns.Get(GunInfo.Of(g).model) : null; bool own = p == null; if (own) p = props.Get(GunInfo.Of(g).model); if (p == null) return null; var go = Instantiate(p, parent); go.name = GunInfo.Of(g).model; go.transform.localPosition = Vector3.zero; go.transform.localScale = p.transform.localScale * scale;
-            foreach (var r in go.GetComponentsInChildren<Renderer>()) { if (own) r.sharedMaterial = still; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; } return go;
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) { if (own) r.sharedMaterial = g == Gun.Hornet ? HornetLook(parent.name.StartsWith("Gun in")) : still; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; } if (g == Gun.Hornet) foreach (int s in new[] { 1, -1 }) { var wp = props.Get(s > 0 ? "HornetWingL" : "HornetWingR"); if (wp == null) continue; var hinge = new GameObject(s > 0 ? "Wing L" : "Wing R").transform; hinge.SetParent(go.transform, false); hinge.localPosition = new Vector3(0.034f * s, 0.205f, -0.030f); var wing = Instantiate(wp, hinge); wing.transform.localPosition = Vector3.zero; foreach (var r in wing.GetComponentsInChildren<Renderer>()) { r.sharedMaterial = HornetLook(false); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; } }
+            return go;
+        }
+        Material hornetMat, hornetHeld; Texture2D hornetPal; int hornetLit = 5; static readonly Color32[] Stripe = new Color32[2];
+        /// <summary>The Hornets in his hands have their own colours: the five stripes on the tail are the ammo.</summary>
+        Material HornetLook(bool held)
+        {
+            if (hornetMat == null) { Material M() { var m = new Material(Resources.Load<Shader>("Realm/RealmSuit")); m.SetFloat("_Lift", 0.22f); m.SetFloat("_Shine", 0.9f); return m; } hornetMat = M(); hornetMat.SetTexture("_BaseMap", Raw("HornetPalette", 64, 2, TextureFormat.RGBA32)); hornetHeld = M(); hornetHeld.SetTexture("_BaseMap", hornetPal = Raw("HornetPalette", 64, 2, TextureFormat.RGBA32)); hornetLit = 5; Stripe[0] = hornetPal.GetPixel(0, 0); Stripe[1] = hornetPal.GetPixel(0, 1); LightLoad(); }
+            return held ? hornetHeld : hornetMat;
+        }
+        /// <summary>One stripe for each fifth of a load; the tip goes dark first.</summary>
+        void LightLoad()
+        {
+            if (hornetPal == null) return; int i = arms.slot[0] == Gun.Hornet ? 0 : 1, lit = arms.slot[i] == Gun.Hornet ? Mathf.Min(5, Mathf.CeilToInt(arms.ammo[i] * 5f / GunInfo.Of(Gun.Hornet).load)) : 5; if (lit == hornetLit) return; hornetLit = lit; for (int k = 0; k < 5; k++) { bool on = k < lit; hornetPal.SetPixel(k, 0, on ? (Color)Stripe[0] : new Color(0.20f, 0.14f, 0.08f)); hornetPal.SetPixel(k, 1, on ? (Color)Stripe[1] : Color.black); } hornetPal.Apply(false);
         }
 
         Pick Drop(PickKind kind, Gun gun, int ammo, Vector3 at)
         {
             var p = new Pick { kind = kind, gun = gun, ammo = ammo, pos = at, view = new GameObject("Find " + kind).transform }; p.view.SetParent(transform, false);
-            if (kind == PickKind.Gun) GunModel(gun, p.view, 1.25f); else { var m = Spawn(kind == PickKind.Ammo ? "AmmoCell" : kind == PickKind.Heart ? "HeartGem" : "RottenLog", Vector3.zero, Quaternion.identity, kind == PickKind.Stick ? 0.28f : 1.25f, glowMat); if (m != null) m.transform.SetParent(p.view, false); }
-            Color c = kind == PickKind.Gun ? GunInfo.Of(gun).orange ? new Color(1f, 0.5f, 0.15f) : new Color(0.2f, 0.75f, 1f) : kind == PickKind.Heart ? new Color(1f, 0.25f, 0.4f) : new Color(0.3f, 0.8f, 0.9f); var b = Beam("Light", kind == PickKind.Gun ? 0.75f : 0.45f, kind == PickKind.Gun ? 16f : 3.2f, c * 0.75f, out p.post); b.SetParent(p.view, false); b.localPosition = Vector3.down * 0.7f;
+            if (kind == PickKind.Gun) { var m = GunModel(gun, p.view, 1.25f); if (m != null && GunInfo.Of(gun).pair) { m.transform.localPosition = Vector3.right * 0.24f; GunModel(gun, p.view, 1.25f).transform.localPosition = Vector3.left * 0.24f; } } else { var m = Spawn(kind == PickKind.Ammo ? "AmmoCell" : kind == PickKind.Heart ? "HeartGem" : "RottenLog", Vector3.zero, Quaternion.identity, kind == PickKind.Stick ? 0.28f : 1.25f, glowMat); if (m != null) m.transform.SetParent(p.view, false); }
+            Color c = kind == PickKind.Gun ? gun == Gun.Hornet ? new Color(0.75f, 0.45f, 0.06f) : GunInfo.Of(gun).orange ? new Color(1f, 0.5f, 0.15f) : new Color(0.2f, 0.75f, 1f) : kind == PickKind.Heart ? new Color(1f, 0.25f, 0.4f) : new Color(0.3f, 0.8f, 0.9f); var b = Beam("Light", kind == PickKind.Gun ? 0.75f : 0.45f, kind == PickKind.Gun ? 16f : 3.2f, c * 0.75f, out p.post); b.SetParent(p.view, false); b.localPosition = Vector3.down * 0.7f;
             picks.Add(p); p.view.position = at; return p;
         }
         void Remove(Pick p) { if (swapFor == p) swapFor = null; if (p.spot) { p.gone = true; p.carried = false; p.back = p.rack ? 1e9f : 60f; p.pos = p.home; p.view.gameObject.SetActive(false); return; } p.gone = true; Destroy(p.view.gameObject); picks.Remove(p); }
@@ -56,8 +69,9 @@ namespace FlexNyx.Gameplay.Realm
             for (int i = picks.Count - 1; i >= 0; i--)
             {
                 var p = picks[i]; if (p.gone) { p.back -= dt; if (p.back <= 0f && !arms.Holds(p.gun) && !p.rack && (p.home - Me).sqrMagnitude > 25f * 25f) { p.gone = false; p.ammo = GunInfo.Of(p.gun).load * 2; p.view.gameObject.SetActive(true); } continue; }
-                p.t += dt; if (p.carried) continue; if (p.kind == PickKind.Gun && !p.spot && p.t > 70f && (p.pos - me).sqrMagnitude > 900f) { Remove(p); continue; } float floor = Mathf.Max(solids.Floor(p.pos.x, p.pos.z, p.pos.y), 0f) + 0.95f; p.pos.y = Mathf.MoveTowards(p.pos.y, floor, 7f * dt); p.view.SetPositionAndRotation(p.pos + Vector3.up * Mathf.Sin(p.t * 2.2f) * 0.1f, Quaternion.Euler(0f, p.t * 70f, 0f)); float eye = Vector3.Distance(p.pos, cam.transform.position); p.post.enabled = !p.rack && eye < (p.spot ? 420f : 170f); if (p.spot) { float wide = Mathf.Max(0.42f, eye * 0.011f); p.post.sharedMaterial.SetFloat("_Power", Mathf.Lerp(0.35f, 1f, eye / 70f)); p.post.transform.localScale = new Vector3(wide, 60f, wide); }
-                if (!can || p.t < 0.35f) continue; float d = Vector3.Distance(p.pos, me); if (d > near) continue;
+                p.t += dt; if (p.carried) continue; if ((p.kind == PickKind.Gun || p.kind == PickKind.Ammo && !sideOn) && !p.spot && !p.keep && p.t > 70f && (p.pos - me).sqrMagnitude > 900f) { Remove(p); continue; } float floor = Mathf.Max(solids.Floor(p.pos.x, p.pos.z, p.pos.y), 0f) + 0.95f; p.pos.y = Mathf.MoveTowards(p.pos.y, floor, 7f * dt); p.view.SetPositionAndRotation(p.pos + Vector3.up * Mathf.Sin(p.t * 2.2f) * 0.1f, Quaternion.Euler(0f, p.t * 70f, 0f)); float eye = Vector3.Distance(p.pos, cam.transform.position); p.post.enabled = !p.rack && eye < (p.spot ? 420f : 170f); if (p.spot) { float wide = Mathf.Max(0.42f, eye * 0.011f); p.post.sharedMaterial.SetFloat("_Power", Mathf.Lerp(0.35f, 1f, eye / 70f)); p.post.transform.localScale = new Vector3(wide, 60f, wide); }
+                if (!can || p.t < 0.35f) continue; if (foot && !sideOn && p.kind == PickKind.Ammo && p.t > 0.6f && (p.pos - me).sqrMagnitude < 5.5f * 5.5f && arms.NeedsAmmo) p.pos = Vector3.MoveTowards(p.pos, me, 11f * dt);      // ammo comes to him
+                float d = Vector3.Distance(p.pos, me); if (d > near) continue;
                 if (d < reach) { if (Collect(p)) continue; } if (p.kind == PickKind.Gun && arms.Full && !arms.Holds(p.gun)) { if (swapFor == null || d < Vector3.Distance(swapFor.pos, me)) swapFor = p; }
             }
             if (input.SwapPressed && swapFor != null)
@@ -73,11 +87,11 @@ namespace FlexNyx.Gameplay.Realm
             switch (p.kind)
             {
                 case PickKind.Gun:
-                    Know(p.gun); bool had = arms.Holds(p.gun); if (!arms.Take(p.gun, p.ammo, true)) return false; Toast(had ? "More ammo: " + GunInfo.Of(p.gun).name : GunInfo.Of(p.gun).name + "!"); fx.Play("Reload", 0.9f); if (!had) { fx.Play("Chime", 0.6f); GunChanged(); if (!toldRing && Taught(4)) { toldRing = true; tip = "Tap the gun button for the next gun, hold it to pick"; tipT = 5f; } } break;
+                    bool first = p.gun == Gun.Hornet && !Knows_(p.gun); Know(p.gun); bool had = arms.Holds(p.gun); if (!arms.Take(p.gun, p.ammo, true)) return false; Toast(had ? "More ammo: " + GunInfo.Of(p.gun).name : GunInfo.Of(p.gun).name + "!"); fx.Play("Reload", 0.9f); if (!had) { fx.Play("Chime", 0.6f); GunChanged(); if (first) { Big("The Hornet!"); tip = "One for each hand. Hold FIRE!"; tipT = 5f; } else if (!toldRing && Taught(4)) { toldRing = true; tip = "Tap the gun button for the next gun, hold it to pick"; tipT = 5f; } } break;
                 case PickKind.Ammo: if (!arms.Reload()) return false; fx.Play("Reload", 0.8f); Toast("Ammo"); break;
                 case PickKind.Heart: if (hearts >= maxHearts) return false; Heal(null); break;
             }
-            fx.Burst(p.pos, new Color(0.7f, 1f, 1f), 12, 2.4f, 0.28f, 0.45f); SaveGuns(); Remove(p); return true;
+            fx.Burst(p.pos, new Color(0.7f, 1f, 1f), 12, 2.4f, 0.28f, 0.45f); LightLoad(); SaveGuns(); Remove(p); return true;
         }
         bool toldRing;
 
@@ -103,7 +117,7 @@ namespace FlexNyx.Gameplay.Realm
         void CloseRing() { ringOpen = false; ringPick = -1; Time.timeScale = 1f; }
         Vector2 RingAt(int i) { float a = (88f + i * 47f) * Mathf.Deg2Rad; return GunAt + new Vector2(Mathf.Cos(a), -Mathf.Sin(a)) * 92f; }
 
-        void GunChanged(bool loud = true) { if (loud) { fx.Play("GunFlip", 0.7f); flipT = 0.25f; } armWalk?.Show(this, arms.Current, arms.Second); armRide?.Show(this, arms.Current, arms.Second); SaveGuns(); }
+        void GunChanged(bool loud = true) { if (loud) { fx.Play("GunFlip", 0.7f); flipT = 0.25f; } LightLoad(); armWalk?.Show(this, arms.Current, arms.Second); armRide?.Show(this, arms.Current, arms.Second); SaveGuns(); }
 
         // ---------------------------------------------------------------- holding and aiming
 
@@ -113,7 +127,7 @@ namespace FlexNyx.Gameplay.Realm
         /// </summary>
         class Arms
         {
-            readonly CharacterRig rig; readonly float scale; readonly Transform spine, chest; readonly Transform[] up = new Transform[2], fore = new Transform[2], hand = new Transform[2], hold = new Transform[2]; readonly Gun[] held = { Gun.None, Gun.None }; readonly GameObject[] model = new GameObject[2]; readonly float[] pull = new float[2];
+            readonly CharacterRig rig; readonly float scale; readonly Transform spine, chest; readonly Transform[] up = new Transform[2], fore = new Transform[2], hand = new Transform[2], hold = new Transform[2]; readonly Gun[] held = { Gun.None, Gun.None }; readonly GameObject[] model = new GameObject[2]; readonly float[] pull = new float[2]; readonly Transform[] wings = new Transform[4];
             public Arms(CharacterRig rig, float scale)
             {
                 this.rig = rig; this.scale = scale; if (rig == null) return; spine = rig.Bone("spine"); chest = rig.Bone("chest");
@@ -122,10 +136,12 @@ namespace FlexNyx.Gameplay.Realm
             }
             public void Show(RealmLevel l, Gun g, Gun second)
             {
-                if (rig == null) return; for (int i = 0; i < 2; i++) { var w = i == 0 ? g : second; if (w == held[i]) continue; held[i] = w; if (model[i] != null) Destroy(model[i]); model[i] = w == Gun.Cannon || w == Gun.None ? null : l.GunModel(w, hold[i], 1f); if (model[i] != null) model[i].transform.localRotation = (l.guns.Get(GunInfo.Of(w).model) ?? l.props.Get(GunInfo.Of(w).model)).transform.localRotation; }
+                if (rig == null) return; for (int i = 0; i < 2; i++) { var w = i == 0 ? g : second; if (w == held[i]) continue; held[i] = w; if (model[i] != null) Destroy(model[i]); model[i] = w == Gun.Cannon || w == Gun.None ? null : l.GunModel(w, hold[i], 1f); if (model[i] != null) model[i].transform.localRotation = (l.guns.Get(GunInfo.Of(w).model) ?? l.props.Get(GunInfo.Of(w).model)).transform.localRotation; for (int k = 0; k < 2; k++) wings[i * 2 + k] = model[i] == null ? null : model[i].transform.Find(k == 0 ? "Wing L" : "Wing R"); }
             }
             public void Visible(bool on) { foreach (var h in hold) if (h != null) h.gameObject.SetActive(on); }
-            public void Kick(int i) => pull[i] = 1f;
+            public void Kick(int i, float hard = 1f) => pull[i] = hard;
+            /// <summary>The Hornets' wings: a blur while he shoots, still when not.</summary>
+            public void Buzz(bool on) { foreach (var q in wings) if (q != null) q.localRotation = on ? Quaternion.Euler(0f, 0f, Random.Range(-28f, 28f)) : Quaternion.identity; }
             /// <summary>Where a shot leaves: past the glove, or the end of the gun.</summary>
             public Vector3 Muzzle(int i, Vector3 aim, Vector3 or) => rig == null || hand[i] == null ? or : hand[i].position + aim * (scale * (held[i] == Gun.Cannon || held[i] == Gun.None ? 0.15f : GunInfo.Of(held[i]).big ? 0.95f : 0.55f));
 
@@ -143,7 +159,7 @@ namespace FlexNyx.Gameplay.Realm
             public void Pose(Vector3 body, Vector3 aim, float w, float twist, float kick, float flip)
             {
                 if (rig == null) return; if (Mathf.Abs(twist) > 0.1f) { var q = Quaternion.AngleAxis(twist * 0.5f, Vector3.up); if (spine != null) spine.rotation = q * spine.rotation; if (chest != null) chest.rotation = q * chest.rotation; }
-                Vector3 u = Vector3.up, side = Vector3.Cross(u, aim).normalized; for (int i = 0; i < 2; i++) pull[i] = Mathf.Max(0f, pull[i] - Time.deltaTime * 9f); bool big = held[0] != Gun.None && GunInfo.Of(held[0]).big;
+                Vector3 u = Vector3.up, side = Vector3.Cross(u, aim).normalized; for (int i = 0; i < 2; i++) pull[i] = Mathf.Max(0f, pull[i] - Time.deltaTime * 9f * Mathf.Max(1f, pull[i])); bool big = held[0] != Gun.None && GunInfo.Of(held[0]).big;
                 if (big)
                 {
                     // Both hands on it, always: across his chest while he moves, at the shoulder when he shoots.
@@ -163,7 +179,7 @@ namespace FlexNyx.Gameplay.Realm
             if (paused || sim == null || scene > 0f || glance > 0f) return; float flip = Mathf.Clamp01(flipT / 0.25f), dt = Time.deltaTime;
             bool foot = mode != Mode.Fly && mode != Mode.Landing; float yaw = foot ? bodyYaw : sim.Yaw, want = Aiming ? Mathf.Clamp(Mathf.DeltaAngle(yaw, Mathf.Atan2(aimDir.x, aimDir.z) * Mathf.Rad2Deg), -85f, 85f) : 0f; twistNow = Mathf.MoveTowards(twistNow, want, 700f * dt);
             Vector3 body = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward, aim = Vector3.Slerp(body, aimDir, 0.999f); float w = Mathf.SmoothStep(0f, 1f, aimBlend); armWalk.Visible(foot && flexShown && flexView.gameObject.activeSelf); armRide.Visible(!foot);
-            (foot ? armWalk : armRide).Pose(body, aim, w, twistNow, kick, flip);
+            (foot ? armWalk : armRide).Pose(body, aim, w, twistNow, kick, flip); if (arms.Pair) (foot ? armWalk : armRide).Buzz(Aiming && sinceShot < 0.15f);
             LineUpCamera();
         }
     }
