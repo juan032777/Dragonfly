@@ -25,7 +25,7 @@ namespace FlexNyx.Gameplay.Realm
 
         // ----------------------------------------------------------------
 
-        enum Cv { Come, Bite, Stuck, Free, Climb, Shadow, Plunge, Legs, Chase, Arch, Knot } const float RdCove = RdFall + 100f; static readonly Vector3 CoveO = RiverO + new Vector3(0f, 0f, 7000f); static Vector3 CV(float x, float y, float d) => CoveO + new Vector3(-x, y, -d);
+        enum Cv { Come, Bite, Stuck, Free, Climb, Shadow, Plunge, Legs, Chase, Arch, Knot, Home } const float RdCove = RdFall + 100f; static readonly Vector3 CoveO = RiverO + new Vector3(0f, 0f, 7000f); static Vector3 CV(float x, float y, float d) => CoveO + new Vector3(-x, y, -d);
         class CvProp { public float s, loop; public Transform t; public Vector3 at; } readonly List<CvProp> cvProps = new List<CvProp>(); class CvFeather { public Transform t; public float x, y, d; public bool on, hit; } readonly List<CvFeather> cvFeathers = new List<CvFeather>(); readonly VTarget[] glows = new VTarget[6]; readonly bool[] glowGone = new bool[6];
         GameObject coveRoot; Transform coveLines, cvRock, cvArch, cvCrab, cvFish, cvLeaf; bool coveOn, cvBitten, cvSpun; Cv cvState; int cvRound, cvDone, cvStabs; float cvT, cvS, cvV, cvSide = 1f, cvBack, cvArchS, cvRockS, cvPurpleT; Vector2 cvAim; Vector3 cvAt; Quaternion cvTurn = Quaternion.identity;
 
@@ -44,13 +44,13 @@ namespace FlexNyx.Gameplay.Realm
         void StartCove(int round)
         {
             if (coveRoot == null) BuildCove(); LeaveFall(); riverRoot.SetActive(false); coveRoot.SetActive(true); coveOn = true; cvLoose = false; cvRound = round; rvFrom = RdCove + round * 10f; cvS = 0f; cvV = CvSpeed; cvBack = 0f; rvP = new Vector2(0f, 5f); rvV = Vector2.zero; rdK = 0f; spinT = 9f; ClearVolley(); for (int i = 0; i < 6; i++) { int k = i; glows[i] = Target_(() => GlowHit(k)); glowGone[i] = false; } foreach (var f in cvFeathers) { f.on = false; f.t.gameObject.SetActive(false); }
-            heron.SetParent(coveRoot.transform, true); heron.localScale = Vector3.one; heron.gameObject.SetActive(true); heronRig?.Play("Fly", 0f); cvRock.gameObject.SetActive(false); cvArch.gameObject.SetActive(false); cvCrab?.gameObject.SetActive(round > 1); cvFish?.gameObject.SetActive(round > 2); cvLeaf?.gameObject.SetActive(false); Wild(Purple_, "Croak"); var b = BabyOf(Purple_); b.root.SetParent(coveRoot.transform, false); b.root.localScale = Vector3.one * 1.6f; cvAt = CV(0f, 14f, -14f); cvTurn = Quaternion.Euler(0f, 180f, 0f); NewRound(); fx.PlayMusic("Thunderbird", 0.6f); camPos = CV(0f, 7f, -8.8f); CoveCamera(99f); CoveLook();
+            heron.SetParent(coveRoot.transform, true); heron.localScale = Vector3.one; heron.gameObject.SetActive(true); heronRig?.Play("Fly", 0f); cvRock.gameObject.SetActive(false); cvArch.gameObject.SetActive(false); cvCrab?.gameObject.SetActive(round > 1); cvFish?.gameObject.SetActive(round > 2); cvLeaf?.gameObject.SetActive(false); if (round < 4) { Wild(Purple_, "Croak"); var b = BabyOf(Purple_); b.root.SetParent(coveRoot.transform, false); b.root.localScale = Vector3.one * 1.6f; } else { cvLoose = true; if (OnBack(Purple_) == null) SeatBaby(Purple_, true); cvFish?.gameObject.SetActive(false); } cvAt = CV(0f, 14f, -14f); cvTurn = Quaternion.Euler(0f, 180f, 0f); NewRound(); if (round < 4) fx.PlayMusic("Thunderbird", 0.6f); camPos = CV(0f, 7f, -8.8f); CoveCamera(99f); CoveLook();
         }
-        void NewRound() { cvDone = 0; cvSide = 1f; for (int i = 0; i < 6; i++) glowGone[i] = false; Go(cvRound == 1 ? Cv.Come : cvRound == 2 ? Cv.Climb : Cv.Chase); Big(cvRound == 1 ? "The giant heron!" : cvRound == 2 ? "He's up in the sun!" : "He's right behind you!"); if (cvRound == 1) { tip = "SPIN when he stabs"; tipT = 6f; } }
+        void NewRound() { cvDone = 0; cvSide = 1f; for (int i = 0; i < 6; i++) glowGone[i] = false; Go(cvRound == 1 ? Cv.Come : cvRound == 2 ? Cv.Climb : cvRound == 3 ? Cv.Chase : Cv.Home); if (cvRound > 3) return; Big(cvRound == 1 ? "The giant heron!" : cvRound == 2 ? "He's up in the sun!" : "He's right behind you!"); if (cvRound == 1) { tip = "SPIN when he stabs"; tipT = 6f; } }
         void LeaveCove() { if (!coveOn) return; coveOn = false; cvBack = 0f; if (coveRoot != null) { heron.gameObject.SetActive(false); heron.localScale = Vector3.one; heron.SetParent(riverRoot.transform, true); coveRoot.SetActive(false); } var b = babies_[Purple_]; if (b != null && b.seat < 0) { b.root.SetParent(transform, false); b.root.gameObject.SetActive(false); } }
         void Go(Cv s) { cvState = s; cvT = 0f; cvStabs = 0; cvBitten = cvSpun = false; }
         /// <summary>What the line under the hearts says here.</summary>
-        string CoveLine => $"Crab Cove   Round {Mathf.Clamp(cvRound, 1, 3)} of 3";
+        string CoveLine => cvState == Cv.Home ? "The way home" : $"Crab Cove   Round {Mathf.Clamp(cvRound, 1, 3)} of 3";
 
         // ---------------------------------------------------------------- the flight
 
@@ -63,7 +63,7 @@ namespace FlexNyx.Gameplay.Realm
         bool CoveMoves(float dt)
         {
             CoveLook(); rvT += dt; cvT += dt; if (calmT > 0f) calmT -= dt; if (shake > 0f) shake -= dt; Vector2 st = rvAuto ? CovePilot() : input.Steer; bool bot_ = rvAuto && cvState == Cv.Bite && cvStabs >= Stabs - 1 && cvT > CvPull + (Stabs - 1) * CvStab + 0.55f; StepSpin(dt, st.x, input.MainPressed || bot_); if (cvBack > 0.5f) st.x = -st.x; bool dive = st.y < -0.72f && rvP.y > CvLow + 0.6f; Vector2 want = new Vector2(st.x * CvSide, dive ? -CvDive : st.y * CvUp); rvV = Vector2.MoveTowards(rvV, want, 58f * dt); rvP += rvV * dt; rvP.x = Mathf.Clamp(rvP.x + SpinPush * dt, -CvRoom, CvRoom); rvP.y = Mathf.Clamp(rvP.y, CvLow, CvHigh); if (Spinning) safeT = Mathf.Max(safeT, 0.05f);
-            float go = cvState == Cv.Stuck || cvState == Cv.Legs || cvState == Cv.Knot ? 0f : CvSpeed; cvV = Mathf.MoveTowards(cvV, go, 40f * dt); cvS += cvV * dt; PlaceCove(); Vector3 me = CV(rvP.x, rvP.y, 0f); sim.Position = me; sim.Yaw = 180f + rvV.x * 1.4f; sim.Speed = cvV; float still_ = 1f - cvV / CvSpeed; nyxView.SetPositionAndRotation(me + Vector3.up * (0.35f * hicBump + 0.25f * still_ * Mathf.Sin(rvT * 2.4f)), Quaternion.Euler(-rvV.y * (dive ? 3f : 1.9f) - 6f * hicBump, sim.Yaw, -rvV.x * 2.5f + SpinAngle)); nyxRig?.Play(dive ? "Dive" : still_ > 0.6f ? "Hover" : Spinning || Mathf.Abs(rvV.y) > 3f ? "Fly" : "Glide", 0.2f, Spinning ? 2f : 1.2f); rider?.Play("Ride", 0.12f);
+            float go = cvState == Cv.Stuck || cvState == Cv.Legs || cvState == Cv.Knot ? 0f : cvState == Cv.Home ? 15f : CvSpeed; cvV = Mathf.MoveTowards(cvV, go, 40f * dt); cvS += cvV * dt; PlaceCove(); Vector3 me = CV(rvP.x, rvP.y, 0f); sim.Position = me; sim.Yaw = 180f + rvV.x * 1.4f; sim.Speed = cvV; float still_ = 1f - cvV / CvSpeed; nyxView.SetPositionAndRotation(me + Vector3.up * (0.35f * hicBump + 0.25f * still_ * Mathf.Sin(rvT * 2.4f)), Quaternion.Euler(-rvV.y * (dive ? 3f : 1.9f) - 6f * hicBump, sim.Yaw, -rvV.x * 2.5f + SpinAngle)); nyxRig?.Play(dive ? "Dive" : still_ > 0.6f ? "Hover" : Spinning || Mathf.Abs(rvV.y) > 3f ? "Fly" : "Glide", 0.2f, Spinning ? 2f : 1.2f); rider?.Play("Ride", 0.12f);
             if (rvP.y < 1.9f && cvV > 8f && Mathf.Repeat(rvT, 0.05f) < dt) fx.Mote(CV(rvP.x + Random.Range(-1.2f, 1.2f), 0.15f, -1f), new Vector3(Random.Range(-1f, 1f), 2.6f, 6f), Color.white, 0.45f, 0.5f); if ((rvSound -= dt) <= 0f) { rvSound = 1.9f; fx.Play("Surf", 0.22f, 0.15f); }
             StepVolley(dt, cvBack > 0.5f ? CV(rvP.x, rvP.y, -14f) : CV(rvP.x, rvP.y * 0.9f + 0.4f, 40f)); StepHeronFight(dt, me); if (!coveOn || inBlack != null || film != null) return true; StepCvFeathers(dt, me); if (!coveOn || inBlack != null) return true;
             float danger = cvState == Cv.Bite ? Mathf.Repeat(cvT - CvPull, CvStab) > 0.1f ? 0.4f : 9f : cvState == Cv.Shadow ? CvTrack + CvLock - cvT : cvState == Cv.Chase ? 0.8f : 9f; StepBabies(dt, st.x, danger, dive); CoveCamera(dt); return true;
@@ -138,6 +138,7 @@ namespace FlexNyx.Gameplay.Realm
                     if (!cvSpun && d <= 0f) { cvSpun = true; bool ok = Mathf.Abs(rvP.x - cvArchX) < 8.6f * size - 0.4f && rvP.y < (a == 3 ? 4.4f : 16f * size); if (!ok && !Spinning && safeT <= 0f && !noHurt) { RvNip(me); if (!coveOn || inBlack != null) return; } else { fx.Play("Whoosh", 1f); fx.Burst(me, Gold, 26, 7f, 0.4f, 0.6f); } }
                     if (d > -9f) break; cvDone++; if (cvDone < ArchSize.Length) { Go(Cv.Chase); break; } Go(Cv.Knot); cvArchS = cvS - 13f; fx.Play("Crack", 1f); fx.Play("Boing", 1f); fx.Sing("Pop", 1f, 0.5f); shake = 1f; heronRig?.Play("Knot", 0.1f); Say("Nyx", "He's in a KNOT!"); tip = "One last Volley!"; tipT = 5f; break;
                 }
+                case Cv.Home: StepHome(dt); break;
                 case Cv.Knot: { cvArchS = Mathf.Max(cvArchS, cvS - 14f); HeronTo(CV(cvArchX, 4.6f + 0.2f * Mathf.Sin(cvT * 5f), cvArchS - cvS + 1.5f), on, 12f, dt); Glows(cvT > 1f); if (AllGone && volley.Count == 0) FilmCroak(); break; }
             }
         }
@@ -178,7 +179,7 @@ namespace FlexNyx.Gameplay.Realm
             } }; film.step(0f, 0f);
         }
         Vector3 p5;
-        /// <summary>The way home comes next (part 6).</summary>
-        void AfterHeron() { fx.Play("LevelClear", 0.9f); Through(StepOutOfRiver); }
+        /// <summary>The way home (part 6, RealmHomeward.cs).</summary>
+        void AfterHeron() { heron.localScale = Vector3.one; EnterRiverAt(RdCove + 40f, false); }
     }
 }

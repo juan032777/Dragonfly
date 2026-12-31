@@ -12,7 +12,7 @@ namespace FlexNyx.Gameplay.Realm
     /// </summary>
     public partial class RealmLevel
     {
-        const int Fox = 0, Elder = 1, Granny = 2, Trick = 3, Sprout = 4, SirenWho = 5; static readonly string[] FolkNames = { "", "Kibbler", "Auntie Sea Moss", "Yippee", "Little Sprout", "" }; static readonly float[] FolkTall = { 1.75f, 1.32f, 1.43f, 1.12f, 0.82f, 2.1f };
+        const int Fox = 0, Elder = 1, Granny = 2, Trick = 3, Sprout = 4, SirenWho = 5; static readonly string[] FolkNames = { "", "Kibbler", "Mama Cocha", "Yippee", "Little Sprout", "" }; static readonly float[] FolkTall = { 1.75f, 1.32f, 1.43f, 1.12f, 0.82f, 2.1f };
         class Person { public int who, line; public Transform root; public CharacterRig rig; public Vector3 pos, home; public float yaw, t; public bool told; public void Place() { root.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f)); } }
         Material nightSuit, veil; Vector3 FolkSpot => Spot3(map.night.folk); readonly List<Person> folk = new List<Person>(); Lamp folkLamp;
 
@@ -48,11 +48,11 @@ namespace FlexNyx.Gameplay.Realm
 
         static readonly string[][] FolkTalk =
         {
-            new[] { "Kibbler|Sit, sit. Not on that one, that one's Auntie Sea Moss's.", "Kibbler|I know every old story in this forest. Come back whenever you like. I never sleep. At my age you're afraid you'll miss something." },
+            new[] { "Kibbler|Sit, sit. Not on that one, that one's Mama Cocha's.", "Kibbler|I know every old story in this forest. Come back whenever you like. I never sleep. At my age you're afraid you'll miss something." },
             new[] { "Kibbler|My grandfather built a stone bridge under Ceibah's cliffs, down by the lake. There is no river under it.", "Kibbler|People laughed. But my grandfather was not a stupid man.", "Flex|He built a bridge over nothing?", "Kibbler|That's what I said. And he said: 'You'll see.'" },
             new[] { "Kibbler|The moths and the fireflies made a deal long ago. Moths for the day, fireflies for the night. So it's never completely dark here.", "Nyx|That's beautiful.", "Kibbler|It was the fireflies who lost the coin toss." },
-            new[] { "Auntie Sea Moss|Look at you, all bones! You should eat something, baby.", "Auntie Sea Moss|You look tired, baby. Sea moss.", "Auntie Sea Moss|My grandma swore she heard a waterfall out there. We looked for it every single day. Never found a drop.", "Nyx|Somebody must have seen it.", "Auntie Sea Moss|Nobody. But she heard it, and my grandma's ears were THIS big." },
-            new[] { "Auntie Sea Moss|If a little fellow with an acorn on his head runs off with your things, that's my nephew. Just catch him. He likes it.", "Flex|He likes being caught?", "Auntie Sea Moss|Nobody ever plays with him, baby." },
+            new[] { "Mama Cocha|Look at you, all bones! You should eat something, baby.", "Mama Cocha|You look tired, baby. Sea moss.", "Mama Cocha|My grandma swore she heard a waterfall out there. We looked for it every single day. Never found a drop.", "Nyx|Somebody must have seen it.", "Mama Cocha|Nobody. But she heard it, and my grandma's ears were THIS big." },
+            new[] { "Mama Cocha|If a little fellow with an acorn on his head runs off with your things, that's my nephew. Just catch him. He likes it.", "Flex|He likes being caught?", "Mama Cocha|Nobody ever plays with him, baby." },
             new[] { "Little Sprout|Look! LOOK! I caught one! My very first one!", "Little Sprout|Do you think he's mad at me?", "Nyx|I think he likes the ride.", "Little Sprout|I'm letting him go tomorrow. Or when I'm a hundred." },
             new[] { "Little Sprout|Are you a real knight?", "Flex|Yes.", "Little Sprout|Is she a real dragon?", "Nyx|DragonFLY. And yes.", "Little Sprout|I'm a real sprout." },
         };
@@ -70,14 +70,14 @@ namespace FlexNyx.Gameplay.Realm
             {
                 // Shy: they run off when somebody walks up, and come back if he keeps still.
                 if (!hiding && far < 14f && fightT <= 0f) { hiding = true; shyT = 0f; stillT = 0f; fx.Play("Pop", 0.6f, 0.2f); if (!toldShy && !Talking) { toldShy = true; Say("Flex", "Did those mushrooms just run away?"); Say("Nyx", "They're shy! Stand still, by their light. Let them come to you."); } }
-                if (hiding) { shyT += dt; stillT = foot && far < 11f && walk.Velocity.magnitude < 0.4f && !input.Fire ? stillT + dt : 0f; if (far > 26f && shyT > 3f) hiding = false; if (stillT > 3.2f && shyT > 3f) { hiding = false; save.folkFriend = true; GameState.Save(); fx.Play("Chime", 0.7f); Say("Kibbler", "Hm. He stands still. Greys never stand still."); Say("Auntie Sea Moss", "Then he's welcome. Come, baby, come into the light."); } }
+                if (hiding) { shyT += dt; stillT = foot && far < 11f && walk.Velocity.magnitude < 0.4f && !input.Fire ? stillT + dt : 0f; if (far > 26f && shyT > 3f) hiding = false; if (stillT > 3.2f && shyT > 3f) { hiding = false; save.folkFriend = true; GameState.Save(); fx.Play("Chime", 0.7f); Say("Kibbler", "Hm. He stands still. Greys never stand still."); Say("Mama Cocha", "Then he's welcome. Come, baby, come into the light."); } }
             }
             foreach (var p in folk)
             {
                 p.t += dt; float d = Vector3.Distance(p.pos, me); Vector3 want = p.home; if (hiding) { Vector3 away = p.home - me; away.y = 0f; want = p.home + (away.sqrMagnitude > 0.1f ? away.normalized : Vector3.forward) * 9f; } Vector3 go = want - p.pos; go.y = 0f; bool speaking = sayT > 0f && saying.who == FolkNames[p.who];
                 if (go.magnitude > 0.35f && Stroll(ref p.pos, go, Mathf.Min(go.magnitude, (hiding ? 6.2f : 2.2f) * dt), out var went)) { p.yaw = Mathf.MoveTowardsAngle(p.yaw, Mathf.Atan2(went.x, went.z) * Mathf.Rad2Deg, 540f * dt); p.rig?.Play(hiding ? "Run" : "Walk", 0.15f, hiding ? 1.3f : 1.2f); }
                 else { float look = d < 13f ? Bearing(p.pos, me) : Bearing(p.pos, FolkSpot); p.yaw = Mathf.MoveTowardsAngle(p.yaw, look, 220f * dt); if (p.rig != null) { if (speaking) p.rig.Play("Talk", 0.15f); else if (Mathf.Repeat(p.t + p.who * 3.1f, 13f) < 1.9f && !hiding) p.rig.Play("Laugh", 0.2f); else p.rig.Play("Idle", 0.2f); } }
-                p.Place(); if (d > 5.5f && p.told && !Talking) p.told = false; if (!save.folkFriend || !foot || d > 2.9f || p.told || Talking || fightT > 0f) continue; if (p.who == Granny && bowlSeen && !bowlAsked) { bowlAsked = p.told = true; Say("Auntie Sea Moss", "You look tired, baby. Sea moss."); Say("Flex", "Who's the bowl for?"); Say("Auntie Sea Moss", "An old friend, baby."); continue; } PersonTalks(p);
+                p.Place(); if (d > 5.5f && p.told && !Talking) p.told = false; if (!save.folkFriend || !foot || d > 2.9f || p.told || Talking || fightT > 0f) continue; if (p.who == Granny && bowlSeen && !bowlAsked) { bowlAsked = p.told = true; Say("Mama Cocha", "You look tired, baby. Sea moss."); Say("Flex", "Who's the bowl for?"); Say("Mama Cocha", "An old friend, baby."); continue; } PersonTalks(p);
             }
         }
 

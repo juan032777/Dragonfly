@@ -13,10 +13,10 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>The time of day a scene plays at (seconds of the clock of the day), or less than 0 = the real one.</summary>
         float sceneClock = -1f; const float DuskAt = 1122f, MoonAt = 1500f;
         /// <summary>After the results page of level 1 or 2: the scene, then he stands at the doors again.</summary>
-        void AfterLevel(int level) { Vector3 at = Me; float yaw = walk.Yaw; Through(() => { DropLoad(); Hush(); if (level == 1) FilmHunters(at, yaw); else FilmCrash(at, yaw); }); }
+        void AfterLevel(int level) { Vector3 at = Me; float yaw = walk.Yaw; Through(() => { DropLoad(); Hush(); if (level == 1) FilmHunters(at, yaw); else if (level == 2) FilmCrash(at, yaw); else FilmOwlShadow(at, yaw); }); }
         void SceneOver(GameObject set, Vector3 at, float yaw, int level)
         {
-            filmFlash = 0f; Through(() => { sceneClock = -1f; if (set != null) Destroy(set); shadow.gameObject.SetActive(true); nyxView.localScale = Vector3.one; StandAt(at, yaw); land.Update(at, true); if (level == 1) trailAsk = 4f; else beachAsk = 4f; fx.PlayMusic(RealmMusic, 2f); });
+            filmFlash = 0f; Through(() => { sceneClock = -1f; if (set != null) Destroy(set); shadow.gameObject.SetActive(true); nyxView.localScale = Vector3.one; StandAt(at, yaw); land.Update(at, true); if (level == 1) trailAsk = 4f; else beachAsk = bogAsk = 4f; fx.PlayMusic(RealmMusic, 2f); });
         }
         void SceneOn(float clock, float time) { sceneClock = clock; glance = glanceLong = time + 1f; glanceWords = ""; glanceThen = null; shadow.gameObject.SetActive(false); mode = Mode.Walk; rider?.SetVisible(false); flexView.gameObject.SetActive(true); flexRig?.SetVisible(true); while (beasts.Count > 0) { var b = beasts[0]; if (b.nest != null) b.nest.here = false; Forget(b); } }
         /// <summary>A shot in a scene: upright the picture is narrow, so the camera stands further back.</summary>

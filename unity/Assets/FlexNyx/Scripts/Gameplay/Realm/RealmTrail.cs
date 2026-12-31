@@ -55,7 +55,7 @@ namespace FlexNyx.Gameplay.Realm
             return best;
         }
         /// <summary>A marker on the screen that points to the open doors, until level 1 is beaten.</summary>
-        void DoorSign(Vector3 me, float w, float h) { if (TrailBeaten && StoryIsDoors && Vector3.Distance(me, beachIn.at) < 75f) { StorySign(beachIn.Spot(0f, 6f, 0f), me, w, h); return; } if (doorIn == null || !doorIn.lit || TrailBeaten || Vector3.Distance(me, doorIn.at) > 75f) return; if (StoryIsDoors) StorySign(doorIn.Spot(0f, 6f, 0f), me, w, h); else { signIcon = -3; Sign(doorIn.Spot(0f, 6f, 0f), me, Color.white, -1, "", w, h, 7f); signIcon = -1; } }
+        void DoorSign(Vector3 me, float w, float h) { if (TrailBeaten && StoryIsDoors && Vector3.Distance(me, StoryLevel.doors.at) < 75f) { StorySign(StoryLevel.doors.Spot(0f, 6f, 0f), me, w, h); return; } if (doorIn == null || !doorIn.lit || TrailBeaten || Vector3.Distance(me, doorIn.at) > 75f) return; if (StoryIsDoors) StorySign(doorIn.Spot(0f, 6f, 0f), me, w, h); else { signIcon = -3; Sign(doorIn.Spot(0f, 6f, 0f), me, Color.white, -1, "", w, h, 7f); signIcon = -1; } }
         bool toldDoor1;
         /// <summary>In the open world: the doors swing open when you come close, and you walk through.</summary>
         void StepTrailDoors(float dt, Vector3 me)
