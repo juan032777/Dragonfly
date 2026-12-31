@@ -63,6 +63,7 @@ for s_ in(-1,1):
     c0=E0+V((s_*2.95,10.15,-4.62)); ax=V((s_*.86,.50,.30)).normalized(); ay=V((-s_*.50,.86,.05)).normalized(); nf=V((0,0,-1)); N_=18
     lens=lambda L,H_,off:[c0+ax*(L*math.cos(q*math.tau/N_))+ay*(H_*math.sin(q*math.tau/N_)*(abs(math.sin(q*math.tau/N_))**.25)*(1 if math.sin(q*math.tau/N_)<0 else .62))+nf*off for q in range(N_)]
     for L,H_,off,m in((1.42,.62,.0,'red'),(.80,.46,.05,'core'),(.115,.60,.10,'slit')): P=lens(L,H_,off); [b.tri(c0+nf*off,P[q],P[(q+1)%N_],m) for q in range(N_)]
+    PL=[c0+V((s_*.9,.1,.35))+ax*(3.1*math.cos(q*math.tau/14))+ay*(1.9*math.sin(q*math.tau/14)) for q in range(14)]; [b.tri(c0+V((s_*.9,.1,.35)),PL[q],PL[(q+1)%14],'l0') for q in range(14)]
     p=c0; halo(p.x,p.y,p.z-1.0,3.2,'#ff1a08',.42,1.8); lamp(p.x*.5,6.2,12.5,70,'#ff2010',.5)
     # frill at the cheek
     root=E0+V((s_*5.6,9.0,2.6)); tips=[root+V((s_*math.cos(a)*L,math.sin(a)*L,1.5)) for a,L in((1.15,7.0),(.72,8.2),(.30,8.0),(-.12,6.8),(-.52,5.0))]
@@ -76,7 +77,7 @@ b.done(LM)
 # light from the dome on teeth and jaw, cold light of the storm from behind
 
 
-b=B(); [b.tri(E0+V((0,10,3.4)),E0+V((math.cos(q*math.tau/16)*7.4,10+math.sin(q*math.tau/16)*3.9,3.4)),E0+V((math.cos((q+1)*math.tau/16)*7.4,10+math.sin((q+1)*math.tau/16)*3.9,3.4)),'l0') for q in range(16)]; b.done(LM)
+b=B(); [b.tri(E0+V((0,12.1,3.4)),E0+V((math.cos(q*math.tau/16)*7.6,12.1+math.sin(q*math.tau/16)*4.3,3.4)),E0+V((math.cos((q+1)*math.tau/16)*7.6,12.1+math.sin((q+1)*math.tau/16)*4.3,3.4)),'l0') for q in range(16)]; b.done(LM)
 # the body, loop after loop in the dark
 b=B()
 def coil(P,r0,r1):
