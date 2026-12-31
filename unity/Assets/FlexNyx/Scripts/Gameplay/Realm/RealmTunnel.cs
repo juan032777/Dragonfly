@@ -45,7 +45,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>The sea is gone, the wave stands far out: down to the door.</summary>
         void StartCellar()
         {
-            waveS = Wave_.Door; waveT = waveSound = 0f; PlaceSea(6.5f); PlaceFront(640f, 1f); StandAt(BP(FlagSpot), 250f); fx.PlayMusic("HollowEscape", 0.4f); fx.Play("Boom", 0.8f); shake = 0.6f; Say("Nyx", "Look! A door opened down in the court!"); Say("Flex", "You won't fit through that."); Say("Nyx", "I'll fly round. Go!"); tip = "Down to the door in the court!"; tipT = 6f;
+            waveS = Wave_.Door; waveT = waveSound = 0f; PlaceSea(6.5f); PlaceFront(640f, 1f); StandAt(BP(FlagSpot), 250f); fx.PlayMusic("HollowEscape", 0.4f); fx.Play("Boom", 0.8f); shake = 0.6f; Say("Nyx", "Look! A door opened down in the court!"); Say("Flex", "You won't fit through that."); Say("Nyx", "I'll fly around. Go!"); tip = "Down to the door in the court!"; tipT = 6f;
         }
         void StepCellar(float dt, bool foot)
         {
@@ -155,6 +155,6 @@ namespace FlexNyx.Gameplay.Realm
             if (s > TunnelRoute.RunLong - 3.5f) { tunnelDone = true; shake = 1.6f; fx.Play("Boom", 1f); fx.Play("Surf", 1f); fx.StopMusic(0.6f); save.beach |= BeachSplit; save.beach &= ~TunnelBits; GameState.Save(); Through(() => { LeaveTunnel(); glowLook = 1; LevelLooks.Wear(GloomLook, ""); EnterGloom(3); fx.Play("Boom", 0.8f); Toast("The rocks came down behind you"); }); }
         }
         /// <summary>All hearts gone.</summary>
-        void TunnelBack() { if (runOn) { StartWater(); Toast("Again, from the dome"); return; } ResetBeachLife(); StandAt(point.at, point.yaw); Toast("Try again from here"); }
+        void TunnelBack() { if (runOn) { StartWater(); Toast("Starting from the dome"); return; } ResetBeachLife(); StandAt(point.at, point.yaw); Toast("Try again from here"); }
     }
 }

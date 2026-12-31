@@ -90,7 +90,7 @@ namespace FlexNyx.Gameplay.Flying
             {
                 // The flying phase always starts at 70%: the on-foot phase took the rest. Dying here or in the chase restarts from here.
                 boss.HP = Mathf.RoundToInt(boss.Full * FlexNyx.Gameplay.OnFoot.DrakeGround.EndFraction);
-                if (BossChase.FromFoot) { BossChase.FromFoot = false; rules.Restore(BossChase.Lives, BossChase.Moths); readyFrames = 45; Toast("Nyx has you! Now take him on in the air!"); return; }
+                if (BossChase.FromFoot) { BossChase.FromFoot = false; rules.Restore(BossChase.Lives, BossChase.Moths); readyFrames = 45; Toast("Nyx caught you! Now take him on in the air!"); return; }
             }
             Toast(Drake ? "The Inferno Drake rises..." : "The Great Owl approaches...");
         }

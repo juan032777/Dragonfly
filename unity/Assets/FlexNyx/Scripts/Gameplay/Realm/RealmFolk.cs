@@ -50,9 +50,9 @@ namespace FlexNyx.Gameplay.Realm
         {
             new[] { "Kibbler|Sit, sit. Not on that one, that one's Auntie Sea Moss's.", "Kibbler|I know every old story in this forest. Come back whenever you like. I never sleep. At my age you're afraid you'll miss something." },
             new[] { "Kibbler|My grandfather built a stone bridge under Ceibah's cliffs, down by the lake. There is no river under it.", "Kibbler|People laughed. But my grandfather was not a stupid man.", "Flex|He built a bridge over nothing?", "Kibbler|That's what I said. And he said: 'You'll see.'" },
-            new[] { "Kibbler|The moths and the fireflies made a deal, long ago. One of them for the day, one of them for the night. So it's never quite dark here.", "Nyx|That's beautiful.", "Kibbler|It was the fireflies who lost the coin toss." },
-            new[] { "Auntie Sea Moss|Look at you, all bones! Well, all metal. You should eat something.", "Auntie Sea Moss|You look tired, baby. Sea moss.", "Auntie Sea Moss|My grandma swore she heard a waterfall out there. We looked for it every single day. Never found a drop.", "Nyx|Somebody must have seen it.", "Auntie Sea Moss|Nobody. But she heard it, and my grandma's ears were THIS big." },
-            new[] { "Auntie Sea Moss|If a little fellow with an acorn on his head runs off with your things, that's my nephew. Just catch him. He likes it.", "Flex|He likes being caught?", "Auntie Sea Moss|Nobody ever plays with him, dear." },
+            new[] { "Kibbler|The moths and the fireflies made a deal long ago. Moths for the day, fireflies for the night. So it's never completely dark here.", "Nyx|That's beautiful.", "Kibbler|It was the fireflies who lost the coin toss." },
+            new[] { "Auntie Sea Moss|Look at you, all bones! You should eat something, baby.", "Auntie Sea Moss|You look tired, baby. Sea moss.", "Auntie Sea Moss|My grandma swore she heard a waterfall out there. We looked for it every single day. Never found a drop.", "Nyx|Somebody must have seen it.", "Auntie Sea Moss|Nobody. But she heard it, and my grandma's ears were THIS big." },
+            new[] { "Auntie Sea Moss|If a little fellow with an acorn on his head runs off with your things, that's my nephew. Just catch him. He likes it.", "Flex|He likes being caught?", "Auntie Sea Moss|Nobody ever plays with him, baby." },
             new[] { "Little Sprout|Look! LOOK! I caught one! My very first one!", "Little Sprout|Do you think he's mad at me?", "Nyx|I think he likes the ride.", "Little Sprout|I'm letting him go tomorrow. Or when I'm a hundred." },
             new[] { "Little Sprout|Are you a real knight?", "Flex|Yes.", "Little Sprout|Is she a real dragon?", "Nyx|DragonFLY. And yes.", "Little Sprout|I'm a real sprout." },
         };
@@ -70,7 +70,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 // Shy: they run off when somebody walks up, and come back if he keeps still.
                 if (!hiding && far < 14f && fightT <= 0f) { hiding = true; shyT = 0f; stillT = 0f; fx.Play("Pop", 0.6f, 0.2f); if (!toldShy && !Talking) { toldShy = true; Say("Flex", "Did those mushrooms just run away?"); Say("Nyx", "They're shy! Stand still, by their light. Let them come to you."); } }
-                if (hiding) { shyT += dt; stillT = foot && far < 11f && walk.Velocity.magnitude < 0.4f && !input.Fire ? stillT + dt : 0f; if (far > 26f && shyT > 3f) hiding = false; if (stillT > 3.2f && shyT > 3f) { hiding = false; save.folkFriend = true; GameState.Save(); fx.Play("Chime", 0.7f); Say("Kibbler", "Hm. He stands still. Greys never stand still."); Say("Auntie Sea Moss", "Then he's welcome. Come, dear, come into the light."); } }
+                if (hiding) { shyT += dt; stillT = foot && far < 11f && walk.Velocity.magnitude < 0.4f && !input.Fire ? stillT + dt : 0f; if (far > 26f && shyT > 3f) hiding = false; if (stillT > 3.2f && shyT > 3f) { hiding = false; save.folkFriend = true; GameState.Save(); fx.Play("Chime", 0.7f); Say("Kibbler", "Hm. He stands still. Greys never stand still."); Say("Auntie Sea Moss", "Then he's welcome. Come, baby, come into the light."); } }
             }
             foreach (var p in folk)
             {

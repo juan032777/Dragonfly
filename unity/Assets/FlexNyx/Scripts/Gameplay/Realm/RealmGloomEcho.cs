@@ -137,7 +137,7 @@ namespace FlexNyx.Gameplay.Realm
             if (!hit) return; if (out_ != 0f && echo != Echo_.Swoop) { float to = SX + Mathf.Clamp(out_, -9f, 9f); if (!gm.Inside(to + Mathf.Sign(out_) * 12f, SH + 14f)) sf.X = to; if (sf.VX * out_ < 0f) sf.VX = 0f; } if (!stars) EchoHitsHim();
         }
         /// <summary>A heart, a push, and he blinks for two seconds.</summary>
-        void EchoHitsHim() { if (safeT > 0f || noHurt) return; float side = SX >= echoX ? 1f : -1f; if (gm.Inside(SX + side * 40f, SH + 14f)) side = -side; lostTo = echo == Echo_.Swoop ? "Echo's low flight" : echo == Echo_.Strike ? "Echo's dive" : "touching Echo"; SideHurt("Ouch! That was her", side * 1.5f, 330f); if (inBlack != null) return; safeT = Mathf.Max(safeT, EchoSafe); if (TellOnce(27)) { tip = "Don't touch her, wings neither!"; tipT = 4f; } }
+        void EchoHitsHim() { if (safeT > 0f || noHurt) return; float side = SX >= echoX ? 1f : -1f; if (gm.Inside(SX + side * 40f, SH + 14f)) side = -side; lostTo = echo == Echo_.Swoop ? "Echo's low flight" : echo == Echo_.Strike ? "Echo's dive" : "touching Echo"; SideHurt("Ouch! That was her", side * 1.5f, 330f); if (inBlack != null) return; safeT = Mathf.Max(safeT, EchoSafe); if (TellOnce(27)) { tip = "Don't touch her, not even her wings!"; tipT = 4f; } }
 
         // ---------------------------------------------------------------- her hall
 

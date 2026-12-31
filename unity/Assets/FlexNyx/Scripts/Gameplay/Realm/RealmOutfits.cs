@@ -31,7 +31,7 @@ namespace FlexNyx.Gameplay.Realm
                     if (outfitFlex) c.flexSkin = id; else c.nyxSkin = id; Outfits.DressAll(); fx.Play("Star", 0.6f); GameState.Save();
                 }
             }
-            if (outfitFlex && total < 2) { note.fontSize = 14; Plain(new Rect(x + 4f, y + 66f, w - 8f, 60f), "More armour for Flex waits in the secret places.", note, new Color(0.8f, 0.9f, 1f)); }
+            if (outfitFlex && total < 2) { note.fontSize = 14; Plain(new Rect(x + 4f, y + 66f, w - 8f, 60f), "More armor for Flex waits in the secret places.", note, new Color(0.8f, 0.9f, 1f)); }
             if (total > per) { var r = new Rect(x + w * 0.5f - 80f, y + rows * 58f + 2f, 160f, 34f); Box(r, new Color(0.3f, 0.38f, 0.5f), 17f); button.fontSize = 14; bool last = first + per >= total; Label(r, last ? "Back to the first" : "More", button, Color.white); if (Tap(r)) { outfitPage = last ? 0 : outfitPage + 1; fx.Play("Pop", 0.3f); } }
         }
     }

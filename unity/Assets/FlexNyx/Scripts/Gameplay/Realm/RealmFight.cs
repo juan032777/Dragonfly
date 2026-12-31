@@ -121,7 +121,7 @@ namespace FlexNyx.Gameplay.Realm
             fightT = 6f; { float far = Vector3.Distance(g.pos, Me); if (far > 30f) foreach (var q in greys.all) if (q.group == g.group) q.leash = Mathf.Max(q.leash, far + 6f); } CountHit(g, g.Chest); var r = greys.Hit(g, power, dir, pierce);
             switch (r)
             {
-                case RealmGreys.Result.Blocked: fx.Play("Ting", 0.6f, 0.08f, 0.06f); fx.Burst(at, new Color(1f, 0.6f, 0.9f), 6, 2.5f, 0.2f, 0.25f); if (!toldShield) { toldShield = true; tip = "His shield stops shots. Go round him, or send Nyx"; tipT = 4.5f; } break;
+                case RealmGreys.Result.Blocked: fx.Play("Ting", 0.6f, 0.08f, 0.06f); fx.Burst(at, new Color(1f, 0.6f, 0.9f), 6, 2.5f, 0.2f, 0.25f); if (!toldShield) { toldShield = true; tip = "His shield stops shots. Go around him, or send Nyx"; tipT = 4.5f; } break;
                 case RealmGreys.Result.ShieldBroken: fx.Play("Shatter", 0.9f); fx.Burst(at, new Color(1f, 0.5f, 0.85f), 30, 4f, 0.35f, 0.7f); break;
                 case RealmGreys.Result.Hurt: fx.Play("Armor", 0.45f, 0.1f, 0.05f); fx.Burst(at, new Color(0.8f, 1f, 1f), 6, 2.4f, 0.22f, 0.25f); break;
                 case RealmGreys.Result.Beaten: save.aliens++; CountWin(g.Chest); if (JarOn) Longer(); AddSoul(g.Chest + Vector3.up * 0.3f, true, false); fx.Play("Beamed", 0.8f, 0.06f); fx.Burst(g.Chest, BeamGreen, 26, 3f, 0.35f, 0.8f); Loot(g); break;

@@ -42,7 +42,7 @@ namespace FlexNyx.Gameplay.Realm
             if (!gloomOn) return; gloomOn = sideOn = false; ClearGloomMarks(); gloomRoot.gameObject.SetActive(false); lamps.Clear(); SideO = TrailRoute.O + new Vector3(600f, 0f, 0f); chats = null; chat = null; nyxView.gameObject.SetActive(true); nyxView.localScale = flexView.localScale = Vector3.one; climbPose?.Set(false, 0f); climbPose?.Hang(0f); shadow.gameObject.SetActive(true); cam.fieldOfView = Fov; sky.gameObject.SetActive(true); HideEcho(); Time.timeScale = 1f;
         }
         /// <summary>All hearts gone: back to the last lantern.</summary>
-        void GloomBack() { int from = point.side; EnterGloom(from); Toast(from == 8 ? "Again, from the hall" : from == 6 ? "Again, from her door" : from == 7 ? "Again, with the beat" : "From the lantern again"); }
+        void GloomBack() { int from = point.side; EnterGloom(from); Toast(from == 8 ? "Starting from the hall" : from == 6 ? "Starting from her door" : from == 7 ? "Again, with the beat" : "From the lantern again"); }
 
         // ---------------------------------------------------------------- the loop
 

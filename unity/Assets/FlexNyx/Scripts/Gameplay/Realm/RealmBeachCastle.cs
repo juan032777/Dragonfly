@@ -49,7 +49,7 @@ namespace FlexNyx.Gameplay.Realm
             if (sandCrack == null) return; sandOpen = shellGot = false; topT = 0f; shellPop = 0f; sandCrack.gameObject.SetActive(true); sandRubble.gameObject.SetActive(false); shellOne.gameObject.SetActive(true); shellOne.localScale = Vector3.one; solids.Remove(sandDeck); solids.Add(sandDeck); marks.Remove(sandMark);
             marks.Add(sandMark = new Mark { pos = BP(BeachRoute.InCastle(CrackAngle * Mathf.Deg2Rad, 16.1f, BeachRoute.Floor1)) + Vector3.up * 1.7f, r = 1.6f, inside = true, live = () => !sandOpen && Mathf.Abs(Me.y - BeachRoute.O.y - BeachRoute.CastleY - BeachRoute.Floor1) < 3f, hit = (p, d) => { sandOpen = true; solids.Remove(sandDeck); sandCrack.gameObject.SetActive(false); sandRubble.gameObject.SetActive(true); Vector3 at = sandMark.pos; fx.Play("Shatter", 1f); fx.Play("Crack", 0.9f); shake = 0.5f; for (int i = 0; i < 3; i++) fx.Burst(at + Random.insideUnitSphere, new Color(0.92f, 0.72f, 0.42f), 30, 6f, 0.45f, 0.9f); Smoke(at, Vector3.up, 2.6f, 1.2f); fx.Play("MothGold", 0.6f); } });
         }
-        void StartAtTop() { topLamp = true; topLight.gameObject.SetActive(true); ResetShell(true); point = new Point_ { at = BP(FlagSpot), yaw = 90f }; ResetBeachLife(); checkpoint = beachDry = point.at; StandAt(point.at, 60f); Toast("On from the flag"); }
+        void StartAtTop() { topLamp = true; topLight.gameObject.SetActive(true); ResetShell(true); point = new Point_ { at = BP(FlagSpot), yaw = 90f }; ResetBeachLife(); checkpoint = beachDry = point.at; StandAt(point.at, 60f); Toast("Starting from the flag"); }
 
         void StepCastle(float dt, Vector3 l, bool foot)
         {

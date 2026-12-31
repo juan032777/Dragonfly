@@ -56,10 +56,10 @@ namespace FlexNyx.Gameplay.Realm
             StepNests(dt, l, foot); StepSwingLook(dt); if (!foot || toss != null || swing >= 0) return;
             if (l.z < -3.9f) { route.minZ = -4.4f; Through(() => { LeaveInside(); Vector3 at = comeBack; at.y = land.Height(at.x, at.z); StandAt(at, comeYaw); land.Update(at, true); trailAsk = 4f; }); return; }
             // Falling: Nyx lifts him back to the last dry place. A few seconds, no heart.
-            if (l.z > 77f && l.z < 111f && l.y < TrailRoute.WaterY - 0.3f) { fx.Play("Whoosh", 0.8f); fx.Burst(TRP(new Vector3(l.x, TrailRoute.WaterY, l.z)), new Color(0.7f, 0.95f, 1f), 40, 5f, 0.4f, 0.8f); LiftBack("Splash! Nyx has you"); return; }
+            if (l.z > 77f && l.z < 111f && l.y < TrailRoute.WaterY - 0.3f) { fx.Play("Whoosh", 0.8f); fx.Burst(TRP(new Vector3(l.x, TrailRoute.WaterY, l.z)), new Color(0.7f, 0.95f, 1f), 40, 5f, 0.4f, 0.8f); LiftBack("Splash! Nyx caught you"); return; }
             // Standing in the shallow water at the edge: Nyx sets him back, at no cost.
             if (l.z > 77.4f && l.z < 111f && l.y < TrailRoute.WaterY + 0.45f && walk.OnGround) { fx.Play("Whoosh", 0.6f); fx.Burst(TRP(new Vector3(l.x, TrailRoute.WaterY, l.z)), new Color(0.7f, 0.95f, 1f), 24, 4f, 0.35f, 0.7f); DropLoad(); walk.Yaw = bodyYaw = dryYaw; StartRescue(lastDry); return; }
-            if (l.z > 177f && l.z < 245f && l.y < 8.5f) { fx.Play("Whoosh", 0.8f); LiftBack(TellOnce(9) ? "Let go when you swing forward" : "Nyx has you"); return; }
+            if (l.z > 177f && l.z < 245f && l.y < 8.5f) { fx.Play("Whoosh", 0.8f); LiftBack(TellOnce(9) ? "Let go when you swing forward" : "Nyx caught you"); return; }
             // Places you start from again.
             if (l.z > 112f && l.z < 124f && walk.OnGround && l.y < 14f) Save_(TrailRoute.OnWay(118f).x, TrailRoute.OnWay(118f).y, 118f); if (l.z > 162f && l.z < 176f && point.at.z < TRP(Vector3.forward * 165f).z) { Save_(0f, 13.4f, 168f); fx.Play("Chime", 0.9f); fx.Burst(TRP(new Vector3(-3.5f, 15.2f, 165f)), new Color(1f, 0.75f, 0.3f), 24, 3f, 0.35f, 0.9f); Toast("Lantern lit. You start from here now"); } if (l.z > 247f && walk.OnGround) Save_(0f, 14.6f, 249f);
             // Words, once each.

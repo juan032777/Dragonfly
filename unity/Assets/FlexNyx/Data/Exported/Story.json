@@ -56,7 +56,7 @@
           "art": "meet",
           "w": "earth",
           "sp": "FLEX",
-          "tx": "First time. Hopefully the last. I'm Flex. I need to find five lights before the Greys do."
+          "tx": "First time. Hopefully the last. I'm Flex. I need to find five hearts before the Greys do."
         },
         {
           "art": "ride",
@@ -108,7 +108,7 @@
           "w": "earth",
           "boss": "owl",
           "sp": "THE GREAT OWL",
-          "tx": "This tree has been empty for so long, little stranger. The light kept me company."
+          "tx": "This tree has been empty for so long, little stranger. The heart kept me company."
         },
         {
           "art": "talk",
@@ -122,7 +122,7 @@
           "w": "earth",
           "boss": "owl",
           "sp": "FLEX",
-          "tx": "No idea. But that light isn't yours. Let's go, Nyx!"
+          "tx": "No idea. But that heart isn't yours. Let's go, Nyx!"
         }
       ]
     },
@@ -140,7 +140,7 @@
           "w": "earth",
           "boss": "owl",
           "sp": "THE GREAT OWL",
-          "tx": "Forgive me. I was lonely. Another light fell toward the Fire Realm, and a dark ship followed it."
+          "tx": "Forgive me. I was lonely. Another heart fell toward the Fire Realm, and a dark ship followed it."
         },
         {
           "art": "off",
@@ -211,7 +211,7 @@
           "w": "fire",
           "boss": "drake",
           "sp": "THE INFERNO DRAKE",
-          "tx": "...Hm. Those lights answered to a Keeper once, little spark. And Keepers don't fall from the stars."
+          "tx": "...Hm. Those hearts answered to a Keeper once, little spark. And Keepers don't fall from the stars."
         },
         {
           "art": "face",
@@ -254,7 +254,7 @@
           "art": "off",
           "w": "water",
           "sp": "THE INFERNO DRAKE",
-          "tx": "The water. Another light sank into the deep sea. Take care, little Keeper."
+          "tx": "The water. Another heart sank into the deep sea. Take care, little Keeper."
         }
       ]
     },
@@ -288,7 +288,7 @@
           "art": "far",
           "w": "water",
           "sp": "FLEX",
-          "tx": "Nothing to talk about. There's a light down in the trench. Let's just find it."
+          "tx": "Nothing to talk about. There's a heart down in the trench. Let's just find it."
         }
       ]
     },
@@ -306,7 +306,7 @@
           "w": "water",
           "boss": "leviathan",
           "sp": "THE LEVIATHAN",
-          "tx": "Down here, no one ever sees me. With this light, they will."
+          "tx": "Down here, no one ever sees me. With this heart, they will."
         },
         {
           "art": "talk",
@@ -352,7 +352,7 @@
           "w": "water",
           "boss": "leviathan",
           "sp": "THE LEVIATHAN",
-          "tx": "The fourth light flew up into the frozen winds. The Tempest took it."
+          "tx": "The fourth heart flew up into the frozen winds. The Tempest took it."
         },
         {
           "art": "off",
@@ -457,7 +457,7 @@
           "w": "ice",
           "boss": "tempest",
           "sp": "THE TEMPEST",
-          "tx": "The last light never landed. The Greys caught it."
+          "tx": "The last heart never landed. The Greys caught it."
         },
         {
           "art": "off",
@@ -504,7 +504,7 @@
           "art": "far",
           "w": "galaxy",
           "sp": "FLEX",
-          "tx": "...Okay. Okay. Let's go get our light."
+          "tx": "...Okay. Okay. Let's go get our heart."
         }
       ]
     },
@@ -624,7 +624,7 @@
           "art": "alphafall",
           "w": "galaxy",
           "sp": "THE ALPHA GREY",
-          "tx": "You think we gather the light for ourselves? We only pay what is owed. THEY are the ones who hunger."
+          "tx": "You think we gather the hearts for ourselves? We only pay what is owed. THEY are the ones who hunger."
         },
         {
           "art": "alphafall",
@@ -671,7 +671,7 @@
           "art": "draconian",
           "w": "galaxy",
           "sp": "???",
-          "tx": "The Greys have failed. Then we will take the light ourselves."
+          "tx": "The Greys have failed. Then we will take the hearts ourselves."
         },
         {
           "art": "part2",

@@ -29,7 +29,7 @@ namespace FlexNyx.Gameplay.Realm
                 darkT += dt; int k = 0; foreach (var g in greys.all) if (g.group == HallGroup && g.Alive && k < helmetLamps.Count) helmetLamps[k++].pos = g.Chest + Vector3.up * 1.2f; for (int i = k; i < helmetLamps.Count; i++) helmetLamps[i].power = 0f; foreach (var h in helmets) if (h != null) h.transform.rotation = cam.transform.rotation; foreach (var q in shipLamps) if (q.pos.z - ShipO.z < 42f) q.power = darkT < 0.8f && Mathf.Repeat(darkT, 0.4f) < 0.12f ? 0.6f : 0.03f;
                 if (greys.Alive(HallGroup) == 0 || l.z > 44f) { hallDark = false; InsideLook(true); foreach (var h in helmets) if (h != null) Destroy(h.gameObject); helmets.Clear(); foreach (var q in helmetLamps) lamps.Remove(q); helmetLamps.Clear(); foreach (var q in shipLamps) q.power = 0.95f; fx.Play("Beam", 0.6f); Toast("The lights come back"); }
             }
-            if (powered >= 3) return; if (l.x < -5.5f && !toldPower) { toldPower = true; Say("Flex", "Three empty sockets."); Say("Nyx", "And three glowing cells lying about. Use the Tractor Beam. They'll come running, so keep one eye on the door."); Check(new Vector3(0f, 0f, 28f), 0f, ShipO); }
+            if (powered >= 3) return; if (l.x < -5.5f && !toldPower) { toldPower = true; Say("Flex", "Three empty sockets."); Say("Nyx", "And three glowing cells lying around. Use the Tractor Beam. They'll come running, so keep one eye on the door."); Check(new Vector3(0f, 0f, 28f), 0f, ShipO); }
             for (int i = looses.Count - 1; i >= 0; i--)
             {
                 var c = looses[i]; if (!IsCell(c)) continue; Cup to_ = null; foreach (var u in cups) if (!u.full && Vector3.Distance(u.pos, c.pos) < (c.flying ? 2.2f : 3.0f)) to_ = u; if (to_ == null) continue;

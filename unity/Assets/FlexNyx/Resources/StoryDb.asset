@@ -64,7 +64,7 @@ MonoBehaviour:
     - art: meet
       world: earth
       speaker: FLEX
-      text: First time. Hopefully the last. I'm Flex. I need to find five lights before the Greys do.
+      text: First time. Hopefully the last. I'm Flex. I need to find five hearts before the Greys do.
       bond: 0
     - art: ride
       world: intro
@@ -105,7 +105,7 @@ MonoBehaviour:
     - art: talk
       world: earth
       speaker: THE GREAT OWL
-      text: This tree has been empty for so long, little stranger. The light kept me company.
+      text: This tree has been empty for so long, little stranger. The heart kept me company.
       bond: 0
     - art: talk
       world: earth
@@ -115,7 +115,7 @@ MonoBehaviour:
     - art: face
       world: earth
       speaker: FLEX
-      text: No idea. But that light isn't yours. Let's go, Nyx!
+      text: No idea. But that heart isn't yours. Let's go, Nyx!
       bond: 0
   - id: after_e7
     title: The Forest Wakes
@@ -128,7 +128,7 @@ MonoBehaviour:
     - art: calm
       world: earth
       speaker: THE GREAT OWL
-      text: Forgive me. I was lonely. Another light fell toward the Fire Realm, and a dark ship followed it.
+      text: Forgive me. I was lonely. Another heart fell toward the Fire Realm, and a dark ship followed it.
       bond: 0
     - art: off
       world: fire
@@ -184,7 +184,7 @@ MonoBehaviour:
     - art: talk
       world: fire
       speaker: THE INFERNO DRAKE
-      text: ...Hm. Those lights answered to a Keeper once, little spark. And Keepers don't fall from the stars.
+      text: ...Hm. Those hearts answered to a Keeper once, little spark. And Keepers don't fall from the stars.
       bond: 0
     - art: face
       world: fire
@@ -217,7 +217,7 @@ MonoBehaviour:
     - art: off
       world: water
       speaker: THE INFERNO DRAKE
-      text: The water. Another light sank into the deep sea. Take care, little Keeper.
+      text: The water. Another heart sank into the deep sea. Take care, little Keeper.
       bond: 0
   - id: world_water
     title: 'Chapter 3: The Still Sea'
@@ -245,7 +245,7 @@ MonoBehaviour:
     - art: far
       world: water
       speaker: FLEX
-      text: Nothing to talk about. There's a light down in the trench. Let's just find it.
+      text: Nothing to talk about. There's a heart down in the trench. Let's just find it.
       bond: 0
   - id: before_w6
     title: The Leviathan
@@ -258,7 +258,7 @@ MonoBehaviour:
     - art: talk
       world: water
       speaker: THE LEVIATHAN
-      text: Down here, no one ever sees me. With this light, they will.
+      text: Down here, no one ever sees me. With this heart, they will.
       bond: 0
     - art: talk
       world: water
@@ -291,7 +291,7 @@ MonoBehaviour:
     - art: calm
       world: water
       speaker: THE LEVIATHAN
-      text: The fourth light flew up into the frozen winds. The Tempest took it.
+      text: The fourth heart flew up into the frozen winds. The Tempest took it.
       bond: 0
     - art: off
       world: ice
@@ -370,7 +370,7 @@ MonoBehaviour:
     - art: calm
       world: ice
       speaker: THE TEMPEST
-      text: The last light never landed. The Greys caught it.
+      text: The last heart never landed. The Greys caught it.
       bond: 0
     - art: off
       world: galaxy
@@ -408,7 +408,7 @@ MonoBehaviour:
     - art: far
       world: galaxy
       speaker: FLEX
-      text: ...Okay. Okay. Let's go get our light.
+      text: ...Okay. Okay. Let's go get our heart.
       bond: 0
   - id: before_g7
     title: Grey Commander
@@ -495,7 +495,7 @@ MonoBehaviour:
     - art: alphafall
       world: galaxy
       speaker: THE ALPHA GREY
-      text: You think we gather the light for ourselves? We only pay what is owed. THEY are the ones who hunger.
+      text: You think we gather the hearts for ourselves? We only pay what is owed. THEY are the ones who hunger.
       bond: 0
     - art: alphafall
       world: galaxy
@@ -535,7 +535,7 @@ MonoBehaviour:
     - art: draconian
       world: galaxy
       speaker: ???
-      text: The Greys have failed. Then we will take the light ourselves.
+      text: The Greys have failed. Then we will take the hearts ourselves.
       bond: 0
     - art: part2
       world: galaxy
