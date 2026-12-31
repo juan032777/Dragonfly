@@ -24,7 +24,7 @@ def shelf(b, a, c, deep=7.0):
     wob = lambda u, y: 1 + .06 * math.sin(u * T * 3 + .7) + .035 * math.sin(u * T * 5 + y * .7)
     sq = lambda u: 1 / max(abs(math.cos(u * T)), abs(math.sin(u * T))) ** .45
     def side(u, v): y = -deep * v; k = sq(u) * wob(u, y) * (1 + .10 * v + .02 * math.sin(y * 2.2 + u * T * 2)); return (math.cos(u * T) * a * k * .93, y, math.sin(u * T) * c * k * .93)
-    b.grid(side, 26, 7, lambda u, v, i, j: b.r.choice(['rock', 'rock2', 'rock3'] if (j % 3) else ['rock', 'rock', 'rtop2']), wrap=True, flip=True)
+    b.grid(side, 26, 7, lambda u, v, i, j: ('rock', 'rock2', 'rock2', 'rock', 'rock2', 'rock3', 'rock3')[j], wrap=True, flip=True)
     b.grid(lambda u, v: (math.cos(u * T) * a * sq(u) * wob(u, 0) * .93 * (.02 + .98 * v), 0, math.sin(u * T) * c * sq(u) * wob(u, 0) * .93 * (.02 + .98 * v)), 26, 4, lambda u, v, i, j: 'rtop' if j < 2 else b.r.choice(['rtop', 'rtop', 'rtop2']), wrap=True, flip=True)
     for i in range(26): u = (i + .5) / 26; k = sq(u) * wob(u, 0) * .93; b.lump((math.cos(u * T) * a * k, -.10, math.sin(u * T) * c * k), (.42, .16, .42), ['edge', 'edge', 'rtop'], 1, .15)
 SET = {'GullBody': (body, 1), 'GullWing': (wing, 2), 'SwimRing': (ring, 3), 'ShelfRock': (lambda b: shelf(b, 4, 4), 4), 'ShelfLong': (lambda b: shelf(b, 6, 3.2), 5)}

@@ -19,12 +19,12 @@ def shell(b):
     K = 3.0; nu, nv = 216, 14
     def p(u, v):
         k = u * K; c, r = whorl(k); a = -k * T; e = v * T; rib = 1 + (.085 if int(round(u * nu)) % 3 == 0 else -.02) * (.35 + .65 * max(0, math.cos(e))); g = 1 + .20 * math.exp(-(k / .03) ** 2); R = c + r * rib * g * math.cos(e); x = r * 1.24 * rib * g * math.sin(e) * (1 - .12 * math.cos(e)); return (x, math.sin(a) * R, math.cos(a) * R)
-    def col(u, v, i, j):          # flames like on a real nautilus: broad on the outer edge, pointed towards the sides
+    def col(u, v, i, j):          # broad stripes over the outer edge
         k = u * K; e = abs(((v + .5) % 1) - .5) * 2          # 0 = outer edge, 1 = inside
         if k < .045: return 'rim' if i % 2 else 'rim2'
-        q = (k * 9 + .55 * e) % 1; w = .60 * (1 - e * 1.05); n = int(k * 9 + .55 * e)
-        if q < w: return ('c' if n % 3 == 2 else 'b') + ('0' if i % 3 else '1')
-        return 'a0' if b.r.random() < .65 else 'a1'
+        q = (k * 9) % 1; n = int(k * 9)          # clean stripes with straight edges: the points of the flames came out as stairs
+        if q < .44 and e < .74: return ('c' if n % 3 == 2 else 'b') + '0'
+        return 'a0'
     b.grid(p, nu, nv, col, wrap=False); c, r = whorl(0)
     # the opening: dark, going in, with a pale lip
     for i, (k, s) in enumerate(((0, 1.12), (.02, .80), (.10, .62))):

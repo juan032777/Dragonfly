@@ -22,9 +22,9 @@ def cliff(b):
     R0 = 2.9; rs = [0, .035, .08, .15, .25, .38, .55, .76, 1]
     def p(u, v):
         a = u * T; r = R0 + 74 * rs[round(v * 8)]; y, z = math.sin(a) * r * .82, math.cos(a) * r * 1.25; k = min(1, (r - R0) / 9); x = 3.2 * k * n3(y * .11, z * .11, 2) * 2 - 2.5 * k + 9 * max(0, y - 8) / 40 + 6 * n3(y * .035, z * .035, 9) * k; return (x, max(y, -5.5), z)
-    b.grid(p, 40, 8, lambda u, v, i, j: 'k3' if j == 0 else ('moss' if j > 5 and .08 < u < .42 and b.r.random() < .6 else b.r.choice(['k0', 'k1', 'k1', 'k2'])), wrap=True)
+    b.grid(p, 40, 8, lambda u, v, i, j: 'k3' if j == 0 else ('moss' if j > 5 and .08 < u < .42 else b.r.choice(['k0', 'k1', 'k1', 'k2'])), wrap=True)
     for i in range(16): a = i / 16 * T; s = b.r.uniform(.5, .95); b.lump((-.5, math.sin(a) * R0 * 1.06, math.cos(a) * R0 * 1.25), (s, s, s * 1.1), ['k0', 'k2', 'k3'], 1, .25)
-    b.grid(lambda u, v: (v * 46, math.sin(u * T) * R0 * (1.02 + .5 * v + .12 * math.sin(u * T * 3 + v * 14)), math.cos(u * T) * R0 * (1.2 + .4 * v)), 14, 12, lambda u, v, i, j: 'k3' if j < 1 else ('hole2' if (i + j) % 3 else 'hole'), wrap=True, flip=True); b.lump((47, 0, 0), (1, 8, 8), 'hole', 1, 0)
+    b.grid(lambda u, v: (v * 46, math.sin(u * T) * R0 * (1.02 + .5 * v + .12 * math.sin(u * T * 3 + v * 14)), math.cos(u * T) * R0 * (1.2 + .4 * v)), 14, 12, lambda u, v, i, j: 'k3' if j < 1 else 'hole2', wrap=True, flip=True); b.lump((47, 0, 0), (1, 8, 8), 'hole', 1, 0)
 def cave(b):
     pr = [(-.4, -13), (0, -8), (.1, -4), (0, 0), (.05, 3.4), (.6, 5.2), (3, 6.4), (6, 7.0), (9, 6.6), (11.6, 5.0), (13, 1.5), (13.2, -3), (13.6, -8)]; m = len(pr) - 1
     def p(u, v):
@@ -42,7 +42,7 @@ def spike(b, L=4.2, R=.95, up=False):
     for k in range(4): a = k / 4 * T + .4; b.grid(lambda u, v, a=a: (math.cos(a) * R * .8 + math.cos(u * T) * .28 * (1 - v), s * L * .42 * v, math.sin(a) * R * .8 + math.sin(u * T) * .28 * (1 - v)), 6, 2, lambda *q: b.r.choice(['r0', 'c1']), wrap=True, flip=up)
 def chunk(b): [b.lump((b.r.uniform(-.9, .9), b.r.uniform(0, .5), b.r.uniform(-.7, .7)), (b.r.uniform(.25, .6),) * 3, ['r0', 'r1', 'r2'], 1, .35) for _ in range(7)]
 def jelly(b):
-    b.grid(lambda u, v: (math.cos(u * T) * .55 * math.sin(v * 1.75), .42 * math.cos(v * 1.75), math.sin(u * T) * .55 * math.sin(v * 1.75)), 12, 5, lambda u, v, i, j: 'j0' if (i + j) % 2 else 'j1', wrap=True)
+    b.grid(lambda u, v: (math.cos(u * T) * .55 * math.sin(v * 1.75), .42 * math.cos(v * 1.75), math.sin(u * T) * .55 * math.sin(v * 1.75)), 12, 5, lambda u, v, i, j: 'j0' if i % 2 else 'j1', wrap=True)
     for i in range(7): a = i / 7 * T; b.strip([(math.cos(a) * .34 + .08 * math.sin(q * 1.3 + i), -.05 - q * .22, math.sin(a) * .34) for q in range(6)], [.10 - .014 * q for q in range(6)], 'j2', [(math.sin(a), 0, -math.cos(a))] * 6)
 def shaft(b, L=24.0, R=8.2):
     """One piece of the way up, 24 m along x, both ends alike."""

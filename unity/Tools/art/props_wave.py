@@ -33,8 +33,17 @@ def outward(o):
             see = [sum(1 for d in D if (d.dot(n) * s) > .15 and tree.ray_cast(c + n * e * s, d)[0] is None) for s in (1, -1)]; vote += (see[0] - see[1]) * f.calc_area()
         if vote < 0: bmesh.ops.reverse_faces(bm, faces=piece)
     bm.normal_update(); turned = sum(1 for f in bm.faces if f.normal.dot(before[f.index]) < 0); bm.to_mesh(o.data); bm.free(); return turned
+# The flat look (P, Dec 31, 2026: "Right now the games colors look like crayola chaos", then the new Flex's art style for the whole game): a surface has ONE tone. Lists of light and dark tones of the same thing used to be dealt out triangle by triangle;
+# now the tone that is in the list most often is taken. Lists of really different things (shells in five colours, planks) stay mixed. Shapes stay exactly the same: the dice are still thrown.
+CLEAN = True
+KIN = [{'s0', 's1', 's2', 's3', 'top', 'wet'}, {'rock', 'rock2', 'rock3', 'rtop', 'rtop2'}, {'r0', 'r1', 'r2', 'c2'}, {'c0', 'c1', 'c2', 'c3', 'r2'}, {'f0', 'f1', 'f2'}, {'k0', 'k1', 'k2', 'k3'}, {'g0', 'g1', 'g2'}, {'in', 'in2'}, {'sand', 'sand2'}, {'t0', 't1', 't2', 'gill'}, {'p0', 'p1', 'p2'}, {'a0', 'a1'}, {'b0', 'b1'}, {'root', 'root2'}]
+class Dice(random.Random):
+    def choice(s, q):
+        x = super().choice(q)
+        if CLEAN and isinstance(x, str) and any(set(q) <= k for k in KIN): return max(q, key=lambda c: (list(q).count(c), -abs(list(q).index(c) - (len(q) - 1) / 2)))
+        return x
 class M:
-    def __init__(s, seed=1): s.v = []; s.f = []; s.uv = []; s.r = random.Random(seed)
+    def __init__(s, seed=1): s.v = []; s.f = []; s.uv = []; s.r = Dice(seed)
     def grid(s, fn, nu, nv, col, wrap=False, flip=False):
         n0 = len(s.v); w = nu if wrap else nu + 1
         for j in range(nv + 1):
