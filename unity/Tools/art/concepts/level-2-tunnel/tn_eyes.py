@@ -28,6 +28,8 @@ scenery(h,40,10)
 halo(0,22,72,60,'#3fb3c4',.62,1.2); halo(-15,30,64,24,'#c9fff4',.95,1.6); halo(17,14,66,20,'#5fd0d8',.45,1.6)
 LV=[smat('lv%d'%i,c_,r_,0,fog=170) for i,(c_,r_) in enumerate((('#0b2430',.42),('#0f2f3c',.36),('#081b26',.5)))]; LM={'l%d'%i:m for i,m in enumerate(LV)}
 LM.update(tong=smat('tong','#8a1f2c',.3,.03,fog=170),gum=smat('gum','#3a0a10',.35,0,fog=170),tooth=smat('tooth','#d8dcc4',.35,.03,fog=170),red=glow('er','#ff1206',5.5),core=glow('ec','#ff6a2a',7),slit=glow('es','#050000',1),fin=smat('fin','#123a44',.6,0,fog=170))
+BK=smat('bk','#03090f',1,0,fog=420); BK.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=0
+for k_ in ('l0','l1','l2','gum','tong','tooth','fin'): LM[k_]=BK
 E0=V((.3,0,26)); b=B(); pk=lambda:'l%d'%rn.randrange(3)
 def loft(ST,up):
     R=[]
@@ -50,9 +52,9 @@ def spike(p,d,L,w,m,n=5,bend=V((0,0,0))):
         for k in range(n): a,a2=k*math.tau/n,(k+1)*math.tau/n; f=lambda P_,r,a:P_+(u*math.cos(a)+v*math.sin(a))*r; b.quad(f(P[q],W_[q],a),f(P[q],W_[q],a2),f(P[q+1],W_[q+1],a2),f(P[q+1],W_[q+1],a),m if isinstance(m,str) else m())
 for s_ in(-1,1):
     for k in range(12):
-        z=-9.0+k*.74; _,w,yt,yb=itp(UP,z); L=(2.5 if k in(1,4) else 1.0+.7*((k*7)%3)/2)*(1-.03*k); spike(E0+V((s_*w*.90,yb+.12,z)),V((s_*.06,-1,-.10)),L,.13+.09*L,'tooth',5,V((-s_*.05,0,.16)))
+        z=-9.0+k*.74; _,w,yt,yb=itp(UP,z); L=(2.5 if k in(1,4) else 1.0+.7*((k*7)%3)/2)*(1-.03*k); spike(E0+V((s_*w*.90,yb+.12,z)),V((s_*.06,-1,-.10)),L*.01,.01,'tooth',5,V((-s_*.05,0,.16)))
     for k in range(10):
-        z=-8.0+k*.8; _,w,yt,yb=itp(LO,z); L=2.0 if k in(0,3) else .8+.6*((k*5)%3)/2; spike(E0+V((s_*w*.88,yt-.12,z)),V((s_*.10,1,-.12)),L,.12+.08*L,'tooth',5)
+        z=-8.0+k*.8; _,w,yt,yb=itp(LO,z); L=2.0 if k in(0,3) else .8+.6*((k*5)%3)/2; spike(E0+V((s_*w*.88,yt-.12,z)),V((s_*.10,1,-.12)),L*.01,.01,'tooth',5)
     for k,(x,y,z,dx,dy,dz,L,w) in enumerate(((3.0,13.6,0,.42,.75,.55,8.5,1.05),(5.4,11.8,1.0,.90,.45,.6,7.5,.95),(6.0,8.6,2.0,1.0,.02,.6,5.6,.75),(1.2,13.8,-.6,.10,.8,.5,4.0,.55),(5.0,4.4,1.8,.95,-.30,.4,4.2,.6))): spike(E0+V((s_*x,y,z)),V((s_*dx,dy,dz)),L,w,pk,6,V((-s_*.12,.22,0)))
     spike(E0+V((s_*1.0,10.6,-4.6)),V((s_*.35,.8,.3)),1.3,.35,pk); spike(E0+V((s_*1.2,9.5,-7.4)),V((s_*.3,.9,.3)),1.0,.3,pk)
     # brow: a heavy ridge that comes down to the middle
@@ -61,19 +63,20 @@ for s_ in(-1,1):
     c0=E0+V((s_*2.95,10.15,-4.62)); ax=V((s_*.86,.50,.30)).normalized(); ay=V((-s_*.50,.86,.05)).normalized(); nf=V((0,0,-1)); N_=18
     lens=lambda L,H_,off:[c0+ax*(L*math.cos(q*math.tau/N_))+ay*(H_*math.sin(q*math.tau/N_)*(abs(math.sin(q*math.tau/N_))**.25)*(1 if math.sin(q*math.tau/N_)<0 else .62))+nf*off for q in range(N_)]
     for L,H_,off,m in((1.42,.62,.0,'red'),(.80,.46,.05,'core'),(.115,.60,.10,'slit')): P=lens(L,H_,off); [b.tri(c0+nf*off,P[q],P[(q+1)%N_],m) for q in range(N_)]
-    p=c0; halo(p.x,p.y,p.z-1.0,3.2,'#ff1a08',.42,1.8); lamp(p.x,p.y-.3,p.z-1.6,60,'#ff2010',.5)
+    p=c0; halo(p.x,p.y,p.z-1.0,3.2,'#ff1a08',.42,1.8); lamp(p.x*.5,6.2,12.5,70,'#ff2010',.5)
     # frill at the cheek
     root=E0+V((s_*5.6,9.0,2.6)); tips=[root+V((s_*math.cos(a)*L,math.sin(a)*L,1.5)) for a,L in((1.15,7.0),(.72,8.2),(.30,8.0),(-.12,6.8),(-.52,5.0))]
     for q in range(4): mid=root+((tips[q]+tips[q+1])/2-root)*.72; b.tri(root,tips[q],mid,'fin'); b.tri(root,mid,tips[q+1],'fin')
     for t_ in tips: spike(root,t_-root,(t_-root).length*1.06,.28,pk,4)
 # throat, glowing a little
-[b.tri(E0+V((0,6.4,3.6)),E0+V((math.cos(q*math.tau/12)*5.2,6.6+math.sin(q*math.tau/12)*5.6,3.2)),E0+V((math.cos((q+1)*math.tau/12)*5.2,6.6+math.sin((q+1)*math.tau/12)*5.6,3.2)),'gum') for q in range(12)]
+[b.tri(E0+V((0,6.4,3.6)),E0+V((math.cos(q*math.tau/12)*4.6,6.6+math.sin(q*math.tau/12)*5.6,3.2)),E0+V((math.cos((q+1)*math.tau/12)*4.6,6.6+math.sin((q+1)*math.tau/12)*5.6,3.2)),'gum') for q in range(12)]
 # tongue
 for q in range(6): z0,z1=[3-1.75*k for k in(q,q+1)]; f=lambda z,x:E0+V((x*(1.5-.16*(3-z)*.6),3.9+.12*(3-z)*(.5+.1*(3-z))-abs(x)*.25,z)); [b.quad(f(z0,x),f(z0,x+1),f(z1,x+1),f(z1,x),'tong') for x in(-1,0)]
-b.done(LM); lamp(E0.x,5.6,E0.z+.2,330,'#ff2a12',.8); halo(E0.x,5.7,E0.z+1.5,3.2,'#ff2a10',.30,1.6)
+b.done(LM)
 # light from the dome on teeth and jaw, cold light of the storm from behind
-lamp(-3.5,3.2,15.6,330,'#ffd9a0',.6); lamp(4.5,3.0,15.8,240,'#ffd9a0',.6)
-for x,y,z,e in((-11,20,33,7500),(12,19,34,6500)): lamp(x,y,z,e,'#7fe8f0',2)
+
+
+b=B(); [b.tri(E0+V((0,10,3.4)),E0+V((math.cos(q*math.tau/16)*7.4,10+math.sin(q*math.tau/16)*3.9,3.4)),E0+V((math.cos((q+1)*math.tau/16)*7.4,10+math.sin((q+1)*math.tau/16)*3.9,3.4)),'l0') for q in range(16)]; b.done(LM)
 # the body, loop after loop in the dark
 b=B()
 def coil(P,r0,r1):
