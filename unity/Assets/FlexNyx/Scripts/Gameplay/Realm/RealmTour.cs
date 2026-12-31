@@ -80,6 +80,13 @@ namespace FlexNyx.Gameplay.Realm
         void PushSpot(float s) { ResetShell(false); shellAt = Mathf.Max(-PushLong, s); shellS = Big_Shell.Push; pushMark = shellAt; PoseShell(); Vector3 p = bigShell.position - bigShell.forward * 5f; p.y = solids.Floor(p.x, p.z, p.y); StandAt(p, PushYaw); }
         void PushNote() { Debug.Log($"[Tour] shell {shellS} at {shellAt:0.0} v {shellV:0.0} wave {pushWaves} wet {pushWet:0.0} held {pushHeld} hearts {hearts} me {BeachMe}"); }
         void Local(float x, float z, float yaw) { Vector3 p = new Vector3(x, 0f, z); p.y = BeachRoute.Ground(x, z); p = BP(p); p.y = solids.Floor(p.x, p.z, p.y + 1f); StandAt(p, yaw); beachDry = p; teach = null; }
+        /// <summary>The glass tunnel: way, bay; switches already on: how many.</summary>
+        void UnderAt(int way, int i) { TunnelRoute.Bay b = null; foreach (var k in TunnelRoute.bays) if (k.way == way && k.i == i) b = k; StandAt(TP(b.Mid), b.yaw); teach = null; }
+        void UnderLight(int n) { for (int i = 0; i < n; i++) { switches[i].on = true; switches[i].t = 0.9f; } foreach (var v in bayViews) if (v.b.zone < n) BayLook(v, 1); }
+        void UnderDome() { StandAt(TP(TunnelRoute.dome) + Quaternion.Euler(0f, TunnelRoute.domeYaw, 0f) * new Vector3(0f, 0f, -4.5f), TunnelRoute.domeYaw); }
+        void TurnBack() { camYaw += 180f; lookWait = 60f; camPos = WalkCameraWant(); }
+        void UnderNote() { Debug.Log($"[Tour] under run {runOn} t {fleeT:0.0} water {runW:0.0} me {(TunnelRoute.run.Count > 0 ? TunnelRoute.RunAt(BeachMe) : 0f):0.0} of {TunnelRoute.RunLong:0} hearts {hearts} on {switches[0]?.on}{switches[1]?.on}{switches[2]?.on} at {BeachMe} cellar {cellarT:0.0} wave {waveS} gloom {gloomOn}"); }
+        void AtTop() { StartAtTop(); }
         void ScopeFire() { ShootScope(); }
         void ScopeNote() { Debug.Log($"[Tour] scope on {scopeOn} spy {spyNow} chests {save.spyChests} camps {save.spyCamps} seen {save.gunSeen} far {farOnes.Count} beasts {beasts.Count} greys {AliveGreys} ammo {arms.Ammo} fps {fps:0}"); }
         void SwarmNow() { swarmOn = true; swarmCount = 160; swarmAt = Me + Vector3.up * 4f; }

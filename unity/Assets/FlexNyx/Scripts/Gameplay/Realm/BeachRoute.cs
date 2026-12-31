@@ -27,7 +27,7 @@ namespace FlexNyx.Gameplay.Realm
 
         public static float Ground(float x, float z)
         {
-            if (z > 1000f) return -7f; Way(z, out float cx, out float y, out float w); float d = x - cx, sea = -d, bump = Wob(x, z);
+            if (z > 5000f) return TunnelRoute.Y; if (z > 1000f) return -7f; Way(z, out float cx, out float y, out float w); float d = x - cx, sea = -d, bump = Wob(x, z);
             // Left of the step the ground goes up slowly: the way round for those who miss the umbrella.
             if (z > 90f && z < 122f) y = Mathf.Lerp(y, Mathf.Lerp(1.6f, 5.9f, Mathf.Clamp01((z - 93f) / 26f)), Ease(4.2f, 6.2f, sea));
             float h = y + 0.10f * bump; if (sea > 1f) h -= (sea - 1f) * 0.08f; if (sea > 7f) h -= (sea - 7f) * (0.10f + 0.10f * Mathf.Max(0f, y - 2.4f)); if (sea > w) h -= (sea - w) * 0.08f;
@@ -42,7 +42,7 @@ namespace FlexNyx.Gameplay.Realm
         public float minZ = -4.2f, maxZ = 452f;
         public bool Keep(ref Vector3 world, float radius)
         {
-            if (world.z - O.z > 338f) { Vector3 q = world - O; float qx = Mathf.Clamp(q.x, CastleX - 78f, CastleX + (runOpen ? 110f : 32f)), qz = Mathf.Clamp(q.z, minZ, maxZ); if (qx == q.x && qz == q.z) return false; world.x = qx + O.x; world.z = qz + O.z; return true; }
+            if (world.z - O.z > 5000f) return false; if (world.z - O.z > 338f) { Vector3 q = world - O; float qx = Mathf.Clamp(q.x, CastleX - 78f, CastleX + (runOpen ? 110f : 32f)), qz = Mathf.Clamp(q.z, minZ, maxZ); if (qx == q.x && qz == q.z) return false; world.x = qx + O.x; world.z = qz + O.z; return true; }
             Vector3 p = world - O; Way(p.z, out float cx, out _, out float w); float x = Mathf.Clamp(p.x, cx - w - 24f, cx + w + 5f - radius), z = Mathf.Clamp(p.z, minZ, maxZ); if (x == p.x && z == p.z) return false; world.x = x + O.x; world.z = z + O.z; return true;
         }
 
@@ -62,14 +62,14 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>The highest thing the castle or the groove has to stand on here, not above fromY; far below where there is none. Local heights.</summary>
         public float Floor(float x, float z, float fromY)
         {
-            if (z < 270f) return -999f; Polar(x, z, out float r, out float a); float best = -999f; void Try(float y) { if (y <= fromY && y > best) best = y; }
+            if (z < 270f || z > 5000f) return -999f; Polar(x, z, out float r, out float a); float best = -999f; void Try(float y) { if (y <= fromY && y > best) best = y; }
             if (r < WallIn) { Try(CastleY + 0.08f); if (r > RingIn - 0.05f) { if (Ring1(a)) Try(CastleY + Floor1); if (Ring2(a)) Try(CastleY + Floor2); } } if (r > 13.45f && r < WallOut && Deck(a) || r > WallIn && r < WallOut) Try(CastleY + Floor3); if (OnRun(x, z)) Try(CastleY + Floor3);
             if (z > GrooveA.y - 2f && z < GrooveB.y - 1f) { float d = Mathf.Abs(Beside(x, z, out _)); if (d < 4.4f) { float up = d < 1.35f ? 0.05f : d < 2.2f ? Mathf.Lerp(0.05f, 0.80f, (d - 1.35f) / 0.85f) : Mathf.Lerp(0.80f, 0f, (d - 2.2f) / 2.2f); Try(Ground(x, z) + up); } } return best;
         }
         /// <summary>Walls, floors from below and the closed gate stop him. Local position of his feet.</summary>
         public bool Push(ref Vector3 p, float radius, float height)
         {
-            if (p.z < 345f) return false; Polar(p.x, p.z, out float r, out float a); float was = r, turn = a, y = p.y - CastleY;
+            if (p.z > 5000f) return TunnelRoute.Push(ref p, radius); if (p.z < 345f) return false; Polar(p.x, p.z, out float r, out float a); float was = r, turn = a, y = p.y - CastleY;
             // The foot of the wall bulges out; beside the gate he slides along it to the opening.
             if (y < 1.1f && r > 18f && r < 20.1f + radius && Mathf.Abs(Turn(a, -Mathf.PI * 0.5f)) > GateHalf - 0.02f) { float side = Turn(a, -Mathf.PI * 0.5f); if (Mathf.Abs(side) < 0.42f) turn -= Mathf.Sign(side) * 0.012f; r = 20.1f + radius; p.x = CastleX + Mathf.Cos(turn) * r; p.z = CastleZ + Mathf.Sin(turn) * r; return true; }
             // The long wall towards the cliff: open once the sea has gone; he can only leave it at its end.
@@ -85,7 +85,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>True inside sand or wood: for shots and the camera.</summary>
         public bool Solid(Vector3 p)
         {
-            if (p.z < 345f) return false; Polar(p.x, p.z, out float r, out float a); float y = p.y - CastleY; if (r > WallOut + 0.2f || y < 0f || y > Floor3 + 0.1f) return false; if (r > WallIn - 0.15f) return !(y < 6.6f && Mathf.Abs(Turn(a, -Mathf.PI * 0.5f)) < GateHalf && gateOpen);
+            if (p.z > 5000f) return TunnelRoute.Solid(p); if (p.z < 345f) return false; Polar(p.x, p.z, out float r, out float a); float y = p.y - CastleY; if (r > WallOut + 0.2f || y < 0f || y > Floor3 + 0.1f) return false; if (r > WallIn - 0.15f) return !(y < 6.6f && Mathf.Abs(Turn(a, -Mathf.PI * 0.5f)) < GateHalf && gateOpen);
             if (r < RingIn) return false; return Ring1(a) && y > Floor1 - 0.9f && y < Floor1 || Ring2(a) && y > Floor2 - 0.9f && y < Floor2 || Deck(a) && y > Floor3 - 0.35f && r > 13.5f;
         }
     }

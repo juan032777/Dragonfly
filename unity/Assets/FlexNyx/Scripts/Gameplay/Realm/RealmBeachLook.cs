@@ -57,7 +57,7 @@ namespace FlexNyx.Gameplay.Realm
             var r = new System.Random(8); float R(float a, float b) => a + (b - a) * (float)r.NextDouble(); for (int i = 0; i < 26; i++) { float z = R(6f, 178f), side = i % 2 == 0 ? R(6.5f, 14f) : R(-15f, -8f), turn = R(0f, 360f), size = R(0.6f, 1.05f); if (i % 5 != 0) PlantB("Shells", BeachRoute.On(z, side, -0.04f), turn, size, 90f); }
             for (float z = -14f; z < 460f; z += 4.6f) { BeachRoute.Way(z, out _, out _, out float w); bool near = z < 190f || z > 290f && z < 340f; if (near) { PlantB("Palm", BeachRoute.On(z, w + R(5.6f, 8f), -0.5f), R(0f, 360f), R(0.75f, 1.1f), 170f); if (r.Next(2) == 0) PlantB(r.Next(2) == 0 ? "Bush" : "JungleLeaf", BeachRoute.On(z + 2f, w + R(5.4f, 7f), -0.3f), R(0f, 360f), R(0.8f, 1.4f), 100f); } PlantB(near ? "Jungle" : "Jungle_Far", BeachRoute.On(z + 1f, w + R(14f, 20f), -0.8f), R(0f, 360f), R(0.8f, 1.2f), near ? 190f : 520f); PlantB(r.Next(2) == 0 ? "Palm_Far" : "Jungle_Far", BeachRoute.On(z + 2f, w + R(22f, 46f), -0.8f), R(0f, 360f), R(1f, 1.6f), 520f); }
             for (int i = -4; i <= 4; i++) { if (Mathf.Abs(i) < 3) continue; PlantB("Palm", new Vector3(i * 3.6f, BeachRoute.Ground(i * 3.6f, -7f) - 0.4f, -7f), i * 77f, 1f, 170f); } for (int i = 0; i < 16; i++) { float a = R(0f, 6.28f), d = R(30f, 44f); float x = BeachRoute.CastleX + Mathf.Cos(a) * d, z = BeachRoute.CastleZ + Mathf.Sin(a) * d; if (Mathf.Sin(a) < 0.2f || Mathf.Cos(a) > 0.1f || Mathf.Abs(Mathf.Cos(a)) < 0.25f) continue; PlantB("Palm_Far", new Vector3(x, BeachRoute.Ground(x, z) - 0.5f, z), a * 100f, R(0.9f, 1.3f), 520f); }
-            BuildBeachLife(); BuildSand(); BuildRocks(); BuildShell(); BuildCastle(); BuildBack(); BuildWave();
+            BuildBeachLife(); BuildSand(); BuildRocks(); BuildShell(); BuildCastle(); BuildBack(); BuildWave(); BuildCellar();
         }
 
         readonly Dictionary<string, Clump> beachClumps = new Dictionary<string, Clump>();
@@ -70,7 +70,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         void DrawBeach()
         {
-            if (gloomOn || shaftOn || eveningRoot != null && eveningRoot.gameObject.activeSelf) return;
+            if (tunnelOn || gloomOn || shaftOn || eveningRoot != null && eveningRoot.gameObject.activeSelf) return;
             float z = cam.transform.position.z - BeachRoute.O.z, look = cam.transform.forward.z; foreach (var c in beachClumps.Values) { int n = 0; float a = look > 0.3f ? z - 30f : z - c.far, b = look < -0.3f ? z + 30f : z + c.far; for (int i = 0; i < c.at.Count && n < clumpNow.Length; i++) if (c.z[i] > a && c.z[i] < b && !ClumpHides(c.at[i], c)) clumpNow[n++] = c.at[i]; if (n > 0) Graphics.RenderMeshInstanced(new RenderParams(c.m) { worldBounds = new Bounds(BeachRoute.O + new Vector3(0f, 0f, z), Vector3.one * 1400f), shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off }, c.mesh, 0, clumpNow, n); }
             float t = Time.time; if (castleFlag != null) castleFlag.rotation = Quaternion.Euler(0f, -20f + 7f * Mathf.Sin(t * 1.3f) + 3f * Mathf.Sin(t * 3.7f), 0f);
         }

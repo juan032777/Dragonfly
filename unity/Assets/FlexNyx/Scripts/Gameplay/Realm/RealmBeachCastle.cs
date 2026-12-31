@@ -25,7 +25,7 @@ namespace FlexNyx.Gameplay.Realm
         static readonly string[] BucketNames = { "Green", "Blue", "Yellow" }; const float FlagAngle = 1.47f; Transform topLight, sandCrack, sandRubble, shellOne; Mark sandMark; RealmLayout.Deck sandDeck; Material castleMat; bool topLamp, sandOpen, shellGot; float topT, shellPop; static readonly Vector3 TopLampAt = BeachRoute.InCastle(FlagAngle - 0.14f, 16.3f, BeachRoute.Floor3), FlagSpot = BeachRoute.InCastle(FlagAngle + 0.10f, 15.2f, BeachRoute.Floor3);
         bool InTheCastle { get { if (place != Place.Beach) return false; Vector3 l = BeachMe; float x = l.x - BeachRoute.CastleX, z = l.z - BeachRoute.CastleZ; return l.z > 340f && (x * x + z * z < 19f * 19f || l.y > BeachRoute.CastleY + 1.2f); } }
         /// <summary>What the compass points at: along the shore, then the gate, then the flag.</summary>
-        Vector3 BeachAim => waveS == Wave_.Run ? BP(RunEnd) : waveS == Wave_.Fly ? WP(HoleAt, 3f, 0f) : InTheCastle ? BP(BeachRoute.InCastle(FlagAngle, 16f, BeachRoute.Floor3)) : BeachMe.z > 306f ? BP(new Vector3(BeachRoute.CastleX, BeachRoute.CastleY, BeachRoute.CastleZ - 17f)) : BP(BeachRoute.On(Mathf.Min(BeachMe.z + 45f, BeachRoute.EndZ)));
+        Vector3 BeachAim => tunnelOn ? TunnelAim : waveS == Wave_.Door ? BP(CellarAt) : waveS == Wave_.Run ? BP(RunEnd) : waveS == Wave_.Fly ? WP(HoleAt, 3f, 0f) : InTheCastle ? BP(BeachRoute.InCastle(FlagAngle, 16f, BeachRoute.Floor3)) : BeachMe.z > 306f ? BP(new Vector3(BeachRoute.CastleX, BeachRoute.CastleY, BeachRoute.CastleZ - 17f)) : BP(BeachRoute.On(Mathf.Min(BeachMe.z + 45f, BeachRoute.EndZ)));
 
         void BuildCastle()
         {
@@ -54,7 +54,7 @@ namespace FlexNyx.Gameplay.Realm
         void StepCastle(float dt, Vector3 l, bool foot)
         {
             if (l.z < 300f) return; float T = Time.time; if (foot && InTheCastle && walk.VY > 0f && shore.Solid(l + Vector3.up * 1.8f)) walk.VY = 0f;      // his head on a floor from below
-            if (InTheCastle && foot && walk.OnGround) beachDry = walk.Position; if (InTheCastle && foot && l.y < BeachRoute.CastleY + 2f && l.z > 357f && TellOnce(54)) { tip = "Up to the flag!"; tipT = 4f; }
+            if (InTheCastle && foot && walk.OnGround) beachDry = walk.Position; if (!topLamp && InTheCastle && foot && l.y < BeachRoute.CastleY + 2f && l.z > 357f && TellOnce(54)) { tip = "Up to the flag!"; tipT = 4f; }
             if (!shellGot)
             {
                 bool had = (save.beach & ShellBit) != 0; shellOne.rotation = Quaternion.Euler(12f * Mathf.Sin(T * 1.7f), T * 70f, 0f); if (sandOpen && Mathf.Repeat(T, 0.25f) < dt) fx.Mote(shellOne.position + Random.insideUnitSphere * 0.8f, Vector3.up * 0.5f, Gold, 0.32f, 0.9f);
@@ -66,7 +66,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 topLamp = true; topT = 0f; topLight.gameObject.SetActive(true); fx.Play("Chime", 1f); fx.Play("LevelClear", 0.7f); fx.Burst(BP(TopLampAt) + Vector3.up * 1.8f, new Color(1f, 0.75f, 0.35f), 60, 6f, 0.4f, 1.1f); Big("The castle is yours!"); point = new Point_ { at = BP(FlagSpot), yaw = 90f }; checkpoint = point.at; if (hearts < maxHearts || halfGone) { halfGone = false; hearts = maxHearts; heartShake = 0.4f; } save.beach |= BeachTop; GameState.Save(); Say("Flex", "You can see everything from up here."); Say("Nyx", "Look how flat the sea is today.");
             }
-            if (topLamp) { topT += dt; if (waveS == Wave_.No && topT > WaveAfter && !Talking && foot && walk.OnGround && inBlack == null) FilmWave(); }
+            if (waveS == Wave_.No && foot && AtCellar(2.4f) && toastT <= 0f) Toast("An old door. It won't open"); if (topLamp) { topT += dt; if (waveS == Wave_.No && topT > WaveAfter && !Talking && foot && walk.OnGround && inBlack == null) FilmWave(); }
         }
 
         // ---------------------------------------------------------------- the hidden shells: three notes each

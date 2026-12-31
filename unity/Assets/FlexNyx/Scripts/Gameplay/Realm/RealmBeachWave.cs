@@ -27,7 +27,7 @@ namespace FlexNyx.Gameplay.Realm
 
         // ----------------------------------------------------------------
 
-        enum Wave_ { No, Film, Run, Fly, End } Wave_ waveS; float waveT, waveIdle, waveX, waveSound, seaDown, frontZ, weedT, splitX; Vector2 waveP, waveV; Transform seaView, waveFront, waveRoot, weed, mouthPiece, splitMush, splitLight; Material waveMat, frontMat, rockMat, mushOn, mushOff; Renderer splitGlow; readonly Transform[] tubes = new Transform[8], fish = new Transform[9], splitRocks = new Transform[9]; readonly Vector3[] rockTo = new Vector3[9]; GameObject splitRoot; Sling waveSling;
+        enum Wave_ { No, Film, Door, Run, Fly, End } Wave_ waveS; float waveT, waveIdle, waveX, waveSound, seaDown, frontZ, weedT, splitX; Vector2 waveP, waveV; Transform seaView, waveFront, waveRoot, weed, mouthPiece, splitMush, splitLight; Material waveMat, frontMat, rockMat, mushOn, mushOff; Renderer splitGlow; readonly Transform[] tubes = new Transform[8], fish = new Transform[9], splitRocks = new Transform[9]; readonly Vector3[] rockTo = new Vector3[9]; GameObject splitRoot; Sling waveSling;
         class Burst_ { public float x, y, z, t = -1f; public int group; public bool gone; public Transform view; public Renderer glow; public Mark mark; } readonly List<Burst_> bursts = new List<Burst_>(); readonly List<Material> mushRs = new List<Material>();
         /// <summary>Its own place: x = along the wave, y = above the sea, z = into the wall (minus = towards the beach).</summary>
         static Vector3 WP(float x, float y, float z) => BeachRoute.O + new Vector3(-240f + x, y, 3000f + z); static Vector3 CP(float x, float y, float z) => BeachRoute.O + new Vector3(x, y, 4300f + z); static readonly Vector3 RunFrom = BeachRoute.InCastle(0f, 15.2f, BeachRoute.Floor3), RunEnd = new Vector3(BeachRoute.CastleX + 17.5f + BeachRoute.RunLong, BeachRoute.CastleY + BeachRoute.Floor3, BeachRoute.CastleZ);
@@ -62,7 +62,7 @@ namespace FlexNyx.Gameplay.Realm
         void FilmWave()
         {
             waveS = Wave_.Film; bool seen = (save.beach & BeachWaved) != 0, a_ = false, b_ = false, c_ = false; save.beach |= BeachWaved; const float Long = 8.2f; Hush(); fx.StopMusic(0.7f); DropLoad(); glance = glanceLong = Long + 1f; glanceWords = ""; glanceThen = null; shadow.gameObject.SetActive(false); Vector3 f = BP(BeachRoute.InCastle(1.30f, 16.1f, BeachRoute.Floor3)), n = f + new Vector3(2.5f, 2.2f, 0.3f);
-            film = new Film { time = Long, fast = seen, end = () => { shadow.gameObject.SetActive(true); foreach (var q in fish) q.gameObject.SetActive(false); StartRun(); }, step = (t, dt) =>
+            film = new Film { time = Long, fast = seen, end = () => { shadow.gameObject.SetActive(true); foreach (var q in fish) q.gameObject.SetActive(false); StartCellar(); }, step = (t, dt) =>
             {
                 walk.Position = f; bodyYaw = t < 6.3f ? 4f : Mathf.Lerp(4f, 90f, (t - 6.3f) * 2.4f); SyncFlex(); flexRig?.SetVisible(true); flexRig?.Play("Idle", 0.2f); nyxView.SetPositionAndRotation((t < 5.3f ? n : f + new Vector3(0.9f, 3.0f, -1.3f)) + Vector3.up * 0.14f * Mathf.Sin(t * 2.2f), Quaternion.Euler(0f, 4f, 0f)); nyxRig?.Play("Hover", 0.2f);
                 PlaceSea(6.5f * S(0.5f, 3.6f, t)); if (dt > 0f && !a_ && t > 0.4f) { a_ = true; fx.Play("Surf", 1f); Say("Flex", "Nyx? Why is the water leaving?"); } if (dt > 0f && !b_ && t > 5.3f) { b_ = true; Say("Nyx", "Run."); fx.Play("Thunder", 0.8f); } if (t > 3.5f) PlaceFront(Mathf.Lerp(1080f, 640f, (t - 3.5f) / (Long - 3.5f)), Mathf.Lerp(0.22f, 0.95f, S(3.5f, 7f, t)));
@@ -82,7 +82,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         void StepWave(float dt, Vector3 l, bool foot)
         {
-            if (waveS != Wave_.Run) return; waveT += dt; safeT = Mathf.Max(safeT, 0.05f); frontZ = Mathf.MoveTowards(frontZ, Mathf.Lerp(470f, 414f, Mathf.InverseLerp(BeachRoute.CastleX + 16f, RunEnd.x, l.x)), 26f * dt); PlaceFront(frontZ, 1f); shake = Mathf.Max(shake, 0.10f + 0.25f * Mathf.InverseLerp(520f, 414f, frontZ)); waveSound -= dt; if (waveSound <= 0f) { waveSound = 0.9f; fx.Play("Surf", 0.9f, 0.1f); if (Random.value < 0.4f) fx.Play("Boom", 0.35f, 0.2f); }
+            if (waveS == Wave_.Door) { StepCellar(dt, foot); return; } if (waveS != Wave_.Run) return; waveT += dt; safeT = Mathf.Max(safeT, 0.05f); frontZ = Mathf.MoveTowards(frontZ, Mathf.Lerp(470f, 414f, Mathf.InverseLerp(BeachRoute.CastleX + 16f, RunEnd.x, l.x)), 26f * dt); PlaceFront(frontZ, 1f); shake = Mathf.Max(shake, 0.10f + 0.25f * Mathf.InverseLerp(520f, 414f, frontZ)); waveSound -= dt; if (waveSound <= 0f) { waveSound = 0.9f; fx.Play("Surf", 0.9f, 0.1f); if (Random.value < 0.4f) fx.Play("Boom", 0.35f, 0.2f); }
             if (Mathf.Repeat(waveT, 0.05f) < dt) fx.Mote(Me + new Vector3(Random.Range(-4f, 22f), Random.Range(6f, 14f), Random.Range(4f, 14f)), new Vector3(0f, -4f, -7f), new Color(0.85f, 0.97f, 1f), 0.5f, 1.3f); if (foot && walk.OnGround && !Slinging && lookWait <= 0f && l.x > BeachRoute.CastleX + 14f) camYaw = Mathf.MoveTowardsAngle(camYaw, 90f, 70f * dt);
         }
 

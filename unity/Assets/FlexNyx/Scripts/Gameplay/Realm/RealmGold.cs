@@ -14,7 +14,7 @@ namespace FlexNyx.Gameplay.Realm
         const float GoldTime = 20f, GoldMost = 40f, ChangeTime = InfiniteForm.GoldAt; static readonly Color GoldC = new Color(0.95f, 0.72f, 0.15f);
         bool JarOn, goldNow, goldFilm, wantGold, toldJar, toldBeam; float jarT, goldLeft, goldSpent, breathT, burnT, ramT, goldFade; bool Golden => JarOn || Infi; bool Ghosted => false;
         /// <summary>Is she beside him or under him here? Not inside the tree, the caves, the ship and the other places she doesn't fit into.</summary>
-        bool NyxWithHim => place == Place.Out || place == Place.Beach && !gloomOn || place == Place.Trail && !sideOn && !climbing; bool ItemShown => !Seated && !Slinging && NyxWithHim && (mode == Mode.Walk || mode == Mode.Fly); Vector2 ItemAt => new Vector2(W - 234f, H - 136f);
+        bool NyxWithHim => place == Place.Out || place == Place.Beach && !gloomOn && !tunnelOn || place == Place.Trail && !sideOn && !climbing; bool ItemShown => !Seated && !Slinging && NyxWithHim && (mode == Mode.Walk || mode == Mode.Fly); Vector2 ItemAt => new Vector2(W - 234f, H - 136f);
         class Spark_ { public Vector2 from; public float t; } readonly List<Spark_> toJar = new List<Spark_>(); float jarFlash;
 
         // ---------------------------------------------------------------- the bar
@@ -71,7 +71,7 @@ namespace FlexNyx.Gameplay.Realm
             bool bolt = GameState.Data.settings.skipChange; if (!goldNow && !bolt) { GoldFilm(() => { goldNow = true; StartJar(); goldNow = false; }); return; }
             NeedGold(); bool now = goldNow; gold.Begin(now, !now); JarOn = true; jarT = now ? ChangeTime + 1f : InfiniteForm.StrikeAt; goldLeft = GoldTime; goldSpent = 0f; ramT = 0f; Soul_.Bar = 0; Soul_.sawInfinite = true; fx.Play("InfiniteOn", 1f, 0f); fx.PlayMusic("Infinite", 0.4f); shake = 0.6f; if (mode == Mode.Fly) GoldSpeed(1.45f); nyxRig?.Face("Shout", 1.5f); Heal(null); Big("Infinite Dragonfly!"); if (!toldBeam) { toldBeam = true; tip = "Hold the gold button: Nyx breathes fire!"; tipT = 7f; } GameState.Save();
         }
-        void EndJar() { if (!JarOn) return; JarOn = false; gold.End(); ApplySpeed(); if (!sideOn && film == null && !gloomOn) fx.PlayMusic(place == Place.Beach ? shaftOn ? "CaveChase" : waveS == Wave_.Fly ? "HollowEscape" : "BeachDay" : place == Place.Trail ? Me.z > TrailRoute.O.z + 300f ? "HollowRun" : "AncientForest" : RealmMusic, 1.5f); fx.Play("Pop", 0.6f); if (mode == Mode.Fly) safeT = Mathf.Max(safeT, 1.2f); }
+        void EndJar() { if (!JarOn) return; JarOn = false; gold.End(); ApplySpeed(); if (!sideOn && film == null && !gloomOn) fx.PlayMusic(place == Place.Beach ? tunnelOn ? runOn ? "CaveChase" : "CaveDark" : shaftOn ? "CaveChase" : waveS == Wave_.Fly ? "HollowEscape" : "BeachDay" : place == Place.Trail ? Me.z > TrailRoute.O.z + 300f ? "HollowRun" : "AncientForest" : RealmMusic, 1.5f); fx.Play("Pop", 0.6f); if (mode == Mode.Fly) safeT = Mathf.Max(safeT, 1.2f); }
 
         bool goldFast;
         /// <summary>Gold in the air: fast, nothing hurts her, and she goes through crates, creatures and soldiers. When he gets off she stays gold beside him and her time runs on; he can be hurt then.</summary>
