@@ -158,7 +158,7 @@ namespace FlexNyx.Gameplay.Realm
         void AuntieLook() { foreach (var p in folk) if (p.who == Granny) { StandAt(p.pos + Dir_(p.yaw) * 2.4f, p.yaw + 180f); p.told = false; } }
         void MovieFrom(float film, float before) { FlexNyx.Gameplay.Movies.MoviePlayer.StartAt = (int)film; FlexNyx.Gameplay.Movies.MoviePlayer.Before = before; StoryFlow.Watch("intro", "Test_Realm"); }
         void RiverAt(float z) { if (!riverOn) EnterRiver(false); rvZ = z; calmT = 0f; foreach (var q in rvThings) if (q.z < z) q.done = true; }
-        void RiverNote() { int[] n = new int[5]; foreach (var q in rvThings) n[(int)q.kind]++; Debug.Log($"[Tour] river {rvZ:0} {rvP} fall {fallOn} {fallAt:0} pink {pinkGap:0} heron {fhT:0.0} {fhBonk} t {rvT:0.0} hearts {hearts} hits {rvHits} rings {rvRings.FindAll(g => g.got).Count}/{rvRings.Count} things rock {n[0]} log {n[1]} root {n[2]} fish {n[3]} gate {n[4]}"); }
+        void RiverNote() { int[] n = new int[5]; foreach (var q in rvThings) n[(int)q.kind]++; Debug.Log($"[Tour] river {rvZ:0} {rvP} fall {fallOn} {fallAt:0} pink {pinkGap:0} heron {fhT:0.0} {fhBonk} cove {coveOn} {cvRound} {cvState} {cvT:0.0} done {cvDone} back {cvBack:0.0} t {rvT:0.0} hearts {hearts} hits {rvHits} rings {rvRings.FindAll(g => g.got).Count}/{rvRings.Count} things rock {n[0]} log {n[1]} root {n[2]} fish {n[3]} gate {n[4]}"); }
         void StepTour(float dt)
         {
             StepMeter(); var kb = UnityEngine.InputSystem.Keyboard.current; if (kb != null && kb.f6Key.wasPressedThisFrame && File.Exists("Builds/shots/tour.txt")) { trip = File.ReadAllLines("Builds/shots/tour.txt"); tripAt = 0; tripWait = 0.2f; Debug.Log("[Tour] on"); }

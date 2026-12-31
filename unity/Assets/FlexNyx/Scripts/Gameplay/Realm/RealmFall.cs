@@ -132,7 +132,7 @@ namespace FlexNyx.Gameplay.Realm
                 if (t < 2.0f) Shot(FV(9f, Pool + 3.4f, 44f), FV(Mathf.Lerp(x0, 0f, u) * 0.5f, Mathf.Max(Pool + 2.5f, y), out_ * 0.8f), 58f); else Shot(FV(4.4f - 0.2f * (t - 2f), y + 2.6f, out_ + 6.6f), FV(0f, y + 0.6f, out_ - 1.4f), 44f); filmFlash = S(Long - 0.6f, Long - 0.05f, t);
             } }; film.step(0f, 0f);
         }
-        /// <summary>The cove comes next (part 5).</summary>
-        void AfterFall() { fx.Play("LevelClear", 0.8f); Through(StepOutOfRiver); }
+        /// <summary>On to the cove (part 5, RealmCove.cs).</summary>
+        void AfterFall() => EnterRiverAt(RdCove + 10f, false);
     }
 }
