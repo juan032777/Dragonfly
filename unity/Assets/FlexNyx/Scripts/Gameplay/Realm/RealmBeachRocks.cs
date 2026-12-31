@@ -4,7 +4,7 @@ using UnityEngine;
 namespace FlexNyx.Gameplay.Realm
 {
     /// <summary>
-    /// Level 2, build part 3: the rocks in the bay. Three Nyx Slings: over to the first rock (only one place, can't miss), then a choice of two (one has 12 moths), then one with a gull that crosses the line.
+    /// Level 2, build part 3: the rocks in the bay. Three Nyx Slings: over to the first rock (only one place, can't miss), then a choice of two (one has a golden moth), then one with a gull that crosses the line.
     /// Deep down between them a chest glints, for much later. The last rock is a hop away from the far shore.
     /// </summary>
     public partial class RealmLevel
@@ -30,8 +30,8 @@ namespace FlexNyx.Gameplay.Realm
             slings.Add(new Sling { at = Past(0, (RockTop(1) + RockTop(2)) * 0.5f), home = RockTop(0), spots = new[] { two, side }, ready = () => Out_(198f, 215f), landed = s => { Landed(s); if (TellOnce(43)) { Say("Flex", "There's a chest down there!"); Say("Nyx", "Nope. You sink. I've seen it."); } } });
             for (int i = 1; i <= 2; i++) { int k = i; slings.Add(new Sling { at = Past(k, RockTop(3)), home = RockTop(k), spots = new[] { last }, ready = () => Out_(219f, 243f) && (BeachMe.x < -4f) == (k == 1), crosses = CrossAt, hit = () => ScareCrosser(), landed = Landed }); }
             foreach (var s in slings) { var q = s; q.miss = () => { fx.Burst(new Vector3(walk.Position.x, BeachRoute.O.y + 0.1f, walk.Position.z), new Color(0.7f, 0.95f, 1f), 26, 4.5f, 0.4f, 0.7f); fx.Play("Whoosh", 0.8f); beachDry = q.home; if (BeachFall()) { Toast("Splash! Nyx fetches you back"); StartRescue(q.home); } }; }
-            // Moths along the lines, and twelve on the rock at the side.
-            void Along(Vector3 a, Vector3 b, int n) { a -= Vector3.up * 1.9f; float high = SlingArc(a, b); for (int i = 0; i < n; i++) bits.Add(new Glint { at = SlingPath(a, b, high, 0.18f + 0.66f * i / (n - 1f)) + Vector3.up * 0.9f }); } Along(slings[0].at, one.at, 6); Along(slings[1].at, two.at, 4); Along(slings[2].at, last.at, 5); Along(slings[3].at, last.at, 5); for (int i = 0; i < 12; i++) { float a = i * 0.5236f, d = i % 2 == 0 ? 2.6f : 1.5f; bits.Add(new Glint { at = side.at + new Vector3(Mathf.Cos(a) * d, 1.2f, Mathf.Sin(a) * d) }); }
+            // Moths along the lines, and four on the rock at the side, one of them golden.
+            void Along(Vector3 a, Vector3 b, int n) { a -= Vector3.up * 1.9f; float high = SlingArc(a, b); for (int i = 0; i < n; i++) AddGlint(SlingPath(a, b, high, 0.3f + 0.45f * i / (n - 1f)) + Vector3.up * 0.9f); } Along(slings[0].at, one.at, 2); Along(slings[1].at, two.at, 2); Along(slings[2].at, last.at, 2); Along(slings[3].at, last.at, 2); for (int i = 0; i < 4; i++) { float a = i * 1.571f; AddGlint(side.at + new Vector3(Mathf.Cos(a) * 1.9f, 1.2f, Mathf.Sin(a) * 1.9f), i == 0); }
             crossMid = SlingPath(slings[2].at - Vector3.up * 1.9f, last.at, SlingArc(slings[2].at, last.at), 0.52f) + Vector3.up * 0.8f; { Vector3 b = SlingPath(slings[3].at - Vector3.up * 1.9f, last.at, SlingArc(slings[3].at, last.at), 0.52f) + Vector3.up * 0.8f; crossMid = (crossMid + b) * 0.5f; } crosser = MakeGull(1.7f);
             // The chest: far down, seen through the water. (World 3 is the place for it.)
             var deep = new Material(still) { renderQueue = 2960 }; { var t = Raw("Palette", 32, TextureFormat.RGBA32, false, FilterMode.Point, TextureWrapMode.Clamp, false); var px = t.GetPixels(); for (int i = 0; i < px.Length; i++) px[i] = new Color(px[i].r * 0.20f + 0.03f, px[i].g * 0.42f + 0.22f, px[i].b * 0.45f + 0.30f, 1f); t.SetPixels(px); t.Apply(false); deep.SetTexture("_BaseMap", t); }

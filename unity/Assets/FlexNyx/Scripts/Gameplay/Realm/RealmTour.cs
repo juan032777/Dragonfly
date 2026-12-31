@@ -53,6 +53,16 @@ namespace FlexNyx.Gameplay.Realm
             void One(string n, Vector3 at) { all++; int free = 0; for (int i = 0; i < 16; i++) { Vector3 p = at + Dir_(i * 22.5f) * 2f; p.y = solids.Floor(p.x, p.z, at.y + 1f) + 0.05f; var q = p; if (!solids.Push(ref q, RealmWalk.Radius, RealmWalk.Height)) free++; } if (free < 5) Debug.Log($"[Tour] reach: {n} {at:0} only {free} of 16 free"); }
         }
         void NyxNote() { Vector3 p = nyxView.position, b = p - Vector3.up * 0.8f, q = b; bool in_ = solids.Push(ref q, 0.8f, 1.4f); Debug.Log($"[Tour] nyx {p:0.0} from him {(p - Me).magnitude:0.0} touches {in_} shell {(bigShell != null ? (bigShell.position - p).magnitude : 0f):0.0} {shellS} at {shellAt:0} me {Me:0.0} turbo {Turbo}"); }
+        void MothNote()
+        {
+            int g = 0, air = 0, gone = 0; foreach (var m in wild) { if (m.gold) g++; if (m.air) air++; if (m.gone) gone++; } int left = 0, gl = 0; float first = 0f; foreach (var b in bits) { if (!b.got) left++; if (b.gold) gl++; if ((b.at - BeachRoute.O).magnitude < 110f) first++; }
+            Debug.Log($"[Tour] moths wild {wild.Count} golden {g} air {air} gone {gone} | in the levels {bits.Count} golden {gl} left {left}, beach first part {first} | wallet {GameState.Data.wallet.moths} to the next heart {save.mothSum} golden hearts {save.golden} drawn {mothSets[0].n} {mothSets[1].n} full {mothSets[2].n} {mothSets[3].n}");
+        }
+        void ToMoth(int i) { WildMoth m = wild[Mathf.Min(i, wild.Count - 1)], q = wild[Mathf.Min(i + 1, wild.Count - 1)]; Vector3 d = m.at - q.at; d.y = 0f; Vector3 p = q.at + (q.at - m.at).normalized * 7f; if (m.air) { flexView.gameObject.SetActive(false); rider?.SetVisible(true); sim.Reset(p, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg); Set(Mode.Fly); land.Update(p, true); return; } p.y = solids.Floor(p.x, p.z, q.at.y + 2f); StandAt(p, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg); land.Update(p, true); }
+        void AtTanks() { LeaveInside(); save.shipDown = true; LandShip(); GoInside(Place.Ship, new Vector3(0f, 0f, 66f), 0f); stage = 1; SendAway(GuardGroup); SendAway(HallGroup); SendAway(HoldGroup); }
+        void RideNow(int k) { Hush(); LeaveInside(); StartRide((RideKind)k, () => OutFlying(new Vector3(0f, 60f, -300f), 0f)); }
+        void SwarmNow() { swarmOn = true; swarmCount = 160; swarmAt = Me + Vector3.up * 4f; }
+        void GiveMoths(int n) { Moths(n, Me); }
         void TurboNow(int on) { holdTurbo = on == 1; }
         /// <summary>Everything he can see near the ground that he can walk through.</summary>
         void SoftThings()

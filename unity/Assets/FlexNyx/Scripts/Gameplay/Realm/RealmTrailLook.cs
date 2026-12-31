@@ -101,16 +101,15 @@ namespace FlexNyx.Gameplay.Realm
 
         // ---------------------------------------------------------------- moths
 
-        class Glint { public Vector3 at; public bool got; } readonly List<Glint> bits = new List<Glint>(); int bitsGot;
-        void Bits(int n, System.Func<float, Vector3> where) { for (int i = 0; i < n; i++) bits.Add(new Glint { at = TrailRoute.O + where(n == 1 ? 0f : i / (n - 1f)) }); }
+        class Glint { public Vector3 at; public bool got, gold; } readonly List<Glint> bits = new List<Glint>(); int bitsGot;
+        void Bits(int n, System.Func<float, Vector3> where, bool gold = false) { for (int i = 0; i < n; i++) AddGlint(TrailRoute.O + where(n == 1 ? 0.5f : i / (n - 1f)), gold && i == n - 1); }
         void DrawBits(Vector3 me, float dt)
         {
-            if (mothMesh == null) return; float reach = mode == Mode.Fly ? 3.6f : 1.8f, t = Time.time; Vector3 body = me + Vector3.up * (mode == Mode.Fly ? 0f : 0.9f); int n = 0; for (int i = 0; i < bits.Count; i++)
+            float reach = mode == Mode.Fly ? 3.6f : 1.8f, t = Time.time; Vector3 body = me + Vector3.up * (mode == Mode.Fly ? 0f : 0.9f); for (int i = 0; i < bits.Count; i++)
             {
-                var b = bits[i]; if (b.got || Mathf.Abs(b.at.z - me.z) > 90f || Mathf.Abs(b.at.x - me.x) > 200f || Mathf.Abs(b.at.y - me.y) > 80f) continue; if ((mode == Mode.Walk || mode == Mode.Fly) && (b.at - body).sqrMagnitude < reach * reach) { b.got = true; bitsGot++; GameState.AddMoths(1); mothCount++; save.runMoths++; mothFlash = 1.4f; fx.Play("Moth", 0.7f, 0.08f); fx.Burst(b.at, new Color(0.8f, 0.7f, 1f), 8, 2f, 0.25f, 0.45f); continue; }
-                if (n < swarmM.Length) swarmM[n++] = Matrix4x4.TRS(b.at + Vector3.up * 0.16f * Mathf.Sin(t * 2.4f + i), Quaternion.Euler(0f, t * 70f + i * 40f, 0f), Vector3.one * 0.85f) * mothLocal;
+                var b = bits[i]; if (b.got || Mathf.Abs(b.at.z - me.z) > 90f || Mathf.Abs(b.at.x - me.x) > 200f || Mathf.Abs(b.at.y - me.y) > 80f) continue; if ((mode == Mode.Walk || mode == Mode.Fly) && (b.at - body).sqrMagnitude < reach * reach) { b.got = true; bitsGot += b.gold ? MothGoldWorth : MothWorth; Catch(b.at, b.gold); continue; }
+MothAt(b.at, b.gold ? 1.1f : 0.85f, i * 1.3f, b.gold);
             }
-            if (n > 0) Graphics.RenderMeshInstanced(new RenderParams(still) { worldBounds = new Bounds(me, Vector3.one * 260f), shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off }, mothMesh, 0, swarmM, n);
         }
     }
 }

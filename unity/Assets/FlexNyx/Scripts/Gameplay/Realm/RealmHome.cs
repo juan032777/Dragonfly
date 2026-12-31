@@ -17,7 +17,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             Material Glow(Color c, Color e) { var m = new Material(Resources.Load<Material>("ShaderKeep/LitGlow")); m.color = c; m.SetColor("_BaseColor", c); m.SetColor("_EmissionColor", e); return m; }
             seedMat = Glow(new Color(1f, 0.93f, 0.72f), new Color(1.5f, 1.2f, 0.62f)); blossomMat = Glow(new Color(1f, 0.75f, 0.85f), new Color(1.3f, 0.75f, 0.95f)); foreach (Transform c in transform) if (c.name == "Mossback") mossback = c;
-            for (int i = 0; i < posts.Count; i++) if ((save.campsBeaten & 1 << i) != 0) { posts[i].away = 99999f; posts[i].up = 1f; } if (save.awake) { OpenEyes(1f); Bloom(); } Pale(save.awake ? 0f : PaleStart, -100f); RealmPlants.Get(props, "Moth", out mothMesh, out mothLocal); goalIcons = Resources.Load<Texture2D>("Realm/GoalIcons"); toldReady = save.shipDown;
+            for (int i = 0; i < posts.Count; i++) if ((save.campsBeaten & 1 << i) != 0) { posts[i].away = 99999f; posts[i].up = 1f; } if (save.awake) { OpenEyes(1f); Bloom(); } Pale(save.awake ? 0f : PaleStart, -100f); goalIcons = Resources.Load<Texture2D>("Realm/GoalIcons"); toldReady = save.shipDown;
         }
 
         // ---------------------------------------------------------------- the forest without its moths is a little pale
@@ -48,17 +48,16 @@ namespace FlexNyx.Gameplay.Realm
 
         // ---------------------------------------------------------------- the swarm
 
-        Mesh mothMesh; Matrix4x4 mothLocal; bool swarmOn; int swarmCount; Vector3 swarmAt; float swarmWide = 5f; readonly Matrix4x4[] swarmM = new Matrix4x4[360];
+        bool swarmOn; int swarmCount; Vector3 swarmAt; float swarmWide = 5f;
         void DrawSwarm(float dt)
         {
-            if (mothMesh == null) return; if (swarmOn && place == Place.Ship) { Vector3 want = Me + Vector3.up * 3f; swarmAt = (swarmAt - want).sqrMagnitude > 1600f ? want : Vector3.Lerp(swarmAt, want, 1f - Mathf.Exp(-1.6f * dt)); swarmWide = 6f; }
-            int n = swarmOn ? Mathf.Min(swarmCount, swarmM.Length) : 0; if (n > 0) SendMoths(n, swarmAt, swarmWide, swarmWide * 0.55f, place == Place.Ship ? 0.42f : 0.62f, 0);
+            if (swarmOn && place == Place.Ship) { Vector3 want = Me + Vector3.up * 3f; swarmAt = (swarmAt - want).sqrMagnitude > 1600f ? want : Vector3.Lerp(swarmAt, want, 1f - Mathf.Exp(-1.6f * dt)); swarmWide = 6f; }
+            int n = swarmOn ? Mathf.Min(swarmCount, 120) : 0; if (n > 0) SendMoths(n, swarmAt, swarmWide, swarmWide * 0.55f, place == Place.Ship ? 0.42f : 0.62f, 0);
             if (place != Place.Ship) return;
         }
         void SendMoths(int n, Vector3 c, float wide, float high, float size, int seed)
         {
-            float t = Time.time; Vector3 eye = cam.transform.position; for (int i = 0; i < n; i++) { float k = Mathf.Repeat(i * 0.618f + seed * 0.37f, 1f), q = Mathf.Repeat(i * 0.367f + seed * 0.11f, 1f), sp = (0.7f + k) * (i % 2 == 0 ? 1f : -1f) * 1.5f, a = i * 2.4f + t * sp, r = wide * (0.35f + 0.75f * q); var p = c + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(t * (0.9f + q) + i) * high, Mathf.Sin(a) * r); swarmM[i] = Matrix4x4.TRS(p, Quaternion.Euler(18f * Mathf.Sin(t * 9f + i), -a * Mathf.Rad2Deg + (sp > 0f ? 0f : 180f), 30f * Mathf.Sin(t * 13f + i * 1.7f)), new Vector3(0.35f + 0.65f * Mathf.Abs(Mathf.Sin(t * 11f + i)), 1f, 1f) * ((p - eye).sqrMagnitude < 26f ? 0f : size * (0.8f + 0.5f * k))) * mothLocal; }
-            Graphics.RenderMeshInstanced(new RenderParams(still) { worldBounds = new Bounds(c, Vector3.one * 260f), shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off }, mothMesh, 0, swarmM, n);
+            float t = Time.time; Vector3 eye = cam.transform.position; for (int i = 0; i < n; i++) { float k = Mathf.Repeat(i * 0.618f + seed * 0.37f, 1f), q = Mathf.Repeat(i * 0.367f + seed * 0.11f, 1f), sp = (0.7f + k) * (i % 2 == 0 ? 1f : -1f) * 1.5f, a = i * 2.4f + t * sp, r = wide * (0.35f + 0.75f * q); var p = c + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(t * (0.9f + q) + i) * high, Mathf.Sin(a) * r); if ((p - eye).sqrMagnitude > 26f) MothAt(p, size * (0.8f + 0.5f * k), i, false, -a * Mathf.Rad2Deg + (sp > 0f ? 0f : 180f)); }
         }
 
         // ---------------------------------------------------------------- flying home

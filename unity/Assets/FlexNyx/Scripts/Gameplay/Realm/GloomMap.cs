@@ -39,7 +39,9 @@ namespace FlexNyx.Gameplay.Realm
         void Beat(int group, float x, float h) => steps.Add(new Step { o = new OneWay { x = x - 48f, y = -h, w = 96f }, x = x, h = h, group = group });
         void Cap_(float x, float h, bool chase = false) => caps.Add(new Cap { x = x, h = h, chase = chase });
         void Spider_(float x, float roof, float x0, float x1, bool extra = false) => spiders.Add(new Spider { x = x, h = roof - 22f, roof = roof, x0 = x0, x1 = x1, extra = extra });
-        void Moths(float x0, float h0, float x1, float h1, int n, float arc = 0f) { for (int i = 0; i < n; i++) { float u = n == 1 ? 0.5f : i / (n - 1f); moths.Add(new Vector2(Mathf.Lerp(x0, x1, u), Mathf.Lerp(h0, h1, u) + arc * 4f * u * (1f - u))); } }
+        /// <summary>Only over jumps (arc) and on the way up or down; rows along flat ground are left out. The last one of a long climb or a big jump is golden.</summary>
+        public readonly HashSet<int> golds = new HashSet<int>();
+        void Moths(float x0, float h0, float x1, float h1, int n, float arc = 0f) { float up = Mathf.Abs(h1 - h0); if (arc < 40f && up < 60f) return; n = n > 5 ? 3 : 2; if (arc >= 100f || up >= 200f) golds.Add(moths.Count + n - 1); for (int i = 0; i < n; i++) { float u = n == 1 ? 0.5f : i / (n - 1f); moths.Add(new Vector2(Mathf.Lerp(x0, x1, u), Mathf.Lerp(h0, h1, u) + arc * 4f * u * (1f - u))); } }
         void Pool(float x0, float x1, float h) => pools.Add(new Vector3(x0, x1, h)); void Tiny(params float[] xh) { for (int i = 0; i + 1 < xh.Length; i += 2) tiny.Add(new Vector3(xh[i], xh[i + 1], 0.8f + 0.25f * (i % 4))); }
 
         public GloomMap()
@@ -62,13 +64,13 @@ namespace FlexNyx.Gameplay.Realm
             Sing(7560f, HuntH, 3); Ledge(7300f, 7440f, 600f); Sing(7330f, 600f, 10); Moths(7660f, 375f, 7860f, 375f, 5); Pool(8080f, 8940f, 60f);
             foreach (var q in new[] { new Vector2(8210f, 300f), new Vector2(8400f, 350f), new Vector2(8590f, 320f), new Vector2(8780f, 380f) }) { S(q.x - 30f, q.x + 30f, q.y, 900f, Look.Rock); Cap_(q.x, q.y, true); } Moths(8210f, 470f, 8780f, 520f, 9, 160f);
             // ---- The cave sings. Black, and no way on, until she hums.
-            Floor(8940f, 9720f, HallH, 1000f); Tiny(9010f, 430f, 9240f, 430f, 9400f, 430f, 9690f, 430f); Sing(9300f, HallH, 0); Pool(9720f, 11640f, 250f); float[] up = { 0f, 24f, 60f, 96f, 72f, 40f, 78f, 120f, 150f, 110f, 70f, 30f }; for (int i = 0; i < 12; i++) Beat(i % 2, 9800f + i * 152f, HallH + up[i]); for (int i = 0; i < 12; i += 1) Moths(9800f + i * 152f, HallH + up[i] + 45f, 9800f + i * 152f, HallH + up[i] + 45f, 1);
+            Floor(8940f, 9720f, HallH, 1000f); Tiny(9010f, 430f, 9240f, 430f, 9400f, 430f, 9690f, 430f); Sing(9300f, HallH, 0); Pool(9720f, 11640f, 250f); float[] up = { 0f, 24f, 60f, 96f, 72f, 40f, 78f, 120f, 150f, 110f, 70f, 30f }; for (int i = 0; i < 12; i++) Beat(i % 2, 9800f + i * 152f, HallH + up[i]); for (int i = 2; i < 12; i += 3) moths.Add(new Vector2(9800f + i * 152f, HallH + up[i] + 45f));
             Sing(10000f, 290f, 3, false); Sing(10500f, 290f, 5, false); Sing(11000f, 290f, 7, false); Sing(11460f, 290f, 10, false); Floor(11640f, 12100f, HallH, 1000f); Sing(11740f, HallH, 12); Tiny(11690f, 430f, 11960f, 430f);
             // ---- The sea rises: up and up.
             Floor(12100f, 12960f, HallH, 1000f); S(11990f, Sea0, 4000f, 3200f, Look.Rock, SolidKind.Wall); S(Sea1, 13300f, SeaTop, 3400f, Look.Rock, SolidKind.Wall);
             Cap_(12420f, 430f); Ledge(12600f, 12830f, 790f); Moths(12430f, 640f, 12600f, 860f, 5); flings.Add(new Fling { x = 12430f, h = 1010f, to = new[] { new Vector2(12190f, 1130f) } }); Ledge(12080f, 12300f, 1130f); Moths(12120f, 1180f, 12260f, 1180f, 3);
             Ledge(12420f, 12540f, 1270f); Ledge(12620f, 12700f, 1350f, 70f); Cap_(12660f, 1350f); S(12080f, 12160f, 1500f, 50f, Look.Ledge); finds.Add(new Find { what = "RollShell", x = 12112f, h = 1500f, shell = 2 }); Ledge(12300f, 12500f, 1640f); Moths(12640f, 1560f, 12460f, 1720f, 5, 60f);
-            flings.Add(new Fling { x = 12560f, h = 1870f, crosses = true, to = new[] { new Vector2(12850f, 2010f), new Vector2(12170f, 2060f) } }); Ledge(12760f, 12960f, 2010f); Ledge(12080f, 12260f, 2060f); for (int i = 0; i < 3; i++) Moths(12110f, 2105f + 40f * i, 12230f, 2105f + 40f * i, 4);
+            flings.Add(new Fling { x = 12560f, h = 1870f, crosses = true, to = new[] { new Vector2(12850f, 2010f), new Vector2(12170f, 2060f) } }); Ledge(12760f, 12960f, 2010f); Ledge(12080f, 12260f, 2060f); golds.Add(moths.Count + 1); for (int i = 0; i < 3; i++) moths.Add(new Vector2(12120f + 50f * i, 2115f));
             Ledge(12440f, 12640f, 2150f); Ledge(12350f, 12430f, 2230f, 70f); Cap_(12390f, 2230f); Ledge(12540f, 12760f, 2540f); Moths(12400f, 2440f, 12600f, 2600f, 5, 60f); flings.Add(new Fling { x = 12640f, h = 2790f, to = new[] { new Vector2(13040f, SeaTop) } });
             // ---- Old Echo's hall.
             Floor(13300f, 14700f, DenH, 900f); S(Den1 + 40f, 14900f, DenH + 1400f, 1500f, Look.Rock, SolidKind.Wall); gate = new Solid { x = DenDoor - 40f, y = -(DenH + 420f), w = 40f, h = 420f, kind = SolidKind.Gate }; for (int i = 0; i < 4; i++) Sing(13480f + i * 285f, DenH, new[] { 0, 3, 7, 10 }[i], false); Tiny(13010f, DenH, 13130f, DenH, 13370f, DenH, 13900f, DenH, 14480f, DenH);

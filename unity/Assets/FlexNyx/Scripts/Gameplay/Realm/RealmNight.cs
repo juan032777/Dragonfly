@@ -16,14 +16,14 @@ namespace FlexNyx.Gameplay.Realm
         void SetUpNight()
         {
             flyMat = new Material(Resources.Load<Material>("Realm/RealmFly")) { enableInstancing = true }; flyMesh = new Mesh { name = "Firefly", vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(-0.5f, 0.5f), new Vector3(0.5f, 0.5f), new Vector3(0.5f, -0.5f) }, triangles = new[] { 0, 1, 2, 0, 2, 3 } }; flyMesh.bounds = new Bounds(Vector3.zero, Vector3.one * 10f);
-            RealmPlants.Get(props, "FlyWing", out wingMesh, out wingLocal); SetUpFlies(); SetUpBuds(); SetUpFolk(); SetUpFalls(); plants.hidden = Night ? "Moth" : null; night = NightNumber;
+            RealmPlants.Get(props, "FlyWing", out wingMesh, out wingLocal); SetUpFlies(); SetUpBuds(); SetUpFolk(); SetUpFalls(); night = NightNumber;
         }
         int night;
 
         /// <summary>Sunset or sunrise: one half of the forest goes to bed, the other half gets up.</summary>
         void ShiftChange()
         {
-            plants.hidden = Night ? "Moth" : null; if (Night) { night = NightNumber; caught.Clear(); foxWait = 40f; trickWait = 75f; foreach (var b in buds) if (b.awake) SetBud(b, false); } jar = 0;
+            if (Night) { night = NightNumber; caught.Clear(); foxWait = 40f; trickWait = 75f; foreach (var b in buds) if (b.awake) SetBud(b, false); } jar = 0;
             foreach (var b in beasts) { if (b.nest != null) b.nest.here = false; b.nest = null; if (Sorts[(int)b.kind].way == Way.Air) { b.doing = Doing.Leave; b.t = 0f; } else b.asleep = true; }
             foreach (var g in greys.all) if (g.group == 101 && g.state == Grey.State.Patrol) g.asleep = Night; if (!Night) FolkGoHome();
         }
@@ -51,7 +51,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             for (int i = 0; i < flies.Count; i++)
             {
-                if ((flies[i].at - me).sqrMagnitude > reach * reach || !caught.Add(i)) continue; if (jar < JarMost) jar++; save.fliesCaught++; GameState.AddMoths(1); mothCount++; save.runMoths++; mothFlash = 1.4f; fx.Play("Moth", 0.6f, 0.12f); fx.Burst(flies[i].at, FlyGold, 7, 1.8f, 0.22f, 0.5f);
+                if ((flies[i].at - me).sqrMagnitude > reach * reach || !caught.Add(i)) continue; if (jar < JarMost) jar++; save.fliesCaught++; Earn(1); fx.Play("Moth", 0.6f, 0.12f); fx.Burst(flies[i].at, FlyGold, 7, 1.8f, 0.22f, 0.5f);
                 if (!toldFlies && save.fliesCaught >= 6 && !Talking && save.blooms == 0) { toldFlies = true; Say("Nyx", "They're following you! Fireflies wake sleeping things. Look for a flower that's still closed."); }
             }
         }

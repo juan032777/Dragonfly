@@ -104,9 +104,9 @@ namespace FlexNyx.Gameplay.Realm
         }
         void Caught(bool fair)
         {
-            int extra = !fair ? 0 : save.trickster ? 10 : 25; Moths(loot + extra, trick.pos + Vector3.up); Hush(); if (fair) { save.trickster = true; fx.Play("Star", 0.9f); fx.Play("MothGold", 0.7f); Big($"Got him! {loot} moths back, and {extra} more"); Say("The Trickster", "All right, all right! You're fast for a tin can."); Say("The Trickster", "Same time tomorrow?"); } else { Say("The Trickster", "Pff... pff... You can have them. I've got... a stitch."); Toast("He gives your moths back"); } loot = 0; EndTrick(false); trickWait = 330f; GameState.Save();
+            int extra = !fair ? 0 : save.trickster ? 10 : 25; GameState.AddMoths(loot); Moths(extra, trick.pos + Vector3.up); Hush(); if (fair) { save.trickster = true; fx.Play("Star", 0.9f); fx.Play("MothGold", 0.7f); Big($"Got him! {loot} moths back, and {extra} more"); Say("The Trickster", "All right, all right! You're fast for a tin can."); Say("The Trickster", "Same time tomorrow?"); } else { Say("The Trickster", "Pff... pff... You can have them. I've got... a stitch."); Toast("He gives your moths back"); } loot = 0; EndTrick(false); trickWait = 330f; GameState.Save();
         }
-        void EndTrick(bool give) { if (give && loot > 0) { Moths(loot, Me); Toast("He dropped your moths"); } loot = 0; if (prank != Prank.Off && trick != null) { fx.Burst(trick.pos + Vector3.up * 0.6f, new Color(0.75f, 0.55f, 0.3f), 22, 3f, 0.3f, 0.6f); fx.Play("Pop", 0.5f); ShowPerson(trick, false); } prank = Prank.Off; trickWait = Mathf.Max(trickWait, 60f); }
+        void EndTrick(bool give) { if (give && loot > 0) { GameState.AddMoths(loot); mothJump = 0.35f; Toast("He dropped your moths"); } loot = 0; if (prank != Prank.Off && trick != null) { fx.Burst(trick.pos + Vector3.up * 0.6f, new Color(0.75f, 0.55f, 0.3f), 22, 3f, 0.3f, 0.6f); fx.Play("Pop", 0.5f); ShowPerson(trick, false); } prank = Prank.Off; trickWait = Mathf.Max(trickWait, 60f); }
 
         /// <summary>No hill in between.</summary>
         bool Seen(Vector3 a, Vector3 b) { for (int i = 1; i < 9; i++) { Vector3 p = Vector3.Lerp(a, b, i / 9f); if (land.Height(p.x, p.z) > p.y) return false; } return true; }

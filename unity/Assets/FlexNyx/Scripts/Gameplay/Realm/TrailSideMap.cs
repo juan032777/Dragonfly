@@ -41,7 +41,9 @@ namespace FlexNyx.Gameplay.Realm
         Light Plug(float x, float h, float x0, float x1, float low) { var l = new Light { id = lights.Count, x = x, h = h, x0 = x0, x1 = x1, low = low }; lights.Add(l); return l; }
         void Vine_(float x, float h0, float h1) => map.vines.Add(new Vine { x = x, y0 = -h1, y1 = -h0 });
         void Foe_(Kind k, float x, float h, float x0, float x1, bool extra = false, float wake = 430f, bool behind = false) => foes.Add(new Foe { kind = k, x = x, h = h, x0 = x0, x1 = x1, extra = extra, wake = wake, behind = behind });
-        void Moths(float x0, float h0, float x1, float h1, int n, float arc = 0f) { for (int i = 0; i < n; i++) { float u = n == 1 ? 0.5f : i / (n - 1f); moths.Add(new Vector2(Mathf.Lerp(x0, x1, u), Mathf.Lerp(h0, h1, u) + arc * 4f * u * (1f - u))); } }
+        /// <summary>Only over jumps (arc) and on the way up or down; rows along flat ground are left out. The last one of a long climb or a big jump is golden.</summary>
+        public readonly HashSet<int> golds = new HashSet<int>();
+        void Moths(float x0, float h0, float x1, float h1, int n, float arc = 0f) { float up = Mathf.Abs(h1 - h0); if (arc < 40f && up < 60f) return; n = n > 5 ? 3 : 2; if (arc >= 100f || up >= 200f) golds.Add(moths.Count + n - 1); for (int i = 0; i < n; i++) { float u = n == 1 ? 0.5f : i / (n - 1f); moths.Add(new Vector2(Mathf.Lerp(x0, x1, u), Mathf.Lerp(h0, h1, u) + arc * 4f * u * (1f - u))); } }
         void Thorn(float x0, float x1, float h) => thorns.Add(new Thorns { x0 = x0, x1 = x1, h = h });
         void Lamp_(float x, float h, int sort = 0) => lamps.Add(new Lamp { x = x, h = h, sort = sort });
 

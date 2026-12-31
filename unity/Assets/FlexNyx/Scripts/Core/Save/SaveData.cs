@@ -89,6 +89,7 @@ namespace FlexNyx.Save
         public bool thunder, sawStorm, sawHunt, toldStone, stoneChest, softFlash; public int feathers, stones, heartPieces;      // the thunderbird has bowed to him, he has seen a storm, and storm feathers in the Bag
         public int gunsKnown; public bool gunGift; public int itemPick;     // guns ever found (bits), Nyx has given him the Spark Pistol, and which power-up is on the item button
         public int stoneLooks;                               // gun stones where the camera has shown him what to shoot at (bits)
+        public int mothSum;                                  // moths since the last golden heart (every 100 give one)
         public bool rackTold;                                // Nyx has told him about the weapon rack
         public int gunFinds, gunSeen;                        // secrets with a gun's picture: found and seen (bits)
         public int bigs;                                     // big adventures done, one bit each: see enum Big_ in RealmAdventure.cs

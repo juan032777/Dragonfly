@@ -53,7 +53,7 @@ namespace FlexNyx.Gameplay.Realm
             StepBird(dt); StepStrike(dt); StepStones(dt, Me);
         }
         /// <summary>After the rain some of the moths you had already caught are back in the wet grass near you.</summary>
-        void WetGrass() { int n = 0; Vector3 me = Me; for (int i = 0; i < moths.Count && n < 14; i++) if (moths[i].gone && (moths[i].pos - me).sqrMagnitude < 110f * 110f) { plants.Show(moths[i], true); save.moths.Remove(i); n++; } }
+        void WetGrass() { int n = 0; Vector3 me = Me; foreach (var m in wild) if (n < 5 && m.gone && !m.gold && (m.at - me).sqrMagnitude < 110f * 110f) { m.gone = false; save.moths.Remove(m.id); n++; } }
 
         /// <summary>A bolt somewhere far off in the picture. It never hits anything.</summary>
         void FarBolt()
