@@ -32,7 +32,7 @@ def stick(b): K.box(b, (0, -.12, 0), (1.25, .22, 2.7), 'cut'); b.lump((0, -.12, 
 castle('CastleNear', lambda b: K.keep(b, False)); castle('CastleDeck', deck); castle('CastleStick', stick)
 names = [c['name'] for c in cols]; assert len(names) <= 64, len(names); rgb = lambda h: [int(h[i:i + 2], 16) for i in (1, 3, 5)]
 # Rounded light on round things, a clean edge where a thing really has one: the old flat faces broke the light into triangles and tore the ink line apart (black claws, the black spike). Degrees between two faces from which on an edge stays sharp.
-SHARP = {'Crab': 62, 'Shelf': 40, 'Castle': 38, 'Gull': 50, 'Swim': 60, 'RollShell': 58, 'Shell': 40, 'Split': 48, 'Sea': 40, 'Cave': 50, 'Shaft': 48, 'Mush': 55, 'WaveFoam': 70, 'WaveWood': 40, 'WaveFish': 40, 'Tunnel': 35, 'Switch': 35, 'SeaFloor': 180, 'SeaStorm': 60, 'SeaStone': 45, 'SeaCoral': 35, 'Siren': 60, 'Shark': 50}
+SHARP = {'Crab': 62, 'Shelf': 40, 'Castle': 38, 'Gull': 50, 'Swim': 60, 'RollShell': 58, 'Shell': 40, 'Split': 48, 'Sea': 40, 'Cave': 50, 'Shaft': 48, 'Mush': 55, 'WaveFoam': 70, 'WaveWood': 40, 'WaveFish': 40, 'Tunnel': 35, 'Switch': 35, 'SeaFloor': 180, 'SeaStorm': 60, 'SeaStone': 45, 'SeaCoral': 35, 'Siren': 60, 'Shark': 50, 'River': 75, 'RiverLog': 60, 'RootArch': 100, 'FallGate': 62, 'BogTree': 100, 'ReedWall': 30, 'BankStone': 80, 'BogLily': 30, 'SeaArch': 75, 'HouseOut': 60, 'HouseIn': 42, 'HouseDoor': 30}
 def soften(o, name):
     want = max(((len(k), v) for k, v in SHARP.items() if name.startswith(k)), default=(0, 0))[1]          # the longest name wins
     if not want: [setattr(p, 'use_smooth', False) for p in o.data.polygons]; return
@@ -69,3 +69,9 @@ lite({'MushSinger': 0, 'MushTiny': 0, 'MushStep': 0, 'MushStepShut': 0, 'MushBou
 # The glass tunnel (props_tunnel.py) with a picture of its own.
 subprocess.run([sys.executable, os.path.join(here, 'props_tunnel.py'), tmp], check=True, stdout=subprocess.DEVNULL); cols = json.load(open(f'{tmp}/Tunnel_Materials.json'))['materials']; import props_tunnel as U
 lite({n: 0 for n in U.ALL}, [c['name'] for c in cols]); picture('TunnelPalette.bytes', cols)
+# Level 3's river (props_rapids.py) with a picture of its own.
+subprocess.run([sys.executable, os.path.join(here, 'props_rapids.py'), tmp], check=True, stdout=subprocess.DEVNULL); cols = json.load(open(f'{tmp}/Rapids_Materials.json'))['materials']; import props_rapids as K
+lite({n: 0 for n in K.ALL}, [c['name'] for c in cols]); picture('RapidsPalette.bytes', cols)
+# The Save Haven (props_house.py) with a picture of its own.
+subprocess.run([sys.executable, os.path.join(here, 'props_house.py'), tmp], check=True, stdout=subprocess.DEVNULL); cols = json.load(open(f'{tmp}/House_Materials.json'))['materials']; import props_house as Y
+lite({n: 0 for n in Y.ALL}, [c['name'] for c in cols]); picture('HousePalette.bytes', cols)

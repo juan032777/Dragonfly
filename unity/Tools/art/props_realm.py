@@ -6,7 +6,7 @@
 import sys, os, math, random, json, struct, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, bmesh
-from mathutils import Vector, Matrix, noise
+from mathutils import Vector, Matrix, noise, kdtree
 from kit import reset
 
 COL = {  # name: (colour, glow 0..1)
@@ -41,16 +41,26 @@ def write_palette(out):
     if os.environ.get('REALM_PNG'): png(os.path.join(out, 'Palette.png'), base); png(os.path.join(out, 'PaletteGlow.png'), glow)
 
 # The flat look (P, Dec 31, 2026): these have one tone for each thing instead of tones by chance, and rounded light; the game's cartoon light makes the shade. First the things on level 2's beach; more names when P likes it.
-FLAT = {'Palm', 'Palm_Far', 'Jungle', 'Jungle_Far', 'JungleLeaf', 'Bush', 'SandCastle', 'UmbrellaBlue', 'UmbrellaYellow', 'UmbrellaRed', 'Boat', 'Shells'}
+FLAT = None          # None = everything (P, Dec 31, 9:16 am: "polish up the graphics so it looks real nice ... instead of everything's built in shapes"); a set of names = only these
+ROUND = {'Bush', 'BushViolet', 'BushGold', 'Rock', 'Boulder', 'TalkBush', 'TalkShy', 'TalkNosy', 'TalkStump', 'TalkTree', 'TalkShroom', 'Stump', 'Mossback', 'GiantTree', 'SkyIsle', 'MoonTree', 'HutRed', 'HutGreen', 'Pot', 'RottenLog', 'Nest'}          # rounder outlines too: one more step of triangles (only things that are few or have a _Far copy)
 class Dice(random.Random):
     calm = False
-    def choice(s, q): x = super().choice(q); return max(q, key=list(q).count) if s.calm and isinstance(q[0], str) else x
+    def choice(s, q):
+        x = super().choice(q)
+        if not s.calm or not isinstance(q[0], str): return x
+        b = [c.rstrip('0123456789') for c in q]; m = max(b, key=b.count)          # tones of the same thing become one; really different colours stay mixed
+        return max(q, key=lambda c: (c.rstrip('0123456789') == m, list(q).count(c))) if b.count(m) * 2 >= len(b) else x
     def uniform(s, a, b): return super().uniform(a, b)
 class Build:
     """Collects faces with a colour each. bias: -1 darker .. +1 lighter for the whole piece."""
-    def __init__(s, seed=1): s.v = []; s.f = []; s.rnd = Dice(seed); s.jit = .5; s.calm = False
+    def __init__(s, seed=1): s.v = []; s.f = []; s.rnd = Dice(seed); s.jit = .5; s.calm = False; s.round = False; s.nf = 0
     def add(s, bm, col, bias=0.0, grad=True, flat_top=None):
         n0 = len(s.v); bm.verts.ensure_lookup_table(); zs = [v.co.z for v in bm.verts]; lo, hi = min(zs), max(zs); s.v += [tuple(v.co) for v in bm.verts]
+        if s.calm:          # one tone for the whole piece; the dice are thrown as often as before, so everything stays in its place
+            for _ in range(s.nf or len(bm.faces)): s.rnd.uniform(0, 1); pick = col if isinstance(col, str) else s.rnd.choice(col)
+            s.nf = 0; q = max(0, min(3, int(round(1.7 + bias))))
+            for f in bm.faces: s.f.append(([v.index + n0 for v in f.verts], flat_top if flat_top and f.normal.z > .6 else pick, q))
+            bm.free(); return
         for f in bm.faces:
             c = f.calc_center_median(); up = f.normal.z; t = (c.z - lo) / max(1e-6, hi - lo)
             q = 1.5 + bias + (1.1 * up + .9 * (t - .5) if grad else .5 * up) + s.rnd.uniform(-.55, .55); q = 1.7 + bias if s.calm else q; name = col if isinstance(col, str) else s.rnd.choice(col)
@@ -62,13 +72,13 @@ class Build:
         if rot: bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=rot, verts=bm.verts)
         bmesh.ops.translate(bm, vec=loc, verts=bm.verts); bm.verts.index_update(); bm.normal_update(); return bm
     def blob(s, loc, size, col, sub=1, rough=.22, bias=0, seed=None, rot=None, flat_top=None, cut=None):
-        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0); off = Vector((s.rnd.random() * 50, s.rnd.random() * 50, s.rnd.random() * 50))
+        s.nf = 20 * 4 ** (sub - 1); sub += int(s.round and sub < 3); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0); off = Vector((s.rnd.random() * 50, s.rnd.random() * 50, s.rnd.random() * 50))
         for v in bm.verts: v.co *= 1 + rough * noise.noise(v.co * 1.4 + off) * 1.6
         if cut is not None:
             for v in bm.verts: v.co.z = max(v.co.z, cut)
         s.add(s.place(bm, loc, rot, size), col, bias, flat_top=flat_top)
     def cone(s, loc, r1, r2, h, col, seg=7, bias=0, rot=None, rough=0, grad=True, flat_top=None, turn=True):
-        bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r1, radius2=r2, depth=h); bmesh.ops.translate(bm, vec=(0, 0, h / 2), verts=bm.verts)
+        s.nf = seg + 2 if s.round and not rough and seg > 6 else 0; seg *= 2 if s.nf else 1; bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r1, radius2=r2, depth=h); bmesh.ops.translate(bm, vec=(0, 0, h / 2), verts=bm.verts)
         if turn: bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(s.rnd.random() * 6, 3, 'Z'), verts=bm.verts)
         if rough:
             for v in bm.verts: v.co += Vector((s.rnd.uniform(-1, 1), s.rnd.uniform(-1, 1), s.rnd.uniform(-.4, .4))) * rough
@@ -88,6 +98,16 @@ class Build:
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces); s.add(s.place(bm), col, bias)
     def grid(s, fn, nu, nv, colfn, wrap=False, flip=False):
         """A surface: fn(u, v) -> point, colfn(centre, normal) -> (colour, shade bias)."""
+        if s.round and nu * nv <= 260:          # twice as fine; the colours are asked for the rough cells, so the dice fall as before
+            k0, m0 = len(s.v), len(s.f); s.round = False; s.grid(fn, nu, nv, colfn, wrap, flip); s.round = True; rough_ = s.f[m0:]; mid = [sum((Vector(s.v[i]) for i in f[0]), Vector()) / 4 for f in rough_]; del s.v[k0:], s.f[m0:]
+            if not rough_: return
+            NU, NV = nu * 2, nv * 2; w = NU if wrap else NU + 1; s.v += [tuple(fn(i / NU, j / NV)) for j in range(NV + 1) for i in range(NU + (0 if wrap else 1))]; tree = kdtree.KDTree(len(mid)); [tree.insert(c, i) for i, c in enumerate(mid)]; tree.balance()
+            for j in range(NV):
+                for i in range(NU):
+                    a, b = k0 + j * w + i, k0 + j * w + (i + 1) % w; q = [a, b, b + w, a + w] if not flip else [a, a + w, b + w, b]; p = [Vector(s.v[k]) for k in q]
+                    if (p[2] - p[0]).cross(p[3] - p[1]).length < 1e-9: continue
+                    g = rough_[tree.find(sum(p, Vector()) / 4)[1]]; s.f.append((q, g[1], g[2]))
+            return
         n0 = len(s.v); s.v += [tuple(fn(i / nu, j / nv)) for j in range(nv + 1) for i in range(nu + (0 if wrap else 1))]; w = nu if wrap else nu + 1
         for j in range(nv):
             for i in range(nu):
@@ -99,7 +119,7 @@ class Build:
         for p, (_, n, sh) in zip(me.polygons, s.f):
             x, y = cell(n, sh); p.use_smooth = s.calm
             for l in p.loop_indices: uv.data[l].uv = ((x + .5) / CELLS, (y + .5) / CELLS)
-        me.validate(); s.calm and me.set_sharp_from_angle(angle=math.radians(50)); mt = bpy.data.materials.get('Realm') or bpy.data.materials.new('Realm'); me.materials.append(mt)
+        me.validate(); s.calm and me.set_sharp_from_angle(angle=math.radians(50 if not s.round else 62)); mt = bpy.data.materials.get('Realm') or bpy.data.materials.new('Realm'); me.materials.append(mt)
         o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
         bpy.context.view_layer.update()
         for q in bpy.context.view_layer.objects: q.select_set(q == o)
@@ -217,7 +237,7 @@ def hut(roof, roof2):
         for k in range(6): a = k * 1.047; b.cone((math.cos(a) * 1.9, math.sin(a) * 1.9, -.6), .16, .14, 2.0, 'wooddk', seg=5)
         b.cone((0, 0, 1.3), 2.7, 2.7, .22, 'wood2', seg=12); b.cone((0, 0, 1.5), 2.05, 1.95, 2.3, 'plaster', seg=12, grad=False)
         def dome(u, v): a = u * 6.2832; t = v * 1.5708; q = 3.15 * max(0, math.cos(t)) ** .8 * (1 + .035 * math.sin(a * 4)); return (math.cos(a) * q, math.sin(a) * q, 3.45 + 2.0 * math.sin(t))
-        b.grid(dome, 14, 5, lambda c, n: (roof if b.rnd.random() < .7 else roof2, 0), wrap=True); b.grid(lambda u, v: (math.cos(u * 6.2832) * (3.15 - 1.4 * v), math.sin(u * 6.2832) * (3.15 - 1.4 * v), 3.45 + .2 * v), 14, 1, lambda c, n: (roof2, -1), wrap=True, flip=True)
+        b.grid(dome, 14, 5, lambda c, n: (roof if b.rnd.random() < .7 or b.calm else roof2, 0), wrap=True); b.grid(lambda u, v: (math.cos(u * 6.2832) * (3.15 - 1.4 * v), math.sin(u * 6.2832) * (3.15 - 1.4 * v), 3.45 + .2 * v), 14, 1, lambda c, n: (roof2, -1), wrap=True, flip=True)
         b.box((0, 1.95, 1.5), (1.05, .2, 1.75), 'wooddk'); b.blob((0, 1.98, 3.2), (.53, .1, .3), 'wooddk', sub=1, rough=0); [b.blob((s * 1.32, 1.5, 2.75), (.34, .16, .34), 'window', sub=1, rough=0, bias=1) for s in (-1, 1)]
         b.box((0, 3.5, .55), (1.3, 2.6, .1), 'wood', rot=None); b.limb([(0, 2.6, 1.42), (0, 4.6, .05)], [.5, .5], 'wood2', seg=4)
         b.limb([(-2.4, .9, 3.1), (-2.75, 1.2, 3.0)], [.05, .04], 'wooddk', seg=4); b.blob((-2.8, 1.25, 2.72), (.22, .22, .28), 'lamp', sub=1, rough=0, bias=1)
@@ -307,7 +327,7 @@ def hollowlog(b):
     # lies along -Y (Unity +Z), its axis through the origin; the game tilts and turns it. 237.8 m long, 14 m wide inside.
     L_ = 237.8
     def ring(r, wob): return lambda u, v: ((r + wob * math.sin(u * 6.2832 * 5 + 2 * math.sin(v * 9)) + .3 * math.sin(v * 40 + u * 12)) * math.cos(u * 6.2832), 0 - v * L_, (r + wob * math.sin(u * 6.2832 * 5 + 2 * math.sin(v * 9)) + .3 * math.sin(v * 40 + u * 12)) * math.sin(u * 6.2832))
-    b.grid(ring(8.6, .28), 20, 40, lambda c, n: ('moss' if n.z > .72 and b.rnd.random() < .8 else b.rnd.choice(['logout', 'logout2', 'logout']), 0), wrap=True); b.grid(ring(7.05, .1), 20, 40, lambda c, n: (b.rnd.choice(['login', 'login', 'wood']), -.6), wrap=True, flip=True)
+    b.grid(ring(8.6, .28), 20, 40, lambda c, n: ('moss' if n.z > .72 and (b.rnd.random() < .8 or b.calm) else b.rnd.choice(['logout', 'logout2', 'logout']), 0), wrap=True); b.grid(ring(7.05, .1), 20, 40, lambda c, n: (b.rnd.choice(['login', 'login', 'wood']), -.6), wrap=True, flip=True)
     for v, fl in ((0, False), (1, True)): b.grid(lambda u, w, v=v: ((7.05 + 1.65 * w) * math.cos(u * 6.2832), -v * L_, (7.05 + 1.65 * w) * math.sin(u * 6.2832)), 20, 1, lambda c, n: ('login', .8), wrap=True, flip=fl)
     for k in range(34): y = -4 - k * 6.9; b.blob((b.rnd.uniform(-3.5, 3.5), y, 8.5), (b.rnd.uniform(1.4, 2.8), b.rnd.uniform(1.4, 2.6), .9), ['oak2', 'light', 'moss'], sub=1, rough=.2)
     for y, a in ((-30, 50), (-92, 128), (-150, 60), (-205, 120)): c, s = math.cos(rad(a)), math.sin(rad(a)); b.limb([(c * 7.8, y, s * 7.8), (c * 13, y - 2, s * 13), (c * 15, y - 5, s * 17)], [1.7, 1.2, .5], 'logout', seg=7)
@@ -683,6 +703,6 @@ if __name__ == '__main__':
     out = sys.argv[1]; pal = sys.argv[2]; only = sys.argv[3].split(',') if len(sys.argv) > 3 else None; os.makedirs(out, exist_ok=True); os.makedirs(pal, exist_ok=True); write_palette(pal); rep = {}
     for i, (name, fn) in enumerate(PROPS.items()):
         if only and name not in only: continue
-        reset(); b = Build(seed=11 + i); b.calm = b.rnd.calm = name in FLAT; fn(b); rep[name] = b.export(name, out)[0]
+        reset(); b = Build(seed=11 + i); b.calm = b.rnd.calm = FLAT is None or name in FLAT; b.round = name in ROUND; fn(b); rep[name] = b.export(name, out)[0]
     json.dump(dict(materials=[dict(name='Realm', color=[1, 1, 1], metallic=0, smoothness=.1, emission=[0, 0, 0], emissionStrength=0, alpha=1)]), open(os.path.join(out, 'EnvMaterials.json'), 'w'))
     print(json.dumps(rep))
