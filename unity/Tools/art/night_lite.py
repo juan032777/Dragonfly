@@ -1,5 +1,6 @@
 # Light copies of the night characters for the game: the siren, the mystic fox and the four forest folk. Same rigs and clips, far fewer triangles,
 # and ONE picture of flat colours for all of them (like greys_lite.py). Second material = the see-through parts (veils, glass).
+# Granny is Auntie Sea Moss now and has her own script: run auntie_lite.py AFTER this one (it writes FolkGrannyLite.fbx and colour cells 42 to 63 again).
 # Usage: python3 night_lite.py <Art/Characters> <Resources/Realm> [names]   writes FolkElderLite.fbx ... and NightPalette.bytes (64 x 2: colours, then glows, RGBA)
 import sys, os, json, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

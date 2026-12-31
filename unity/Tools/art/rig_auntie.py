@@ -1,5 +1,6 @@
 # Auntie Sea Moss, new look (P, Dec 31, 2026, 10:45 am: "she definitely needs a redesign"). Half human, half siren: she lost her tail as a child and has been on land ever since.
-# Drawn like Flex's Design J (flat colours, ink lines), with its tools. LOOK WAITING FOR P. Pictures only so far, no skeleton.
+# Drawn like Flex's Design J (flat colours, ink lines), with its tools. P's yes: Dec 31, 10:54 am.
+# For the game: auntie_lite.py (one light copy on the forest folk's bones and clips, FolkGrannyLite.fbx).
 # Usage: python3 rig_auntie.py <picture.png> <view> [w h samples]   views: see VIEWS
 import sys, os, math, random, bpy, bmesh
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -11,17 +12,18 @@ C.update({'skin': ('#8f5636', '#673823', '#b0724a'), 'skinsh': ('#673823',) * 3,
           'sash': ('#e8822c', '#ad4d1a', '#ffb765'), 'wood': ('#8b6a4c', '#5a412e', '#b8946e'), 'scale': ('#2fb3b3', '#17707c', '#9af0e4'), 'shell': ('#f6e8dc', '#c9a89c', '#ffffff'), 'moss': ('#d8a93a', '#a8701c', '#ffe08a'), 'moss2': ('#9a4f78', '#6a2f56', '#c97aa2'), 'jar': ('#bfe9e6',) * 3, 'bag': ('#7a4a2c', '#4d2c1a', '#a8714a'),
           'r_earth': ('#6fbf4a', '#3f7d30', '#a6e878'), 'r_fire': ('#ff8a2c', '#c2501a', '#ffbd70'), 'r_water': ('#3cb4f0', '#1c6cae', '#94defc'), 'r_wind': ('#e6f2ff', '#a9bede', '#ffffff'), 'r_space': ('#a36af0', '#6438ac', '#d0aaff')})
 J.FLAT |= {'lipc', 'lipd', 'brow', 'jar'}
-rnd = random.Random(4)
+rnd = random.Random(4); MARK = {}
 def quiet(f, *a, remap=None):                                          # Flex's hand without his glove
     o = J.mat, J.patch, J.trim; J.mat = lambda n: o[0]((remap or {}).get(n, n)); J.patch = J.trim = lambda *a, **k: None
     try: f(*a)
     finally: J.mat, J.patch, J.trim = o
 def sheet(fn, m, nu, nv, M=None, ink=None, e=0):                       # an open cloth: fn(u, v) with u, v from 0 to 1
+    nu, nv = J.Q(nu, 4), J.Q(nv, 3)
     bm = bmesh.new(); P = [[bm.verts.new(fn(i / nu, j / nv)) for i in range(nu + 1)] for j in range(nv + 1)]
     for j in range(nv): [bm.faces.new((P[j][i], P[j][i + 1], P[j + 1][i + 1], P[j + 1][i])) for i in range(nu)]
     return obj(bm, m, M, ink)
 def loc_(P, r, M=None, tip=True, cuff=None, m='hair', root=False):                 # one lock of hair: a soft rope with a sea-green end
-    Q = [V(p) for p in smooth([tuple(p) for p in P], 9, False)]; n = len(Q); rr = [r * (1 + .10 * math.sin(i * 1.9)) * (1 if i < n - 4 else .92 - .16 * (i - n + 4)) for i in range(n)]; rr = [q * min(1, .55 + i * .07) for i, q in enumerate(rr)] if root else rr; k = int(n * .70) if tip else n - 1
+    Q = [V(p) for p in smooth([tuple(p) for p in P], 9 if J.GAME is None else 3 if not root else 2, False)]; n = len(Q); rr = [r * (1 + .10 * math.sin(i * 1.9)) * (1 if i < n - 4 else .92 - .16 * (i - n + 4)) for i in range(n)]; rr = [q * min(1, .55 + i * .07) for i, q in enumerate(rr)] if root else rr; k = int(n * .70) if tip else n - 1
     tube(Q[:k + 1], rr[:k + 1], m, M, False, 9, .0024)
     if tip: tube(Q[k:], [q * 1.02 for q in rr[k:]], 'tip', M, False, 9, .0024)
     if cuff is not None: i = int(n * cuff); d = (Q[i + 1] - Q[i - 1]).normalized() * .009; tube([Q[i] - d, Q[i] + d], r * 1.32, 'gold', M, False, 12, .0018)
@@ -94,14 +96,14 @@ def body(M):
     for k, m in enumerate(('r_earth', 'r_fire', 'r_water', 'r_wind', 'r_space')): p = Ne(-.62 + .31 * k) + V((0, -.006, -.012)); ball(p, (.0135, .0095, .0160), m, M, .0022); tube([p + V((0, 0, .017)), p + V((0, 0, .012))], .0075, 'gold', M, False, 8, .0012)
     # wide sash
     for z, m, r in ((1.045, 'sash', .020), (1.015, 'sash', .021), (.983, 'sash', .020)): trim(S, [(-Z + 2 * Z * i / 60, z + .008 * math.sin(i / 60 * T)) for i in range(61)], m, r, .010, M, False)
-    for x, L, w in ((-.075, .26, .032), (-.045, .20, .028)): Q = [S(x, .985, .034), S(x - .012, .90, .046), S(x - .02, .985 - L, .05)]; sheet(lambda u, v, Q=Q, w=w: V(J.cr([tuple(q) for q in Q], v * 2)) + V(((u - .5) * 2 * w * (.55 + .6 * v), -.004 * math.sin(u * 9), 0)), 'sash', 8, 12, M)
+    for x, L, w in ((-.075, .26, .032), (-.045, .20, .028)): Q = [S(x, .985, .034), S(x - .012, .90, .046), S(x - .02, .985 - L, .05)]; sheet(lambda u, v, Q=Q, w=w: V(J.cr([tuple(q) for q in Q], v * 2)) + V(((.5 - u) * 2 * w * (.55 + .6 * v), -.004 * math.sin(u * 9), 0)), 'sash', 8, 12, M)
     ball(S(-.060, 1.000, .034), (.024, .018, .022), 'sash', M)
     # the long travelling coat: open in front, high collar, wide hem
     Kt = Surf([(.30, 0, .030, .300, .235, .275), (.42, 0, .026, .276, .214, .250), (.60, 0, .018, .236, .182, .212), (.80, 0, .010, .196, .152, .172), (.96, 0, .004, .170, .134, .142), (1.08, 0, .000, .160, .128, .130), (1.20, 0, -.002, .168, .134, .128), (1.30, 0, -.002, .180, .136, .130), (1.38, 0, .002, .180, .122, .126), (1.43, 0, .006, .156, .098, .112), (1.465, 0, .010, .112, .080, .090), (1.48, 0, .012, .090, .074, .078)], 1 / math.pi, M, 2.15)
     op = lambda z: .150 + .16 * max(0, (.95 - z) / .65) ** 1.1 - .035 * max(0, 1 - abs(z - 1.0) / .12) + .02 * max(0, (z - 1.30) / .18)          # half the opening, as a part of the way round (1 = back)
     fo = lambda u, z: .016 * max(0, (.95 - z) / .65) * math.sin(u * T * 7.5 + 1.2)
     def cloth(u, v, e=0, z0=.30): z = z0 + (1.48 - z0) * v; a = op(z); s = a + (2 - 2 * a) * u; return Kt.loc(s if s <= 1 else s - 2, z, e + fo(u, z))
-    sheet(lambda u, v: cloth(u, v), 'coat', 110, 60, M, .0036); sheet(lambda u, v: cloth(u, v, -.007), 'lining', 110, 60, M, 0)
+    sheet(lambda u, v: cloth(u, v), 'coat', 110, 60, M, .0036); sheet(lambda u, v: cloth(1 - u, v, -.007), 'lining', 110, 60, M, 0)
     for u in (0, 1): tube([cloth(u, v / 60) for v in range(61)], .0062, 'sash', M, False, 8, .0018)
     tube([cloth(u / 120, 0) for u in range(121)], .0070, 'sash', M, False, 8, .0018)
     tube([cloth(u / 120, .070, .003) for u in range(121)], .0030, 'gold', M, False, 6, .0012)
@@ -112,17 +114,17 @@ def body(M):
         L = 2 * (1 - op(.30 + 1.18 * v)) * .9; w = r / L * 1.6; h = r / 1.18; sg = [(u - w, v - h), (u + w * .9, v - h * .9), (u + w, v + h), (u - w * .92, v + h * .93)]; patch(lambda a, b, e: cloth(a, b, e), [(p[0], p[1]) for p in sg], m, .002, .004, 0, .010, M, .002, .008) if 0 else sheet(lambda a, b, sg=sg: cloth(sg[0][0] + (sg[1][0] - sg[0][0]) * a + (sg[3][0] - sg[0][0]) * b, sg[0][1] + (sg[3][1] - sg[0][1]) * b, .005), m, 8, 8, M, .0022)
         for k in range(12): q = k / 12 * 4; i = int(q); f = q - i; A, B = sg[i], sg[(i + 1) % 4]; p = (A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f); c = (u, v); tube([cloth(p[0] + (c[0] - p[0]) * z, p[1] + (c[1] - p[1]) * z, .007) for z in (-.14, .20)], .0024, 'shirt', M, False, 5, .0008)
     # collar
-    A = [.62 + (T - 1.24) * k / 40 for k in range(41)]; Co = lambda a, h: V((math.sin(a) * (.088 + .034 * h), .012 - math.cos(a) * (.074 + .034 * h), 1.470 + h * (.055 - .020 * math.cos(a)))); sheet(lambda u, v: Co(A[0] + (A[-1] - A[0]) * u, v), 'coat', 40, 5, M); sheet(lambda u, v: Co(A[0] + (A[-1] - A[0]) * u, v) - V((math.sin(A[0] + (A[-1] - A[0]) * u), -math.cos(A[0] + (A[-1] - A[0]) * u), 0)) * .006, 'lining', 40, 5, M, 0); tube([Co(a, 1) for a in A], .0058, 'sash', M, False, 8, .0016)
+    A = [.62 + (T - 1.24) * k / 40 for k in range(41)]; Co = lambda a, h: V((math.sin(a) * (.088 + .034 * h), .012 - math.cos(a) * (.074 + .034 * h), 1.470 + h * (.055 - .020 * math.cos(a)))); sheet(lambda u, v: Co(A[0] + (A[-1] - A[0]) * u, v), 'coat', 40, 5, M); sheet(lambda u, v: (lambda a_: Co(a_, v) - V((math.sin(a_), -math.cos(a_), 0)) * .006)(A[-1] - (A[-1] - A[0]) * u), 'lining', 40, 5, M, 0); tube([Co(a, 1) for a in A], .0058, 'sash', M, False, 8, .0016)
     # bag strap and bag
     tube([S(.225, 1.432, .040), S(.165, 1.418, .046), S(.125, 1.365, .040), S(.070, 1.285, .026), S(0, 1.185, .020), S(-.080, 1.080, .024), S(-.150, .990, .036)], .0088, 'bag', M, False, 8)
 def legs(M):
     for s in (1, -1):
-        X = TR((.080 * s, 0, 0)); Le = Surf([(.300, .018 * s, .004, .084, .086, .090), (.36, .016 * s, .004, .092, .094, .098), (.50, .010 * s, 0, .094, .096, .100), (.70, .002 * s, 0, .088, .092, .098), (.92, -.004 * s, 0, .070, .082, .088)], .09, M @ X, 2.2); Le.mesh('trous', 34, 28); W = .09 * math.pi; trim(Le.loc, [(-W + 2 * W * i / 36, .306) for i in range(37)], 'gold', .0055, .002, M @ X, False, .0016); folds(Le, [[(-.045, .40), (-.030, .50), (-.036, .62)], [(.040, .36), (.030, .43), (.034, .52)]], M @ X)
+        J.bone_('leg_' + ('p' if s > 0 else 'n')); X = TR((.080 * s, 0, 0)); Le = Surf([(.300, .018 * s, .004, .084, .086, .090), (.36, .016 * s, .004, .092, .094, .098), (.50, .010 * s, 0, .094, .096, .100), (.70, .002 * s, 0, .088, .092, .098), (.92, -.004 * s, 0, .070, .082, .088)], .09, M @ X, 2.2); Le.mesh('trous', 34, 28); W = .09 * math.pi; trim(Le.loc, [(-W + 2 * W * i / 36, .306) for i in range(37)], 'gold', .0055, .002, M @ X, False, .0016); folds(Le, [[(-.045, .40), (-.030, .50), (-.036, .62)], [(.040, .36), (.030, .43), (.034, .52)]], M @ X)
         Sh = Surf([(.060, .020 * s, .010, .030, .034, .036), (.10, .020 * s, .010, .029, .031, .034), (.18, .019 * s, .010, .036, .036, .044), (.26, .018 * s, .008, .044, .042, .052), (.32, .018 * s, .006, .046, .044, .050)], .035, M @ X, 2.1); Sh.mesh('skin', 26, 20)
         for r, z in enumerate((.098, .114, .130, .146, .162)):
             for k in range(7 - r): a = (k - (6 - r) / 2) * .021 + s * .030; q = .0110; patch(Sh.loc, smooth([(a - q * .8, z + q * .4), (a, z + q * .8), (a + q * .8, z + q * .4), (a + q * .5, z - q * .5), (a, z - q), (a - q * .5, z - q * .5)], 3), 'scale', .0012, .0015, .003, .006, M @ X, .0014)
         tube([Sh.loc(-.110 + .220 * i / 24, .082, .006) for i in range(25)], .0052, 'gold', M @ X, True, 8, .0014)
-        # sandals
+        J.bone_('foot_' + ('p' if s > 0 else 'n'))
         F = M @ X @ TR((.020 * s, 0, 0)) @ R(0, 0, 9 * s); ball((0, -.030, .046), (.040, .078, .030), 'skin', F); ball((0, .024, .044), (.034, .038, .036), 'skin', F)
         for k in range(5): ball(((-s) * (.029 - .0145 * k), -.104 + .0055 * k * k * .55, .036), (.0125 - .0012 * k, .020 - .0014 * k, .0125 - .001 * k), 'skin', F, .002, 14, 10)
         n = 40; O = [V((math.cos(a) * (.046 + .008 * max(0, -math.sin(a))), -.032 + math.sin(a) * .106, 0)) for a in [k / n * T for k in range(n)]]; bm = bmesh.new(); A = [bm.verts.new(p + V((0, 0, .022))) for p in O]; B = [bm.verts.new(p) for p in O]; bm.faces.new(A); bm.faces.new(B[::-1]); [bm.faces.new((B[i], B[(i + 1) % n], A[(i + 1) % n], A[i])) for i in range(n)]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces); obj(bm, 'bag', F, None, False)
@@ -130,9 +132,9 @@ def legs(M):
 UP = [(-.30, 0, 0, .066, .066, .066), (-.24, 0, 0, .076, .076, .076), (-.15, 0, 0, .072, .074, .072), (-.06, 0, 0, .068, .072, .070), (.0, 0, 0, .062, .064, .064), (.035, 0, 0, .044, .046, .046), (.056, 0, 0, .012, .012, .012)]
 FO = [(-.255, 0, 0, .025, .022, .022), (-.20, 0, 0, .029, .026, .026), (-.12, 0, 0, .036, .034, .034), (-.05, 0, 0, .040, .040, .040), (.0, 0, 0, .040, .040, .042), (.03, 0, 0, .028, .028, .030)]
 def arm(Mu, Mf, Mh, s, curl):
-    u = Surf(UP, .066, Mu); u.mesh('coat', 28, 26); W = .066 * math.pi
+    sd = 'p' if s > 0 else 'n'; J.bone_('upper_' + sd); u = Surf(UP, .066, Mu); u.mesh('coat', 28, 26); W = .066 * math.pi
     for z, m, r in ((-.292, 'sash', .0085), (-.250, 'gold', .0030)): trim(u.loc, [(-W + 2 * W * i / 30, z) for i in range(31)], m, r, .003, Mu, False, .0018)
-    f = Surf(FO, .036, Mf); f.mesh('skin', 26, 26); W = .036 * math.pi; g = s * W / 2
+    J.bone_('fore_' + sd); f = Surf(FO, .036, Mf); f.mesh('skin', 26, 26); W = .036 * math.pi; g = s * W / 2
     for r, z in enumerate((-.205, -.188, -.171, -.154, -.137, -.120)):
         for k in range(6 - r): a = g + (k - (5 - r) / 2) * .0185; q = .0105; patch(f.loc, smooth([(a - q * .8, z - q * .4), (a, z - q * .8), (a + q * .8, z - q * .4), (a + q * .5, z + q * .5), (a, z + q), (a - q * .5, z + q * .5)], 3), 'scale', .0010, .0015, .003, .006, Mf, .0014)
     for z, m in ((-.226, 'gold'), (-.238, 'shell')): trim(f.loc, [(-W + 2 * W * i / 26, z) for i in range(27)], m, .0048, .003, Mf, False, .0016)
@@ -142,7 +144,7 @@ def jar(M):                                                                     
     g = Surf([(-.046, 0, 0, .040, .040, .040), (-.02, 0, 0, .043, .043, .043), (.016, .0, 0, .043, .043, .043), (.022, 0, 0, .040, .040, .040)], .043, M); g.mesh('moss', 28, 10)
     for k in range(11): a = k * 2.4; r0 = .043; P = [V((math.cos(a + q * .34) * (r0 + .001), math.sin(a + q * .34) * (r0 + .001), -.036 + .010 * q + .006 * math.sin(k + q * 2))) for q in range(5)]; tube(P, [.0034, .0050, .0044, .0050, .0026], 'moss2' if k % 2 else 'r_earth', M, False, 7, .0010)
     G = Surf([(z, 0, 0, r, r, r) for z, r in rings], .046, M); o = G.mesh('jar', 30, 14, ink=.0026); m = o.data.materials[0]; N, L = m.node_tree.nodes, m.node_tree.links
-    if not any(n.type == 'BSDF_TRANSPARENT' for n in N): e = [n for n in N if n.type == 'EMISSION'][0]; ot = [n for n in N if n.type == 'OUTPUT_MATERIAL'][0]; t = N.new('ShaderNodeBsdfTransparent'); x = N.new('ShaderNodeMixShader'); x.inputs[0].default_value = .16; L.new(t.outputs[0], x.inputs[1]); L.new(e.outputs[0], x.inputs[2]); L.new(x.outputs[0], ot.inputs[0])
+    if J.GAME is None and not any(n.type == 'BSDF_TRANSPARENT' for n in N): e = [n for n in N if n.type == 'EMISSION'][0]; ot = [n for n in N if n.type == 'OUTPUT_MATERIAL'][0]; t = N.new('ShaderNodeBsdfTransparent'); x = N.new('ShaderNodeMixShader'); x.inputs[0].default_value = .16; L.new(t.outputs[0], x.inputs[1]); L.new(e.outputs[0], x.inputs[2]); L.new(x.outputs[0], ot.inputs[0])
     disc((0, 0, .058), (0, 0, 1), .041, .010, 'sash', M); tube([V((math.cos(a) * .039, math.sin(a) * .039, .043)) for a in [i / 26 * T for i in range(26)]], .0034, 'bag', M, True, 6, .0012)
     patch(lambda a, b, e: G.loc(a, b, e), [(-.030, -.030), (.030, -.030), (.030, .010), (-.030, .010)], 'shirt', .001, .0015, .002, .006, M, .0014); [tube([G.loc(-.020 + .010 * i, z + .004 * math.sin(i * 1.7), .004) for i in range(5)], .0022, 'tip', M, False, 6, 0) for z in (-.004, -.016)]
 def stick(p, q):
@@ -152,13 +154,27 @@ def stick(p, q):
     for i in range(7): r = .022 * .78 ** i; a = i * .9; ball(e + V((.004 * math.cos(a), -.002, -.056 - .0105 * i)), (r, r, .0085), 'shell', None, .0018, 16, 8)
     tube([p + d * .905 + V((math.cos(a) * .019, math.sin(a) * .019, .004 * math.sin(2 * a))) for a in [i / 20 * T for i in range(20)]], .0052, 'sash', None, True, 6, .0014)
 def build(pose):
-    root = Matrix.Scale(.84, 4); t = root @ TR((0, 0, .95)) @ R(8 if pose != 'plain' else 5, 0, 0) @ TR((0, 0, -.95)); body(t); legs(root); hd = R(2, -5, 9) if pose != 'plain' else R(0); head(t @ TR((0, -.018, 1.515)) @ R(-6) @ hd @ Matrix.Scale(1.16, 4))
+    root = Matrix.Scale(.84, 4); J.bone_('body'); t = root @ TR((0, 0, .95)) @ R(8 if pose != 'plain' else 5, 0, 0) @ TR((0, 0, -.95)); body(t); legs(root); J.bone_('head'); hd = R(2, -5, 9) if pose != 'plain' else R(0); head(t @ TR((0, -.018, 1.515)) @ R(-6) @ hd @ Matrix.Scale(1.16, 4))
     al = (R(18, -14), R(-88, 0, -26), R(-4, 0, -10), .72); ar = (R(12, 22), R(-60, 0, 10), R(4, 0), 1.18)
     for s, (S, E_, H, c) in ((1, al), (-1, ar)):
-        Mu = t @ TR((.170 * s, .004, 1.365)) @ S; Mf = Mu @ TR((0, 0, -.262)) @ E_; Mh = Mf @ TR((0, 0, -.252)) @ H; arm(Mu, Mf, Mh, s, c); g = Mh @ V((-.030 * s, 0, -.085))
+        Mu = t @ TR((.170 * s, .004, 1.365)) @ S; Mf = Mu @ TR((0, 0, -.262)) @ E_; Mh = Mf @ TR((0, 0, -.252)) @ H; arm(Mu, Mf, Mh, s, c); MARK[s] = (Mu.translation.copy(), Mf.translation.copy(), Mh.translation.copy()); J.bone_('hand_' + ('p' if s > 0 else 'n')); g = Mh @ V((-.030 * s, 0, -.085))
         if s < 0: q = g + V((.0, 0, .30)); stick(V((g.x - .015, g.y - .02, .0)), q)
         else: jar(TR(g + V((-.012, -.018, .040))) @ Matrix.Scale(1.12, 4))
-    B = t @ TR((-.215, .010, .900)) @ R(0, 6, -78); b = Surf([(-.085, 0, 0, .070, .034, .034), (-.07, 0, 0, .084, .042, .042), (.03, 0, 0, .086, .044, .044), (.06, 0, 0, .076, .036, .036)], .06, B, 3); b.mesh('bag', 28, 14); patch(b.loc, smooth([(-.085, .058), (.085, .058), (.080, -.005), (.040, -.040), (-.040, -.040), (-.080, -.005)], 4), 'bag', .006, .006, .006, .010, B); ball(b.loc(0, -.025, .014), (.010, .008, .010), 'gold', B, .0018)
+    J.bone_('body'); B = t @ TR((-.215, .010, .900)) @ R(0, 6, -78); b = Surf([(-.085, 0, 0, .070, .034, .034), (-.07, 0, 0, .084, .042, .042), (.03, 0, 0, .086, .044, .044), (.06, 0, 0, .076, .036, .036)], .06, B, 3); b.mesh('bag', 28, 14); patch(b.loc, smooth([(-.085, .058), (.085, .058), (.080, -.005), (.040, -.040), (-.040, -.040), (-.080, -.005)], 4), 'bag', .006, .006, .006, .010, B); ball(b.loc(0, -.025, .014), (.010, .008, .010), 'gold', B, .0018)
+def rig(fine):                                                          # on the forest folk's bones, so every clip of theirs fits her
+    import rig_common as K, rig_folk
+    J.GAME = fine; J.MATS.clear(); J.PARTS.clear(); build('pose'); k = .84; B = [('root', (0, 0, 0), (0, 0, .15), None), ('body', (0, 0, .78 * k), (0, 0, 1.38 * k), 'root'), ('head', (0, -.10, 1.49 * k), (0, -.12, 1.80 * k), 'body'), ('nose', (0, -.20, 1.58 * k), (0, -.26, 1.57 * k), 'head'), ('hat', (0, -.09, 1.86 * k), (0, -.07, 2.0 * k), 'head')]
+    for s, sd in ((1, 'p'), (-1, 'n')): a, b, c = MARK[s]; B += [('upper_' + sd, tuple(a), tuple(b), 'body'), ('fore_' + sd, tuple(b), tuple(c), 'upper_' + sd), ('hand_' + sd, tuple(c), tuple(c + (c - b).normalized() * .08), 'fore_' + sd), ('leg_' + sd, (.080 * s * k, 0, .80 * k), (.10 * s * k, 0, .09 * k), 'body'), ('foot_' + sd, (.10 * s * k, 0, .09 * k), (.11 * s * k, -.12 * k, .03 * k), 'leg_' + sd)]
+    ar = K.make_armature('FolkRig', B); objs = []
+    for o, b in J.PARTS:
+        o.data.transform(o.matrix_world); o.matrix_world = Matrix(); names = {m.name.split('.')[0] for m in o.data.materials}
+        if b == 'head' and names <= {'hair', 'tip', 'gold', 'shell'}:       # her long hair follows the head at the top and the body further down
+            H_, Bo = o.vertex_groups.new(name='head'), o.vertex_groups.new(name='body')
+            for v in o.data.vertices:
+                w = max(0, min(1, (v.co.z - 1.10) / .20)); H_.add([v.index], w, 'REPLACE') if w > 0 else None; Bo.add([v.index], 1 - w, 'REPLACE') if w < 1 else None
+        else: K.skin(o, ar, rigid=b)
+        objs.append(o)
+    me = K.join(objs, 'FolkGranny'); K.bind(me, ar); return ar, me
 VIEWS = {'front': ('pose', (0, -6, .95), (0, 0, .84), 1.84), 'hero': ('pose', (1.6, -5.6, 1.00), (-.02, 0, .84), 1.84), 'back': ('pose', (-.6, 6, 1.02), (0, 0, .84), 1.84), 'side': ('pose', (-6, -.5, 1.0), (0, 0, .84), 1.84), 'face': ('pose', (.75, -3.4, 1.54), (.02, -.10, 1.46), .62), 'jar': ('pose', (.7, -3.2, 1.3), (.14, -.2, 1.0), .5)}
 if __name__ == '__main__':
     a = sys.argv[1:]; J.build = build; J.VIEWS = VIEWS; J.shoot(a[0], a[1], *[int(x) for x in a[2:]])
