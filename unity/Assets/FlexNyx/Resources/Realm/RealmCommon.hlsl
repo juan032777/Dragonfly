@@ -15,7 +15,7 @@ half3 RealmLight(half3 n)
 {
     if (_Toon < 0.5) return RealmSoft(n);
     half s = smoothstep(0.30h, 0.36h, saturate(dot(n, (half3)_RealmSunDir.xyz) * 0.8h + 0.2h));
-    return lerp((half3)_RealmGroundLight.rgb, (half3)_RealmSkyLight.rgb, n.y * 0.2h + 0.66h) * lerp(half3(0.88, 0.84, 1.04), half3(1, 1, 1), s) + (half3)_RealmSun.rgb * (0.80h * s);
+    return lerp((half3)_RealmGroundLight.rgb, (half3)_RealmSkyLight.rgb, n.y * 0.2h + 0.66h) * lerp(half3(0.88, 0.84, 1.04), half3(1, 1, 1), s) + (half3)_RealmSun.rgb * (0.62h * s);
 }
 // Inside places: up to six lamps (xyz, 1 / reach) light things corner by corner. Set from RealmInside.cs.
 float4 _RealmLamp[6], _RealmLampColor[6]; float _RealmLamps;

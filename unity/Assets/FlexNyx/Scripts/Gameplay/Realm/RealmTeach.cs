@@ -31,6 +31,7 @@ namespace FlexNyx.Gameplay.Realm
                 new Lesson { name = "", when = () => false, steps = new (string, string, System.Func<Vector2>, System.Func<float>)[0] },      // was the gun stones; its place stays, so older saves keep the lessons after it
                 new Lesson { name = "Stopping in the air", when = () => CanStop && modeT > 1.2f && Taught(1) && !JarOn, steps = new (string, string, System.Func<Vector2>, System.Func<float>)[] { ("Tap STOP and Nyx hovers. Look around, or shoot. GO flies on.", "Press B and Nyx hovers. Look around, or shoot. B again flies on.", () => StopAt, R(SmallR)) } },
                 new Lesson { name = "Turbo", when = () => CanTurbo && Foot() && playT > 14f && walk.OnGround && walk.Velocity.magnitude > 4f && Taught(0) && fightT <= 0f, steps = new (string, string, System.Func<Vector2>, System.Func<float>)[] { ("Hold TURBO and Flex sprints. Slide your thumb onto JUMP for a long jump.", "Click the left stick and Flex sprints. JUMP out of it goes farther.", () => TurboAt, R(TurboR)) } },
+                new Lesson { name = "The scope", when = () => ScopeShown && !scopeOn && Foot() && fightT <= 0f && Taught(4), steps = new (string, string, System.Func<Vector2>, System.Func<float>)[] { ("SCOPE looks far away. Drag to look around. FIRE shoots one exact shot.", "Click the right stick to look far away. RT shoots one exact shot.", () => ScopeAt, R(29f)) } },
             };
         }
         bool Taught(int i) => (save.taught & 1 << i) != 0;

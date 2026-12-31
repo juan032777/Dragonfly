@@ -66,6 +66,22 @@ namespace FlexNyx.Gameplay.Realm
         void SeeFlex(float turn) => Glance(Me + Dir_(flexView.eulerAngles.y + turn) * 2.7f + Vector3.up * 1.7f, () => Me + Vector3.up * 1.05f, 2.2f, "");
         void FlyHere() { Vector3 at = new Vector3(map.start.x, 0f, map.start.z); at.y = land.Height(at.x, at.z) + 45f; OutFlying(at, map.start.yaw); }
         void SeeRide(float turn) { var n = nyxView; Glance(n.position + Dir_(sim.Yaw + turn) * 4.6f + Vector3.up * 1.7f, () => nyxView.position + Vector3.up * 0.55f, 3f, ""); }
+        void GiveGun(int g) { arms.Take((Gun)g, 120, true); arms.Use(1); for (int i = 0; i < 3 && arms.Current != (Gun)g; i++) arms.Next(); GunChanged(false); }
+        void ScopeLook(float yaw, float pitch) { if (!scopeOn) OpenScope(); scopeYaw = yaw; scopePitch = pitch; }
+        /// <summary>Turns the scope to the nearest thing: 0 creature that is awake, 1 chest, 2 camp, 3 sleeping nest far away.</summary>
+        void ScopeAtThing(int what)
+        {
+            if (!scopeOn) OpenScope(); Vector3 at = Vector3.zero; float best = 1e9f; void T(Vector3 p, float low) { float d = Vector3.Distance(p, Me); if (d > low && d < best && Clear(ScopeEye, Vector3.MoveTowards(p, ScopeEye, 3f))) { best = d; at = p; } }
+            if (what == 0) foreach (var b in beasts) T(b.Mid, 15f); if (what == 0) foreach (var g in greys.all) if (g.Alive) T(g.Chest, 15f); if (what == 1) foreach (var c in chests) T(c.pos + Vector3.up, 20f); if (what == 2) foreach (var p in posts) T(p.at + Vector3.up * 4f, 20f); if (what == 3) foreach (var n in nests) if (!n.here) T(n.at + Vector3.up, 95f);
+            if (best > 1e8f) { Debug.Log("[Tour] nothing to look at " + what); return; } Vector3 v = at - ScopeEye; scopeYaw = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg; scopePitch = -Mathf.Asin(v.normalized.y) * Mathf.Rad2Deg; Debug.Log($"[Tour] scope {what} at {best:0} m, far figures {farOnes.Count}");
+        }
+        void ToLookout(int i) { var l = looks[i % looks.Count]; save.looks |= 1 << i; Vector3 p = l.at + Vector3.forward * 1.6f; p.y = solids.Floor(p.x, p.z, l.at.y + 3f); StandAt(p, 0f); land.Update(p, true); teach = null; }
+        /// <summary>Behind the big shell, looking at it.</summary>
+        void PushSpot(float s) { ResetShell(false); shellAt = Mathf.Max(-PushLong, s); shellS = Big_Shell.Push; pushMark = shellAt; PoseShell(); Vector3 p = bigShell.position - bigShell.forward * 5f; p.y = solids.Floor(p.x, p.z, p.y); StandAt(p, PushYaw); }
+        void PushNote() { Debug.Log($"[Tour] shell {shellS} at {shellAt:0.0} v {shellV:0.0} wave {pushWaves} wet {pushWet:0.0} held {pushHeld} hearts {hearts} me {BeachMe}"); }
+        void Local(float x, float z, float yaw) { Vector3 p = new Vector3(x, 0f, z); p.y = BeachRoute.Ground(x, z); p = BP(p); p.y = solids.Floor(p.x, p.z, p.y + 1f); StandAt(p, yaw); beachDry = p; teach = null; }
+        void ScopeFire() { ShootScope(); }
+        void ScopeNote() { Debug.Log($"[Tour] scope on {scopeOn} spy {spyNow} chests {save.spyChests} camps {save.spyCamps} seen {save.gunSeen} far {farOnes.Count} beasts {beasts.Count} greys {AliveGreys} ammo {arms.Ammo} fps {fps:0}"); }
         void SwarmNow() { swarmOn = true; swarmCount = 160; swarmAt = Me + Vector3.up * 4f; }
         void GiveMoths(int n) { Moths(n, Me); }
         void TurboNow(int on) { holdTurbo = on == 1; }

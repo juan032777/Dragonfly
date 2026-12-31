@@ -47,7 +47,7 @@ namespace FlexNyx.Gameplay.Realm
         }
 
         enum Crab_ { Away, Walk, Lift, Throw, Shock, Fetch, Out }
-        class BeachCrab { public Vector3 home, at, aim; public float yaw, t, walk, dir = 1f, wait, gone, spin, turn; public int side; public bool extra, told; public Crab_ s; public CrabView v;
+        class BeachCrab { public Vector3 home, at, aim; public float yaw, t, walk, dir = 1f, wait, gone, spin, turn; public int side, push; public bool extra, told; public Crab_ s; public CrabView v;
             // Build part 4: buckets, spades, and floors that are not the sand.
             public bool castle, guard, bucketOn, hid; public string bucket; public float a0, a, rad, floor, bucketT; public Vector3 bucketFrom, bucketTo; }
         readonly List<BeachCrab> shoreCrabs = new List<BeachCrab>(); class SandBall { public Vector3 from, to; public float t, time; public Transform view; public Renderer ring; public bool on; } readonly List<SandBall> sandBalls = new List<SandBall>();
@@ -105,7 +105,7 @@ namespace FlexNyx.Gameplay.Realm
         void StepBeachCrab(BeachCrab c, float dt, bool foot, ref int busy)
         {
             if (c.castle && c.s == Crab_.Away && (!shore.gateOpen || (Me - c.home).sqrMagnitude > 42f * 42f)) return;
-            Vector3 me = Me, d = me - c.at; float far = new Vector2(d.x, d.z).magnitude; if (c.s == Crab_.Away) { if (c.gone > 0f || c.extra && Difficulty.Level == 0 || Mathf.Abs(me.z - c.home.z) > 60f) return; c.s = Crab_.Walk; c.at = c.home; c.wait = 0.6f + 0.3f * (c.home.z % 3f); c.yaw = 0f; c.v.root.gameObject.SetActive(true); }
+            Vector3 me = Me, d = me - c.at; float far = new Vector2(d.x, d.z).magnitude; if (c.s == Crab_.Away) { if (c.push > 0 && (shellS != Big_Shell.Push || pushWaves < c.push)) return; if (c.gone > 0f || c.extra && Difficulty.Level == 0 || Mathf.Abs(me.z - c.home.z) > 60f) return; c.s = Crab_.Walk; c.at = c.home; c.wait = 0.6f + 0.3f * (c.home.z % 3f); c.yaw = 0f; c.v.root.gameObject.SetActive(true); }
             else if (c.s != Crab_.Out && Mathf.Abs(me.z - c.home.z) > 75f) { c.s = Crab_.Away; c.v.root.gameObject.SetActive(false); return; }
             c.t += dt; var v = c.v; bool close = foot && far < CrabSees && Mathf.Abs(d.y) < 4.5f; float snap = 0f, lift = 0f, shock = 0f, stretch = 1f; foreach (var m in marks) if (m.view == v.root) m.pos = c.at + Vector3.up * 0.6f;
             if (c.s != Crab_.Out && c.s != Crab_.Fetch && c.s != Crab_.Shock) { float want = Bearing(c.at, me) + 180f; if (close || far < 32f) c.yaw = Mathf.MoveTowardsAngle(c.yaw, want, 200f * dt); }

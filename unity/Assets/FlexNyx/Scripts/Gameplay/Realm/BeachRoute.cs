@@ -39,10 +39,10 @@ namespace FlexNyx.Gameplay.Realm
         }
 
         /// <summary>How far he may walk; the level moves it as more is built.</summary>
-        public float minZ = -4.2f, maxZ = 392f;
+        public float minZ = -4.2f, maxZ = 452f;
         public bool Keep(ref Vector3 world, float radius)
         {
-            if (world.z - O.z > 338f) { Vector3 q = world - O; float qx = Mathf.Clamp(q.x, CastleX - 27f, CastleX + (runOpen ? 110f : 26f)), qz = Mathf.Clamp(q.z, minZ, maxZ); if (qx == q.x && qz == q.z) return false; world.x = qx + O.x; world.z = qz + O.z; return true; }
+            if (world.z - O.z > 338f) { Vector3 q = world - O; float qx = Mathf.Clamp(q.x, CastleX - 78f, CastleX + (runOpen ? 110f : 32f)), qz = Mathf.Clamp(q.z, minZ, maxZ); if (qx == q.x && qz == q.z) return false; world.x = qx + O.x; world.z = qz + O.z; return true; }
             Vector3 p = world - O; Way(p.z, out float cx, out _, out float w); float x = Mathf.Clamp(p.x, cx - w - 24f, cx + w + 5f - radius), z = Mathf.Clamp(p.z, minZ, maxZ); if (x == p.x && z == p.z) return false; world.x = x + O.x; world.z = z + O.z; return true;
         }
 

@@ -95,8 +95,8 @@ namespace FlexNyx.Gameplay.Realm
         {
             bool foot = mode == Mode.Walk, fly = mode == Mode.Fly, calmed = prank > Prank.Come || foxState == FoxDoes.Lead, there = (foot || fly) && !calmed && !Ghosted && !InHaven(Me), quiet = InHaven(Me); Vector3 me = foot ? walk.Position + Vector3.up * 0.9f : Me, go = fly ? sim.Forward * sim.Speed : foot ? new Vector3(walk.Velocity.x, 0f, walk.Velocity.y) : Vector3.zero; int room = MostAlive - AliveGreys - beasts.Count;
             // The nearest sleeping nest wakes up; far ones go back to sleep.
-            Nest pick = null; float near = 999f, most = fly ? 85f : 60f; Vector3 ahead = fly ? sim.Forward : Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward; bool busy = drop == DropState.Warn || drop == DropState.Fight || calmed;
-            foreach (var n in nests) { if (n.away > 0f) n.away -= dt; if (n.here || n.away > 0f || busy) continue; float d = Vector3.Distance(n.at, me); if (d > most) continue; d *= 1.35f - 0.35f * Vector3.Dot((n.at - me).normalized, ahead); if (d < near) { near = d; pick = n; } }
+            Nest pick = null; float near = 999f, most = fly || scopeOn ? 85f : 60f; Vector3 ahead = fly ? sim.Forward : Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward; bool busy = drop == DropState.Warn || drop == DropState.Fight || calmed;
+            foreach (var n in nests) { if (n.away > 0f) n.away -= dt; if (n.here || n.away > 0f || busy) continue; float d = Vector3.Distance(n.at, me); if (d > most) continue; d *= 1.35f - 0.35f * Vector3.Dot((n.at - me).normalized, ahead); if (scopeOn && Vector3.Angle(ahead, n.at - me) < 14f) d *= 0.2f; /* through the scope: what he looks at wakes up first */ if (d < near) { near = d; pick = n; } }
             if (pick != null && pick.kind == Critter.Crab && CoveFriend && Vector3.Distance(pick.at, cove) < 170f) pick = null;
             if (pick != null && room >= pick.count) { pick.here = true; for (int i = 0; i < pick.count; i++) { float a = i * 2.4f; Vector3 at = pick.at + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * (i == 0 ? 0f : 3f); at.y = solids.Floor(at.x, at.z, at.y + 2f); if (at.y < 0.2f) at = pick.at; if (Sorts[(int)pick.kind].way == Way.Air) at.y += 2.4f + i * 0.6f; AddBeast(pick.kind, at, pick).asleep = pick.asleep; } }
             // Up in the air something comes to meet you.
@@ -176,7 +176,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void HitBeast(Beast b, float power, Vector3 dir)
         {
-            if (b.side_ != null && !SideHit(b, power)) return;
+            if (b.side_ != null && !SideHit(b, power)) return; if (b.nest != null && (b.pos - Me).sqrMagnitude > 900f) { Vector3 to = b.pos - Me; to.y = 0f; foreach (var q in beasts) if (q.nest == b.nest) { q.home = Me + to.normalized * 10f; q.home.y = Mathf.Max(solids.Ground(q.home.x, q.home.z), 0f); } }      // hit from far away: the group comes looking for him
             if (b.asleep) { b.asleep = false; b.wait = 1.6f; b.hurtT = 0.14f; fx.Play("Pop", 0.6f); fx.Burst(b.Mid, new Color(1f, 0.95f, 0.7f), 8, 2.4f, 0.2f, 0.3f); return; }      // that only wakes it up
             fightT = 6f; CountHit(b, b.Mid); b.hp -= power; b.hurtT = 0.14f; if (b.hp > 0.001f) { fx.Play("Armor", 0.4f, 0.12f, 0.05f); fx.Burst(b.Mid, new Color(1f, 0.95f, 0.7f), 6, 2.2f, 0.2f, 0.25f); if (b.doing == Doing.Warn) { b.doing = Doing.Calm; b.wait = 0.9f; } return; }
             save.creatures++; AmmoBit(b.Mid); CountWin(b.Mid); if (JarOn) Longer(); AddSoul(b.Mid, b.kind == Critter.Drone, b.air); bool drone = b.kind == Critter.Drone; fx.Play(drone ? "Boom" : "Pop", drone ? 0.5f : 0.7f, 0.12f); fx.Burst(b.Mid, drone ? BeamGreen : new Color(1f, 0.85f, 0.45f), 20, 3.4f, 0.3f, 0.55f); Moths(2, b.Mid); sinceHeart++; if (hearts < maxHearts && (sinceHeart >= 6 || Random.value < 0.08f)) { sinceHeart = 0; if (b.air) Heal("A heart!"); else Drop(PickKind.Heart, Gun.None, 0, b.Mid + Vector3.up * 0.5f); }

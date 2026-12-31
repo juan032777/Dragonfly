@@ -11,12 +11,12 @@ namespace FlexNyx.Gameplay.Realm
         static readonly float[] ShoreAcross = { -96f, -76f, -58f, -45f, -36f, -29f, -23f, -18.5f, -14.5f, -11f, -7.6f, -5.4f, -3.4f, 0f, 3.4f, 7f, 10.5f, 13.5f, 16.5f, 19f, 21.5f, 24.5f, 29f, 37f, 50f, 72f, 100f };
         Mesh BeachGround()
         {
-            var r = new System.Random(5); float R() => (float)r.NextDouble(); var rows = new List<float>(); for (float z = -26f; z < 476f; z += z < 275f ? 3.2f : 4.6f) if (z < 110.4f || z > 114.4f) rows.Add(z); foreach (var e in new[] { 110.6f, 111.7f, 112.4f, 113.1f, 114.2f }) rows.Add(e); rows.Sort(); var s = new Soup();
+            var rows = new List<float>(); for (float z = -26f; z < 476f; z += z < 275f ? 3.2f : 4.6f) if (z < 110.4f || z > 114.4f) rows.Add(z); foreach (var e in new[] { 110.6f, 111.7f, 112.4f, 113.1f, 114.2f }) rows.Add(e); rows.Sort(); var s = new Soup();
             Vector3 P(int i, int j) { float z = rows[j]; BeachRoute.Way(z, out float cx, out _, out _); float x = cx + ShoreAcross[i] + (i > 0 && i < ShoreAcross.Length - 1 ? 0.5f * Mathf.Sin(i * 3.1f + z) : 0f); return new Vector3(x, BeachRoute.Ground(x, z), z); }
             void One(Vector3 a, Vector3 b, Vector3 c)
             {
-                Vector3 m = (a + b + c) / 3f, up = Vector3.Cross(b - a, c - a).normalized; BeachRoute.Way(m.z, out float cx, out _, out float w); float d = m.x - cx - w; bool cliff = up.y < 0.60f; int col = cliff ? R() < 0.45f ? cRing2 : R() < 0.5f ? cRock : 242 : m.y > 11f && (d > 8f || m.z < -8f) ? R() < 0.5f ? cGrass : R() < 0.5f ? cGrass2 : cMoss2 : m.y < 0.28f ? cSandWet : m.y < 0.60f ? cSand2 : d > 4f && R() < 0.5f ? cSand2 : Mathf.Sin(m.x * 0.23f + m.z * 0.11f) + Mathf.Sin(m.z * 0.27f - m.x * 0.09f) + (R() - 0.5f) * 0.7f > 0.55f ? cSand : cWhite;
-                s.Tri(a, b, c, col, cliff ? 1.4f + up.y * 0.5f + (R() - 0.5f) * 1.2f : col == cWhite ? 2f + (R() - 0.5f) * 0.9f : 1.9f + (R() - 0.5f) * 1.0f);
+                Vector3 m = (a + b + c) / 3f, up = Vector3.Cross(b - a, c - a).normalized; BeachRoute.Way(m.z, out float cx, out _, out float w); float d = m.x - cx - w; bool cliff = up.y < 0.60f; int col = cliff ? cRock : m.y > 11f && (d > 8f || m.z < -8f) ? cGrass : m.y < 0.28f ? cSandWet : m.y < 0.60f ? cSand2 : cSand;
+                s.Tri(a, b, c, col, cliff ? 1.7f : 2f);      // no chance in colour or shade: clean sand (planning chat, Dec 31)
             }
             for (int j = 0; j + 1 < rows.Count; j++) for (int i = 0; i + 1 < ShoreAcross.Length; i++) { Vector3 a = P(i, j), b = P(i, j + 1), c = P(i + 1, j + 1), d = P(i + 1, j); if ((i + j) % 2 == 0) { One(a, b, c); One(a, c, d); } else { One(a, b, d); One(b, c, d); } }
             return s.Bake("Beach");
@@ -57,7 +57,7 @@ namespace FlexNyx.Gameplay.Realm
             var r = new System.Random(8); float R(float a, float b) => a + (b - a) * (float)r.NextDouble(); for (int i = 0; i < 26; i++) { float z = R(6f, 178f), side = i % 2 == 0 ? R(6.5f, 14f) : R(-15f, -8f), turn = R(0f, 360f), size = R(0.6f, 1.05f); if (i % 5 != 0) PlantB("Shells", BeachRoute.On(z, side, -0.04f), turn, size, 90f); }
             for (float z = -14f; z < 460f; z += 4.6f) { BeachRoute.Way(z, out _, out _, out float w); bool near = z < 190f || z > 290f && z < 340f; if (near) { PlantB("Palm", BeachRoute.On(z, w + R(5.6f, 8f), -0.5f), R(0f, 360f), R(0.75f, 1.1f), 170f); if (r.Next(2) == 0) PlantB(r.Next(2) == 0 ? "Bush" : "JungleLeaf", BeachRoute.On(z + 2f, w + R(5.4f, 7f), -0.3f), R(0f, 360f), R(0.8f, 1.4f), 100f); } PlantB(near ? "Jungle" : "Jungle_Far", BeachRoute.On(z + 1f, w + R(14f, 20f), -0.8f), R(0f, 360f), R(0.8f, 1.2f), near ? 190f : 520f); PlantB(r.Next(2) == 0 ? "Palm_Far" : "Jungle_Far", BeachRoute.On(z + 2f, w + R(22f, 46f), -0.8f), R(0f, 360f), R(1f, 1.6f), 520f); }
             for (int i = -4; i <= 4; i++) { if (Mathf.Abs(i) < 3) continue; PlantB("Palm", new Vector3(i * 3.6f, BeachRoute.Ground(i * 3.6f, -7f) - 0.4f, -7f), i * 77f, 1f, 170f); } for (int i = 0; i < 16; i++) { float a = R(0f, 6.28f), d = R(30f, 44f); float x = BeachRoute.CastleX + Mathf.Cos(a) * d, z = BeachRoute.CastleZ + Mathf.Sin(a) * d; if (Mathf.Sin(a) < 0.2f || Mathf.Cos(a) > 0.1f || Mathf.Abs(Mathf.Cos(a)) < 0.25f) continue; PlantB("Palm_Far", new Vector3(x, BeachRoute.Ground(x, z) - 0.5f, z), a * 100f, R(0.9f, 1.3f), 520f); }
-            BuildBeachLife(); BuildSand(); BuildRocks(); BuildShell(); BuildCastle(); BuildWave();
+            BuildBeachLife(); BuildSand(); BuildRocks(); BuildShell(); BuildCastle(); BuildBack(); BuildWave();
         }
 
         readonly Dictionary<string, Clump> beachClumps = new Dictionary<string, Clump>();

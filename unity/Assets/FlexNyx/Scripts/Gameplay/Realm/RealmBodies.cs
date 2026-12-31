@@ -61,11 +61,6 @@ namespace FlexNyx.Gameplay.Realm
 
         /// <summary>The pegs over the big shell's groove are solid until they break.</summary>
         readonly RealmLayout.Deck[] pegDecks = new RealmLayout.Deck[2];
-        void PegSolid(int i, bool on)
-        {
-            if (pegDecks[i] == null) { Vector3 p = BP(Groove(PegsAt[i])) + Quaternion.Euler(0f, GrooveYaw, 0f) * new Vector3(0.65f, 0f, 0f); pegDecks[i] = new RealmLayout.Deck { kind = "box", x = p.x, z = p.z, y = p.y + 2.9f, y2 = p.y + 2.9f, a = 2.65f, b = 0.35f, yaw = GrooveYaw, thick = 3.6f, soft = true }; }
-            solids.Remove(pegDecks[i]); if (on) solids.Add(pegDecks[i]);
-        }
         void NyxRound()
         {
             if (sideOn || gloomOn || shaftOn || ride != null) return; Vector3 p = nyxView.position, b = p - Vector3.up * 0.8f;
@@ -82,7 +77,7 @@ namespace FlexNyx.Gameplay.Realm
 
         const float TurboTimes = 1.6f, TurboAir = 1.35f, TurboMost = 17.5f; float turboT, turboDust, turboWind; bool turboPad;
         /// <summary>On foot in the open world and the 3D parts of the levels. Not next to the rolling shell and not on the run to the wave: those are timed to his normal speed.</summary>
-        bool CanTurbo => mode == Mode.Walk && !Seated && !sideOn && !gloomOn && !shaftOn && !climbing && swing < 0 && slingNext == null && mount == null && calmT <= 0f && !(place == Place.Beach && (waveS == Wave_.Run || waveS == Wave_.Film || shellS != Big_Shell.Still && shellS != Big_Shell.Waits && Me.z > BeachRoute.O.z + ShoreAt));
+        bool CanTurbo => mode == Mode.Walk && !Seated && !sideOn && !gloomOn && !shaftOn && !climbing && swing < 0 && slingNext == null && mount == null && calmT <= 0f && !(place == Place.Beach && (waveS == Wave_.Run || waveS == Wave_.Film || shellS == Big_Shell.Push && pushHeld));
         /// <summary>For the picture tour.</summary>
         bool holdTurbo; bool Turbo => turboT > 0f && mode == Mode.Walk; Vector2 TurboAt => new Vector2(W - 238f, H - 60f); const float TurboR = 28f;
         void StepTurbo(float dt)

@@ -91,6 +91,7 @@ namespace FlexNyx.Save
         public int stoneLooks;                               // gun stones where the camera has shown him what to shoot at (bits)
         public int mothSum;                                  // moths since the last golden heart (every 100 give one)
         public bool rackTold;                                // Nyx has told him about the weapon rack
+        public int spyChests, spyCamps;                      // seen through the scope: on the map (bits)
         public int gunFinds, gunSeen;                        // secrets with a gun's picture: found and seen (bits)
         public int bigs;                                     // big adventures done, one bit each: see enum Big_ in RealmAdventure.cs
         public List<int> explored = new List<int>();         // the map page: 32 rows of 32 squares, one bit each

@@ -117,7 +117,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>Something of ours hits a soldier.</summary>
         void HitGrey(Grey g, float power, Vector3 dir, Vector3 at, bool pierce)
         {
-            fightT = 6f; CountHit(g, g.Chest); var r = greys.Hit(g, power, dir, pierce);
+            fightT = 6f; { float far = Vector3.Distance(g.pos, Me); if (far > 30f) foreach (var q in greys.all) if (q.group == g.group) q.leash = Mathf.Max(q.leash, far + 6f); } CountHit(g, g.Chest); var r = greys.Hit(g, power, dir, pierce);
             switch (r)
             {
                 case RealmGreys.Result.Blocked: fx.Play("Ting", 0.6f, 0.08f, 0.06f); fx.Burst(at, new Color(1f, 0.6f, 0.9f), 6, 2.5f, 0.2f, 0.25f); if (!toldShield) { toldShield = true; tip = "His shield stops shots. Go round him, or send Nyx"; tipT = 4.5f; } break;
