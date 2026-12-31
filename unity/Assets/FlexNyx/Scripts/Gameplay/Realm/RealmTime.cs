@@ -27,7 +27,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void StepTime(float dt)
         {
-            float c = Clock; if (place == Place.Out) { RealmLight.Clock(c); RealmLight.Mood(cam, mood); float g = 1f + 0.55f * RealmLight.Dark; still.SetFloat("_Glow", g); sway.SetFloat("_Glow", g); bob.SetFloat("_Glow", g); glowMat.SetFloat("_Glow", 1.1f + 0.1f * RealmLight.Dark); }
+            float c = Clock; if (place == Place.Out) { RealmLight.Clock(sceneClock >= 0f ? sceneClock : c); RealmLight.Mood(cam, mood); float g = 1f + 0.55f * RealmLight.Dark; still.SetFloat("_Glow", g); sway.SetFloat("_Glow", g); bob.SetFloat("_Glow", g); glowMat.SetFloat("_Glow", 1.1f + 0.1f * RealmLight.Dark); }
             for (int i = 0; i < lanterns.Count; i++) outLamps[i].power = lanterns[i].lit ? 0.34f * RealmLight.Dark : 0f; meLamp.pos = Me + Vector3.up * 2.2f; meLamp.power = 0.13f * RealmLight.Dark;
             bool quiet = drop == DropState.Off || drop == DropState.Leave, free = place == Place.Out && scene <= 0f && !results && quiet && bird == Bird.Off;
             float before = NightAtClock(c) ? SunriseAt + HalfTurn - c : SunsetAt + HalfTurn - c; if (free && !musicTurn && before > 0f && before < 7f) { musicTurn = true; fx.StopMusic(6f); }

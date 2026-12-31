@@ -149,6 +149,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>How long a frame takes here, over two seconds, without waiting for the screen.</summary>
         int meterN; float meterT = -1f; string meterName; void Meter(string name) { meterName = name; meterT = 0f; meterN = 0; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }
         void StepMeter() { if (meterT < 0f) return; meterT += Time.unscaledDeltaTime; meterN++; if (meterT < 2f) return; Debug.Log($"[Meter] {meterName}: {1000f * meterT / meterN:0.00} ms"); meterT = -1f; }
+        void SceneAt(int n, float t) { LeaveInside(); if (n == 1) FilmHunters(Me, 0f); else FilmCrash(Me, 0f); film.t = t; }
         void StepTour(float dt)
         {
             StepMeter(); var kb = UnityEngine.InputSystem.Keyboard.current; if (kb != null && kb.f6Key.wasPressedThisFrame && File.Exists("Builds/shots/tour.txt")) { trip = File.ReadAllLines("Builds/shots/tour.txt"); tripAt = 0; tripWait = 0.2f; Debug.Log("[Tour] on"); }
