@@ -82,7 +82,7 @@ def curve(t, R=R_):
     k = (t - .16) / .84; a = -math.pi / 2 + k * math.radians(262); r = R * (1 + .10 * math.sin(k * math.pi)) * (1 - .10 * k * k); return R + r * math.sin(a) * (1.0 if a < 0 else .93), r * math.cos(a) * 1.12
 def band(t, j, r):
     k = (t - .16) / .84
-    return ['w0', 'w1', 'w2', 'w3', 'w4', 'w5'][max(0, min(5, int(.6 + 5.6 * max(0, k) ** 1.05 + r.uniform(-.40, .40))))]
+    return ['w0', 'w1', 'w2', 'w3', 'w4', 'w5'][max(0, min(5, int(.6 + 5.6 * max(0, k) ** 1.05 + 0 * r.uniform(-.40, .40))))]
 def per(x, z, s): a = x / L_ * math.tau; return noise.noise(Vector((math.cos(a) * 1.6 * s, math.sin(a) * 1.6 * s, z)))          # noise that fits together at both ends of a piece
 def tube(b, close=False, n=1):
     K = lambda u: 1 - (.62 * max(0, u) ** 1.7 if close else 0)
@@ -93,9 +93,9 @@ def tube(b, close=False, n=1):
         u0 = b.r.random(); a = b.r.uniform(.16, .62); e = min(.97, a + b.r.uniform(.16, .38)); lean = .05; pts = [p((u0 + lean * i / 8) % 1 if not close else min(1, u0 * .9 + lean * i / 8), a + (e - a) * i / 8, .012) for i in range(9)]
         if any(abs(pts[i + 1][0] - pts[i][0]) > 4 for i in range(8)): continue
         nr = [(0, R_ - q[1], -q[2]) for q in pts]; b.strip(pts, [b.r.uniform(.10, .22) * math.sin((i + .4) / 8.8 * math.pi) + .02 for i in range(9)], 'line', nr)
-    for k in range(34 if not close else 30): u = (k + b.r.uniform(-.3, .3)) / 34 % 1; q = p(u, 1); s = b.r.uniform(.55, 1.15) * K(u); b.lump((u * L_, q[1] - .15, q[2] - .1), (s * 1.1, s * .8, s * .75), ['foam', 'foam', 'foam2'], 1)
-    for k in range(40): u = b.r.random(); q = p(u, .985); d = b.r.random(); s = b.r.uniform(.08, .30) * K(u); b.lump((u * L_, max(.2, q[1] * (1 - d) ** .7), q[2] - d * 1.8 + b.r.uniform(-.4, .4)), (s, s * 1.5, s), 'foam', 0, .1)
-    for k in range(46): u = b.r.random(); s = b.r.uniform(.2, .62) * K(u); b.lump((u * L_, .05, -R_ * K(u) * b.r.uniform(1.0, 1.5)), (s * 1.6, s * .45, s), ['foam', 'foam2'], 1)
+    for k in range(34 if not close else 30): u = (k + b.r.uniform(-.3, .3)) / 34 % 1; q = p(u, 1); s = b.r.uniform(.55, 1.15) * K(u); b.lump((u * L_, q[1] - .15, q[2] - .1), (s * 1.3, s * .85, s * .85), 'foam', 1, .08)
+    for k in range(16): u = b.r.random(); q = p(u, .985); d = b.r.random(); s = b.r.uniform(.08, .30) * K(u); b.lump((u * L_, max(.2, q[1] * (1 - d) ** .7), q[2] - d * 1.8 + b.r.uniform(-.4, .4)), (s, s * 1.5, s), 'foam', 1, .05)
+    for k in range(30): u = b.r.random(); s = b.r.uniform(.2, .62) * K(u); b.lump((u * L_, .05, -R_ * K(u) * b.r.uniform(1.0, 1.5)), (s * 1.8, s * .45, s * 1.1), 'foam', 1, .08)
 def front(b, W_=220.0, H=26.0):
     """From the beach: the hollow face, brightest under the lip, white crest; lower and older at both ends."""
     k = H / (2 * R_)
@@ -107,16 +107,16 @@ def front(b, W_=220.0, H=26.0):
     b.grid(bk, 74, 5, lambda u, v, i, j: 'back' if v > .3 else 'w2', flip=True)
     for i in range(120):
         u0 = b.r.random(); a = b.r.uniform(.12, .5); e = a + b.r.uniform(.2, .45); pts = [p(min(1, u0 + .008 * q / 8), min(.97, a + (e - a) * q / 8), .01) for q in range(9)]; c = R_ * k * hgt(u0); b.strip(pts, [b.r.uniform(.25, .6) * math.sin((q + .4) / 8.8 * math.pi) + .03 for q in range(9)], 'line', [(0, c - q[1], -q[2]) for q in pts])
-    for i in range(420):          # the crest: a thick edge of small lumps, with fingers of foam that reach down in front
-        u = (i + b.r.random()) / 420; q = p(u, 1); m = p(u, .90); w = b.r.random(); s = b.r.uniform(.5, 1.5) * hgt(u) * (1.1 - .5 * w); b.lump((q[0], q[1] + (m[1] - q[1]) * w + b.r.uniform(-.3, .5), q[2] + (m[2] - q[2]) * w), (s * 1.35, s * .9, s), ['foam', 'foam', 'foam2'], 1 if i % 4 == 0 else 0, .15)
-    for i in range(70):
-        u = b.r.random(); q = p(u, 1); n = b.r.randint(2, 3); s = b.r.uniform(.6, 1.0)
-        for e in range(n): k_ = 1 - e / n; b.lump((q[0] + b.r.uniform(-.25, .25), q[1] - .2 - e * .75 * s, q[2] - .2 * e), (s * k_ * 1.15, s * .8 * k_ ** .5, s * k_), 'foam' if e < n - 1 else 'foam2', 1 if e < 2 else 0, .12)
-    for i in range(260): u = b.r.random(); q = p(u, 1); m = p(u, .8); s = b.r.uniform(.10, .42); d = b.r.random() ** 2; b.lump((q[0] + b.r.uniform(-2, 2), (m[1] + d * 7) if i % 3 else q[1] * (1 - d), (m[2] + b.r.uniform(-3, 3)) if i % 3 else q[2] - d * 3), (s, s * 1.3, s), 'foam', 0, .1)
-    for i in range(300): u = i / 300; q = p(u, 0); s = b.r.uniform(.5, 1.5); b.lump((q[0], .1, q[2] + b.r.uniform(-2, 2)), (s * 2, s * .6, s * 1.2), ['foam', 'foam2'], 1 if i % 4 == 0 else 0, .15)
-def foam(b): [b.lump((b.r.uniform(-.7, .7), b.r.uniform(0, .5), b.r.uniform(-.5, .5)), (b.r.uniform(.5, .8),) * 3, ['foam', 'foam2'], 1) for _ in range(5)]
+    for i in range(150):          # the crest: one thick soft roll of foam, bigger and smaller lumps by turns
+        u = (i + .5 + b.r.uniform(-.2, .2)) / 150; q = p(u, 1); m = p(u, .93); s = (1.75 if i % 2 else 1.25) * (.75 + .35 * hgt(u)) * b.r.uniform(.9, 1.1); w = .0 if i % 2 else .55; b.lump((q[0], q[1] + (m[1] - q[1]) * w + .2, q[2] + (m[2] - q[2]) * w), (s * 1.35, s * .95, s * 1.05), 'foam', 1, .08)
+    for i in range(34):          # tongues of foam that hang over in front
+        u = (i + b.r.random()) / 34; q = p(u, 1); s = b.r.uniform(.7, 1.1)
+        for e in range(3): k_ = 1 - e * .28; b.lump((q[0] + e * .15, q[1] - .5 - e * .95 * s, q[2] - .25 * e), (s * k_ * 1.1, s * .95 * k_, s * k_), 'foam', 1, .06)
+    for i in range(40): u = b.r.random(); q = p(u, 1); s = b.r.uniform(.22, .5); b.lump((q[0] + b.r.uniform(-2, 2), q[1] + b.r.uniform(1.5, 6), q[2] + b.r.uniform(-3, 3)), (s, s * 1.2, s), 'foam', 1, .05)
+    for i in range(110): u = (i + .5) / 110; q = p(u, 0); s = b.r.uniform(1.0, 1.7); b.lump((q[0], .05, q[2] + .8 * math.sin(i * 1.7)), (s * 1.9, s * .55, s * 1.3), 'foam', 1, .08)
+def foam(b): [b.lump((b.r.uniform(-.7, .7), b.r.uniform(0, .5), b.r.uniform(-.5, .5)), (b.r.uniform(.5, .8),) * 3, 'foam', 2, .06) for _ in range(5)]
 def spray(b):
-    for i in range(22): a = b.r.uniform(-.5, .5); h = b.r.random(); s = .34 * (1.1 - h); b.lump((a * 3.4 * h, h * 4.6 - (a * 2) ** 2, b.r.uniform(-.5, .5) * h), (s, s * 1.7, s), 'foam' if i % 3 else 'w5', 0, .1)
+    for i in range(22): a = b.r.uniform(-.5, .5); h = b.r.random(); s = .34 * (1.1 - h); b.lump((a * 3.4 * h, h * 4.6 - (a * 2) ** 2, b.r.uniform(-.5, .5) * h), (s, s * 1.7, s), 'foam' if i % 3 else 'w5', 1, .05)
 def weed(b):
     """A curtain hanging from the roof: covers half of the way (z from -.4 to 6), torn by the Spin."""
     for i in range(13):
