@@ -45,10 +45,11 @@ def head_():
         cord('jawline', [b(i / 6, 1) for i in range(7)], .0050, 'steel', 'head'); cord('jawline', [c(i / 6, 1) for i in range(7)], .0050, 'steel', 'head')
         for k in range(3): cord('jawvent', [b(.46, .28 + .20 * k) + V((0, -.004, 0)), b(.90, .34 + .20 * k) + V((0, -.004, 0))], .0058, 'glassy', 'head')
         q = V((.186 * s, .014, 1.800)); D.limb('earcup', q - V((.024 * s, 0, 0)), q + V((.012 * s, 0, 0)), .050, .046, 'steel', 'head', n=8, mid=1.0); hoop('earline', q + V((.011 * s, 0, 0)), (1, 0, 0), .030, .0055, 'violet', 'head', n=18); D.egg('earcore', q + V((.010 * s, 0, 0)), (.008, .018, .018), 'orange', 'head')
+LIFT = .014
 def shrink(n0, k=(.80, .84, .86), base=1.615):
     for o, b in G.PARTS[n0:]:
         if b == 'head':
-            for v in o.data.vertices: v.co = V((v.co.x * k[0], (v.co.y - .01) * k[1] + .004, base + .014 + (v.co.z - base) * k[2]))
+            for v in o.data.vertices: v.co = V((v.co.x * k[0], (v.co.y - .01) * k[1] + .004, base + LIFT + (v.co.z - base) * k[2]))
 def body():
     cord = D.cord; q = lambda t: math.copysign(abs(t) ** .72, t)
     def plate(u, v):

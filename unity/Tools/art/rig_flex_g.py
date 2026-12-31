@@ -61,7 +61,11 @@ def grid(name, fn, nu, nv, m, bone, smooth=True, wrap=False, thick=0):
         for i in range(nu): k = (i + 1) % nu if wrap else i + 1; bm.faces.new((P[j][i], P[j][k], P[j + 1][k], P[j + 1][i]))
     if wrap: bm.faces.new(P[0][::-1]); bm.faces.new(P[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    if thick: bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=thick)
+    if thick:                                                            # own thickness: solidify shoots spikes out of sharp corners
+        bm.normal_update(); vs = bm.verts[:]; ed = [e for e in bm.edges if len(e.link_faces) == 1]; nw = {v: bm.verts.new(v.co + v.normal * thick) for v in vs}
+        for f in bm.faces[:]: bm.faces.new([nw[v] for v in f.verts][::-1])
+        for e in ed: a, b = e.verts; bm.faces.new((a, b, nw[b], nw[a]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return G.put(name, bm, m, bone, smooth)
 def disc(name, cx, cz, rx, rz, e, m, up=1.0, tilt=0, n=22):          # a shape that lies on his face
     bm = bmesh.new(); R = []; C = bm.verts.new(on(cx, cz, e))
