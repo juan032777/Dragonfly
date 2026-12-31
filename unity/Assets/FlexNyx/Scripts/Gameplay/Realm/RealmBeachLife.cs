@@ -21,7 +21,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>Waves per second.</summary>
         const float SurfOften = 0.19f;
         /// <summary>z, side, 1 = only on Normal and Hard.</summary>
-        static readonly float[][] CrabSpots = { new[] { 33f, 0f, 0f }, new[] { 49f, -4f, 0f }, new[] { 52f, 3f, 1f }, new[] { 84f, -4f, 0f }, new[] { 88f, 4f, 0f }, new[] { 95f, 0f, 1f }, new[] { 124f, -4f, 0f }, new[] { 128f, 4f, 0f }, new[] { 133f, 0f, 1f }, new[] { 156f, 3f, 0f }, new[] { 159f, -4f, 1f } };
+        static readonly float[][] CrabSpots = { new[] { 33f, 3f, 0f }, new[] { 66f, -4f, 0f }, new[] { 105f, 4f, 0f }, new[] { 146f, -4f, 0f } };
         /// <summary>Where a gull has a go at you (z), and whether it's only on Normal and Hard.</summary>
         static readonly float[][] GullSpots = { new[] { 72f, 0f }, new[] { 100f, 1f }, new[] { 122f, 0f }, new[] { 150f, 1f } };
 
@@ -63,6 +63,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void BuildBeachLife()
         {
+            BuildTropic();
             foreach (var q in CrabSpots) { var c = new BeachCrab { home = BP(BeachRoute.On(q[0], q[1])), extra = q[2] > 0f, v = MakeCrab() }; c.v.root.gameObject.SetActive(false); shoreCrabs.Add(c); }
             for (int i = 0; i < 6; i++) { var b = new SandBall { view = Spawn("CrabSandball", Vector3.zero, Quaternion.identity, 1.15f, beachMat).transform }; b.view.SetParent(beachRoot.transform, true); b.ring = fx.Glow(beachRoot.transform, Color.black, 1f); b.view.gameObject.SetActive(false); b.ring.enabled = false; sandBalls.Add(b); }
             gull = MakeGull(1.35f); gull.shade = SoftSpot("Gull's shadow"); for (int i = 0; i < 5; i++) farGulls.Add(MakeGull(1.2f));
@@ -77,13 +78,13 @@ namespace FlexNyx.Gameplay.Realm
                 c.s = Crab_.Away; c.at = c.home; c.v.root.gameObject.SetActive(false); c.a = c.a0; c.bucketOn = c.bucket != null; c.bucketT = 9f; if (c.castle) c.rad = c.floor > 1f ? 15.1f : 8f; if (c.v.bucket != null) c.v.bucket.gameObject.SetActive(false); if (c.tunnel != tunnelOn) { c.gone = 1f; continue; } if (!tunnelOn && beachLamp && c.home.z < point.at.z || !tunnelOn && topLamp) { c.gone = 1f; continue; } c.gone = 0f; var k = c; marks.Add(new Mark { pos = c.home + Vector3.up * 0.6f, r = 1.0f, inside = true, foe = true, view = c.v.root, live = () => k.s != Crab_.Away && k.s != Crab_.Out, hit = (p, d) => HitCrab(k, d) }); if (c.hid) c.gone = 1f;
             }
             marks.Add(new Mark { r = 1.2f, inside = true, foe = true, view = gull.root, live = () => gull.s == 2 || gull.s == 3, hit = (p, d) => { gull.s = 4; gull.t = 0f; gull.from = gull.at; gull.to = gull.at + new Vector3(-26f, 20f, 14f); fx.Play("Gull", 0.8f, 0.1f); fx.Burst(gull.at, Color.white, 24, 4f, 0.3f, 0.9f); Moths(3, gull.at); CountWin(gull.at); } });
-            gull.s = 0; gull.root.gameObject.SetActive(false); gull.shade.gameObject.SetActive(false); for (int i = 0; i < gullDone.Length; i++) gullDone[i] = false; if (!beachLamp) { batheT = -1f; batheTold = false; } ResetRocks(); ResetSand();
+            gull.s = 0; gull.root.gameObject.SetActive(false); gull.shade.gameObject.SetActive(false); for (int i = 0; i < gullDone.Length; i++) gullDone[i] = false; if (!beachLamp) { batheT = -1f; batheTold = false; } ResetRocks(); ResetSand(); ResetTropic(from);
         }
 
         void StepBeachLife(float dt, Vector3 l, bool foot)
         {
             float T = Time.time; surfT -= dt; if (surfT <= 0f) { surfT = 1f / SurfOften; BeachRoute.Way(l.z, out float cx, out _, out _); fx.Play("Surf", 0.42f * Mathf.Clamp01(1.25f - (l.x - cx + 14f) / 40f), 0.08f); }
-            int busy = 0; foreach (var c in shoreCrabs) if (c.s == Crab_.Lift) busy++; foreach (var c in shoreCrabs) StepBeachCrab(c, dt, foot, ref busy); StepSandBalls(dt, foot); StepGull(dt, l, foot); StepBather(dt, l);
+            int busy = 0; foreach (var c in shoreCrabs) if (c.s == Crab_.Lift) busy++; foreach (var c in shoreCrabs) StepBeachCrab(c, dt, foot, ref busy); StepSandBalls(dt, foot); StepGull(dt, l, foot); StepBather(dt, l); StepTropic(dt, l, foot);
             for (int i = 0; i < farGulls.Count; i++) { var g = farGulls[i]; float a = T * (0.16f + 0.03f * i) + i * 1.9f, r = 16f + 7f * i; Vector3 mid_ = BP(new Vector3(-26f + 9f * (i % 3), 19f + 3.5f * i, l.z + 46f + 13f * (i % 4))); Vector3 p = mid_ + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(T * 0.7f + i) * 1.2f, Mathf.Sin(a) * r); g.root.SetPositionAndRotation(p, Quaternion.LookRotation(new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a))) * Quaternion.Euler(0f, 0f, 16f)); float beat = Mathf.Repeat(T * 0.31f + i * 0.37f, 1f); Flap(g, beat < 0.35f ? 30f * Mathf.Sin(T * 13f) : 9f); }
         }
 

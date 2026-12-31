@@ -152,6 +152,9 @@ namespace FlexNyx.Gameplay.Realm
         void SceneAt(int n, float t) { LeaveInside(); if (n == 1) FilmHunters(Me, 0f); else FilmCrash(Me, 0f); film.t = t; }
         void SeeAuntie() { foreach (var p in folk) if (p.who == Granny) { Vector3 at = p.pos + Vector3.up * 0.9f; Debug.Log($"[Tour] Auntie {p.pos} clip"); Peek(at.x, at.y, at.z, 3.2f, p.yaw + 180f); } }
         void SeeBogDoors(float which) { var d = which < 1f ? bogIn : bogOut; if (place != Place.Out) LeaveInside(); Light(d, true); Vector3 p = d.Spot(0f, 0f, -17f); p.y = land.Height(p.x, p.z); bogAsk = 9f; StandAt(p, d.yaw); land.Update(p, true); Debug.Log($"[Tour] doors at {d.at} yaw {d.yaw:0}"); }
+        void DuckNote() { foreach (var s in squads) { string q = ""; foreach (var d in s.ducks) q += d.s + " "; Debug.Log($"[Tour] squad {s.z:0} here {s.here} done {s.done} rest {s.rest:0.0}: {q}"); } }
+        void HitLeader(float k) { foreach (var s in squads) if (s.here && Leader(s) != null) { HitDuck(Leader(s), Vector3.forward); return; } }
+        void ShakeTree(float i) => DropNuts(nutTrees[(int)i]);
         void BabyNote() { Debug.Log($"[Tour] babies {BabyCount} mask {babyMask} log {rvLogZ:0} blue {blueTry} z {rvZ:0}"); }
         void WhereAmI() { Debug.Log($"[Tour] at {Me} floor {solids.Floor(Me.x, Me.z, Me.y):0.00} ground {walk.OnGround}"); }
         void FolkNight() { save.folkFriend = true; Vector3 b = bowlAt; Debug.Log($"[Tour] bowl {b} folk {FolkSpot} night {Night}"); bowlSeen = true; }
