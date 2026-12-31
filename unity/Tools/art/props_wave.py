@@ -14,7 +14,12 @@ L_ = 24.0; R_ = 6.8
 def hx(h): return [((int(h[i:i + 2], 16) / 255) ** 2.2) for i in (1, 3, 5)]
 def uu(x, y, z): return Vector((x, z, y))          # Unity to Blender (y and z change places)
 # Surfaces must look outward: the game hides the back of a surface (shader RealmSuit), Blender shows both sides. These models came out inside out in the game (P, Dec 31, 2026: "completely hollow"); rooms and tunnels look inward on purpose and are not in this list. A new solid model: add its name here, or call outward(object).
+<<<<<<< Updated upstream
 SOLID = {'MothBody', 'MothWing', 'MothWhole', 'CapShip', 'CapMast', 'CapCannon', 'CapBody', 'CapBeard', 'CapEye', 'CapPatch', 'CapBrow', 'CapArm', 'CapClaw', 'CapThumb', 'CapLeg', 'CapHat', 'TinyBody', 'TinyLeg', 'RollShell', 'ShellHermit', 'ShellPeg', 'ShellPegBroken', 'CastleGate', 'CastleGateSmashed', 'CastleRun', 'CastleDeck', 'CastleStick', 'CastleKeep', 'CastleNear', 'GullBody', 'CrabLegs', 'CrabArm', 'CrabSpade', 'CrabLeg', 'CrabClaw', 'CrabThumb', 'CrabFace', 'WaveWood', 'WaveFish', 'CaveSpike', 'CaveSpikeUp', 'CaveJelly'}
+=======
+SOLID = {'MothBody', 'MothWing', 'MothWhole', 'CapShip', 'CapMast', 'CapCannon', 'CapBody', 'CapBeard', 'CapEye', 'CapPatch', 'CapBrow', 'CapArm', 'CapClaw', 'CapThumb', 'CapLeg', 'CapHat', 'TinyBody', 'TinyLeg', 'RollShell', 'ShellHermit', 'ShellPeg', 'ShellPegBroken', 'CastleGate', 'CastleGateSmashed', 'CastleRun', 'CastleDeck', 'CastleStick', 'CastleKeep', 'CastleNear', 'GullBody', 'CrabLegs', 'CrabArm', 'CrabSpade', 'CrabLeg', 'WaveWood', 'WaveFish', 'CaveSpike', 'CaveSpikeUp', 'CaveJelly', 'CrabBody', 'CrabFace', 'CrabClaw', 'CrabThumb', 'CrabBucketGreen', 'CrabBucketBlue', 'CrabBucketYellow', 'CrabSandball', 'ShelfRock', 'ShelfLong', 'SwimRing', 'SplitRock', 'CaveChunk', 'MushSinger', 'MushTiny', 'MushBounce',
+         'TunnelBay', 'TunnelLampsOn', 'TunnelLampsOff', 'TunnelLampsRed', 'TunnelSideBay', 'TunnelDome', 'SwitchPost', 'SwitchLever', 'SwitchBulbOn', 'SwitchBulbOff', 'SeaCoral', 'SeaCoral2', 'SeaStone', 'SirenShadow'}
+>>>>>>> Stashed changes
 def outward(o):
     """Turns everything that can be seen better from behind. Returns how many faces."""
     import bmesh; from mathutils import bvhtree
@@ -70,7 +75,7 @@ class M:
         for p, f in zip(me.polygons, s.f): p.material_index = names.index(f[1]); p.use_smooth = False
         u = me.uv_layers.new(name='UVMap')
         for l in me.loops: u.data[l.index].uv = s.uv[l.vertex_index]
-        o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); name in SOLID and outward(o); return o
+        o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); s.turned = name in SOLID and outward(o); os.environ.get('TURNED') and s.turned and print('TURNED', name, s.turned, 'of', len(me.polygons)); return o
 PRE = 'Wave_'          # other sets (props_castle.py) use this kit with their own colours and name
 def mat(n):
     if PRE + n in bpy.data.materials: return bpy.data.materials[PRE + n]

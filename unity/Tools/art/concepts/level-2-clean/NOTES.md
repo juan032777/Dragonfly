@@ -3,6 +3,7 @@
 Nothing in the code has to change for them. Pictures beside this page (drawn in Blender with the game's cartoon light, not in the game).
 - **Ink line:** the normals are joined now, so the line along the normal doesn't tear apart any more. That was the reason for the black claws and most likely for the black spike. Look again with these models before changing the shader more.
 - **The big shell:** its flame marks are clean stripes now (the points came out as stairs). For P to check.
+- **Inside-out faces** are turned (claw tips, thumbs, arms, bucket straps, driftwood arch of the door).
 - **Crabs:** cream and red meet in a clean line.
 
 ## Please do in RealmBeachLook.cs (the sand is made in code, so it is yours). Not tried by me.

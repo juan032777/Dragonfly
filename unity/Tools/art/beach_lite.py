@@ -32,11 +32,11 @@ def stick(b): K.box(b, (0, -.12, 0), (1.25, .22, 2.7), 'cut'); b.lump((0, -.12, 
 castle('CastleNear', lambda b: K.keep(b, False)); castle('CastleDeck', deck); castle('CastleStick', stick)
 names = [c['name'] for c in cols]; assert len(names) <= 64, len(names); rgb = lambda h: [int(h[i:i + 2], 16) for i in (1, 3, 5)]
 # Rounded light on round things, a clean edge where a thing really has one: the old flat faces broke the light into triangles and tore the ink line apart (black claws, the black spike). Degrees between two faces from which on an edge stays sharp.
-SHARP = {'Crab': 62, 'Shelf': 40, 'Castle': 38, 'Gull': 50, 'Swim': 60, 'RollShell': 58, 'Shell': 40, 'Split': 48, 'Sea': 40, 'Cave': 50, 'Shaft': 48, 'Mush': 55, 'WaveFoam': 70, 'WaveWood': 40, 'WaveFish': 40}
+SHARP = {'Crab': 62, 'Shelf': 40, 'Castle': 38, 'Gull': 50, 'Swim': 60, 'RollShell': 58, 'Shell': 40, 'Split': 48, 'Sea': 40, 'Cave': 50, 'Shaft': 48, 'Mush': 55, 'WaveFoam': 70, 'WaveWood': 40, 'WaveFish': 40, 'Tunnel': 35, 'Switch': 35, 'SeaFloor': 180, 'SeaStorm': 60, 'SeaStone': 45, 'SeaCoral': 35, 'Siren': 60}
 def soften(o, name):
-    want = next((v for k, v in SHARP.items() if name.startswith(k)), 0)
+    want = max(((len(k), v) for k, v in SHARP.items() if name.startswith(k)), default=(0, 0))[1]          # the longest name wins
     if not want: [setattr(p, 'use_smooth', False) for p in o.data.polygons]; return
-    if not name.startswith(('MushStep', 'GullWing', 'CastleFlag')): bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0008); bm.to_mesh(o.data); bm.free()
+    if not name.startswith(('MushStep', 'GullWing', 'CastleFlag', 'Leviathan', 'SeaKelp', 'GlassCrack')): bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0008); bm.to_mesh(o.data); bm.free()
     [setattr(p, 'use_smooth', True) for p in o.data.polygons]; o.data.set_sharp_from_angle(angle=math.radians(want))
 def lite(NAMES, names):
     for name, want in NAMES.items():
@@ -66,3 +66,6 @@ subprocess.run([sys.executable, os.path.join(here, 'props_mushrooms.py'), tmp], 
 import props_mushrooms as Q          # the step folded up against the wall as a model of its own: simpler in the game than a blend shape
 bpy.ops.wm.read_factory_settings(use_empty=True); W.COL.clear(); b = Q.make('MushStep', 1.0); b.obj('MushStepShut'); bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.fbx(filepath=f'{tmp}/MushStepShut.fbx', use_selection=True, axis_forward='-Z', axis_up='Y', apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True, mesh_smooth_type='FACE')
 lite({'MushSinger': 0, 'MushTiny': 0, 'MushStep': 0, 'MushStepShut': 0, 'MushBounce': 0}, [c['name'] for c in lit]); picture('MushPalette.bytes', lit); picture('MushOffPalette.bytes', [off.get(c['name'], c) for c in lit])
+# The glass tunnel (props_tunnel.py) with a picture of its own.
+subprocess.run([sys.executable, os.path.join(here, 'props_tunnel.py'), tmp], check=True, stdout=subprocess.DEVNULL); cols = json.load(open(f'{tmp}/Tunnel_Materials.json'))['materials']; import props_tunnel as U
+lite({n: 0 for n in U.ALL}, [c['name'] for c in cols]); picture('TunnelPalette.bytes', cols)
