@@ -6,3 +6,7 @@ Picture: `models-in-clean-colours.jpg` (Blender with the game's cartoon light, n
 - One bay is about 750 triangles with glass and lamps, the dome 4,500, the Leviathan 3,400.
 - LeviathanShape and LeviathanEyes have the same origin: put both about 18 m behind the middle of the dome, y 0; they look to -z. Only the shape and the eyes, as P decided. Eyes first, the shape a moment later, looks best in the picture.
 - SirenShadow swims to -x or +x (turn it); about 5 m long; fast, high up, y 8 to 9.
+
+## The shark for the flight at the end, and the dolphins in one tone
+Picture: `shark-and-dolphin.jpg`. SharkBody, SharkTail, SharkJaw (`props_tunnel.py` says where the hinges are), same TunnelPalette. About as long as the dolphins, looks to -z. Tail swings sideways (a dolphin's goes up and down): that and the tall fin tell the two apart from far away.
+WaveDolphinLite, WaveDolphinBabyLite and PodPalette are made again without the light and dark patches; same bones and clips. GloomBatLite belongs to that palette too, take them together.

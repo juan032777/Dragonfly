@@ -16,7 +16,8 @@ from props_wave import M
 from mathutils import Vector as V, noise
 T = math.tau; R0, CY = 3.9, 1.6; A0 = -math.asin(CY / R0); A1 = math.pi - A0; L = 5.0
 COL = {'brass': '#c8913c', 'brass2': '#8a6230', 'verd': '#2f8f7c', 'floor': '#2f6480', 'floor2': '#275872', 'under': '#0c1a28', 'inlay': ('#f0bd55', .15), 'glass': ('#bfeef7', .1), 'on': ('#ffdc94', 1.0), 'off': '#5a5148', 'red': ('#ff3a26', 1.0), 'dark': '#101c2a', 'knob': ('#e23a2e', .1), 'crack': ('#f2fdff', .8),
-       'bed': '#2a7780', 'bed2': '#226770', 'bed3': '#35898c', 'st0': ('#1b7f95', .25), 'st1': ('#3fb4bd', .4), 'st2': ('#a8f0ea', .6), 'kelp': '#2f945f', 'kelp2': '#4db05f', 'coral': ('#ff7e6b', .15), 'coral2': ('#b979f5', .15), 'stone': '#3a7086', 'black': '#03090f', 'eyered': ('#ff1a08', 1.0), 'eyecore': ('#ffb03a', 1.0), 'siren': '#04202c'}
+       'bed': '#2a7780', 'bed2': '#226770', 'bed3': '#35898c', 'st0': ('#1b7f95', .25), 'st1': ('#3fb4bd', .4), 'st2': ('#a8f0ea', .6), 'kelp': '#2f945f', 'kelp2': '#4db05f', 'coral': ('#ff7e6b', .15), 'coral2': ('#b979f5', .15), 'stone': '#3a7086', 'black': '#03090f', 'eyered': ('#ff1a08', 1.0), 'eyecore': ('#ffb03a', 1.0), 'siren': '#04202c',
+       'shback': '#3d6f9e', 'shbelly': '#eef4f6', 'shdark': '#254a70', 'shmouth': '#a8324f', 'tooth': ('#ffffff', .1), 'sheye': ('#fff7d8', .25), 'shpup': '#0c1220'}
 def use(): W.PRE = 'Tunnel_'; W.COL.clear(); W.COL.update({k: v if isinstance(v, tuple) else (v, 0) for k, v in COL.items()})
 use()
 def quad(b, p, c): n = len(b.v); b.v += [W.uu(*q) for q in p]; b.uv += [(0, 0)] * 4; b.f.append(((n, n + 1, n + 2, n + 3), c))
@@ -132,6 +133,37 @@ def coral(b, c, seed):
     [br(V((0, -.2, 0)), V((r.uniform(-.5, .5), 1, r.uniform(-.5, .5))).normalized(), .75, .26, 3) for _ in range(3)]
 SET = {'TunnelBay': bay, 'TunnelGlass': panes, 'TunnelLampsOn': lambda b: lamps(b, 'on'), 'TunnelLampsOff': lambda b: lamps(b, 'off'), 'TunnelLampsRed': lambda b: lamps(b, 'red'), 'TunnelSideBay': sidebay, 'TunnelSideGlass': sideglass, 'TunnelDome': dome, 'DomeGlass': domeglass, 'SwitchPost': post, 'SwitchLever': lever,
        'SwitchBulbOn': lambda b: bulb(b, (0, 2.18, .05), .21, 'on'), 'SwitchBulbOff': lambda b: bulb(b, (0, 2.18, .05), .21, 'off'), 'GlassCrack': crack, 'SeaFloor': seafloor, 'SeaStorm': storm, 'SeaKelp': kelp, 'SeaCoral': lambda b: coral(b, 'coral', 2), 'SeaCoral2': lambda b: coral(b, 'coral2', 5), 'SeaStone': lambda b: b.lump((0, .5, 0), (1.5, 1.2, 1.3), 'stone', 2, .32)}
+# The shark for the flight at the end (P, Dec 31: they look like the dolphins, so players have to pay attention). Looks to -z, 3.3 m long, about as big as the wave dolphins. What tells him apart: pointed nose, tall fin, upright tail, teeth, angry eyes, no glow.
+#   SharkBody   origin in the middle   SharkTail   origin at its hinge, put it at (0, .02, .80): swing it round y, 25 degrees to each side   SharkJaw   hinge at (0, -.13, -1.02): turn it round x, 0 shut, 38 wide open
+SB = [(-1.62, .03, .03, .06), (-1.50, .13, .10, .06), (-1.30, .24, .19, .05), (-1.05, .33, .28, .04), (-.70, .41, .37, .02), (-.30, .44, .41, 0), (.10, .40, .38, 0), (.50, .29, .29, .01), (.84, .17, .18, .02)]
+def loft(b, S, c, n=14, lo=-1.0, caps=True):
+    n0 = len(b.v); m0, f0 = n0, len(b.f)
+    for z, w, h, y in S:
+        for k in range(n): a = k / n * T; b.v.append(W.uu(math.cos(a) * w, y + max(lo, math.sin(a)) * h, z)); b.uv.append((0, 0))
+    for i in range(len(S) - 1): b.f += [((n0 + i * n + k, n0 + i * n + (k + 1) % n, n0 + (i + 1) * n + (k + 1) % n, n0 + (i + 1) * n + k), c) for k in range(n)]
+    b.f += [(tuple(range(n0 + n - 1, n0 - 1, -1)), c), (tuple(n0 + (len(S) - 1) * n + k for k in range(n)), c)] if caps else []; return f0, m0
+def blade(b, P, n, th, c):
+    """A fin: rows of (front, back) from the root to the tip."""
+    n0 = len(b.v); n = V(n).normalized()
+    for i, (a, e) in enumerate(P): a, e = V(a), V(e); h = th * (1 - .85 * i / (len(P) - 1)); q = [a, a.lerp(e, .4) + n * h, e, a.lerp(e, .4) - n * h]; b.v += [W.uu(*x) for x in q]; b.uv += [(0, 0)] * 4
+    for i in range(len(P) - 1): b.f += [((n0 + i * 4 + k, n0 + i * 4 + (k + 1) % 4, n0 + i * 4 + 4 + (k + 1) % 4, n0 + i * 4 + 4 + k), c) for k in range(4)]
+    b.f += [((n0 + 3, n0 + 2, n0 + 1, n0), c), (tuple(n0 + len(P) * 4 - 4 + k for k in range(4)), c)]
+def sharkbody(b):
+    from props_bucketcrab import slit, shade; use(); f0, m0 = loft(b, SB, 'shback'); slit(b, f0, m0, (0, -.06, 0), (0, 1, 0)); shade(b, lambda x, y, z: 'shback' if y > -.06 else 'shbelly', f0)
+    blade(b, [((0, .33, -.42), (0, .33, .22)), ((0, .62, -.18), (0, .58, .27)), ((0, .86, .06), (0, .80, .30)), ((0, 1.00, .26), (0, .98, .34))], (1, 0, 0), .055, 'shdark'); blade(b, [((0, .24, .48), (0, .22, .70)), ((0, .36, .62), (0, .34, .74))], (1, 0, 0), .025, 'shdark')
+    for s in (-1, 1):
+        blade(b, [((s * .32, -.16, -.62), (s * .32, -.16, -.16)), ((s * .62, -.26, -.42), (s * .60, -.26, -.05)), ((s * .92, -.38, -.14), (s * .90, -.38, .08)), ((s * 1.10, -.46, .10), (s * 1.09, -.46, .15))], (0, 1, 0), .045, 'shdark')
+        for k in range(3): z = -.74 + .11 * k; beam(b, [(s * .405, .10, z), (s * .435, -.10, z + .03)], [(s, 0, 0)] * 2, .035, .02, 'shdark')
+        b.lump((s * .265, .115, -1.10), (.055, .075, .085), 'sheye', 2, 0); b.lump((s * .305, .108, -1.125), (.022, .050, .038), 'shpup', 1, 0); beam(b, [(s * .245, .125, -1.27), (s * .335, .245, -1.00)], [(s * .5, 1, 0)] * 2, .07, .045, 'shdark')
+    b.lump((0, -.105, -1.20), (.19, .035, .20), 'shmouth', 1, 0)
+    for k in range(9): a = math.radians(-78 + 19.5 * k); x, z = math.sin(a) * .185, -1.20 - math.cos(a) * .20; n0 = len(b.v); b.v += [W.uu(*q) for q in ((x - .032, -.10, z), (x + .032, -.10, z), (x, -.10, z + .035), (x * .98, -.185, z + .01))]; b.uv += [(0, 0)] * 4; b.f += [((n0, n0 + 1, n0 + 3), 'tooth'), ((n0 + 1, n0 + 2, n0 + 3), 'tooth'), ((n0 + 2, n0, n0 + 3), 'tooth')]
+def sharktail(b):
+    loft(b, [(-.10, .185, .195, 0), (.12, .13, .14, .01), (.36, .08, .10, .03), (.55, .05, .09, .05)], 'shback', 10)
+    blade(b, [((0, .02, .36), (0, .02, .66)), ((0, .36, .56), (0, .32, .80)), ((0, .70, .82), (0, .66, .95)), ((0, .88, 1.00), (0, .87, 1.04))], (1, 0, 0), .05, 'shdark'); blade(b, [((0, .04, .38), (0, .04, .64)), ((0, -.24, .54), (0, -.21, .72)), ((0, -.46, .72), (0, -.45, .80))], (1, 0, 0), .045, 'shdark')
+def sharkjaw(b):
+    loft(b, [(.02, .22, .10, -.03), (-.14, .20, .095, -.03), (-.27, .13, .07, -.025), (-.36, .04, .03, -.015)], 'shbelly', 10, .15 - 1); b.lump((0, .02, -.16), (.15, .025, .15), 'shmouth', 1, 0)
+    for k in range(8): a = math.radians(-70 + 20 * k); x, z = math.sin(a) * .155, -.16 - math.cos(a) * .165; n0 = len(b.v); b.v += [W.uu(*q) for q in ((x - .026, .02, z), (x + .026, .02, z), (x, .02, z + .03), (x, .09, z + .01))]; b.uv += [(0, 0)] * 4; b.f += [((n0, n0 + 1, n0 + 3), 'tooth'), ((n0 + 1, n0 + 2, n0 + 3), 'tooth'), ((n0 + 2, n0, n0 + 3), 'tooth')]
+SET.update({'SharkBody': sharkbody, 'SharkTail': sharktail, 'SharkJaw': sharkjaw})
 def make(n): b = M(3); SET[n](b); return b
 SHAPES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'concepts', 'level-2-tunnel', 'shapes.json')          # Leviathan and siren: taken from the approved picture's scene
 def shape(n):

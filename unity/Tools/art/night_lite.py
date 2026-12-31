@@ -11,6 +11,7 @@ import rig_fox, rig_folk, rig_siren
 WHO = {'MysticFoxLite': (rig_fox.build, rig_fox.fox_actions, 9000), 'SirenLite': (rig_siren.build, rig_siren.siren_actions, 15000)}
 for k in rig_folk.KIND: WHO['Folk%sLite' % k] = (lambda k=k: rig_folk.build_folk(k), rig_folk.folk_actions, 8600)
 CELLS = []          # filled in the same order every time, so the picture always fits every model
+SMOOTH = {}          # name: degrees from which on an edge stays sharp (pod_lite.py)
 def cell(m, table):
     if m not in [c[0] for c in CELLS]: CELLS.append((m, table[m]['color'], table[m]['emission'], table[m]['emissionStrength']))
     return [c[0] for c in CELLS].index(m)
@@ -28,6 +29,7 @@ def lite(name, out, write):
         for l in p.loop_indices: uv.data[l].uv = (u, .5)
     mesh.data.materials.clear(); mesh.data.materials.append(bpy.data.materials.new('NightPalette')); mesh.data.materials.append(bpy.data.materials.new('NightGlass'))
     for p, w in zip(mesh.data.polygons, which): p.material_index = w
+    if name in SMOOTH: import math; [setattr(p, 'use_smooth', True) for p in mesh.data.polygons]; mesh.data.set_sharp_from_angle(angle=math.radians(SMOOTH[name]))          # rounded light for the cartoon look
     acts(arm); export_fbx(os.path.join(out, name + '.fbx'), arm, mesh); print('LITE', name, before, '->', tri_count([mesh]), 'size', [round(v, 2) for v in mesh.dimensions])
 if __name__ == '__main__':
     out, res = sys.argv[1:3]; want = sys.argv[3].split(',') if len(sys.argv) > 3 else list(WHO)
