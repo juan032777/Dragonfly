@@ -84,7 +84,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void StepShots(float dt)
         {
-            sinceShot += dt; sinceThrow = Loaded ? 0f : sinceThrow + dt; if (tapT > 0f) tapT -= dt; if (fireHeldT > 0f) fireHeldT -= dt; bool foot = mode == Mode.Walk, can = (foot || mode == Mode.Fly && !BirdHas) && gunner == null; if (input.FirePressed) tapT = 0.15f;
+            sinceShot += dt; sinceThrow = Loaded ? 0f : sinceThrow + dt; if (tapT > 0f) tapT -= dt; if (fireHeldT > 0f) fireHeldT -= dt; bool foot = mode == Mode.Walk, can = (foot || mode == Mode.Fly && !BirdHas && !riverOn) && gunner == null; if (input.FirePressed) tapT = 0.15f;
             for (int i = 0; i < 2; i++) if (muzzleT[i] > 0f && (muzzleT[i] -= dt) <= 0f) muzzle[i].enabled = false; gunHeat = Mathf.MoveTowards(gunHeat, 0f, sinceShot > 0.2f ? dt * 1.6f : 0f); pairShot += dt;
             aimBlend = Mathf.MoveTowards(aimBlend, Aiming ? 1f : 0f, dt * 7f);
             if (can && (input.Fire || tapT > 0f) && !ringOpen && !Loaded && !scopeOn && !(foot && HasBeam && loadT < 0.3f && sinceThrow < 0.35f))
