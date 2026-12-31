@@ -1,0 +1,5 @@
+exec(open('/tmp/dk/parts.py').read())
+def bl(x,y,a,c): b=bmesh.new(); b.faces.new([b.verts.new((x+math.cos(q)*a,y+math.sin(q)*c,.01)) for q in[k/36*math.tau for k in range(36)]]); me=bpy.data.meshes.new('p'); b.to_mesh(me); b.free(); o=bpy.data.objects.new('p',me); bpy.context.collection.objects.link(o); me.materials.append(MATS.setdefault('bl',flat('bl','#dcb983')))
+duck(T((3.05,0,0))@RZ(8),'march',.014,1,0,True); bl(3.05,0,.62,.26); duck(T((1.15,0,0))@RZ(-62),'march',.014,-1); bl(1.15,0,.62,.26); drop(T((-.75,-.4,.75))@RZ(6),('#ff6a55','#fff3da'),5); bl(-.75,-.4,.5,.2); duck(T((-2.95,0,0))@RZ(14),'bonk'); bl(-2.95,.1,.9,.35); coconut((-3.75,.5,.24),.24); bl(-3.8,.5,.34,.14)
+bpy.ops.mesh.primitive_plane_add(size=400,location=(0,-170,0)); bpy.context.object.data.materials.append(flat('g','#f6dfa6'))
+shoot((-.2,11,2.3),(-.25,0,2.0),46,'#86d2ee',SM)
