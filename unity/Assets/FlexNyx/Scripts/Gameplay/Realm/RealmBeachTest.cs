@@ -14,9 +14,9 @@ namespace FlexNyx.Gameplay.Realm
             if (film != null || inBlack != null || mode != Mode.Walk && mode != Mode.Fly) { input.Drive(Vector2.zero, Vector2.zero, false, false, false, false, false); beachStuck = 0f; return; }
             if (mode == Mode.Fly)
             {
-                Vector2[] gap = { new Vector2(5f, -5f), new Vector2(7f, 2.4f), new Vector2(6f, -1.1f) }; Vector2 go_ = waveX < WeedAt + 4f ? new Vector2(5.5f, 2f) : waveX < BurstAt[0] + 5f ? gap[0] : waveX < BurstAt[1] + 5f ? gap[1] : waveX < CrestAt ? PodLine(waveX + 4f) : gap[2]; bool spin = Mathf.Abs(waveX - WeedAt + 6f) < 1.5f; input.Drive(new Vector2(Mathf.Clamp((waveP.y - go_.y) * 0.5f, -1f, 1f), Mathf.Clamp((go_.x - waveP.x) * 0.5f, -1f, 1f)), Vector2.zero, waveX > 330f, spin, spin, false, false); return;
+                Vector2 go_ = waveX > PodAt && waveX < CrestAt ? PodLine(waveX + 4f) : new Vector2(5.6f, 0f); foreach (var f in rideFalls) if (f.x > waveX - 1f && f.x < waveX + 70f) { go_ = new Vector2(5.6f, f.gap); break; } bool spin = false; foreach (var k in sharks) if (!k.gone && k.leapt && k.x - waveX < 6f && k.x > waveX) spin = true; input.Drive(new Vector2(Mathf.Clamp((waveP.y - go_.y) * 0.5f, -1f, 1f), Mathf.Clamp((go_.x - waveP.x) * 0.5f, -1f, 1f)), Vector2.zero, false, spin, spin, false, false); return;
             }
-            if (Slinging || waveS == Wave_.Run) { input.Drive(Vector2.zero, Vector2.zero, false, false, false, false, false); beachStuck = 0f; return; }
+            if (Slinging) { input.Drive(Vector2.zero, Vector2.zero, false, false, false, false, false); beachStuck = 0f; return; }
             if ((Me - beachAt).magnitude > 1.5f) { beachAt = Me; beachStuck = 0f; } else beachStuck += dt; if (beachStuck > 20f) { beachStuck = 0f; BeachNote($"STUCK at {l.x:0} {l.y:0.0} {l.z:0}"); } beachHop -= dt;
             Vector3 goal; bool jump = beachStuck > 1.2f && beachHop <= 0f, fire = false, hold = false; foreach (var m in marks) if (m.foe && m.live() && (m.pos - Me).sqrMagnitude < 26f * 26f) fire = true;
             if (InTheCastle && l.z > 356f)

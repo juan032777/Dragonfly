@@ -121,6 +121,6 @@ namespace FlexNyx.Gameplay.Realm
         void PoseRushEyes() { while (rushEyes.Count < 3) rushEyes.Add(fx.Glow(sideRoot, Color.black, 1f)); for (int i = 0; i < 3; i++) { var e = rushEyes[i]; e.enabled = i < rush.Count; if (!e.enabled) continue; var q = rush[i]; e.transform.SetPositionAndRotation(SW(q.x + q.dir * 12f, 18f, 1.1f), ToEye); e.transform.localScale = new Vector3(1.7f, 1.1f, 1f); LevelFx.SetGlow(e, new Color(1f, 0.32f, 0.08f) * 1.3f); } }
 
         /// <summary>The slow spider between the ropes: half a heart, and he keeps his hold.</summary>
-        void SideNip() { if (safeT > 0f || noHurt || sf.Carry > 0f) return; fx.Burst(walk.Position + Vector3.up, new Color(1f, 0.8f, 0.4f), 10, 2.5f, 0.2f, 0.3f); if (!halfGone) { RepLost("nip", true); halfGone = true; safeT = 1.8f; heartShake = 0.5f; fx.Play("Hurt", 0.7f); Toast("Ouch! Half a heart"); } else { halfGone = false; Hurt("Ouch!"); } }
+        void SideNip() { if (safeT > 0f || noHurt || sf != null && sf.Carry > 0f) return; fx.Burst(Me + Vector3.up * (mode == Mode.Fly ? 0f : 1f), new Color(1f, 0.8f, 0.4f), 10, 2.5f, 0.2f, 0.3f); if (!halfGone) { RepLost("nip", true); halfGone = true; safeT = 1.8f; heartShake = 0.5f; fx.Play("Hurt", 0.7f); Toast("Ouch! Half a heart"); } else { halfGone = false; Hurt("Ouch!"); } }
     }
 }

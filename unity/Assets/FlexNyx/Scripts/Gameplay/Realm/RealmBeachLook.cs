@@ -75,10 +75,10 @@ namespace FlexNyx.Gameplay.Realm
             float t = Time.time; if (castleFlag != null) castleFlag.rotation = Quaternion.Euler(0f, -20f + 7f * Mathf.Sin(t * 1.3f) + 3f * Mathf.Sin(t * 3.7f), 0f);
         }
 
-        /// <summary>A clear morning by the sea, whatever time it is outside.</summary>
+        /// <summary>A clear morning by the sea, and the sunset at the end, whatever time it is outside.</summary>
         void BeachSky()
         {
-            RealmLight.Clock(420f); RealmLight.Mood(cam, 0f); RealmLight.Fog(170f, 1050f); Shader.SetGlobalVector("_RealmOut", Vector4.zero); Shader.SetGlobalVector("_RealmFade", Vector4.zero); sky.gameObject.SetActive(true); cam.farClipPlane = 1500f; still.SetFloat("_Glow", 1f); glowMat.SetFloat("_Glow", 1.1f);
+            RealmLight.Clock(dusk ? 1128f : 420f); RealmLight.Mood(cam, 0f); RealmLight.Fog(170f, 1050f); Shader.SetGlobalVector("_RealmOut", Vector4.zero); Shader.SetGlobalVector("_RealmFade", Vector4.zero); sky.gameObject.SetActive(true); cam.farClipPlane = 1500f; still.SetFloat("_Glow", 1f); glowMat.SetFloat("_Glow", 1.1f);
         }
     }
 }

@@ -77,7 +77,7 @@ namespace FlexNyx.Gameplay.Realm
 
         const float TurboTimes = 1.6f, TurboAir = 1.35f, TurboMost = 17.5f; float turboT, turboDust, turboWind; bool turboPad;
         /// <summary>On foot in the open world and the 3D parts of the levels. Not next to the rolling shell and not on the run to the wave: those are timed to his normal speed.</summary>
-        bool CanTurbo => mode == Mode.Walk && !Seated && !sideOn && !gloomOn && !shaftOn && !climbing && swing < 0 && slingNext == null && mount == null && calmT <= 0f && !(place == Place.Beach && (waveS == Wave_.Run || waveS == Wave_.Film || shellS == Big_Shell.Push && pushHeld));
+        bool CanTurbo => mode == Mode.Walk && !Seated && !sideOn && !gloomOn && !shaftOn && !climbing && swing < 0 && slingNext == null && mount == null && calmT <= 0f && !(place == Place.Beach && (waveS == Wave_.Film || shellS == Big_Shell.Push && pushHeld));
         /// <summary>For the picture tour.</summary>
         bool holdTurbo; bool Turbo => turboT > 0f && mode == Mode.Walk; Vector2 TurboAt => new Vector2(W - 238f, H - 60f); const float TurboR = 28f;
         void StepTurbo(float dt)

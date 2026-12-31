@@ -27,7 +27,7 @@ namespace FlexNyx.Gameplay
         /// <summary>The name of the level look this one wears right now, or "" for the player's own skin.</summary>
         public static string Now(bool flex) { string s = GameState.Data.settings.ownLooks ? "" : flex ? flexWears : nyxWears; return s == "" && !flex && GameState.Data.cosmetics.nyxSkin == "littleecho" ? "LittleEcho" : s; }
         /// <summary>How bright the glowing parts are right now (1 = as painted): in level 2 they follow Nyx's tune.</summary>
-        public static void Pulse(float k) { if (looks.TryGetValue("Glowshroom", out var l) && l != null) l.mat.SetColor("_EmissionColor", new Color(k, k, k)); }
+        public static void Pulse(float k) { if (looks.TryGetValue("Glowshroom", out var l) && l != null && l.mat != null) l.mat.SetColor("_EmissionColor", new Color(k, k, k)); }
         public static bool Wears(string name) => nyxWears == name && flexWears == name;
         /// <summary>Both change; "" = back to their own skins.</summary>
         public static void Wear(string name) => Wear(name, name);
@@ -36,7 +36,7 @@ namespace FlexNyx.Gameplay
 
         static Look Get(string name)
         {
-            if (string.IsNullOrEmpty(name)) return null; if (looks.TryGetValue(name, out var l)) return l; var raw = Resources.Load<TextAsset>("Looks/" + name + "_Look"); if (raw == null) { Debug.LogWarning("[Looks] no files for " + name); looks[name] = null; return null; } l = new Look { t = JsonUtility.FromJson<Table>(raw.text) }; looks[name] = l; int n = Mathf.Max(1, l.t.parts.Length);
+            if (string.IsNullOrEmpty(name)) return null; if (looks.TryGetValue(name, out var l) && (l == null || l.mat != null)) return l; var raw = Resources.Load<TextAsset>("Looks/" + name + "_Look"); if (raw == null) { Debug.LogWarning("[Looks] no files for " + name); looks[name] = null; return null; } l = new Look { t = JsonUtility.FromJson<Table>(raw.text) }; looks[name] = l; int n = Mathf.Max(1, l.t.parts.Length);
             var c = new Texture2D(n, 1, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = name + " colours" }; var e = new Texture2D(n, 1, TextureFormat.RGBAHalf, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = name + " light" }; for (int i = 0; i < l.t.parts.Length; i++) { var q = Outfits.Hex(l.t.parts[i].color); c.SetPixel(i, 0, q); e.SetPixel(i, 0, q * l.t.parts[i].glow); } c.Apply(false); e.Apply(false); l.pal = new[] { c, e };
             l.mat = new Material(Resources.Load<Material>("ShaderKeep/LitGlow")) { name = name + " parts" }; var dim = new Color(Dim, Dim, Dim); l.mat.SetColor("_BaseColor", dim); l.mat.color = dim; l.mat.SetTexture("_BaseMap", c); l.mat.SetTexture("_EmissionMap", e); l.mat.SetColor("_EmissionColor", Color.white); l.mat.EnableKeyword("_EMISSION"); l.mat.SetFloat("_Smoothness", 0.2f); l.mat.SetFloat("_Metallic", 0f); return l;
         }

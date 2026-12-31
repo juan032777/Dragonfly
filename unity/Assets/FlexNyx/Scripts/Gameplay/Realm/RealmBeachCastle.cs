@@ -25,7 +25,7 @@ namespace FlexNyx.Gameplay.Realm
         static readonly string[] BucketNames = { "Green", "Blue", "Yellow" }; const float FlagAngle = 1.47f; Transform topLight, sandCrack, sandRubble, shellOne; Mark sandMark; RealmLayout.Deck sandDeck; Material castleMat; bool topLamp, sandOpen, shellGot; float topT, shellPop; static readonly Vector3 TopLampAt = BeachRoute.InCastle(FlagAngle - 0.14f, 16.3f, BeachRoute.Floor3), FlagSpot = BeachRoute.InCastle(FlagAngle + 0.10f, 15.2f, BeachRoute.Floor3);
         bool InTheCastle { get { if (place != Place.Beach) return false; Vector3 l = BeachMe; float x = l.x - BeachRoute.CastleX, z = l.z - BeachRoute.CastleZ; return l.z > 340f && (x * x + z * z < 19f * 19f || l.y > BeachRoute.CastleY + 1.2f); } }
         /// <summary>What the compass points at: along the shore, then the gate, then the flag.</summary>
-        Vector3 BeachAim => tunnelOn ? TunnelAim : waveS == Wave_.Door ? BP(CellarAt) : waveS == Wave_.Run ? BP(RunEnd) : waveS == Wave_.Fly ? WP(HoleAt, 3f, 0f) : InTheCastle ? BP(BeachRoute.InCastle(FlagAngle, 16f, BeachRoute.Floor3)) : BeachMe.z > 306f ? BP(new Vector3(BeachRoute.CastleX, BeachRoute.CastleY, BeachRoute.CastleZ - 17f)) : BP(BeachRoute.On(Mathf.Min(BeachMe.z + 45f, BeachRoute.EndZ)));
+        Vector3 BeachAim => tunnelOn ? TunnelAim : waveS == Wave_.Door ? BP(CellarAt) : waveS == Wave_.Fly ? WP(RideEnd, 3f, 0f) : InTheCastle ? BP(BeachRoute.InCastle(FlagAngle, 16f, BeachRoute.Floor3)) : BeachMe.z > 306f ? BP(new Vector3(BeachRoute.CastleX, BeachRoute.CastleY, BeachRoute.CastleZ - 17f)) : BP(BeachRoute.On(Mathf.Min(BeachMe.z + 45f, BeachRoute.EndZ)));
 
         void BuildCastle()
         {

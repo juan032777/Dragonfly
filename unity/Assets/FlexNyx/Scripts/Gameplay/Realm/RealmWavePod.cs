@@ -5,7 +5,7 @@ namespace FlexNyx.Gameplay.Realm
 {
     /// <summary>
     /// The new middle of the flight inside the wave (fix list of December 28, number 6): dolphins come through the wall of water and swim beside her, their way is a trail of moths; a save point;
-    /// then the wave throws Nyx over its top: a few seconds in the sun, the beach and the castle far below, and she dives back in. The dolphins stay behind at the hole in the cliff.
+    /// then the wave throws Nyx over its top: a few seconds in the sun, the beach and the castle far below, and she dives back in. After that the dolphins stay behind.
     /// The dolphins are never in the way: no collision, nothing hurts them.
     /// </summary>
     public partial class RealmLevel
@@ -13,7 +13,7 @@ namespace FlexNyx.Gameplay.Realm
         // ---------------------------------------------------------------- how it feels: change these
 
         /// <summary>Along the way (metres): where the dolphins come in, the save point, where the wave throws her up and how long she is over it.</summary>
-        const float PodAt = 306f, WaveMid = 440f, CrestAt = 566f, CrestLong = 130f;
+        const float PodAt = 560f, WaveMid = 590f, CrestAt = 655f, CrestLong = 130f;
         /// <summary>The way over the top, from the throw to the dive back in: height above the sea and side (minus = the beach's side). How far she can steer from it.</summary>
         static readonly Vector2[] CrestWay = { new Vector2(5.4f, -5f), new Vector2(8.5f, -11.5f), new Vector2(17f, -11f), new Vector2(22.5f, -5f), new Vector2(24f, 0f), new Vector2(23.5f, 0.5f), new Vector2(22f, -3f), new Vector2(17f, -9f), new Vector2(9f, -12f), new Vector2(5f, -5.5f) }; const float CrestRoom = 3.6f;
 
@@ -54,16 +54,16 @@ namespace FlexNyx.Gameplay.Realm
         }
         void StepPod(float dt, Vector3 me)
         {
-            bool top = waveX > CrestAt - 6f && waveX < CrestAt + CrestLong + 3f; if (crestRoot.gameObject.activeSelf != top) crestRoot.gameObject.SetActive(top); if (waveX < PodAt) return; if (WaveOnce(3) && waveX < PodAt + 60f) Say("Flex", "Nyx, look! Dolphins!"); float mx = waveX, T = Time.time; Vector3 l = me - WP(0f, 0f, 0f); bool bye = waveX > MouthAt - 74f;
+            bool top = waveX > CrestAt - 6f && waveX < CrestAt + CrestLong + 3f; if (crestRoot.gameObject.activeSelf != top) crestRoot.gameObject.SetActive(top); if (waveX < PodAt) return; if (WaveOnce(3) && waveX < PodAt + 60f) Say("Flex", "Nyx, look! Dolphins!"); float mx = waveX, T = Time.time; Vector3 l = me - WP(0f, 0f, 0f); bool bye = waveX > CrestAt + CrestLong + 22f; if (waveX > CrestAt + CrestLong + 90f) { foreach (var q in pod) if (q.view.gameObject.activeSelf) q.view.gameObject.SetActive(false); return; }
             if (!waveHalf && waveX > WaveMid) { waveHalf = true; Toast("Halfway! You start from here now"); fx.Play("Chime", 0.9f); if (hearts < maxHearts) Heal("A heart!"); }
             for (int i = 0; i < pod.Count; i++)
             {
                 var q = pod[i]; float x = mx + q.ahead + 1.6f * Mathf.Sin(T * 0.8f + i * 2f); if (mx < PodAt + q.late * WaveSpeed) continue; Vector2 on = i == 0 ? PodLine(x) + new Vector2(q.y, 0f) : new Vector2(q.y + 0.7f * Mathf.Sin(T * 1.7f + i), q.z + 0.5f * Mathf.Sin(T * 1.1f + i * 2f)); bool leaping = false; Vector3 to; float yaw = 90f;
                 if (i == 1) on.y = Mathf.Min(on.y, l.z - 3.4f); if (i == 2 && l.z > 1.5f && l.y > 2f) x += 5f; if (q.baby) { on = new Vector2(Mathf.Clamp(l.y - 2.2f, 1f, 5f) + 0.8f * Mathf.Abs(Mathf.Sin(T * 2.6f)), l.z < -5.2f ? l.z + 3f : l.z - 2.9f); }
                 if (top) { float u = (T * 0.55f + i * 0.31f) % 1f; Vector2 c = Crest(x); float side = i == 0 ? 3.4f : i == 1 ? -5.6f : i == 2 ? -9.5f : -3.6f; on = new Vector2(Mathf.Max(3f, c.x - 7.5f + 10.5f * 4f * u * (1f - u)), c.y + side); if (i == 0) on.y = Mathf.Max(on.y, 2f); leaping = true; if (u < q.leap) { q.rig?.Hold("Leap"); fx.Burst(q.view.position, Color.white, 18, 6f, 0.5f, 0.8f); if (i != 1) fx.Play("Surf", 0.3f, 0.2f); } q.leap = u; }
-                if (bye) { x = MouthAt - 8f - (q.baby ? 7f : i * 3.5f); on = new Vector2(1.1f + 0.2f * Mathf.Sin(T * 2f + i), new[] { 3.6f, -5.4f, -8.4f, -3.4f }[i]); yaw = 270f; }
+                if (bye) { x = mx - 26f; on = new Vector2(0.6f, i == 0 ? 6.5f : -9f - i); }
                 to = WP(x, on.x, on.y); if (!q.came) { q.came = true; q.view.gameObject.SetActive(true); q.at = waveHalf && mx < WaveMid + 30f ? to : WP(x + 6f, on.x + 2f, i == 1 ? -13f : 9f); q.leap = 1f; fx.Play("Surf", 0.6f, 0.15f); for (int n = 0; n < 2; n++) fx.Burst(WP(x + 6f, on.x + n, i == 1 ? -8f : 6.4f), Color.white, 24, 7f, 0.6f, 0.9f); }
-                Vector3 was = q.at; q.at.x = bye ? Mathf.MoveTowards(q.at.x, to.x, WaveSpeed * 1.9f * dt) : Mathf.Lerp(q.at.x + WaveSpeed * dt, to.x, 1f - Mathf.Exp(-3f * dt)); float e = 1f - Mathf.Exp(-(leaping ? 7f : 4f) * dt); q.at.y = Mathf.Lerp(q.at.y, to.y, e); q.at.z = Mathf.Lerp(q.at.z, to.z, e); bool there = bye && Mathf.Abs(q.at.x - to.x) < 0.5f; Vector3 go = dt > 0f ? (q.at - was) / dt : Vector3.right;
+                Vector3 was = q.at; q.at.x = bye ? q.at.x + WaveSpeed * 0.55f * dt : Mathf.Lerp(q.at.x + WaveSpeed * dt, to.x, 1f - Mathf.Exp(-3f * dt)); float e = 1f - Mathf.Exp(-(leaping ? 7f : 4f) * dt); q.at.y = Mathf.Lerp(q.at.y, to.y, e); q.at.z = Mathf.Lerp(q.at.z, to.z, e); bool there = false; Vector3 go = dt > 0f ? (q.at - was) / dt : Vector3.right;
                 Quaternion turn = there ? Quaternion.Euler(0f, yaw, 0f) : Quaternion.Euler(leaping ? 0f : Mathf.Clamp(-go.y * 2.2f, -30f, 30f), 90f - Mathf.Clamp(go.z * 2.6f, -40f, 40f), Mathf.Clamp(go.z * 2f, -25f, 25f)); q.view.SetPositionAndRotation(q.at, Quaternion.Slerp(q.view.rotation, turn, 1f - Mathf.Exp(-9f * dt))); if (there && !q.left) { q.left = true; fx.Burst(q.at, Color.white, 16, 5f, 0.4f, 0.7f); } if (!leaping) q.rig?.Play(there ? "Happy" : "Swim", 0.2f, there ? 1.2f : 1.5f + 0.2f * i);
                 if (!there && Mathf.Repeat(T + i * 0.03f, 0.08f) < dt) fx.Mote(q.at + Vector3.left * 1.4f + Random.insideUnitSphere * 0.5f, Vector3.left * 3f, new Color(0.9f, 1f, 1f), 0.34f, 0.5f);
             }

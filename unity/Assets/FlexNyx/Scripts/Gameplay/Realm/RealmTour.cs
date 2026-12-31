@@ -141,6 +141,11 @@ namespace FlexNyx.Gameplay.Realm
         void TourMap() { paused = true; tab = 1; }
         void NoPause() { paused = false; }
         void Card() => mapLevel = mapLevel == null ? levels[0] : null;
+        /// <summary>The flight in the wave from this many metres on; the end of the way out; the last film.</summary>
+        void WaveAt(float x) { if (place != Place.Beach) EnterBeach(true, 8); film = null; glance = 0f; Hush(); if (waveS != Wave_.Fly) StartFlight(false); waveX = x; waveP = new Vector2(5.4f, -0.5f); ReadyRide(); calmT = 0f; }
+        void WaveNote() { Debug.Log($"[Tour] wave {waveX:0} {waveP} hearts {hearts} half {halfGone} state {waveS} film {(film != null ? film.id + " " + film.t.ToString("0.0") : "none")} shark {string.Join(" ", sharks.ConvertAll(q => q.t < 0f || q.gone ? "-" : (q.at - Me).ToString("0")))}"); }
+        void ShaftAt(float x) { if (place != Place.Beach) EnterBeach(true, 17); film = null; glance = 0f; if (!shaftOn) StartShaft(false); shaftX = x; ResetHall(); }
+        void SunsetNow() { WaveAt(RideEnd - 2f); }
         void StepTour(float dt)
         {
             var kb = UnityEngine.InputSystem.Keyboard.current; if (kb != null && kb.f6Key.wasPressedThisFrame && File.Exists("Builds/shots/tour.txt")) { trip = File.ReadAllLines("Builds/shots/tour.txt"); tripAt = 0; tripWait = 0.2f; Debug.Log("[Tour] on"); }

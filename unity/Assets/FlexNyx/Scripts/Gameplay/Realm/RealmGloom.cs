@@ -23,7 +23,7 @@ namespace FlexNyx.Gameplay.Realm
 
         // ----------------------------------------------------------------
 
-        const int GloomFour = 2048, GloomFive = 4096, GloomDen = 8192, GloomOut = 16384, GloomSong = 524288, HallDone = 67108864, GiantBit = 134217728, GloomBits = HallDone | GiantBit * 7 | BeachSplit | GloomFour | GloomFive | GloomDen | GloomOut | GloomSong; const string GloomLook = "Glowshroom";
+        const int GloomFour = 2048, GloomFive = 4096, GloomDen = 8192, GloomOut = 16384, GloomSong = 524288, HallDone = 67108864, GiantBit = 134217728, GloomBits = WaveBit | HallDone | GiantBit * 7 | BeachSplit | GloomFour | GloomFive | GloomDen | GloomOut | GloomSong; const string GloomLook = "Glowshroom";
         static readonly Vector3 GloomO = BeachRoute.O + new Vector3(2500f, 0f, 0f); bool gloomOn, nyxBack, gloomStuck; GloomMap gm; float gloomFov, capPitch, gloomT; int gloomLit; Mark gloomCrack; readonly List<Mark> gloomMarks = new List<Mark>();
         bool GloomTold(int bit) => (toldBits & 1L << bit) != 0;
 

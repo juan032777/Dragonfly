@@ -220,7 +220,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void Walk(float dt)
         {
-            if (SlingMoves(dt) || TrailMoves(dt)) return; bool glass = StepScope(dt); Vector2 s = glass ? Vector2.zero : Wade(WaveSteer(input.Steer), dt); float c = Mathf.Cos(camYaw * Mathf.Deg2Rad), n = Mathf.Sin(camYaw * Mathf.Deg2Rad); var move = new Vector2(s.x * c + s.y * n, -s.x * n + s.y * c);
+            if (SlingMoves(dt) || TrailMoves(dt)) return; bool glass = StepScope(dt); Vector2 s = glass ? Vector2.zero : Wade(input.Steer, dt); float c = Mathf.Cos(camYaw * Mathf.Deg2Rad), n = Mathf.Sin(camYaw * Mathf.Deg2Rad); var move = new Vector2(s.x * c + s.y * n, -s.x * n + s.y * c);
             if (Aiming && input.Fire) move *= GunInfo.Of(arms.Current).slow; StepTurbo(dt); walk.Step(move, input.MainPressed, input.Main, dt); float v = walk.Velocity.magnitude;
             // He faces the way he runs. Aiming turns his upper body; his feet only follow when he stands still or the target is behind him.
             float aimAt = Mathf.Atan2(aimDir.x, aimDir.z) * Mathf.Rad2Deg; bool target = Aiming && Target, still = move.sqrMagnitude < 0.02f; if (target && still) walk.Yaw = Mathf.MoveTowardsAngle(walk.Yaw, aimAt, 720f * dt);
