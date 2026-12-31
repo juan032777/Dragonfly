@@ -13,6 +13,26 @@ COL = {'w0': ('#0b3f74', .02), 'w1': ('#0f63a0', .04), 'w2': ('#1489bd', .07), '
 L_ = 24.0; R_ = 6.8
 def hx(h): return [((int(h[i:i + 2], 16) / 255) ** 2.2) for i in (1, 3, 5)]
 def uu(x, y, z): return Vector((x, z, y))          # Unity to Blender (y and z change places)
+# Surfaces must look outward: the game hides the back of a surface (shader RealmSuit), Blender shows both sides. These models came out inside out in the game (P, Dec 31, 2026: "completely hollow"); rooms and tunnels look inward on purpose and are not in this list. A new solid model: add its name here, or call outward(object).
+SOLID = {'MothBody', 'MothWhole', 'CapShip', 'CapMast', 'CapCannon', 'CapBody', 'CapBeard', 'CapEye', 'CapPatch', 'CapBrow', 'CapArm', 'CapClaw', 'CapThumb', 'CapLeg', 'CapHat', 'TinyBody', 'TinyLeg', 'RollShell', 'ShellHermit', 'ShellPeg', 'ShellPegBroken', 'CastleGate', 'CastleGateSmashed', 'CastleRun', 'CastleDeck', 'CastleStick', 'CastleKeep', 'CastleNear', 'GullBody', 'CrabLegs', 'CrabArm', 'CrabSpade', 'CrabLeg', 'WaveWood', 'WaveFish', 'CaveSpike', 'CaveSpikeUp', 'CaveJelly'}
+def outward(o):
+    """Turns everything that can be seen better from behind. Returns how many faces."""
+    import bmesh; from mathutils import bvhtree
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); tree = bvhtree.BVHTree.FromBMesh(bm); r = random.Random(4); size = max(o.dimensions) or 1; e = size * 2e-4; D = [Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, 1))).normalized() for _ in range(40)]; turned = 0; done = set(); before = [f.normal.copy() for f in bm.faces]
+    for f0 in bm.faces:          # piece by piece: first all faces of a piece the same way round, then the whole piece votes
+        if f0.index in done: continue
+        piece = [f0]; done.add(f0.index)
+        for f in piece:
+            for q in f.edges:
+                for g in q.link_faces:
+                    if g.index not in done: done.add(g.index); piece.append(g)
+        bmesh.ops.recalc_face_normals(bm, faces=piece); bm.normal_update(); vote = 0
+        for f in piece if len(piece) < 160 else r.sample(piece, 160):
+            n = f.normal; c = f.calc_center_median()
+            if n.length < .5: continue
+            see = [sum(1 for d in D if (d.dot(n) * s) > .15 and tree.ray_cast(c + n * e * s, d)[0] is None) for s in (1, -1)]; vote += (see[0] - see[1]) * f.calc_area()
+        if vote < 0: bmesh.ops.reverse_faces(bm, faces=piece)
+    bm.normal_update(); turned = sum(1 for f in bm.faces if f.normal.dot(before[f.index]) < 0); bm.to_mesh(o.data); bm.free(); return turned
 class M:
     def __init__(s, seed=1): s.v = []; s.f = []; s.uv = []; s.r = random.Random(seed)
     def grid(s, fn, nu, nv, col, wrap=False, flip=False):
@@ -41,7 +61,7 @@ class M:
         for p, f in zip(me.polygons, s.f): p.material_index = names.index(f[1]); p.use_smooth = False
         u = me.uv_layers.new(name='UVMap')
         for l in me.loops: u.data[l.index].uv = s.uv[l.vertex_index]
-        o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); return o
+        o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); name in SOLID and outward(o); return o
 PRE = 'Wave_'          # other sets (props_castle.py) use this kit with their own colours and name
 def mat(n):
     if PRE + n in bpy.data.materials: return bpy.data.materials[PRE + n]
