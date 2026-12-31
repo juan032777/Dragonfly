@@ -29,7 +29,9 @@ def duck(M_,mode='march',line=.014,step=0,look=0,lead=False):
     if mode=='march': L=[(-.16,.20*step,.13*max(0,step)),(.16,-.20*step,.13*max(0,-step))]
     if mode=='chute': L=[(-.19,.20,-.06),(.19,.26,-.02)]
     if mode=='bonk': L=[(-.24,.55,.20),(.24,.55,.20)]
-    B=M_ if mode!='bonk' else M_@T((0,-.05,-.20))@RX(12)
+    if mode in('sling','throw'): L=[(-.18,.22,.04),(.18,-.16,.04)]
+    if mode=='pick': L=[(-.20,.06,.04),(.20,.06,.04)]
+    B=(M_@T((0,0,.36))@RX({'pick':-40,'throw':9,'sling':0}[mode])@T((0,0,-.36))) if mode in('pick','throw','sling') else M_ if mode!='bonk' else M_@T((0,-.05,-.20))@RX(12)
     for s,p in zip((-1,1),L):
         tube([(s*.15,.0,.34),(s*.16,(p[1])*.6,.20+p[2]*.6),(p[0],p[1]-.02,p[2]+.03)],[.052,.045,.04],B2,M_,line); foot((p[0],p[1],p[2]),-s*14,M_,line,{'chute':-22,'bonk':68}.get(mode,16 if p[2]>.05 else 0))
     ball((0,0,.58),(.34,.42,.34),CR,B,line); ball((0,.09,.67),(.315,.355,.27),CH,B,line*.8)
@@ -38,16 +40,16 @@ def duck(M_,mode='march',line=.014,step=0,look=0,lead=False):
     # strap of vine across the chest, with a shell for a badge
     ringt(V((0,.05,.66)),.36,.034,ST,B,line*.7,RY(38).to_3x3()@RX(8).to_3x3(),.97,1.06)
     ringt(V((0,.09,.935)),.185,.045,'#fffaf0',B,line*.8)
-    H=B@T((0,.10,1.12))@RZ(look)@(RX(-10) if mode=='bonk' else RX(0)); ball((0,0,0),(.245,.255,.245),GR,H,line); ball((0,.02,-.09),(.235,.235,.19),GR,H,line*.6)
+    H=B@T((0,.10,1.12))@RZ(look)@RX({'bonk':-10,'pick':24,'throw':-8}.get(mode,0)); ball((0,0,0),(.245,.255,.245),GR,H,line); ball((0,.02,-.09),(.235,.235,.19),GR,H,line*.6)
     # bill: wide and a little turned up; open when he shouts
-    jaw={'march':10,'chute':22,'bonk':16}[mode]
+    jaw={'march':10,'chute':22,'bonk':16,'throw':24,'sling':6,'pick':8}[mode]
     def bill(Q,col,th):
         b=bmesh.new(); prof=[(.0,.115,.075,.0),(.08,.125,.065,-.012),(.17,.145,.050,-.014),(.26,.160,.040,.008),(.325,.125,.032,.026),(.345,.05,.02,.034)]; R=[]
         for y,w,h,z in prof: R.append([b.verts.new((math.cos(a)*w,y,z+math.sin(a)*h*(th if math.sin(a)<0 else 1))) for a in[k/18*math.tau for k in range(18)]])
         for p,q in zip(R,R[1:]): [b.faces.new((p[k],p[(k+1)%18],q[(k+1)%18],q[k])) for k in range(18)]
         b.faces.new(R[0]); b.faces.new(R[-1]); ob(b,col,Q,line)
     bill(H@T((0,.205,-.055))@RX(5),BI,.35); bill(H@T((0,.185,-.095))@RX(-jaw)@K(.88),B2,.6)
-    if mode!='march': ball((0,.33,-.095),(.075,.11,.02),'#d8415a',H@T((0,.0,.0))@RX(-jaw*.35),0)
+    if mode in('chute','bonk','throw'): ball((0,.33,-.095),(.075,.11,.02),'#d8415a',H@T((0,.0,.0))@RX(-jaw*.35),0)
     for s in(1,-1): ball((s*.055,.375,.012),(.012,.02,.006),CD,H,0)
     for s in(1,-1):
         E=H@T((s*.112,.192,.052))@RZ(-s*15)
@@ -67,8 +69,15 @@ def duck(M_,mode='march',line=.014,step=0,look=0,lead=False):
         tube(spl([A,E_,Wp],8),[.088,.088,.066],WG,B,line); d=(V(Wp)-V(E_)).normalized()
         for k in(-1,0,1): sd=d.cross(V((0,1,.3))).normalized(); feather(V(Wp)-d*.05,d+sd*k*.42*spread,.17,.042,WD if k else WG,B,(0,1,.3),line*.8,.022)
     if mode=='march':
-        arm(1,(.27,.04,.82),(.40,.14,.62),(.23,.40,.60)); arm(-1,(-.27,.04,.82),(-.41,.18,.64),(-.16,.52,.70))
-        G=B@T((.03,.46,.66))@RZ(10)@RX(7); popper(G,line)
+        arm(1,(.27,.04,.82),(.44,.12,.62),(.30,.34,.52)); arm(-1,(-.27,.04,.82),(-.44,.18,.62),(-.33,.46,.72)); sling(B@T((-.30,.50,.72))@RZ(-8)@RX(-8),None,line); coconut((.17,.45,.62),.165,B,line*.9,(.1,1,.1))
+    elif mode=='sling':
+        arm(1,(.27,.04,.82),(.30,.42,.70),(-.14,.76,.66)); arm(-1,(-.27,.02,.82),(-.56,-.20,.88),(-.36,.20,.88)); sling(B@T((-.22,.84,.68)),V((-.08,-.46,.22)),line); coconut((-.30,.44,.90),.15,B,line*.9,(-.6,1,.2))
+    elif mode=='pick':
+        for s in(1,-1): arm(s,(s*.27,.06,.80),(s*.44,.36,.68),(s*.20,.72,.60),.8)
+        coconut((0,.77,.70),.20,B,line,(.0,1,.5))
+    elif mode=='throw':
+        for s in(1,-1): arm(s,(s*.27,.0,.83),(s*.50,-.02,1.14),(s*.22,-.05,1.70),.6)
+        coconut((0,-.04,1.86),.22,B,line,(.1,1,-.1))
     elif mode=='chute':
         for s in(1,-1): arm(s,(s*.27,.0,.83),(s*.46,.04,1.02),(s*.44,.04,1.36),.7)
     else:
@@ -76,6 +85,12 @@ def duck(M_,mode='march',line=.014,step=0,look=0,lead=False):
         for k in range(5): a=k/5*math.tau; star(H@V((math.cos(a)*.46,math.sin(a)*.46,.50+.05*math.sin(a*2))),.085)
 def star(p,r):
     b=bmesh.new(); P=[(math.sin(k*math.pi/5)*(r if k%2==0 else r*.45),math.cos(k*math.pi/5)*(r if k%2==0 else r*.45)) for k in range(10)]; f=[b.verts.new((x,.02,z)) for x,z in P]; g=[b.verts.new((x,-.02,z)) for x,z in P]; b.faces.new(f); b.faces.new(g[::-1]); [b.faces.new((f[i],g[i],g[(i+1)%10],f[(i+1)%10])) for i in range(10)]; ob(b,'#ffd84a',T(p),.012,False)
+def sling(G,pull,line):
+    W1,W2='#a9743f','#7d5228'; tube([(0,0,-.24),(0,0,.05)],[.036,.042],W1,G,line,12); tube([(0,0,-.13),(0,0,-.01)],[.047,.047],ST,G,line*.5,12)
+    for s in(1,-1): tube(spl([(0,0,.03),(s*.09,0,.11),(s*.15,0,.21),(s*.155,0,.32)],6),[.042,.036,.030,.030],W1,G,line,12); ringt(V((s*.155,0,.28)),.032,.012,'#ff5a4e',G,line*.4)
+    e=pull if pull else V((0,-.05,.13))
+    for s in(1,-1): tube(spl([(s*.155,-.01,.28),(V((s*.155,0,.28))+e)*.5-(V((0,0,0)) if pull else V((0,.03,.05))),e+V((s*.07,0,0))],6),[.013,.011],'#ff5a4e',G,line*.4,8)
+    ball(e,(.085,.03,.055),W2,G,line*.6)
 def popper(G,line):
     BA,BK='#d9c36a','#a98d3c'; tube([(0,-.30,0),(0,.50,0)],[.062,.066],BA,G,line,18)
     for y in(-.12,.12,.36): ringt(V((0,y,0)),.064,.014,BK,G,line*.5,RX(90).to_3x3())

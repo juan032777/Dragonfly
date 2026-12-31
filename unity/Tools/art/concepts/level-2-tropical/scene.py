@@ -42,10 +42,11 @@ B0,B1=V((1.2,3.42,1.63)),V((.86,3.2,1.62))
 for r_,c,q in((.17,'#2f8dff',0),(.115,'#8fe6ff',.05),(.06,'#ffffff',.10)): ball(B1+V((0,q*2,0)),(r_*1.5,r_,r_),c,Matrix(),.012 if q==0 else 0)
 for k in(-1,0,1): tube([B1+V((.30,0,k*.08)),B1+V((.62+.1*(k==0),.02,k*.08))],[.022,.005],'#8fe6ff',Matrix(),0,6)
 Z=RZ
+coconut((1.25,.6,3.02),.17,Matrix(),.015,(.8,1,-.2)); [tube([(1.02-.02*k,.6,3.06+.10*k),(.45-.05*abs(k),.6,3.02+.10*k-.05)],[.022,.004],'#ffffff',Matrix(),0,6) for k in(-1,0,1)]
 exec(open('/tmp/show1.py').read()[open('/tmp/show1.py').read().index('def crab'):open('/tmp/show1.py').read().index('crab((0,1.2')]); crab((-4.0,-23,0),8,.95); blob(-4.0,-23,1.6,.4)
 # ducks: the captain walks in front, the others bump into each other behind him
-D=[(-.25,1.9,-62,1,1,1),(-1.75,.75,-60,1,-1,0),(-3.0,-.4,-60,1,1,0)]
-for i,(x,y,a,k,s,l) in enumerate(D): duck(T((x,y,0))@RZ(a)@K(1.06),'march',.014,s,18,bool(l)); blob(x,y,.62,.26)
+D=[(-.25,1.9,-62,1,1,1),(-1.8,.65,-60,1,-1,0),(-3.15,-.6,-56,1,1,0)]
+for i,(x,y,a,k,s,l) in enumerate(D): duck(T((x,y,0))@RZ(a)@K(1.06),('sling','march','throw')[i],.014,s,(6,18,14)[i],bool(l)); blob(x,y,.62,.26)
 duck(T((-2.75,4.3,0))@RZ(8)@K(1.08),'bonk',.015,0,-6); blob(-2.75,4.4,.95,.42)
 coconut((-3.75,4.5,.23),.24,Matrix(),.016,(.5,1,.2)); blob(-3.8,4.5,.34,.15)
 coconut((-2.2,2.6,2.75),.24,Matrix(),.016,(-.3,1,-.5)); coconut((-1.35,-.6,4.2),.24,Matrix(),.016,(.3,1,-.3))
