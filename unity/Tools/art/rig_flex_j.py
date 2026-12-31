@@ -17,13 +17,14 @@ lin = lambda h: tuple((c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
 LIGHT = V((-.55, -.62, .60)).normalized(); MATS = {}; INK = .0032
 GAME = None; BONE = 'chest'; PARTS = []; ARM = -1         # GAME: None = picture, else how fine the model is (1 = as drawn); ARM = the side the blaster is on
 GN = {'purple': 'green', 'blue': 'dgreen', 'orange': 'gold', 'dark': 'gun', 'steel': 'scar'}
+LIT_ = {'purple': '#6a37cc', 'blue': '#2a60c8', 'pants': '#304078', 'suit': '#23263f'}      # a little lighter in the game: the sun there is softer than in the picture
 def bone_(b): globals()['BONE'] = b
 Q = lambda n, lo=6: n if GAME is None or GAME >= 1 else max(lo, int(round(n * GAME)))
 def mat(n):
     if n in MATS: return MATS[n]
     if GAME is not None:
         from kit import mat as km
-        g = GN.get(n, n); lit = {'glow': 1.0, 'water': 1.2, 'white': .35, 'iris': .45, 'iris3': .5}.get(n, 0); MATS[n] = km(g, COL['glow' if n == 'water' else 'socket' if n.startswith('gem') else n][0], metal=0, rough=.62, emit=COL['glow' if n == 'water' else n][0] if lit else None, emit_str=lit, coat=0); return MATS[n]
+        g = GN.get(n, n); lit = {'glow': 1.0, 'water': 1.2, 'white': .35, 'iris': .45, 'iris3': .5, 'orange': .55}.get(n, 0); MATS[n] = km(g, LIT_.get(n) or COL['glow' if n == 'water' else 'socket' if n.startswith('gem') else n][0], metal=0, rough=.62, emit=COL['glow' if n == 'water' else n][0] if lit else None, emit_str=lit, coat=0); return MATS[n]
     m = bpy.data.materials.new(n); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; N.clear(); out = N.new('ShaderNodeOutputMaterial'); em = N.new('ShaderNodeEmission'); L.new(em.outputs[0], out.inputs[0]); b, s, h = (lin(c) for c in COL[n]); MATS[n] = m
     if n in FLAT: em.inputs[0].default_value = b; return m
     g = N.new('ShaderNodeNewGeometry'); d = N.new('ShaderNodeVectorMath'); d.operation = 'DOT_PRODUCT'; L.new(g.outputs['Normal'], d.inputs[0]); d.inputs[1].default_value = LIGHT
@@ -111,7 +112,7 @@ def tube(P, r, m, M=None, closed=False, n=8, ink=None):
     if not closed: bm.faces.new(R[0][::-1]); bm.faces.new(R[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return obj(bm, m, M, ink)
 def trim(fn, P, m='orange', r=.0042, e=.008, M=None, closed=True, ink=.0016, d=.010):
-    d = d if GAME is None else d / GAME * 1.5
+    d, r = (d, r) if GAME is None else (d / GAME * 1.5, r * (1.2 if GAME > .5 else 2.3))      # thicker in the game: he is small on a phone
     Q = dens(P, d) if closed else dens(P, d)[: -max(1, int(math.dist(P[-1], P[0]) / d))] + [P[-1]]; return tube([fn(p[0], p[1], e) for p in Q], r, m, M, closed, 6, ink)
 def ball(c, r, m, M=None, ink=None, u=24, v=14):
     u, v = Q(u, 8), Q(v, 6)
@@ -343,7 +344,19 @@ def rig(fine):
         objs.append(o)
     me = C.join(objs, 'Flex'); C.bind(me, a)
     for m in me.data.materials: m.name = 'Flex_' + m.name.split('.')[0]
-    E.flex_e_actions(a); return a, me
+    E.flex_e_actions(a); ride_clip(a, C); return a, me
+def ride_clip(a, C):          # P, Dec 31: both fists close round Nyx's feelers. The picture's pose, worked out for the game's bones; nothing sways, so the hands stay where they hold.
+    ad = a.animation_data; [ad.nla_tracks.remove(t) for t in [t for t in ad.nla_tracks if t.name == 'Ride']]; bpy.data.actions.remove(bpy.data.actions['Ride'])
+    r3 = lambda m: m.to_3x3().normalized(); P = POSE['ride']; T0 = r3(P['torso']); D = {'hips': T0, 'chest': T0}
+    def along(d): z = -V(d).normalized(); y = (V((0, 1, 0)) - z * z.y).normalized(); return Matrix((y.cross(z), y, z)).transposed()
+    out = {'hips': T0, 'head': r3(P['head']), 'neck': Matrix.Identity(3)}
+    for n, x, ka, kl in (('_p', 1, 'al', 'll'), ('_n', -1, 'ar', 'lr')):
+        S_, E_, H_ = (r3(m) for m in P[ka][:3]); up = T0 @ S_; fo = up @ E_; ha = fo @ H_; du = up @ along((.07 * x, .02, -.26)).inverted(); df = fo @ along((.03 * x, -.08, -.25)).inverted(); dh = ha @ along((.005 * x, -.04, -.09)).inverted()
+        out['upper' + n], out['fore' + n], out['hand' + n] = T0.inverted() @ du, du.inverted() @ df, df.inverted() @ dh
+        S_, E_, H_ = (r3(m) for m in P[kl]); th = S_ @ along((.05 * x, -.01, -.43)).inverted(); sh = S_ @ E_ @ along((.04 * x, .02, -.43)).inverted(); ft = S_ @ E_ @ H_ @ r3(R(0, 0, 7 * x)).inverted()
+        out['thigh' + n], out['shin' + n], out['foot' + n] = T0.inverted() @ th, th.inverted() @ sh, sh.inverted() @ ft
+    w = lambda m: ('w', *(math.degrees(q) for q in m.to_euler('XYZ'))); base = {k: w(m) for k, m in out.items()}; look = lambda d: {**base, 'head': w(r3(P['head']) @ r3(R(d)))}; base['root'] = ('loc', 0, 0, 0)
+    C.action(a, 'Ride', 30, {0: look(0), 15: look(2), 30: look(0)})
 if __name__ == '__main__' and sys.argv[1] == 'fbx':
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import json, rig_common as C; from export_table import material_table
     for n, q in (('Flex_HD', .70), ('Flex', .38)): a, me = rig(q); C.export_fbx(os.path.join(sys.argv[2], n + '.fbx'), a, me); print('EXPORTED', n, C.tri_count([me]), [round(v, 3) for v in me.dimensions], len(me.data.materials))

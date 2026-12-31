@@ -61,6 +61,11 @@ namespace FlexNyx.Gameplay.Realm
         void ToMoth(int i) { WildMoth m = wild[Mathf.Min(i, wild.Count - 1)], q = wild[Mathf.Min(i + 1, wild.Count - 1)]; Vector3 d = m.at - q.at; d.y = 0f; Vector3 p = q.at + (q.at - m.at).normalized * 7f; if (m.air) { flexView.gameObject.SetActive(false); rider?.SetVisible(true); sim.Reset(p, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg); Set(Mode.Fly); land.Update(p, true); return; } p.y = solids.Floor(p.x, p.z, q.at.y + 2f); StandAt(p, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg); land.Update(p, true); }
         void AtTanks() { LeaveInside(); save.shipDown = true; LandShip(); GoInside(Place.Ship, new Vector3(0f, 0f, 66f), 0f); stage = 1; SendAway(GuardGroup); SendAway(HallGroup); SendAway(HoldGroup); }
         void RideNow(int k) { Hush(); LeaveInside(); StartRide((RideKind)k, () => OutFlying(new Vector3(0f, 60f, -300f), 0f)); }
+        /// <summary>The cartoon look on or off, with a line round the things here (P, Dec 31: first only as a try at the start of level 2).</summary>
+        void ToonNow(float on) { toonTry = on > 0f; Toon.Set(on > 0f); if (on > 0f) Debug.Log("[Tour] lines round " + Toon.InkAll(transform, Toon.Bare) + " things"); }
+        void SeeFlex(float turn) => Glance(Me + Dir_(flexView.eulerAngles.y + turn) * 2.7f + Vector3.up * 1.7f, () => Me + Vector3.up * 1.05f, 2.2f, "");
+        void FlyHere() { Vector3 at = new Vector3(map.start.x, 0f, map.start.z); at.y = land.Height(at.x, at.z) + 45f; OutFlying(at, map.start.yaw); }
+        void SeeRide(float turn) { var n = nyxView; Glance(n.position + Dir_(sim.Yaw + turn) * 4.6f + Vector3.up * 1.7f, () => nyxView.position + Vector3.up * 0.55f, 3f, ""); }
         void SwarmNow() { swarmOn = true; swarmCount = 160; swarmAt = Me + Vector3.up * 4f; }
         void GiveMoths(int n) { Moths(n, Me); }
         void TurboNow(int on) { holdTurbo = on == 1; }

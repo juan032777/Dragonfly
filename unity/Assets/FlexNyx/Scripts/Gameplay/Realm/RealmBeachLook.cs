@@ -62,6 +62,12 @@ namespace FlexNyx.Gameplay.Realm
 
         readonly Dictionary<string, Clump> beachClumps = new Dictionary<string, Clump>();
         void PlantB(string model, Vector3 local, float yaw, float size, float far) { if (local.z > 340f && (BeachRoute.Ground(local.x, local.z) < 0.8f || local.x > BeachRoute.CastleX + 8f && local.z > 346f && local.z < 410f)) return; if (!beachClumps.TryGetValue(model, out var c)) { c = new Clump { far = far, m = still }; if (!RealmPlants.Get(props, model, out c.mesh, out c.local)) return; beachClumps[model] = c; } c.at.Add(Matrix4x4.TRS(BP(local), Quaternion.Euler(0f, yaw, 0f), Vector3.one * size) * c.local); c.z.Add(local.z); Solid_(model, BP(local), size); }
+        bool toonTry;
+        /// <summary>The cartoon look, for now only on the beach of level 2 (P, Dec 31).</summary>
+        void StepToon()
+        {
+            bool on = toonTry || place == Place.Beach && !gloomOn && !shaftOn; if (on == Toon.On) return; Toon.Set(on); if (on) Toon.InkAll(transform, Toon.Bare);
+        }
         void DrawBeach()
         {
             if (gloomOn || shaftOn || eveningRoot != null && eveningRoot.gameObject.activeSelf) return;

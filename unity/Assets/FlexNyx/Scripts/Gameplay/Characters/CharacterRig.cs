@@ -10,10 +10,12 @@ namespace FlexNyx.Gameplay
     public class CharacterRig : MonoBehaviour
     {
         // Sizes in Blender metres, used to keep proportions when models are scaled to fit a level.
+        /// <summary>All sizes in the levels are written for the old Flex with his horn (2.18). Design J ends where that helmet ended.</summary>
+        public const float FlexModelHeight = 2.06f;
         public const float FlexBlenderHeight = 2.18f, FlexHipsHeight = 0.98f;
         public const float NyxBlenderLength = 3.53f;
         public const float FlexScaleOnNyx = 0.8f;                       // Nyx is drawn 1.25x Flex's size
-        static readonly Vector3 SaddleBlender = new Vector3(0.08f, 0f, -0.33f); // where Flex's feet-origin sits on Nyx
+        static readonly Vector3 SaddleBlender = new Vector3(0.08f, 0f, -0.38f); // where Flex's feet-origin sits on Nyx
 
         public Animation Anim { get; private set; }
         public Renderer[] Renderers { get; private set; }
@@ -32,7 +34,7 @@ namespace FlexNyx.Gameplay
         {
             var m = Models;
             if (m == null || m.flex == null) return null;
-            var rig = Spawn(closeUp && m.flexHD != null ? m.flexHD : m.flex, parent, Vector3.forward, forward, height, FlexBlenderHeight, b => b.size.y); rig.LightGems(); rig.IsFlex = true; Outfits.Dress(rig, true); return rig;
+            var rig = Spawn(closeUp && m.flexHD != null ? m.flexHD : m.flex, parent, Vector3.forward, forward, height * FlexModelHeight / FlexBlenderHeight, FlexModelHeight, b => b.size.y); rig.LightGems(); rig.IsFlex = true; Outfits.Dress(rig, true); return rig;
         }
 
         /// <summary>Spawns Nyx so her body is `length` units long and her head points along `forward`.</summary>
@@ -143,15 +145,17 @@ namespace FlexNyx.Gameplay
                 for (int i = 0; i < ms.Length; i++) for (int k = 0; k < 4; k++) if (ms[i] != null && ms[i].name.StartsWith("Flex_gem" + k) && (all || won.Contains(boss[k]))) { var c = Heartglow.Main(k); ms[i] = new Material(lamp) { name = ms[i].name + " lit" }; ms[i].SetColor("_BaseColor", c); ms[i].SetColor("_EmissionColor", c * 1.3f); any = true; }
                 if (any) r.sharedMaterials = ms;
             }
-            if (hearts != null || Bone("chest") == null) return; for (int k = 0; k < 4; k++) if (all || won.Contains(boss[k])) for (int s = 0; s < 2; s++) { var at = Movies.MoviePlayer.SockAt[k * 2 + s] * UnitsPerMetre; var bone = Bone(Movies.MoviePlayer.SockBone[k * 2 + s]) ?? Bone("chest"); var h = Heartglow.Make(Model, at, 0.036f * UnitsPerMetre, k, 1f, 0.35f, 0.02f); h.transform.SetParent(bone, true);
+            if (hearts != null || Bone("chest") == null) return; Vector3 Sock(int k, int s) => GameSock[k * 2 + s]; for (int k = 0; k < 4; k++) if (all || won.Contains(boss[k])) for (int s = 0; s < 2; s++) { var at = Sock(k, s) * UnitsPerMetre; var bone = Bone("chest"); var h = Heartglow.Make(Model, at, (s == 0 ? 0.015f : 0.021f) * UnitsPerMetre, k, 1f, 0.35f, 0.02f); h.transform.SetParent(bone, true);
                 foreach (var r in Renderers) if (r is SkinnedMeshRenderer sk && sk.sharedMesh != null && r.name.StartsWith("Flex"))
                 {
                     int i = System.Array.IndexOf(sk.bones, bone); if (i < 0) continue; var box = sk.sharedMesh.bounds; var to = Model.worldToLocalMatrix * sk.transform.localToWorldMatrix; float lo = 1e9f, hi = -1e9f; for (int c = 0; c < 8; c++) { float y = to.MultiplyPoint3x4(box.center + Vector3.Scale(box.extents, new Vector3((c & 1) * 2 - 1, (c & 2) - 1, (c & 4) / 2 - 1))).y; lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); }
-                    float u = (hi - lo) / 2.18705f; at = Movies.MoviePlayer.SockAt[k * 2 + s] * u; h.transform.localPosition = sk.sharedMesh.bindposes[i].MultiplyPoint3x4(sk.transform.InverseTransformPoint(Model.TransformPoint(at + Vector3.up * lo))); h.transform.localScale *= u / UnitsPerMetre; break;      // where the glass is on the bone, whatever pose he is in
+                    float u = (hi - lo) / FlexModelHeight; at = Sock(k, s) * u; h.transform.localPosition = sk.sharedMesh.bindposes[i].MultiplyPoint3x4(sk.transform.InverseTransformPoint(Model.TransformPoint(at + Vector3.up * lo))); h.transform.localScale *= u / UnitsPerMetre; break;      // where the glass is on the bone, whatever pose he is in
                 }
                 (hearts ??= new System.Collections.Generic.List<Heartglow>()).Add(h); }
         }
         System.Collections.Generic.List<Heartglow> hearts;
+        /// <summary>The places for the Heartglows on Design J, front and back, in Blender metres (Tools/art/rig_flex_j.py).</summary>
+        static readonly Vector3[] GameSock = { new Vector3(0f, 1.548f, 0.172f), new Vector3(0f, 1.551f, -0.156f), new Vector3(0.054f, 1.509f, 0.172f), new Vector3(0.045f, 1.518f, -0.156f), new Vector3(0.033f, 1.446f, 0.172f), new Vector3(0.028f, 1.465f, -0.156f), new Vector3(-0.033f, 1.446f, 0.172f), new Vector3(-0.028f, 1.465f, -0.156f) };
 
         /// <summary>Makes his lights stronger or weaker than the model's own (for scenes with a bloom).</summary>
         public void Brighten(float times)
@@ -203,7 +207,7 @@ namespace FlexNyx.Gameplay
             var source = closeUp && m.flexHD != null ? m.flexHD : m.flex;
             var model = Instantiate(source);
             model.name = source.name;
-            float flexUnitsPerMetre = Mathf.Max(1e-4f, WorldBounds(model).size.y) / FlexBlenderHeight;
+            float flexUnitsPerMetre = Mathf.Max(1e-4f, WorldBounds(model).size.y) / FlexModelHeight;
 
             // Blender (x, y, z) -> imported model space (-x, z, -y).
             float k = nyx.UnitsPerMetre;

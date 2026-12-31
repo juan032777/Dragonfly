@@ -14,7 +14,7 @@ L_ = 24.0; R_ = 6.8
 def hx(h): return [((int(h[i:i + 2], 16) / 255) ** 2.2) for i in (1, 3, 5)]
 def uu(x, y, z): return Vector((x, z, y))          # Unity to Blender (y and z change places)
 # Surfaces must look outward: the game hides the back of a surface (shader RealmSuit), Blender shows both sides. These models came out inside out in the game (P, Dec 31, 2026: "completely hollow"); rooms and tunnels look inward on purpose and are not in this list. A new solid model: add its name here, or call outward(object).
-SOLID = {'MothBody', 'MothWing', 'MothWhole', 'CapShip', 'CapMast', 'CapCannon', 'CapBody', 'CapBeard', 'CapEye', 'CapPatch', 'CapBrow', 'CapArm', 'CapClaw', 'CapThumb', 'CapLeg', 'CapHat', 'TinyBody', 'TinyLeg', 'RollShell', 'ShellHermit', 'ShellPeg', 'ShellPegBroken', 'CastleGate', 'CastleGateSmashed', 'CastleRun', 'CastleDeck', 'CastleStick', 'CastleKeep', 'CastleNear', 'GullBody', 'CrabLegs', 'CrabArm', 'CrabSpade', 'CrabLeg', 'WaveWood', 'WaveFish', 'CaveSpike', 'CaveSpikeUp', 'CaveJelly'}
+SOLID = {'MothBody', 'MothWing', 'MothWhole', 'CapShip', 'CapMast', 'CapCannon', 'CapBody', 'CapBeard', 'CapEye', 'CapPatch', 'CapBrow', 'CapArm', 'CapClaw', 'CapThumb', 'CapLeg', 'CapHat', 'TinyBody', 'TinyLeg', 'RollShell', 'ShellHermit', 'ShellPeg', 'ShellPegBroken', 'CastleGate', 'CastleGateSmashed', 'CastleRun', 'CastleDeck', 'CastleStick', 'CastleKeep', 'CastleNear', 'GullBody', 'CrabLegs', 'CrabArm', 'CrabSpade', 'CrabLeg', 'CrabClaw', 'CrabThumb', 'CrabFace', 'WaveWood', 'WaveFish', 'CaveSpike', 'CaveSpikeUp', 'CaveJelly'}
 def outward(o):
     """Turns everything that can be seen better from behind. Returns how many faces."""
     import bmesh; from mathutils import bvhtree

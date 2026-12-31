@@ -88,6 +88,20 @@ namespace FlexNyx.Gameplay.Realm
         }
 
         float CrabGround(BeachCrab c) => c.castle ? BeachRoute.O.y + BeachRoute.CastleY + c.floor : BeachRoute.O.y + BeachRoute.Ground(c.at.x - BeachRoute.O.x, c.at.z - BeachRoute.O.z);
+        /// <summary>Between the camera and Flex, or right in front of the camera? There a crab would cover the picture and the buttons (P, Dec 31). out: how far he is in front of the camera, and to its right.</summary>
+        bool InTheWay(Vector3 p, Vector3 me, float spare, out float ahead, out float right)
+        {
+            Vector3 eye = cam.transform.position, f = cam.transform.forward; f.y = 0f; f.Normalize(); Vector3 q = p - eye; ahead = Vector3.Dot(q, f); right = q.x * f.z - q.z * f.x; float he = Vector3.Dot(me - eye, f);
+            return ahead < he - spare && ahead > -2.5f && Mathf.Abs(right) < Mathf.Max(0f, ahead) * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect + 1.7f && p.y - eye.y < 2f;
+        }
+        /// <summary>He hurries sideways out of the picture, as crabs do, and doesn't throw meanwhile.</summary>
+        bool StepAside(BeachCrab c, Vector3 me, float dt)
+        {
+            if (!InTheWay(c.at, me, 0.9f, out _, out float right)) return false; if (c.castle) return true;
+            Vector3 f = cam.transform.forward; Vector3 side = new Vector3(f.z, 0f, -f.x).normalized * (right < 0f ? -1f : 1f), next = c.at + side * 7.5f * dt; float g = BeachRoute.O.y + BeachRoute.Ground(next.x - BeachRoute.O.x, next.z - BeachRoute.O.z); if (g > BeachRoute.O.y - 0.6f && Mathf.Abs(g - c.at.y) < 1.2f) { next.y = g; c.at = next; } c.walk += 7.5f * dt; return true;
+        }
+        /// <summary>Not drawn while he would still cover the lower part of the screen.</summary>
+        void Seen(BeachCrab c, Vector3 me) { bool show = !InTheWay(c.at, me, 1.8f, out _, out _); if (c.v.root.gameObject.activeSelf != show) c.v.root.gameObject.SetActive(show); }
         void StepBeachCrab(BeachCrab c, float dt, bool foot, ref int busy)
         {
             if (c.castle && c.s == Crab_.Away && (!shore.gateOpen || (Me - c.home).sqrMagnitude > 42f * 42f)) return;
@@ -118,8 +132,9 @@ namespace FlexNyx.Gameplay.Realm
                 }
                 case Crab_.Out:
                     // Thrown up, over on his back, legs in the air, and gone into the sand.
-                    shock = 1f; float u = Mathf.Clamp01(c.t / 0.55f), g0 = CrabGround(c); c.at += c.aim * dt * (1f - u); c.walk += dt * 9f; float down = Mathf.Clamp01((c.t - 1.1f) / 0.35f); v.root.SetPositionAndRotation(new Vector3(c.at.x, g0 + 2.1f * 4f * u * (1f - u) + 0.95f * u - 1.4f * down, c.at.z), Quaternion.Euler(0f, c.yaw + 200f * u, 180f * u)); v.Pose(c.walk, 0.4f, c.side, 1f, 1f, shock, c.t * 3f); v.ball.gameObject.SetActive(false); StepBucket(c, dt); if (c.t > 1.5f) { fx.Burst(new Vector3(c.at.x, g0 + 0.2f, c.at.z), new Color(0.96f, 0.86f, 0.6f), 16, 2.5f, 0.3f, 0.5f); c.s = Crab_.Away; c.gone = 1f; v.root.gameObject.SetActive(false); } return;
+                    Seen(c, me); shock = 1f; float u = Mathf.Clamp01(c.t / 0.55f), g0 = CrabGround(c); c.at += c.aim * dt * (1f - u); c.walk += dt * 9f; float down = Mathf.Clamp01((c.t - 1.1f) / 0.35f); v.root.SetPositionAndRotation(new Vector3(c.at.x, g0 + 2.1f * 4f * u * (1f - u) + 0.95f * u - 1.4f * down, c.at.z), Quaternion.Euler(0f, c.yaw + 200f * u, 180f * u)); v.Pose(c.walk, 0.4f, c.side, 1f, 1f, shock, c.t * 3f); v.ball.gameObject.SetActive(false); StepBucket(c, dt); if (c.t > 1.5f) { fx.Burst(new Vector3(c.at.x, g0 + 0.2f, c.at.z), new Color(0.96f, 0.86f, 0.6f), 16, 2.5f, 0.3f, 0.5f); c.s = Crab_.Away; c.gone = 1f; v.root.gameObject.SetActive(false); } return;
             }
+            if (StepAside(c, me, dt)) { lift = 0f; if (c.s == Crab_.Lift || c.s == Crab_.Throw) { c.s = Crab_.Walk; c.t = 0f; } c.wait = Mathf.Max(c.wait, 0.8f); } Seen(c, me);
             v.root.SetPositionAndRotation(c.at, Quaternion.Euler(0f, c.yaw, 0f)); v.Pose(c.walk, lift, c.side, snap, stretch, shock, c.t + c.home.z); StepBucket(c, dt); bool ball = c.s == Crab_.Lift && c.t > 0.18f && !c.guard; v.ball.gameObject.SetActive(ball); if (ball) { v.ball.position = v.claw[c.side].TransformPoint(new Vector3(0f, 0.98f, 0f)); v.ball.localScale = Vector3.one * Mathf.Clamp01((c.t - 0.18f) / 0.4f); }
             // On him from above beats him; from the side he is just solid.
             if (!foot || mode != Mode.Walk || far > 1.35f || Mathf.Abs(d.y) > 1.7f) return; if (!walk.OnGround && walk.VY < -1f && d.y > 0.45f) { walk.Launch(9.5f); HitCrab(c, Vector3.down); return; } if (d.y < 0.9f && far < 1.15f) { Vector3 o = far > 0.05f ? new Vector3(d.x, 0f, d.z) / far : Vector3.back; walk.Position += o * (1.15f - far); }

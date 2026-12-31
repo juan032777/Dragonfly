@@ -25,7 +25,7 @@ namespace FlexNyx.EditorTools
         [System.Serializable] class MatEntry { public string name; public float[] color; public float metallic, smoothness; public float[] emission; public float emissionStrength, alpha; }
         [System.Serializable] class MatTable { public MatEntry[] materials; }
 
-        public override uint GetVersion() => 12;
+        public override uint GetVersion() => 13;
 
         bool IsCharacter => assetPath.StartsWith(Folder) && assetPath.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase);
 
@@ -40,7 +40,7 @@ namespace FlexNyx.EditorTools
             mi.importLights = false;
             mi.importBlendShapes = false;
             mi.importVisibility = false;
-            mi.isReadable = false;
+            { string file = Path.GetFileName(assetPath); mi.isReadable = file.StartsWith("Flex") || file.StartsWith("Nyx"); }      // the cartoon look adds an outline to their mesh (Toon.cs)
             mi.meshCompression = ModelImporterMeshCompression.Low;
             mi.optimizeMeshPolygons = true;
             mi.optimizeMeshVertices = true;
