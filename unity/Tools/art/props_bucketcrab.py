@@ -23,10 +23,14 @@ def tube(b, pts, r, col, n=7):
 def shade(b, fn, n0):
     """Colour by place: fn(x, y, z) on the middle of each new face."""
     for i in range(n0, len(b.f)): f = b.f[i][0]; c = sum((Vector(b.v[q]) for q in f), Vector()) / len(f); b.f[i] = (f, fn(c.x, c.z, c.y))
+def slit(b, n0, m0, at, nrm):
+    """Cuts the faces from n0 on along a flat plane (x, y, z in Unity metres), so two colours meet in a clean line and not in a zigzag."""
+    import bmesh; bm = bmesh.new(); vs = [bm.verts.new(v) for v in b.v[m0:]]; [bm.faces.new([vs[i - m0] for i in f[0]]) for f in b.f[n0:]]; bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=W.uu(*at), plane_no=W.uu(*nrm), dist=1e-5); bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.verts.index_update()
+    del b.v[m0:], b.f[n0:], b.uv[m0:]; b.v += [v.co.copy() for v in bm.verts]; b.uv += [(0, 0)] * len(bm.verts); b.f += [(tuple(v.index + m0 for v in f.verts), 'r1') for f in bm.faces]; bm.free()
 def body(b):
     n0 = len(b.f); m0 = len(b.v); b.lump((0, 0, 0), (.80, .44, .58), 'r1', 3, .03)
     for i in range(m0, len(b.v)): v = b.v[i]; k = 1 + .10 * max(0, v[2]) / .44; b.v[i] = (v[0] * (1.0 if v[2] < 0 else k), v[1], v[2] * (.80 if v[2] < 0 else 1))
-    shade(b, lambda x, y, z: ('cream' if (z < 0 or y < -.12) else 'cream2') if y < -.06 - .10 * abs(x) else b.r.choice(['r1', 'r2', 'r2'] if y > .12 else ['r0', 'r1', 'r1']), n0)
+    slit(b, n0, m0, (0, -.10, 0), (0, 1, 0)); slit(b, n0, m0, (0, .12, 0), (0, 1, 0)); shade(b, lambda x, y, z: 'cream' if y < -.10 else 'r2' if y > .12 else 'r1', n0)
     for x, z, s in ((.42, .16, .11), (-.45, .12, .13), (.24, .38, .09), (-.18, .42, .10), (.58, -.02, .07), (-.62, -.05, .08)): b.lump((x, .40 * math.sqrt(max(.02, 1 - (x / .86) ** 2 - (z / .62) ** 2)) + .01, z), (s, .05, s), 'r3', 1, .1)
     for s in (-1, 1):
         for i in range(3): b.lump((s * (.66 + .07 * i), .14 - .10 * i, -.10 + .16 * i), (.12, .07, .08), 'r3', 1, .05)
@@ -40,7 +44,7 @@ def arm(b): tube(b, [(-.10, 0, .02), (.16, -.04, -.10), (.30, .06, -.26)], [.10,
 WRIST = (.31, .12, -.30)
 def claw(b):
     """Origin at the wrist, pointing up."""
-    n0 = len(b.f); b.lump((0, .23, 0), (.24, .27, .17), 'r2', 2, .05); shade(b, lambda x, y, z: 'cream' if z < -.09 and y < .30 else b.r.choice(['r1', 'r2', 'r2']), n0); tube(b, [(.09, .36, 0), (.17, .56, 0), (.11, .75, 0), (-.03, .84, 0)], [.13, .115, .075, .012], ['r2', 'r2', 'r3'], 7)
+    n0 = len(b.f); m0 = len(b.v); b.lump((0, .23, 0), (.24, .27, .17), 'r2', 2, .05); slit(b, n0, m0, (0, .16, 0), (0, 1, 0)); shade(b, lambda x, y, z: 'cream' if y < .16 else 'r2', n0); tube(b, [(.09, .36, 0), (.17, .56, 0), (.11, .75, 0), (-.03, .84, 0)], [.13, .115, .075, .012], ['r2', 'r2', 'r3'], 7)
     for y, x in ((.55, .06), (.66, .045)): b.lump((x, y, 0), (.045, .04, .04), 'cream', 0, 0)
 def thumb(b): tube(b, [(0, -.03, 0), (-.05, .13, 0), (-.02, .27, 0), (.07, .36, 0)], [.095, .085, .055, .01], ['r2', 'r3', 'r3'], 7); b.lump((.035, .17, 0), (.04, .04, .035), 'cream', 0, 0)
 THUMB = (-.13, .37, 0)

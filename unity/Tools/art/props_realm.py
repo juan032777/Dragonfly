@@ -40,14 +40,20 @@ def write_palette(out):
     for f, tab in (('Palette.bytes', base), ('PaletteGlow.bytes', glow)): open(os.path.join(out, f), 'wb').write(bytes(v for row in tab for c in row for v in (*c, 255)))      # first row = bottom, as Unity wants it
     if os.environ.get('REALM_PNG'): png(os.path.join(out, 'Palette.png'), base); png(os.path.join(out, 'PaletteGlow.png'), glow)
 
+# The flat look (P, Dec 31, 2026): these have one tone for each thing instead of tones by chance, and rounded light; the game's cartoon light makes the shade. First the things on level 2's beach; more names when P likes it.
+FLAT = {'Palm', 'Palm_Far', 'Jungle', 'Jungle_Far', 'JungleLeaf', 'Bush', 'SandCastle', 'UmbrellaBlue', 'UmbrellaYellow', 'UmbrellaRed', 'Boat', 'Shells'}
+class Dice(random.Random):
+    calm = False
+    def choice(s, q): x = super().choice(q); return max(q, key=list(q).count) if s.calm and isinstance(q[0], str) else x
+    def uniform(s, a, b): return super().uniform(a, b)
 class Build:
     """Collects faces with a colour each. bias: -1 darker .. +1 lighter for the whole piece."""
-    def __init__(s, seed=1): s.v = []; s.f = []; s.rnd = random.Random(seed); s.jit = .5
+    def __init__(s, seed=1): s.v = []; s.f = []; s.rnd = Dice(seed); s.jit = .5; s.calm = False
     def add(s, bm, col, bias=0.0, grad=True, flat_top=None):
         n0 = len(s.v); bm.verts.ensure_lookup_table(); zs = [v.co.z for v in bm.verts]; lo, hi = min(zs), max(zs); s.v += [tuple(v.co) for v in bm.verts]
         for f in bm.faces:
             c = f.calc_center_median(); up = f.normal.z; t = (c.z - lo) / max(1e-6, hi - lo)
-            q = 1.5 + bias + (1.1 * up + .9 * (t - .5) if grad else .5 * up) + s.rnd.uniform(-.55, .55); name = col if isinstance(col, str) else s.rnd.choice(col)
+            q = 1.5 + bias + (1.1 * up + .9 * (t - .5) if grad else .5 * up) + s.rnd.uniform(-.55, .55); q = 1.7 + bias if s.calm else q; name = col if isinstance(col, str) else s.rnd.choice(col)
             if flat_top and up > .6: name = flat_top
             s.f.append(([v.index + n0 for v in f.verts], name, max(0, min(3, int(round(q))))))
         bm.free()
@@ -87,13 +93,13 @@ class Build:
             for i in range(nu):
                 a, b = n0 + j * w + i, n0 + j * w + (i + 1) % w; q = [a, b, b + w, a + w] if not flip else [a, a + w, b + w, b]; p = [Vector(s.v[k]) for k in q]; c = sum(p, Vector()) / 4; nr = (p[2] - p[0]).cross(p[3] - p[1])
                 if nr.length < 1e-9: continue
-                nr.normalize(); name, bias = colfn(c, nr); s.f.append((q, name, max(0, min(3, int(round(1.5 + bias + .8 * nr.z + s.rnd.uniform(-s.jit, s.jit)))))))
+                nr.normalize(); name, bias = colfn(c, nr); s.f.append((q, name, max(0, min(3, int(round(1.5 + bias + .8 * nr.z + s.rnd.uniform(-s.jit, s.jit) if not s.calm else 1.7 + bias))))))
     def export(s, name, out):
         me = bpy.data.meshes.new(name); me.from_pydata(s.v, [], [f[0] for f in s.f]); uv = me.uv_layers.new(name='UVMap')
         for p, (_, n, sh) in zip(me.polygons, s.f):
-            x, y = cell(n, sh); p.use_smooth = False
+            x, y = cell(n, sh); p.use_smooth = s.calm
             for l in p.loop_indices: uv.data[l].uv = ((x + .5) / CELLS, (y + .5) / CELLS)
-        me.validate(); mt = bpy.data.materials.get('Realm') or bpy.data.materials.new('Realm'); me.materials.append(mt)
+        me.validate(); s.calm and me.set_sharp_from_angle(angle=math.radians(50)); mt = bpy.data.materials.get('Realm') or bpy.data.materials.new('Realm'); me.materials.append(mt)
         o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
         bpy.context.view_layer.update()
         for q in bpy.context.view_layer.objects: q.select_set(q == o)
@@ -142,7 +148,7 @@ def leaf(b, a, l, w, up, droop, col, z=0.0, n=3):
     """A long bent leaf from the origin, both sides."""
     pts = [(l * t, w * math.sin(math.pi * min(1, .12 + .88 * t) ) * (1 - .15 * t), z + up * t - droop * t * t) for t in [i / n for i in range(n + 1)]]; c, s = math.cos(a), math.sin(a); n0 = len(b.v)
     for x, y, zz in pts: b.v += [(x * c - y * s, x * s + y * c, zz - .12 * abs(y)), (x * c + y * s, x * s - y * c, zz - .12 * abs(y))]
-    for i in range(n): q = [n0 + 2 * i, n0 + 2 * i + 1, n0 + 2 * i + 3, n0 + 2 * i + 2]; sh = max(0, min(3, int(round(1.6 + i * .4 + b.rnd.uniform(-.4, .4))))); b.f.append((q, col, sh))     # one face: the material draws both sides
+    for i in range(n): q = [n0 + 2 * i, n0 + 2 * i + 1, n0 + 2 * i + 3, n0 + 2 * i + 2]; sh = max(0, min(3, int(round(1.6 + i * .4 + b.rnd.uniform(-.4, .4) * (not b.calm))))); b.f.append((q, col, sh))     # one face: the material draws both sides
 def jungleleaf(b): [leaf(b, k * .785 + b.rnd.uniform(-.2, .2), b.rnd.uniform(1.6, 2.3), .42, 2.4, 1.9, 'jungle2' if k % 2 else 'vine') for k in range(8)]
 def moonpurple(b): round_tree(b, 12, 4.0, ['mpurple', 'mpurple2', 'mpurple'], .5, trunk='barkpale', n=6, sub=2)
 def moonpurple_far(b): far_tree(b, 12, 3.9, ['mpurple', 'mpurple2'], .5, 'barkpale')
@@ -677,6 +683,6 @@ if __name__ == '__main__':
     out = sys.argv[1]; pal = sys.argv[2]; only = sys.argv[3].split(',') if len(sys.argv) > 3 else None; os.makedirs(out, exist_ok=True); os.makedirs(pal, exist_ok=True); write_palette(pal); rep = {}
     for i, (name, fn) in enumerate(PROPS.items()):
         if only and name not in only: continue
-        reset(); b = Build(seed=11 + i); fn(b); rep[name] = b.export(name, out)[0]
+        reset(); b = Build(seed=11 + i); b.calm = b.rnd.calm = name in FLAT; fn(b); rep[name] = b.export(name, out)[0]
     json.dump(dict(materials=[dict(name='Realm', color=[1, 1, 1], metallic=0, smoothness=.1, emission=[0, 0, 0], emissionStrength=0, alpha=1)]), open(os.path.join(out, 'EnvMaterials.json'), 'w'))
     print(json.dumps(rep))

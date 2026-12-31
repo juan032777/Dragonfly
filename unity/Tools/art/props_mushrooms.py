@@ -25,13 +25,13 @@ def pick(b, *n): return lambda u, v, i, j: b.r.choice(n)
 def drop(b, p, r, col, n=0): b.lump(p, (r, r, r) if not hasattr(r, '__len__') else r, col, n, .04)
 def singer(b, k=0.0, H=4.6, R=2.35, n=18, small=False):
     s = H / 4.6; R *= 1 + .13 * k; hc = 2.95 * s * (1 + .10 * k); hh = 1.62 * s * (1 + .10 * k)
-    rev(b, [(.72 * s, -.25 * s), (.60 * s, .12 * s), (.44 * s, .75 * s), (.37 * s, 1.5 * s), (.40 * s, 2.2 * s * (1 + .1 * k)), (.55 * s, hc)], 10, lambda u, v, i, j: ('s0', 's1', 's2')[(i + j) % 3], wob=.05)
+    rev(b, [(.72 * s, -.25 * s), (.60 * s, .12 * s), (.44 * s, .75 * s), (.37 * s, 1.5 * s), (.40 * s, 2.2 * s * (1 + .1 * k)), (.55 * s, hc)], 10, lambda u, v, i, j: 's0', wob=.05)
     if small: rev(b, [(R, hc - .02), (R * .4, hc + .15 * s), (.1, hc + .2 * s)], n, pick(b, 'gill', 't2')); rev(b, [(R, hc), (R * .93, hc + hh * .38), (R * .66, hc + hh * .78), (R * .30, hc + hh * .97), (.01, hc + hh)], n, pick(b, 't1', 't1', 't0', 't2')); [drop(b, (math.cos(a) * R * q, hc + hh * y, math.sin(a) * R * q), R * .13, 'dot') for a, q, y in ((.4, .88, .5), (2.3, .7, .74), (3.6, .9, .46), (4.6, .6, .82), (5.6, .85, .52))]; return
     rev(b, [(.42 * s, 2.36 * s), (.95 * s * (1 + .1 * k), 2.02 * s), (1.08 * s * (1 + .1 * k), 1.80 * s), (.90 * s, 2.0 * s), (.41 * s, 2.30 * s)], 14, 'skirt', wob=.09)          # the collar
     def gill(u, v): a = u * T; i = round(u * 48); r = .5 * s + (R * .985 - .5 * s) * v; return (math.cos(a) * r, hc + .30 * s * math.sin(v * math.pi) ** .8 - (.20 * s * math.sin(min(1, v * 1.1) * math.pi) if i % 2 else 0) - .02, math.sin(a) * r)          # glowing gills, like organ pipes from below
     b.grid(gill, 48, 5, lambda u, v, i, j: 'gill' if i % 2 else 't2', wrap=True)
     pr = [(R * .985, hc - .03), (R * 1.03, hc + .10 * s), (R * 1.0, hc + hh * .24), (R * .90, hc + hh * .47), (R * .72, hc + hh * .70), (R * .48, hc + hh * .88), (R * .22, hc + hh * .97), (.01, hc + hh)]
-    rev(b, pr, 22, lambda u, v, i, j: 't2' if j == 0 else ('t0' if j < 3 and b.r.random() < .55 else 't1' if b.r.random() < .75 else 't2'), wob=.012)
+    rev(b, pr, 22, lambda u, v, i, j: 't2' if j == 0 else 't0' if j < 2 else 't1', wob=.012)
     for a, e, q in [(i / 7 * T + .3, .42, .30) for i in range(7)] + [(i / 5 * T, .86, .36) for i in range(5)] + [(.9, 1.32, .26), (3.6, 1.28, .30)]:          # flat pale spots
         r = R * .925 * math.cos(e) ** .8; drop(b, (math.cos(a) * r, hc + .06 + hh * math.sin(e) * .90, math.sin(a) * r), (q * s, q * .75 * s, q * s), 'dot', 1)
     for i in range(13): a = i / 13 * T; L = (.34 + .24 * (i % 3)) * s; x, z = math.cos(a) * R * .97, math.sin(a) * R * .97; b.strip([(x, hc, z), (x, hc - L, z)], .035 * s, 'gill', [(math.cos(a), 0, math.sin(a))] * 2); b.strip([(x, hc, z), (x, hc - L, z)], .035 * s, 'gill', [(-math.sin(a), 0, math.cos(a))] * 2); drop(b, (x, hc - L - .06 * s, z), (.085 * s, .12 * s, .085 * s), 'bead')          # little lamps on threads
@@ -40,7 +40,7 @@ def step(b, k=0.0):
     def P(a, v, h):          # open: a fan lying flat; closed: the same fan narrow and folded up against the wall
         wv = 1 + (.05 * math.cos(a * 7) if v > .8 else 0); x, z = math.sin(a) * R * v * wv, -(max(0, math.cos(a)) ** .72) * D * v * wv; o = (x, h - .05 * (1 - v) * 0, z); f = math.cos(a); q = (math.sin(a) * R * .30 * v, -.75 + 1.75 * v * (.55 + .45 * f) + h * .1, -.10 - .34 * math.sin(v * math.pi * .8) * (.4 + .6 * f) - (h + .3) * .45); return tuple(o[i] + (q[i] - o[i]) * k for i in range(3))
     A = lambda u: (u - .5) * math.pi
-    pr = [(0, 0), (.30, 0), (.31, .035), (.60, .035), (.61, 0), (.86, 0), (.90, .05), (1.0, .02)]; b.grid(lambda u, v: P(A(u), *pr[round(v * 7)]), n, 7, lambda u, v, i, j: ('g1', 'g2', 'g1', 'g1', 'g0', 'g1', 'rim', 'rim')[j] if b.r.random() < .85 else 'g2')          # growth rings on top
+    pr = [(0, 0), (.30, 0), (.31, .035), (.60, .035), (.61, 0), (.86, 0), (.90, .05), (1.0, .02)]; b.grid(lambda u, v: P(A(u), *pr[round(v * 7)]), n, 7, lambda u, v, i, j: ('g1', 'g2', 'g1', 'g1', 'g0', 'g1', 'rim', 'rim')[j] if True else 'g2')          # growth rings on top
     b.grid(lambda u, v: P(A(u), 1 - v * .02, .02 - .22 * v), n, 1, lambda u, v, i, j: 'rim')
     b.grid(lambda u, v: P(A(u), .98 - .98 * v, -.20 - .75 * v ** 1.5 - (.10 * math.sin(v * math.pi) if round(u * 28) % 2 else 0)), 28, 4, lambda u, v, i, j: 'gu' if i % 2 else 'g0')
     for x, y, z, r in ((-.55, -.35, .0, .42), (.5, -.42, 0, .46), (0, -.75, 0, .5), (-.95, -.05, .08, .32), (.98, -.08, .08, .30)): b.lump((x, y, z + .12), (r, r * .8, r * .6), ['root', 'root2'], 1, .2)
@@ -51,7 +51,7 @@ def bounce(b, k=0.0):
     rev(b, pr, 16, lambda u, v, i, j: 'fold' if j % 3 == 1 else ('s0' if j % 3 == 2 else 'p2'))          # springy folds
     h = 1.02 * f; R = 1.70 * w; d = .30 * k
     rev(b, [(.60, h), (R * .80, h - .06), (R * .97, h + .10), (R * 1.0, h + .30 * (1 - .2 * k)), (R * .90, h + .52 * (1 - .15 * k)), (R * .74, h + .64 - d * .25), (R * .70, h + .665 - d * .35), (R * .58, h + .69 - d * .65), (R * .54, h + .665 - d * .75), (R * .36, h + .67 - d), (R * .32, h + .70 - d), (R * .16, h + .70 - d * 1.05), (.01, h + .68 - d * 1.05)], 22,
-        lambda u, v, i, j: 'fold' if j < 1 else 'p0' if j in (1, 2) else ('ring' if j in (6, 9 + 1) else ('p1' if b.r.random() < .7 else 'p2')), wob=.008)
+        lambda u, v, i, j: 'fold' if j < 1 else 'p0' if j in (1, 2) else ('ring' if j in (6, 9 + 1) else 'p1'), wob=.008)
     for i in range(9): a = i / 9 * T + .2; drop(b, (math.cos(a) * R * .985, h + .27, math.sin(a) * R * .985), (.15, .15, .15), 'ring', 1)
 SET = {'MushSinger': (singer, 1, 'Sing'), 'MushStep': (step, 2, 'Closed'), 'MushBounce': (bounce, 3, 'Squash'), 'MushTiny': (lambda b, k=0: singer(b, k, .9, .42, 10, True), 4, None)}
 def make(n, k=0.0): use(); b = M(SET[n][1]); SET[n][0](b, k); return b

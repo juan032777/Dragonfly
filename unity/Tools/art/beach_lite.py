@@ -7,7 +7,7 @@ here = os.path.dirname(os.path.abspath(__file__)); out, res = sys.argv[1:3]; tmp
 NAMES = {'CrabBody': 0, 'CrabFace': 0, 'CrabArm': 0, 'CrabClaw': 0, 'CrabThumb': 0, 'CrabLegs': 0, 'CrabSandball': 0, 'CrabBucketGreen': 0, 'CrabBucketBlue': 0, 'CrabBucketYellow': 0, 'CrabSpade': 0, 'CastleKeep': 9000, 'CastleNear': 0, 'CastleDeck': 0, 'CastleStick': 0, 'CastleGateSmashed': 0, 'CastleCrack': 0, 'CastleRubble': 0, 'CastleGate': 0, 'CastleRun': 0, 'CastleFlag': 0, 'GullBody': 0, 'GullWing': 0, 'SwimRing': 0, 'ShelfRock': 0, 'ShelfLong': 0}
 cols = []
 for s, j in (('props_bucketcrab.py', 'Crab'), ('props_castle.py', 'Castle'), ('props_beach.py', 'Beach')): subprocess.run([sys.executable, os.path.join(here, s), tmp], check=True, stdout=subprocess.DEVNULL); cols += json.load(open(f'{tmp}/{j}_Materials.json'))['materials']
-import bpy, math
+import bpy, bmesh, math
 from mathutils import Matrix, Vector
 sys.path.insert(0, here); sys.argv = sys.argv[:1]
 import props_wave as W, props_bucketcrab as C          # the crab's small parts put together, so one crab is 11 things to draw and not 17: three legs of a side; an eye with its brow
@@ -31,6 +31,13 @@ def deck(b):
 def stick(b): K.box(b, (0, -.12, 0), (1.25, .22, 2.7), 'cut'); b.lump((0, -.12, 1.35), (.62, .11, .42), 'cut', 1, 0); K.box(b, (0, -.11, .2), (1.0, .235, .5), 'wood')
 castle('CastleNear', lambda b: K.keep(b, False)); castle('CastleDeck', deck); castle('CastleStick', stick)
 names = [c['name'] for c in cols]; assert len(names) <= 64, len(names); rgb = lambda h: [int(h[i:i + 2], 16) for i in (1, 3, 5)]
+# Rounded light on round things, a clean edge where a thing really has one: the old flat faces broke the light into triangles and tore the ink line apart (black claws, the black spike). Degrees between two faces from which on an edge stays sharp.
+SHARP = {'Crab': 62, 'Shelf': 40, 'Castle': 38, 'Gull': 50, 'Swim': 60, 'RollShell': 58, 'Shell': 40, 'Split': 48, 'Sea': 40, 'Cave': 50, 'Shaft': 48, 'Mush': 55, 'WaveFoam': 70, 'WaveWood': 40, 'WaveFish': 40}
+def soften(o, name):
+    want = next((v for k, v in SHARP.items() if name.startswith(k)), 0)
+    if not want: [setattr(p, 'use_smooth', False) for p in o.data.polygons]; return
+    if not name.startswith(('MushStep', 'GullWing', 'CastleFlag')): bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0008); bm.to_mesh(o.data); bm.free()
+    [setattr(p, 'use_smooth', True) for p in o.data.polygons]; o.data.set_sharp_from_angle(angle=math.radians(want))
 def lite(NAMES, names):
     for name, want in NAMES.items():
         bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=f'{tmp}/{name}.fbx'); o = [q for q in bpy.data.objects if q.type == 'MESH'][0]; bpy.context.view_layer.objects.active = o; o.select_set(True); o.data.shape_keys and o.shape_key_clear(); n0 = sum(len(p.vertices) - 2 for p in o.data.polygons)
@@ -40,9 +47,10 @@ def lite(NAMES, names):
             import bmesh; bm = bmesh.new(); bm.from_mesh(o.data); d = bmesh.ops.duplicate(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:]); bmesh.ops.reverse_faces(bm, faces=[g for g in d['geom'] if isinstance(g, bmesh.types.BMFace)]); bm.to_mesh(o.data); bm.free()
         mats = [s.material.name.split('.')[0] for s in o.material_slots]; uv = o.data.uv_layers[0] if o.data.uv_layers else o.data.uv_layers.new(name='UVMap')
         for p in o.data.polygons:
-            u = (names.index(mats[p.material_index]) + .5) / 64; p.use_smooth = False
+            u = (names.index(mats[p.material_index]) + .5) / 64
             for l in p.loop_indices: uv.data[l].uv = (u, .5)
         for p in o.data.polygons: p.material_index = 0
+        soften(o, name)
         o.data.materials.clear(); o.data.materials.append(bpy.data.materials.new('Realm')); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
         bpy.ops.export_scene.fbx(filepath=os.path.join(out, name + '.fbx'), use_selection=True, object_types={'MESH'}, apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y', mesh_smooth_type='FACE', path_mode='STRIP', bake_anim=False)
         print(name, n0, '->', sum(len(p.vertices) - 2 for p in o.data.polygons), [round(v, 2) for v in o.dimensions])
