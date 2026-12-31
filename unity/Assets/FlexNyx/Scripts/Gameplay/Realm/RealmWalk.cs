@@ -45,6 +45,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 if (Free(Position.x + go.x, Position.z, y0, Mathf.Abs(go.x))) go.y = 0f; else if (Free(Position.x, Position.z + go.y, y0, Mathf.Abs(go.y))) go.x = 0f; else go = Vector2.zero;
             }
+            if (go != Vector2.zero && !world.RimWall(Position.x, Position.z, y0)) { bool Wall(Vector2 d) => d != Vector2.zero && world.RimWall(Position.x + d.x + d.normalized.x * 0.75f, Position.z + d.y + d.normalized.y * 0.75f, y0); if (Wall(go)) { if (!Wall(new Vector2(go.x, 0f))) go.y = 0f; else if (!Wall(new Vector2(0f, go.y))) go.x = 0f; else go = Vector2.zero; } }
             Position.x += go.x; Position.z += go.y; world.Push(ref Position, Radius, Height);
 
             VY -= gravity * (held && VY > 0f ? 0.78f : 1f) * dt; VY = Mathf.Max(VY, Gliding ? Mathf.Min(VY + 60f * dt, -2.4f) : -42f); Position.y += VY * dt;

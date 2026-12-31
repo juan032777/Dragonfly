@@ -41,11 +41,21 @@ namespace FlexNyx.Gameplay.Realm
         }
         static List<T> Near<T>(Dictionary<long, List<T>> from, float x, float z) => from.TryGetValue(Key(Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell)), out var l) ? l : null;
 
+        /// <summary>His neck, legs, tail, eyelids and the rim of his shell stand out over that round shape: their real height, metre by metre, measured on the model (RealmScan.cs, MossTop).</summary>
+        float[] rim; const int RimA = 150, RimZ = -240, RimN = 411;
+        float Rim(float x, float z)
+        {
+            if (rim == null) { rim = new float[(RimA * 2 + 1) * RimN]; for (int i = 0; i < rim.Length; i++) rim[i] = -99f; var t = Resources.Load<TextAsset>("Realm/MossRim"); if (t != null) { var b = t.bytes; short S(int at) => System.BitConverter.ToInt16(b, at); for (int at = 0; at + 6 <= b.Length;) { int k = (S(at) + RimA) * RimN + S(at + 2) - RimZ, n = S(at + 4); at += 6; for (int i = 0; i < n; i++, at += 2) rim[k + i] = S(at) * 0.01f; } } }
+            float fx = x + RimA, fz = z - RimZ; int ix = Mathf.FloorToInt(fx), iz = Mathf.FloorToInt(fz); if (ix < 0 || iz < 0 || ix >= RimA * 2 || iz >= RimN - 1) return -99f; float a = rim[ix * RimN + iz], c = rim[(ix + 1) * RimN + iz], d = rim[ix * RimN + iz + 1], e = rim[(ix + 1) * RimN + iz + 1]; if (Mathf.Min(Mathf.Min(a, c), Mathf.Min(d, e)) < -90f) return -99f; fx -= ix; fz -= iz; return Mathf.Lerp(Mathf.Lerp(a, c, fx), Mathf.Lerp(d, e, fx), fz);
+        }
+        /// <summary>In the air against his neck or a leg: a wall.</summary>
+        public bool RimWall(float x, float z, float y) => beach == null && trail == null && Rim(x, z) > y + 1.2f;
+
         /// <summary>Old Mossback's back and head; far below ground where he isn't.</summary>
         public float Hill(float x, float z)
         {
             float q = 1f - (x / moss.a) * (x / moss.a) - (z / moss.b) * (z / moss.b), dz = (z - moss.headZ) / moss.headB, p = 1f - (x / moss.headA) * (x / moss.headA) - dz * dz;
-            float y = -99f; if (q > 0f) y = moss.top * Mathf.Pow(q, 0.85f) - moss.sink; if (p > 0f) y = Mathf.Max(y, (moss.headTop + 1.5f) * Mathf.Pow(p, 0.6f) - 1.5f); return y;
+            float y = -99f; if (q > 0f) y = moss.top * Mathf.Pow(q, 0.85f) - moss.sink; if (p > 0f) y = Mathf.Max(y, (moss.headTop + 1.5f) * Mathf.Pow(p, 0.6f) - 1.5f); return Mathf.Max(y, Rim(x, z));
         }
         public float Ground(float x, float z) => beach != null ? BeachRoute.O.y + BeachRoute.Ground(x - BeachRoute.O.x, z - BeachRoute.O.z) : trail != null ? Mathf.Max(land.Height(x, z), TrailRoute.O.y + TrailRoute.Ground(x - TrailRoute.O.x, z - TrailRoute.O.z)) : Mathf.Max(land.Height(x, z), Hill(x, z));
 

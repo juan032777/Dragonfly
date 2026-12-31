@@ -40,6 +40,8 @@ namespace FlexNyx.Gameplay.Realm
                 bool inWay = false; foreach (var k in keep) if ((k - me).sqrMagnitude < Sq(b.r * it.scale + 1.1f)) { inWay = true; break; } if (inWay) { plants.Show(it, false); bodiesOff++; continue; } if (Solid_(it.kind, it.pos, it.scale)) bodiesOn++;
             }
             plants.loose.Clear();
+            // Walls the scan found open (RealmScan.cs): castles, temple, cave mouth, door frames, huts.
+            var more = Resources.Load<TextAsset>("Realm/MoreWalls"); if (more != null) { keep.Add(new Vector2(CaveDoorAt.x, CaveDoorAt.z)); var b = more.bytes; for (int i = 0; i + 16 <= b.Length; i += 16) { float x = System.BitConverter.ToSingle(b, i), z = System.BitConverter.ToSingle(b, i + 4), y0 = System.BitConverter.ToSingle(b, i + 8), y1 = System.BitConverter.ToSingle(b, i + 12); bool way = false; if (y0 < 500f) foreach (var k in keep) way |= (k - new Vector2(x, z)).sqrMagnitude < 1.5f; if (!way) solids.Add(new RealmLayout.Solid { x = x, z = z, r = 0.22f, y0 = y0 - 0.2f, y1 = y1, leaf = true }); } }
             // Posts, signs, towers.
             void Post(Vector3 p, float r, float high) => solids.Add(new RealmLayout.Solid { x = p.x, z = p.z, r = r, y0 = p.y - 1f, y1 = p.y + high, leaf = true });
             foreach (var s in sketches) if (s.view != null) Post(s.at, 0.34f, 1.2f); foreach (var l in looks) Post(l.at, 1.35f, 2.2f); for (int i = -1; i <= 1; i += 2) Post(bellAt + Quaternion.Euler(0f, Bearing(bellAt, Vector3.zero), 0f) * new Vector3(i * 1.75f, 0f, 0f), 0.25f, 3.5f);

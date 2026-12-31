@@ -16,8 +16,18 @@ namespace FlexNyx.Gameplay.Realm
         int botCamps, botDrops, botClues, botFrogs; bool botPart, botRace, botDown, botAll;
         static readonly Vector3[] BotStones = { new Vector3(-2f, 0f, 36.6f), new Vector3(1.6f, 0f, 40.4f), new Vector3(4f, 0f, 44.6f), new Vector3(0.6f, 0f, 48f), new Vector3(-3.4f, 0f, 50.8f), new Vector3(-1.2f, 0f, 55.2f), new Vector3(1.4f, 0f, 58.6f), new Vector3(0f, 0f, 62.5f) };
 
+        float shotT, botLost; int shotN; Vector3 shotWas;
+        /// <summary>A picture every few seconds and one more wherever the test player hangs for 7 seconds.</summary>
+        void BotShot(string who)
+        {
+#if UNITY_EDITOR
+            shotT += Time.unscaledDeltaTime; if (shotT > 9f) { shotT = 0f; shotN++; System.IO.Directory.CreateDirectory("Builds/shots/bot"); ScreenCapture.CaptureScreenshot($"Builds/shots/bot/{who}_{shotN:000}.jpg"); }
+            if ((Me - shotWas).magnitude > 1.5f || film != null || inBlack != null || glance > 0f) { shotWas = Me; botLost = 0f; } else botLost += Time.deltaTime; if (botLost > 9f) { botLost = -20f; string s = $"HANGS at {Me.x:0.0} {Me.y:0.0} {Me.z:0.0} {who} {botGoal} {mode} hearts {hearts}"; System.IO.Directory.CreateDirectory("Builds/shots/bot"); System.IO.File.AppendAllText("Builds/shots/bot/hangs.txt", s + "\n"); ScreenCapture.CaptureScreenshot($"Builds/shots/bot/hang_{who}_{shotN:000}_{(int)Me.x}_{(int)Me.z}.jpg"); Debug.Log("[Hang] " + s); }
+#endif
+        }
         void BotStep(float dt)
         {
+            if (bot) BotShot("out");
             if (!bot || paused || results || scene > 0f || glance > 0f || inBlack != null) return; if (!ringOpen) Time.timeScale = 2.5f; botT += dt; botJump -= dt; botHold -= dt; input.DriveBeam(false, false);
             if (nightBot > 0) { NightBot(dt); return; } if (BirdFights || bird == Bird.Turn) { BirdBot(Me); return; }
             if (!botMet && fightT > 0f) { botMet = true; BotNote("first fight"); } if (save.campsBeaten != botCamps) { botCamps = save.campsBeaten; BotNote("camp beaten: " + Count(botCamps)); } if (save.dropsWon != botDrops) { botDrops = save.dropsWon; BotNote("Light Drop won"); } if (save.clues != botClues) { botClues = save.clues; BotNote("clue"); } if (save.frogs != botFrogs) { botFrogs = save.frogs; BotNote("frog " + Count(botFrogs)); } if (save.beam && !botPart) { botPart = true; BotNote("Tractor Beam"); } if (save.raceMedal > 0 && !botRace) { botRace = true; BotNote("race: " + Medals[save.raceMedal]); } if (save.shipDown && !botDown) { botDown = true; BotNote("ship down"); } if (alarm && !botAll) { botAll = true; BotNote("all tanks broken"); }

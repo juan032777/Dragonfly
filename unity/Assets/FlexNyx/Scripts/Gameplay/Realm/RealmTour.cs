@@ -150,6 +150,11 @@ namespace FlexNyx.Gameplay.Realm
         int meterN; float meterT = -1f; string meterName; void Meter(string name) { meterName = name; meterT = 0f; meterN = 0; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }
         void StepMeter() { if (meterT < 0f) return; meterT += Time.unscaledDeltaTime; meterN++; if (meterT < 2f) return; Debug.Log($"[Meter] {meterName}: {1000f * meterT / meterN:0.00} ms"); meterT = -1f; }
         void SceneAt(int n, float t) { LeaveInside(); if (n == 1) FilmHunters(Me, 0f); else FilmCrash(Me, 0f); film.t = t; }
+        void SeeAuntie() { foreach (var p in folk) if (p.who == Granny) { Vector3 at = p.pos + Vector3.up * 0.9f; Debug.Log($"[Tour] Auntie {p.pos} clip"); Peek(at.x, at.y, at.z, 3.2f, p.yaw + 180f); } }
+        void WhereAmI() { Debug.Log($"[Tour] at {Me} floor {solids.Floor(Me.x, Me.z, Me.y):0.00} ground {walk.OnGround}"); }
+        void FolkNight() { save.folkFriend = true; Vector3 b = bowlAt; Debug.Log($"[Tour] bowl {b} folk {FolkSpot} night {Night}"); bowlSeen = true; }
+        void BowlLook() { StandAt(bowlAt + Vector3.back * 2.2f, 0f); }
+        void AuntieLook() { foreach (var p in folk) if (p.who == Granny) { StandAt(p.pos + Dir_(p.yaw) * 2.4f, p.yaw + 180f); p.told = false; } }
         void MovieFrom(float film, float before) { FlexNyx.Gameplay.Movies.MoviePlayer.StartAt = (int)film; FlexNyx.Gameplay.Movies.MoviePlayer.Before = before; StoryFlow.Watch("intro", "Test_Realm"); }
         void RiverAt(float z) { if (!riverOn) EnterRiver(false); rvZ = z; calmT = 0f; foreach (var q in rvThings) if (q.z < z) q.done = true; }
         void RiverNote() { int[] n = new int[5]; foreach (var q in rvThings) n[(int)q.kind]++; Debug.Log($"[Tour] river {rvZ:0} {rvP} t {rvT:0.0} hearts {hearts} hits {rvHits} rings {rvRings.FindAll(g => g.got).Count}/{rvRings.Count} things rock {n[0]} log {n[1]} root {n[2]} fish {n[3]} gate {n[4]}"); }

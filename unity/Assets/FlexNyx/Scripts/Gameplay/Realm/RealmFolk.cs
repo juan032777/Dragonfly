@@ -12,7 +12,7 @@ namespace FlexNyx.Gameplay.Realm
     /// </summary>
     public partial class RealmLevel
     {
-        const int Fox = 0, Elder = 1, Granny = 2, Trick = 3, Sprout = 4, SirenWho = 5; static readonly string[] FolkNames = { "", "Kibbler", "Auntie Sea Moss", "Yippee", "Little Sprout", "" }; static readonly float[] FolkTall = { 1.75f, 1.32f, 1.02f, 1.12f, 0.82f, 2.1f };
+        const int Fox = 0, Elder = 1, Granny = 2, Trick = 3, Sprout = 4, SirenWho = 5; static readonly string[] FolkNames = { "", "Kibbler", "Auntie Sea Moss", "Yippee", "Little Sprout", "" }; static readonly float[] FolkTall = { 1.75f, 1.32f, 1.43f, 1.12f, 0.82f, 2.1f };
         class Person { public int who, line; public Transform root; public CharacterRig rig; public Vector3 pos, home; public float yaw, t; public bool told; public void Place() { root.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f)); } }
         Material nightSuit, veil; Vector3 FolkSpot => Spot3(map.night.folk); readonly List<Person> folk = new List<Person>(); Lamp folkLamp;
 
@@ -27,7 +27,11 @@ namespace FlexNyx.Gameplay.Realm
         {
             if (map.night == null) return; Spawn("FolkCamp", FolkSpot, Quaternion.Euler(0f, 62f, 0f), 1f); folkLamp = new Lamp { pos = FolkSpot + Vector3.up * 1.6f, reach = 15f, color = new Color(1f, 0.78f, 0.4f) }; outLamps.Add(folkLamp); outLamps.Add(foxLamp);
             foreach (int w in new[] { Elder, Granny, Sprout }) { var p = NewPerson(w); float a = w * 2.1f; p.home = OnGround(FolkSpot + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * 2.95f); p.pos = p.home; p.yaw = Bearing(p.pos, FolkSpot); folk.Add(p); }
+            // The bowl on the river bank nearest to the camp, half a step from the water (P, Dec 31). Full from dusk on, empty in the morning; nothing explains it.
+            for (float r = 4f; r < 140f && bowlFull == null; r += 1f) for (int i = 0; i < 48; i++) { Vector3 d = Dir_(i * 7.5f), q = FolkSpot + d * r; if (land.Height(q.x, q.z) > -0.05f) continue; q -= d * 0.7f; for (int k = 0; k < 6 && land.Height(q.x, q.z) < 0.12f; k++) q -= d * 0.3f; bowlAt = OnGround(q); bowlFull = Spawn("SeaMossBowl", bowlAt, Quaternion.Euler(0f, i * 7.5f, 0f), 1f, WreckMat); bowlEmpty = Spawn("SeaMossBowlEmpty", bowlAt, Quaternion.Euler(0f, i * 7.5f, 0f), 1f, WreckMat); break; }
         }
+        GameObject bowlFull, bowlEmpty; Vector3 bowlAt; bool bowlSeen, bowlAsked;
+        void StepBowl(Vector3 me) { if (bowlFull == null || bowlEmpty == null) return; bool full = Night || RealmLight.Dark > 0.35f; if (bowlFull.activeSelf != full) bowlFull.SetActive(full); if (bowlEmpty.activeSelf == full) bowlEmpty.SetActive(!full); if (!bowlSeen && (me - bowlAt).sqrMagnitude < 12f) bowlSeen = true; }
         Vector3 OnGround(Vector3 p) { p.y = land.Height(p.x, p.z); return p; }
 
         /// <summary>One step on foot in about this direction, round trees and rocks, never into water or off a ledge.</summary>
@@ -55,7 +59,7 @@ namespace FlexNyx.Gameplay.Realm
         static readonly int[][] FolkLines = { null, new[] { 0, 1, 2 }, new[] { 3, 4 }, null, new[] { 5, 6 } };
         float shyT, stillT; bool hiding, toldShy;
 
-        void StepFolk(float dt, Vector3 me) { StepCampfire(dt, me); StepTrick(dt, me); StepFox(dt, me); }
+        void StepFolk(float dt, Vector3 me) { StepBowl(me); StepCampfire(dt, me); StepTrick(dt, me); StepFox(dt, me); }
         void FolkGoHome() { foreach (var p in folk) ShowPerson(p, false); if (folkLamp != null) folkLamp.power = 0f; hiding = false; EndTrick(true); EndFox(90f); }
 
         void StepCampfire(float dt, Vector3 me)
@@ -73,7 +77,7 @@ namespace FlexNyx.Gameplay.Realm
                 p.t += dt; float d = Vector3.Distance(p.pos, me); Vector3 want = p.home; if (hiding) { Vector3 away = p.home - me; away.y = 0f; want = p.home + (away.sqrMagnitude > 0.1f ? away.normalized : Vector3.forward) * 9f; } Vector3 go = want - p.pos; go.y = 0f; bool speaking = sayT > 0f && saying.who == FolkNames[p.who];
                 if (go.magnitude > 0.35f && Stroll(ref p.pos, go, Mathf.Min(go.magnitude, (hiding ? 6.2f : 2.2f) * dt), out var went)) { p.yaw = Mathf.MoveTowardsAngle(p.yaw, Mathf.Atan2(went.x, went.z) * Mathf.Rad2Deg, 540f * dt); p.rig?.Play(hiding ? "Run" : "Walk", 0.15f, hiding ? 1.3f : 1.2f); }
                 else { float look = d < 13f ? Bearing(p.pos, me) : Bearing(p.pos, FolkSpot); p.yaw = Mathf.MoveTowardsAngle(p.yaw, look, 220f * dt); if (p.rig != null) { if (speaking) p.rig.Play("Talk", 0.15f); else if (Mathf.Repeat(p.t + p.who * 3.1f, 13f) < 1.9f && !hiding) p.rig.Play("Laugh", 0.2f); else p.rig.Play("Idle", 0.2f); } }
-                p.Place(); if (d > 5.5f && p.told && !Talking) p.told = false; if (!save.folkFriend || !foot || d > 2.9f || p.told || Talking || fightT > 0f) continue; PersonTalks(p);
+                p.Place(); if (d > 5.5f && p.told && !Talking) p.told = false; if (!save.folkFriend || !foot || d > 2.9f || p.told || Talking || fightT > 0f) continue; if (p.who == Granny && bowlSeen && !bowlAsked) { bowlAsked = p.told = true; Say("Auntie Sea Moss", "You look tired, baby. Sea moss."); Say("Flex", "Who's the bowl for?"); Say("Auntie Sea Moss", "An old friend, baby."); continue; } PersonTalks(p);
             }
         }
 

@@ -93,6 +93,9 @@ namespace FlexNyx.Gameplay.Realm
 
         public void Show(Item it, bool on) { it.gone = !on; it.list[it.index] = on ? it.shown : Matrix4x4.zero; }
 
+        /// <summary>For the test scan: every plant, tree and rock that is drawn.</summary>
+        public void Each(System.Action<string, Mesh, Matrix4x4> who) { var seen = new Dictionary<string, int>(); foreach (var sq in squares) foreach (var (k, near, far) in sq.sets) foreach (var m in near) { if (m.m33 == 0f) continue; seen.TryGetValue(k.name, out int n); seen[k.name] = n + 1; if (n < 500) who(k.name, k.near, m); } }
+
         /// <summary>Takes everything that grows inside this circle away for good (the floor of a house, the path to its door).</summary>
         public void Clear(Vector2 at, float r)
         {
