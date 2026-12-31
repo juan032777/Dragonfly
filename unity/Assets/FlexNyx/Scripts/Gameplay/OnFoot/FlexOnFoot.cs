@@ -31,6 +31,10 @@ namespace FlexNyx.Gameplay.OnFoot
         Anchor left; float leftT;
         public System.Action RideEnded, SwingStarted;
         public float SafeX, SafeY;
+        /// <summary>Rolling (level 2's cave): how low he is (0 = standing), and a speed that comes from the roll or from a cap that throws him sideways (0 = none).</summary>
+        public float Low, Push; float BH => Low > 0f ? Low : t.bodyHeight;
+        /// <summary>Is there room to stand up here?</summary>
+        public bool CanStand { get { foreach (var s in map.solids) if (map.IsSolid(s) && X + t.bodyWidth / 2f > s.x && X - t.bodyWidth / 2f < s.x + s.w && Y - 2f > s.y && Y - t.bodyHeight < s.y + s.h) return false; return true; } }
         public bool LandedOnMover;
 
         public FlexOnFoot(OnFootTuning tuning) { t = tuning; }
@@ -42,7 +46,7 @@ namespace FlexNyx.Gameplay.OnFoot
             OnGround = true; Hold = false; Flutter = true; CanCut = false;
             HoldT = 0f; PressT = 0f; Lift = 0f; Carry = 0f; Face = 1; Climb = null;
             Ride = 0f; RideAge = 0f; Silk = 0f; SwingOn = null; left = null; leftT = 0f;
-            SafeX = X; SafeY = Y;
+            SafeX = X; SafeY = Y; Low = Push = 0f;
         }
 
         /// <summary>Jump pressed (gPress with the double-jump override).</summary>
@@ -120,7 +124,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 int up = (ay < -0.3f || ax > 0.3f) ? 1 : (ay > 0.3f ? -1 : 0);
                 Y -= up * t.climbSpeed * Dt;
                 X = v.x - t.bodyWidth / 2f - 1f;
-                if (Y - t.bodyHeight * 0.6f <= v.y0) { Climb = null; Y = v.y0; X = v.x + 16f; OnGround = true; VY = 0f; }
+                if (Y - BH * 0.6f <= v.y0) { Climb = null; Y = v.y0; X = v.x + 16f; OnGround = true; VY = 0f; }
                 if (Climb != null && Y >= v.y1) { Y = v.y1; Climb = null; }
                 return false;
             }
@@ -128,9 +132,10 @@ namespace FlexNyx.Gameplay.OnFoot
             // Horizontal: run toward the stick direction.
             float target = ax * t.runSpeed;
             float acc = OnGround ? t.groundAccel : t.airAccel;
+            if (Push != 0f) { target = Push; VX = Push; }
             if (VX < target) VX = Mathf.Min(target, VX + acc * Dt);
             else if (VX > target) VX = Mathf.Max(target, VX - acc * Dt);
-            if (ax > 0.1f) Face = 1; else if (ax < -0.1f) Face = -1;
+            if (Push != 0f) Face = Push > 0f ? 1 : -1; else if (ax > 0.1f) Face = 1; else if (ax < -0.1f) Face = -1;
             X += VX * Dt;
             if (X < t.leftWallX) { X = t.leftWallX; if (VX < 0f) VX = 0f; }
             foreach (var s in map.solids)
@@ -138,7 +143,7 @@ namespace FlexNyx.Gameplay.OnFoot
                 if (!map.IsSolid(s) || !Overlaps(X, Y - 2f, s)) continue;
                 // Out on the side he came in by: the nearer one (moving left off a long ledge used to throw him to its far end). Deep inside a big block: up or down instead.
                 float inLeft = X + t.bodyWidth / 2f - s.x, inRight = s.x + s.w - (X - t.bodyWidth / 2f);
-                if (Mathf.Min(inLeft, inRight) > 40f && s.w > 90f) { if (Y - t.bodyHeight * 0.5f > s.y + s.h * 0.5f) { Y = s.y + s.h + t.bodyHeight + 1f; if (VY < 0f) VY = 0f; } else { Y = s.y; VY = 0f; } continue; }
+                if (Mathf.Min(inLeft, inRight) > 40f && s.w > 90f) { if (Y - BH * 0.5f > s.y + s.h * 0.5f) { Y = s.y + s.h + BH + 1f; if (VY < 0f) VY = 0f; } else { Y = s.y; VY = 0f; } continue; }
                 if (inLeft <= inRight) X = s.x - t.bodyWidth / 2f; else X = s.x + s.w + t.bodyWidth / 2f;
                 VX = 0f;
             }
@@ -168,9 +173,9 @@ namespace FlexNyx.Gameplay.OnFoot
                 if (!map.IsSolid(s)) continue;
                 if (!(X + t.bodyWidth / 2f > s.x && X - t.bodyWidth / 2f < s.x + s.w)) continue;
                 if (VY >= 0f && PrevY <= s.y + 1f && Y >= s.y) { Y = s.y; VY = 0f; landed = true; }
-                else if (VY < 0f && PrevY - t.bodyHeight >= s.y + s.h - 1f && Y - t.bodyHeight < s.y + s.h)
+                else if (VY < 0f && PrevY - BH >= s.y + s.h - 1f && Y - BH < s.y + s.h)
                 {
-                    Y = s.y + s.h + t.bodyHeight; VY = t.headBumpSpeed;
+                    Y = s.y + s.h + BH; VY = t.headBumpSpeed;
                     if (s.kind == SolidKind.Crate) { s.broken = true; CrateBroken?.Invoke(s); }
                 }
             }
@@ -303,7 +308,7 @@ namespace FlexNyx.Gameplay.OnFoot
 
         bool Overlaps(float x, float y, Solid s)
         {
-            return x + t.bodyWidth / 2f > s.x && x - t.bodyWidth / 2f < s.x + s.w && y > s.y && y - t.bodyHeight < s.y + s.h;
+            return x + t.bodyWidth / 2f > s.x && x - t.bodyWidth / 2f < s.x + s.w && y > s.y && y - BH < s.y + s.h;
         }
     }
 }

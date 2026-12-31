@@ -30,7 +30,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void StepSong(float dt)
         {
-            songPulse = Mathf.MoveTowards(songPulse, 0f, dt * 2.6f); if (!songOn && !songDone && gloomLit < 5 && SX > GloomMap.HallX && sf.OnGround) { FilmSong(); return; } if (!songOn) return;
+            songPulse = Mathf.MoveTowards(songPulse, 0f, dt * 2.6f); if (!songOn && !songDone && gloomLit < 5 && SX < 13000f && SX > GloomMap.HallX && sf.OnGround) { FilmSong(); return; } if (!songOn) return;
             // The clock of the music; if it can't be heard or is late to start, the game's own.
             float m = fx.MusicTime; songWas = songT; songT += dt; if (m >= 0f) { float len = 16f, off = Mathf.Repeat(m - songT + len * 0.5f, len) - len * 0.5f; if (Mathf.Abs(off) < 1.5f) songT += Mathf.Clamp(off, -0.5f * dt, 0.5f * dt) + (Mathf.Abs(off) > 0.12f ? off * Mathf.Min(1f, dt * 4f) : 0f); }
             if (Mathf.Floor(songT * SongBpm / 60f) != Mathf.Floor(songWas * SongBpm / 60f)) { songPulse = 1f; if ((int)SongBeat % 4 == 0) foreach (var s in gm.singers) if (s.x > 9800f && s.x < 11800f && (s.id + (int)SongBeat / 4) % 2 == 0) { s.lit = 2.2f; s.ring = 0f; } }

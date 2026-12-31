@@ -87,6 +87,12 @@ namespace FlexNyx.Gameplay.Realm
         void TurnBack() { camYaw += 180f; lookWait = 60f; camPos = WalkCameraWant(); }
         void UnderNote() { Debug.Log($"[Tour] under run {runOn} t {fleeT:0.0} water {runW:0.0} me {(TunnelRoute.run.Count > 0 ? TunnelRoute.RunAt(BeachMe) : 0f):0.0} of {TunnelRoute.RunLong:0} hearts {hearts} on {switches[0]?.on}{switches[1]?.on}{switches[2]?.on} at {BeachMe} cellar {cellarT:0.0} wave {waveS} gloom {gloomOn}"); }
         void AtTop() { StartAtTop(); }
+        void CaveAt(int x, int h) { film = null; glance = 0f; sf.X = sf.SafeX = x; sf.Y = sf.SafeY = -h; sf.VX = sf.VY = 0f; sf.OnGround = true; sf.Push = sf.Low = 0f; GloomCamera(0f, true); }
+        void Giants(int n) { save.beach &= ~(GiantBit * 7 | HallDone); save.beach |= GiantBit * n; }
+        void Ring_() { GloomMap.Singer s = null; foreach (var q in gm.singers) if (s == null || Mathf.Abs(q.x - SX) < Mathf.Abs(s.x - SX)) s = q; Ring(s, true); }
+        void Wake(int k) { for (int i = 0; i < 3; i++) HitGiant(k); }
+        void RollNow() { StartRoll(1f); }
+        void CaveNote() { Debug.Log($"[Tour] cave at {SX:0} {SH:0} way {WayAt} woken {Woken} lake {LakeNow:0} echo {echo} {echoX:0} {echoH:0} hp {echoHp:0} round {denRound} hearts {hearts} half {halfGone} low {sf.Low} stand {sf.CanStand} ground {sf.OnGround}"); }
         void ScopeFire() { ShootScope(); }
         void ScopeNote() { Debug.Log($"[Tour] scope on {scopeOn} spy {spyNow} chests {save.spyChests} camps {save.spyCamps} seen {save.gunSeen} far {farOnes.Count} beasts {beasts.Count} greys {AliveGreys} ammo {arms.Ammo} fps {fps:0}"); }
         void SwarmNow() { swarmOn = true; swarmCount = 160; swarmAt = Me + Vector3.up * 4f; }

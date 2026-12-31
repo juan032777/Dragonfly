@@ -16,16 +16,16 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>The blue one: shot or landed on, it sings and gives light; its steps open for a while.</summary>
         public class Singer { public int id, pitch; public float x, h, home, lit, ring, slide, gone; public bool always, off, noHat; public OneWay hat; }
         /// <summary>The gold one, on the wall: only there while its singer shines (by = -1: opened by the song, group 0 or 1).</summary>
-        public class Step { public OneWay o; public float x, h, k; public int by = -1, group = -1; public bool open; }
+        public class Step { public OneWay o; public float x, h, k; public int by = -1, group = -1; public bool open, always; }
         /// <summary>The pink one: throws him up.</summary>
-        public class Cap { public float x, h, sq = 9f, lit, gone; public bool chase; public float Top => h + CapTall; }
+        public class Cap { public float x, h, sq = 9f, lit, gone, kick; public bool chase; public float Top => h + CapTall; }
         public class Spider { public float x, h, roof, x0, x1, t; public int doing; public bool extra, out_; }
         public class Find { public string what; public float x, h; public int moths, shell = -1; public bool heart; }
         /// <summary>Where Nyx waits to fling him, and where he can come down.</summary>
         public class Fling { public float x, h; public Vector2[] to; public bool crosses; }
 
         public readonly List<Block> blocks = new List<Block>(); public readonly List<Singer> singers = new List<Singer>(); public readonly List<Step> steps = new List<Step>(); public readonly List<Cap> caps = new List<Cap>(); public readonly List<Spider> spiders = new List<Spider>();
-        public readonly List<Find> finds = new List<Find>(); public readonly List<Vector2> moths = new List<Vector2>(); public readonly List<Vector3> pools = new List<Vector3>(), tiny = new List<Vector3>(); public readonly List<Fling> flings = new List<Fling>(); public Solid cracked, gate;
+        public readonly List<Find> finds = new List<Find>(); public readonly List<Vector2> moths = new List<Vector2>(); public readonly List<Vector3> pools = new List<Vector3>(), tiny = new List<Vector3>(); public readonly List<Fling> flings = new List<Fling>(); public Solid cracked, gate, hallGate, holeLid, denWall; public class Slab { public Solid s; public float t = -1f; } public readonly List<Slab> slabs = new List<Slab>();
 
         // The places the rest of the code asks for.
         public const float Lamp3 = 150f, Lamp4 = 6060f, Lamp5 = 11860f, HuntA = 6540f, HuntB = 8900f, HuntH = 330f, Room3 = 8120f, HallX = 9560f, HallH = 430f, SongEnd = 11640f, Sea0 = 12080f, Sea1 = 12960f, SeaTop = 2830f, Den0 = 13260f, Den1 = 14560f, DenH = 2830f, DenDoor = 13230f;
@@ -72,8 +72,39 @@ namespace FlexNyx.Gameplay.Realm
             Ledge(12420f, 12540f, 1270f); Ledge(12620f, 12700f, 1350f, 70f); Cap_(12660f, 1350f); S(12080f, 12160f, 1500f, 50f, Look.Ledge); finds.Add(new Find { what = "RollShell", x = 12112f, h = 1500f, shell = 2 }); Ledge(12300f, 12500f, 1640f); Moths(12640f, 1560f, 12460f, 1720f, 5, 60f);
             flings.Add(new Fling { x = 12560f, h = 1870f, crosses = true, to = new[] { new Vector2(12850f, 2010f), new Vector2(12170f, 2060f) } }); Ledge(12760f, 12960f, 2010f); Ledge(12080f, 12260f, 2060f); golds.Add(moths.Count + 1); for (int i = 0; i < 3; i++) moths.Add(new Vector2(12120f + 50f * i, 2115f));
             Ledge(12440f, 12640f, 2150f); Ledge(12350f, 12430f, 2230f, 70f); Cap_(12390f, 2230f); Ledge(12540f, 12760f, 2540f); Moths(12400f, 2440f, 12600f, 2600f, 5, 60f); flings.Add(new Fling { x = 12640f, h = 2790f, to = new[] { new Vector2(13040f, SeaTop) } });
-            // ---- Old Echo's hall.
-            Floor(13300f, 14700f, DenH, 900f); S(Den1 + 40f, 14900f, DenH + 1400f, 1500f, Look.Rock, SolidKind.Wall); gate = new Solid { x = DenDoor - 40f, y = -(DenH + 420f), w = 40f, h = 420f, kind = SolidKind.Gate }; for (int i = 0; i < 4; i++) Sing(13480f + i * 285f, DenH, new[] { 0, 3, 7, 10 }[i], false); Tiny(13010f, DenH, 13130f, DenH, 13370f, DenH, 13900f, DenH, 14480f, DenH);
+            Ways();
+            // ---- Old Echo's hall. Its right wall breaks in the third round: the way she chases him along.
+            Floor(13300f, 14600f, DenH, 900f); denWall = S(RunA, RunA + 50f, DenH + 700f, 700f, Look.Rock, SolidKind.Gate); RunWay(); gate = new Solid { x = DenDoor - 40f, y = -(DenH + 420f), w = 40f, h = 420f, kind = SolidKind.Gate }; for (int i = 0; i < 4; i++) Sing(13480f + i * 285f, DenH, new[] { 0, 3, 7, 10 }[i], false); Tiny(13010f, DenH, 13130f, DenH, 13370f, DenH, 13900f, DenH, 14480f, DenH);
+        }
+        // ---------------------------------------------------------------- the hall with the big door and the three ways out of it (claude/level-2-remake.md). Far to the right of everything else; dark openings lead there and back.
+
+        public const float Hall0 = 19980f, Hall1 = 20500f, HallFloor = 360f, HallShelf = 520f, HallHigh = 700f, HoleA = 20190f, HoleB = 20275f, BigDoor = 20400f, WayF = 22000f, WayL = 25200f, WayC = 28700f, WayEnd = 31720f, LakeA = 25480f, LakeB = 27800f, LakeH = 380f, LakeUp = 130f, LakeTime = 8f;
+        /// <summary>The three giant mushrooms: x, height.</summary>
+        public static readonly Vector2[] Giants = { new Vector2(24700f, 1440f), new Vector2(28080f, 560f), new Vector2(31560f, 640f) };
+        public const float RunA = 14600f, RunB = 18120f, BigMush = 17800f;
+        void Plate(float x, float h) => steps.Add(new Step { o = new OneWay { x = x - 48f, y = -h, w = 96f }, x = x, h = h, always = true });
+        void Kick(float x, float h, float kick) { caps.Add(new Cap { x = x, h = h, kick = kick }); }
+        void Pillar(float x, float h, float thick = 1000f) => S(x - 34f, x + 34f, h, thick, Look.Rock);
+
+        void Ways()
+        {
+            S(19700f, Hall0, 1400f, 1500f, Look.Rock, SolidKind.Wall); Floor(Hall0, HoleA, HallFloor); Floor(HoleB, Hall1, HallFloor); S(Hall1, 20800f, 1400f, 1500f, Look.Rock, SolidKind.Wall); Ledge(Hall0, 20070f, HallShelf); Ledge(Hall0, 20060f, HallHigh, 50f); Plate(20165f, 610f);
+            hallGate = new Solid { x = BigDoor, y = -(HallFloor + 420f), w = 40f, h = 420f, kind = SolidKind.Gate }; map.solids.Add(hallGate); holeLid = new Solid { x = HoleA, y = -HallFloor, w = HoleB - HoleA, h = 40f, kind = SolidKind.Ledge };
+            // The mushroom forest: caps, higher and higher; at the end they throw him sideways.
+            S(21700f, WayF, 2300f, 2400f, Look.Rock, SolidKind.Wall); Floor(WayF, 22310f, 360f, 700f); Sing(22190f, 360f, 0); Pillar(22420f, 330f); Cap_(22420f, 330f); Ledge(22540f, 22760f, 640f); Pillar(22860f, 600f, 90f); Cap_(22860f, 600f); Ledge(22960f, 23130f, 880f);
+            foreach (var q in new[] { new Vector2(23260f, 820f), new Vector2(23450f, 760f), new Vector2(23640f, 830f) }) { Pillar(q.x, q.y); Cap_(q.x, q.y); } Ledge(23760f, 23900f, 860f); Sing(23830f, 860f, 5); Pillar(23970f, 820f); Kick(23970f, 820f, 430f); Ledge(24280f, 24420f, 940f); Pillar(24480f, 900f); Kick(24480f, 900f, -430f); Plate(24075f, 1200f); Plate(24168f, 1200f); Pillar(23985f, 1165f, 60f); Kick(23985f, 1165f, 430f); Ledge(24300f, 24960f, 1440f, 120f); S(24960f, 25060f, 2300f, 2400f, Look.Rock, SolidKind.Wall);
+            Moths(22420f, 520f, 22600f, 760f, 5, 120f); Moths(23260f, 1000f, 23640f, 1020f, 5, 140f); Moths(24000f, 1000f, 24280f, 1100f, 5, 180f); finds.Add(new Find { what = "SeaTreasure", x = 23060f, h = 880f, moths = 8 }); Tiny(22060f, 360f, 22280f, 360f, 22580f, 640f, 22730f, 640f, 22990f, 880f, 23110f, 880f, 23780f, 860f, 24300f, 940f, 24400f, 940f, 24340f, 1440f, 24540f, 1440f, 24900f, 1440f);
+            // The underground lake: the water rises and sinks. Low gaps only for somebody who rolls.
+            S(LakeA - 520f, WayL, 1500f, 1600f, Look.Rock, SolidKind.Wall); Floor(WayL, LakeA, 520f, 700f); foreach (var q in new[] { new Vector3(25600f, 25700f, 440f), new Vector3(25820f, 25920f, 560f), new Vector3(26040f, 26140f, 440f), new Vector3(26260f, 26360f, 440f), new Vector3(27000f, 27085f, 430f), new Vector3(27190f, 27275f, 430f) }) S(q.x, q.y, q.z, 500f, Look.Rock);
+            Floor(26480f, 26900f, 540f, 600f); Roof(26600f, 26820f, 580f, 420f); Floor(27390f, 27700f, 480f, 560f); Roof(27450f, 27640f, 520f, 480f); Floor(LakeB, 28260f, 560f, 700f); S(28260f, 28460f, 1500f, 1600f, Look.Rock, SolidKind.Wall); Sing(25300f, 520f, 3); Sing(26540f, 540f, 7); Sing(27860f, 560f, 10); Moths(25540f, 600f, 25870f, 660f, 5, 120f); Moths(26940f, 600f, 27230f, 560f, 4, 120f); finds.Add(new Find { what = "HeartGem", x = 26860f, h = 540f, heart = true }); Tiny(25230f, 520f, 25450f, 520f, 25870f, 560f, 26500f, 540f, 26880f, 540f, 27830f, 560f, 28220f, 560f);
+            // The crystal halls: really dark. One light has to last to the next.
+            S(28460f, WayC, 1500f, 1600f, Look.Rock, SolidKind.Wall); Floor(WayC, 29000f, 400f, 700f); var c1 = Sing(28910f, 400f, 0); Steps(c1, 29110f, 430f, 29250f, 470f); S(29360f, 29520f, 500f, 900f, Look.Rock); var c2 = Sing(29440f, 500f, 5); Steps(c2, 29640f, 520f, 29780f, 560f, 29920f, 560f); Floor(30020f, 30620f, 560f, 800f); Roof(30060f, 30600f, 860f, 500f); Sing(30120f, 560f, 3); var c4 = Sing(30540f, 560f, 8); Spider_(30260f, 860f, 30180f, 30360f); Spider_(30430f, 860f, 30360f, 30580f); Steps(c4, 30740f, 580f, 30880f, 620f, 31020f, 640f, 31160f, 640f); Floor(31260f, WayEnd, 640f, 900f); S(WayEnd, 31920f, 1500f, 1600f, Look.Rock, SolidKind.Wall); Moths(29110f, 490f, 29250f, 530f, 4, 60f); Moths(30740f, 640f, 31160f, 700f, 5, 80f);
+        }
+        /// <summary>Round three: floors that fall when she has passed, holes to jump, low stones to roll under.</summary>
+        void RunWay()
+        {
+            void Slab_(float x0, float x1, float h) { var s = new Solid { x = x0, y = -(DenH + h), w = x1 - x0, h = 200f, kind = SolidKind.Ground }; map.solids.Add(s); slabs.Add(new Slab { s = s }); } void Low(float x0, float x1, float h) => Roof(x0, x1, DenH + h + 40f, 476f - h);
+            Slab_(RunA, 14820f, 0f); Slab_(14820f, 15040f, 0f); Slab_(15150f, 15290f, 0f); Slab_(15290f, 15460f, 0f); Low(15250f, 15390f, 0f); Slab_(15580f, 15760f, 40f); Slab_(15760f, 15960f, 40f); Slab_(16090f, 16280f, 0f); Slab_(16280f, 16460f, 0f); Low(16240f, 16390f, 0f); Slab_(16590f, 16760f, 50f); Slab_(16760f, 16900f, 50f); Slab_(17020f, 17180f, 0f); Slab_(17180f, 17330f, 0f); Low(17100f, 17230f, 0f); Floor(17440f, RunB, DenH, 900f); S(RunB, RunB + 200f, DenH + 1400f, 1500f, Look.Rock, SolidKind.Wall);
         }
         /// <summary>Is a singing mushroom near enough to light this spot?</summary>
         public bool Lit(float x, float h, float far = 330f) { foreach (var s in singers) if (s.lit > 0f && !s.off && Mathf.Abs(s.x - x) < far && Mathf.Abs(s.h + 90f - h) < 330f) return true; return false; }
