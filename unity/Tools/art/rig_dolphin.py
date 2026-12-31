@@ -8,6 +8,7 @@ from mathutils import Vector, Matrix
 from kit import reset
 from rig_common import *
 V = Vector; T = math.tau
+# One tone for each part (the cartoon look, P, Dec 31, 2026)
 COL = {'back': '#1668b8', 'back2': '#1f7fcb', 'side': '#2fa9de', 'side2': '#48bde8', 'belly': '#fff3df', 'belly2': '#ffe6d0', 'foam': '#f4feff', 'curl': '#7dfff0', 'eye': '#ffffff', 'iris': '#5a3bd0', 'pup': '#140c2c', 'line': '#12427e', 'blush': '#ff9fb4', 'mouth': '#a8324f', 'star': '#ff8a3c', 'star2': '#ffb45e'}
 GLOW = {'curl': .7, 'foam': .12, 'eye': .12}
 def use(s): E.PRE = 'Dolphin_'; E.S = s; E.MM.clear(); E.PARTS.clear(); E.COL.clear(); E.COL.update(COL); E.GLOW.clear(); E.GLOW.update(GLOW)
@@ -31,7 +32,7 @@ def fin(P, n, bone, tip='foam', th=.05, m=('back', 'back2')):
     for i, (a, b) in enumerate(P):
         a, b = V(a), V(b); t = i / (len(P) - 1); h = th * (1 - .85 * t); R.append([bm.verts.new(q) for q in (a, a.lerp(b, .35) + n * h, a.lerp(b, .75) + n * h * .6, b, a.lerp(b, .75) - n * h * .6, a.lerp(b, .35) - n * h)])
     for i, (a, b) in enumerate(zip(R, R[1:])):
-        for k in range(6): f = bm.faces.new((a[k], a[(k + 1) % 6], b[(k + 1) % 6], b[k])); f.material_index = 2 if i >= len(R) - 3 else (i + k) % 2
+        for k in range(6): f = bm.faces.new((a[k], a[(k + 1) % 6], b[(k + 1) % 6], b[k])); f.material_index = 2 if i >= len(R) - 3 else 0
     bm.faces.new(R[0]); bm.faces.new(R[-1]); vs = [v.co.copy() for v in bm.verts]; return E.put('fin', bm, (*m, tip), bone if isinstance(bone, str) else [bone(v) for v in vs])
 def curl(y, a, r, s, turns=1.55):
     """A wave curl on the side, drawn as a glowing ribbon lying on the skin."""
@@ -49,7 +50,7 @@ def build(baby=False):
     for y, w, h, z in SEC: R.append([bm.verts.new((math.cos(a) * w, y, z + math.sin(a) * h * (1.0 if math.sin(a) > 0 else .94))) for a in [k / n * T for k in range(n)]])
     for i, (a, b) in enumerate(zip(R, R[1:])):
         for k in range(n):
-            f = bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k])); el = math.degrees(math.sin((k + .5) / n * T)) / 57.3; y = (SEC[i][0] + SEC[i + 1][0]) / 2; cut = -.30 + .30 * max(0, y - .1); top = .42 + .22 * math.sin(y * 2.4 + .6); g = (i * 5 + k * 3) % 4 == 0
+            f = bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k])); el = math.degrees(math.sin((k + .5) / n * T)) / 57.3; y = (SEC[i][0] + SEC[i + 1][0]) / 2; cut = -.30 + .30 * max(0, y - .1); top = .42 + .22 * math.sin(y * 2.4 + .6); g = 0
             f.material_index = (4 + g) if el < cut else (0 + g) if el > top else (2 + g)
     bm.faces.new(R[0][::-1]); bm.faces.new(R[-1]); vs = [v.co.copy() for v in bm.verts]; E.put('body', bm, ('back', 'back2', 'side', 'side2', 'belly', 'belly2'), [wy(v.y) for v in vs])
     y1 = (0, 1, 0); Z = (0, 0, 1)          # beak: upper and lower, smiling

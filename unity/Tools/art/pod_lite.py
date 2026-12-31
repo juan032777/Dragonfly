@@ -3,7 +3,7 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, night_lite as N, rig_dolphin as D, props_hall as H
-N.CELLS.clear(); N.WHO['WaveDolphinLite'] = (lambda: D.build(False), D.actions, 1900); N.WHO['WaveDolphinBabyLite'] = (lambda: D.build(True), D.actions, 1700); N.WHO['GloomBatLite'] = (H.bat, lambda arm: None, 900)
+N.CELLS.clear(); N.WHO['WaveDolphinLite'] = (lambda: D.build(False), D.actions, 1900); N.WHO['WaveDolphinBabyLite'] = (lambda: D.build(True), D.actions, 1700); N.WHO['GloomBatLite'] = (H.bat, lambda arm: None, 900); N.SMOOTH.update(WaveDolphinLite=52, WaveDolphinBabyLite=52)
 if __name__ == '__main__':
     out, res = sys.argv[1:3]
     for k in ('WaveDolphinLite', 'WaveDolphinBabyLite', 'GloomBatLite'): N.lite(k, out, True)

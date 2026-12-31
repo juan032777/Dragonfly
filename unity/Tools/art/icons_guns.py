@@ -26,7 +26,7 @@ def shot(path, name, view, up=(0, 0, 1), only=None, tilt=0, zoom=1.0, mats=None)
     im = cv2.imread(tmp + '/' + name + '.png', cv2.IMREAD_UNCHANGED); out = np.zeros((128, 128, 4), np.uint8); out[8:120, 8:120] = im
     a = out[..., 3]; rim = cv2.dilate(a, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))); k = a[..., None] / 255.; out[..., :3] = (out[..., :3] * k + np.array([30, 16, 10]) * (1 - k)).astype(np.uint8); out[..., 3] = np.maximum(a, (rim * .85).astype(np.uint8)); return out      # a dark outline
 side = (-1, -.25, .25)
-# Cell 1 (glove blaster, Flex E) was made with view (1, -.5, .1), tilt -145, then cropped to the arm and put into the picture by hand: keep it if you run this again.
+# Cell 1 is the new Flex's arm (Design J), made with icon_flex_j_arm.py and put in by hand on Dec 31, 2026 (P: change the green gun icon): keep it if you run this again.
 cells = [cv2.imread(A + '/Resources/Realm/FightIcons.png', cv2.IMREAD_UNCHANGED)[:128, :128], shot(G + 'SparkPistol.fbx', 'spark', side, tilt=20), shot(G + 'CometRifle.fbx', 'comet', side, tilt=32), shot(G + 'GreyBlaster.fbx', 'gb', side, tilt=20),
          shot(G + 'GreyRifle.fbx', 'gr', side, tilt=32), None, shot(A + '/Art/Characters/Nyx.fbx', 'nyx', (.75, -.75, .55), mats='CharacterMaterials.json', zoom=1.0), shot(G + 'GreyShield.fbx', 'sh', (.4, -1, .1))]
 # the ammo cell is drawn: two dark caps and a bright middle
