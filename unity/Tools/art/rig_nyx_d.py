@@ -168,10 +168,10 @@ def build():
                     bm.faces.new([bm.verts.new(p + up * .0022) for p in q]); bm.faces.new([bm.verts.new(p - up * .0022) for p in q][::-1])
                     if h0 > 0: cord('cross', [node(h0, j), node(h0, j + 1)], .0036, 'vein', bn, n=4)
             for z_, bm in enumerate(bms): G.put('membrane', bm, 'wing%d' % z_, bn, False) if bm.faces else bm.free()
-            cord('leadedge', [o + f * .02] + [pt(h, 0) for h in range(0, H + 1, 2)], [.028] + [.024 - .019 * h / H for h in range(0, H + 1, 2)], 'gold', bn, n=7)
+            cord('leadedge', [o + f * .02] + [pt(h, 0) for h in range(0, H + 1, 2)], [.017] + [.0135 - .0095 * h / H for h in range(0, H + 1, 2)], 'gold', bn, n=7)
             for j in range(1, NY): cord('vein', [node(h, j) for h in range(H + 1)], [(.0078 if j in (1, 3) else .0050) * (1 - .55 * h / H) for h in range(H + 1)], 'vein', bn, n=4)
             cord('trailedge', [node(h, NY) for h in range(H + 1)], .0042, 'vein', bn, n=5)
-            A_, M_, B_ = H * .76, H * .84, H * .92; e_ = lambda h, v: pt(int(round(h / 2) * 2), v); loft('stigma', [[e_(A_, 0) + up * e, e_(M_, 0) + ch * .014 + up * e, e_(B_, 0) + up * e, e_(B_, .10) + up * e, e_(A_, .12) + up * e] for e in (-.010, .010)], 'glow', bn, .002)
+            A_, M_, B_ = H * .76, H * .84, H * .92; e_ = lambda h, v: pt(int(round(h / 2) * 2), v); loft('stigma', [[e_(A_, 0) + up * e, e_(M_, 0) + ch * .008 + up * e, e_(B_, 0) + up * e, e_(B_, .055) + up * e, e_(A_, .065) + up * e] for e in (-.006, .006)], 'glow', bn, .002)
     B = [('root', (0, 0, -0.4), (0, 0, -0.2), None), ('thorax', (-0.02, 0, 0.1), (0.42, 0, 0.12), 'root'), ('head', (0.42, 0, 0.12), (0.85, 0, 0.2), 'thorax')]
     for i in range(5): (x0, z0), (x1, z1) = TAIL[i], TAIL[i + 1]; B.append(('tail%d' % (i + 1), (x0, 0, z0), (x1, 0, z1), 'thorax' if i == 0 else 'tail%d' % i))
     for side_, sy in (('L', -1), ('R', 1)):
