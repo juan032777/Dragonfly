@@ -5,13 +5,13 @@ using UnityEngine;
 namespace FlexNyx.Gameplay.Realm
 {
     /// <summary>
-    /// Every gun has a job the glove can't do well, and twelve secrets have a gun's picture on them: a treasure that needs that gun. Never needed for the
+    /// Every gun has a job the glove can't do well, and twelve things open only for one gun: cracked rock, hard honey, a sunken chest, an eye far away, a dead machine, a flower. No signs or stones stand beside them (P, Dec 31). Never needed for the
     /// story and not part of the 100% number. If he owns the gun but left it on the rack, he gets it on loan while he is there.
     /// </summary>
     public partial class RealmLevel
     {
         enum Riddle { Honey, Rock, Sunken, Machine, Eye, Pad }
-        class Secret { public int i; public Riddle kind; public Gun gun; public bool level, side, told, wrong; public Vector3 stone, at, land; public float yaw, hp = 1f, t, note, off; public int state, step; public Transform root, thing, lit, extra; public Mark mark; public Material pic; public GameObject ringOn, ringOff; public Renderer glow; public bool awake; }
+        class Secret { public int i; public Riddle kind; public Gun gun; public bool level, side, told, wrong; public Vector3 stone, at, land; public float yaw, hp = 1f, t, note, off; public int state, step; public Transform root, thing, lit, extra; public Mark mark; public bool awake; public float Reach => kind == Riddle.Eye ? 22f : 9f; }
         readonly List<Secret> secrets = new List<Secret>(); const int Secrets = 12; const float HoneyHp = 10f, HoneyHeal = 3f;
         /// <summary>Which gun the shot that is hitting something came from.</summary>
         Gun hitGun = Gun.None;
@@ -46,12 +46,11 @@ namespace FlexNyx.Gameplay.Realm
             else { Vector3 q = best + turn * new Vector3(3.3f, 0f, 0.5f), q2 = best + turn * new Vector3(-3.3f, 0f, 0.5f); q = G(q.x, q.z); q2 = G(q2.x, q2.z); at = Mathf.Abs(q.y - best.y) <= Mathf.Abs(q2.y - best.y) ? q : q2; }
             In_(i, kind, gun, best, yaw, at).level = false; turn = Quaternion.Euler(0f, yaw, 0f); var f = best + turn * new Vector3(2.4f, 0f, -0.8f); secrets[secrets.Count - 1].land = kind == Riddle.Eye ? G(f.x, f.z) : at;
         }
-        Secret In_(int i, Riddle kind, Gun gun, Vector3 stone, float yaw, Vector3 at) { var s = new Secret { i = i, kind = kind, gun = gun, stone = stone, yaw = yaw, at = at, land = at, level = true, state = (save.gunFinds & 1 << i) != 0 ? 2 : 0 }; secrets.Add(s); return s; }
+        Secret In_(int i, Riddle kind, Gun gun, Vector3 stone, float yaw, Vector3 at) { if (kind != Riddle.Eye && kind != Riddle.Sunken) stone = at; var s = new Secret { i = i, kind = kind, gun = gun, stone = stone, yaw = yaw, at = at, land = at, level = true, state = (save.gunFinds & 1 << i) != 0 ? 2 : 0 }; secrets.Add(s); return s; }
 
         void Build_(Secret s)
         {
-            s.root = new GameObject("Gun secret " + s.i).transform; s.root.SetParent(transform, false); var st = new GameObject("Stone").transform; st.SetParent(s.root, false); st.SetPositionAndRotation(s.stone, Quaternion.Euler(0f, s.yaw, 0f)); Part("SecretStone", st, Vector3.zero, s.side ? 0.85f : 1.1f);
-            { float k = s.side ? 0.85f : 1.1f; Picture(s.gun, st, new Vector3(0f, 1.42f * k, -0.30f * k), 0f, 0.98f * k, out s.pic); s.ringOn = new GameObject("Ring awake"); s.ringOn.transform.SetParent(st, false); Part("StoneRingOn", s.ringOn.transform, Vector3.zero, k, glowMat); s.ringOff = new GameObject("Ring asleep"); s.ringOff.transform.SetParent(st, false); Part("StoneRingOff", s.ringOff.transform, Vector3.zero, k); s.glow = fx.Glow(st, StoneLight, 3.2f * k); s.glow.transform.localPosition = new Vector3(0f, 1.42f * k, -0.42f * k); }
+            s.root = new GameObject("Gun secret " + s.i).transform; s.root.SetParent(transform, false);
             s.thing = new GameObject("Thing").transform; s.thing.SetParent(s.root, false); s.thing.position = s.at; float face = s.kind == Riddle.Eye ? 0f : s.yaw; s.thing.rotation = Quaternion.Euler(0f, face, 0f);
             switch (s.kind)
             {
@@ -64,30 +63,21 @@ namespace FlexNyx.Gameplay.Realm
             }
             Awake_(s, true); if (s.state == 2) Closed(s); s.root.gameObject.SetActive(false);
         }
-        static readonly Color StoneLight = new Color(1f, 0.72f, 0.25f); const int StoneLesson = 10;
-        /// <summary>Does he own a gun that opens it? Then the ring glows; without one the stone sleeps.</summary>
+        /// <summary>Does he own a gun that opens it?</summary>
         bool Owns(Secret s) { for (int g = 1; g <= 9; g++) if (Knows_((Gun)g) && Fits(s, (Gun)g)) return true; return false; }
         void Awake_(Secret s, bool now)
         {
-            bool a = s.state == 0 && Owns(s); if (a == s.awake && !now) return; s.awake = a; s.ringOn.SetActive(a); s.ringOff.SetActive(!a); s.glow.enabled = a; if (s.state == 0) s.pic.color = a ? Color.white : new Color(0.34f, 0.38f, 0.46f); if (s.kind == Riddle.Eye) { s.lit.gameObject.SetActive(a); s.extra.gameObject.SetActive(!a); }
+            bool a = s.state == 0 && Owns(s); if (a == s.awake && !now) return; s.awake = a; if (s.kind == Riddle.Eye) { s.lit.gameObject.SetActive(a); s.extra.gameObject.SetActive(!a); }
         }
-        /// <summary>The stone itself is solid too: a flat box, turned with it.</summary>
-        void KeepOffStone(Secret s, bool foot)
-        {
-            if (!foot || sideOn) return; Vector3 o = walk.Position - s.stone; if (Mathf.Abs(o.y) > 2.4f) return; var turn = Quaternion.Euler(0f, s.yaw, 0f); Vector3 l = Quaternion.Inverse(turn) * o; const float X = 1.62f, Z = 0.92f; float px = X - Mathf.Abs(l.x), pz = Z - Mathf.Abs(l.z); if (px <= 0f || pz <= 0f) return;
-            if (px < pz) l.x = l.x < 0f ? -X : X; else l.z = l.z < 0f ? -Z : Z; Vector3 p = s.stone + turn * new Vector3(l.x, 0f, l.z); walk.Position = new Vector3(p.x, walk.Position.y, p.z);
-        }
-        /// <summary>Once for each stone he can open: the camera shows for two seconds what he has to shoot at.</summary>
+        /// <summary>The eye is far away: the first time he comes by with its gun, the camera shows it for two seconds.</summary>
         void LookAtRiddle(Secret s)
         {
-            if ((save.stoneLooks & 1 << s.i) != 0 || s.side || !Taught(StoneLesson) || teach != null || Talking || bot || trailAuto || !walk.OnGround) return; save.stoneLooks |= 1 << s.i; FlexNyx.Save.GameState.MarkDirty(); Vector3 to = s.mark.pos, d = to - (s.stone + Vector3.up * 1.6f); float far = d.magnitude; Vector3 flat = new Vector3(d.x, 0f, d.z).normalized;
+            if ((save.stoneLooks & 1 << s.i) != 0 || s.kind != Riddle.Eye || teach != null || Talking || bot || trailAuto || !walk.OnGround) return; save.stoneLooks |= 1 << s.i; FlexNyx.Save.GameState.MarkDirty(); Vector3 to = s.mark.pos, d = to - (s.stone + Vector3.up * 1.6f); float far = d.magnitude; Vector3 flat = new Vector3(d.x, 0f, d.z).normalized;
             Vector3 from = far > 20f ? s.stone + Vector3.up * 2.2f + d * 0.55f : to - Quaternion.Euler(0f, s.yaw, 0f) * Vector3.forward * 7f + Vector3.up * 1.8f; from.y = Mathf.Max(from.y, solids.Ground(from.x, from.z) + 1.2f); fx.Play("Chime", 0.7f); Glance(from, () => s.mark.pos, 2.2f, Hint(s));
         }
-        Secret stoneBy;
-        Vector2 StoneSpot() { if (stoneBy == null) return new Vector2(W * 0.5f, H * 0.42f); Vector3 v = cam.WorldToViewportPoint(stoneBy.stone + Vector3.up * 1.5f); return v.z > 0f && v.x > 0.08f && v.x < 0.92f && v.y > 0.3f && v.y < 0.85f ? new Vector2(v.x * W, (1f - v.y) * H) : new Vector2(W * 0.5f, H * 0.42f); }
         Material shiny; Material Shiny { get { if (shiny == null) shiny = new Material(still); return shiny; } }
-        /// <summary>A stone whose secret is found: the picture fades, and what hid it is gone.</summary>
-        void Closed(Secret s) { Awake_(s, false); s.pic.color = new Color(1f, 1f, 1f, 0.35f); if (s.kind == Riddle.Honey || s.kind == Riddle.Rock || s.kind == Riddle.Sunken) s.thing.gameObject.SetActive(false); }
+        /// <summary>Found: what hid it is gone.</summary>
+        void Closed(Secret s) { Awake_(s, false); if (s.kind == Riddle.Honey || s.kind == Riddle.Rock || s.kind == Riddle.Sunken) s.thing.gameObject.SetActive(false); }
 
         /// <summary>What the guns can hit. The side views throw their marks away when he goes in, so theirs are put back each time.</summary>
         void SecretMarks()
@@ -107,7 +97,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 if (s.kind == Riddle.Honey && hitGun != Gun.None) { s.hp = Mathf.Max(0.55f, s.hp - power / HoneyHp); fx.Play("Pop", 0.35f, 0.2f, 0.06f); fx.Burst(at, new Color(1f, 0.75f, 0.2f), 5, 2.4f, 0.22f, 0.3f); if (s.hp > 0.56f || s.wrong) return; }
                 else { fx.Play("Ting", 0.6f, 0.1f, 0.06f); fx.Burst(at - dir.normalized * 1.2f, new Color(0.8f, 0.82f, 0.86f), 6, 2.2f, 0.2f, 0.3f); }
-                if (s.wrong && tipT > 0f || Fits(s, arms.Current)) return; s.wrong = true; tip = s.kind == Riddle.Honey ? "The honey grows back. It needs a gun that shoots faster" : "Look at the picture on the stone: it needs that gun"; tipT = 4.5f; return;
+                if (s.wrong && tipT > 0f || Fits(s, arms.Current)) return; s.wrong = true; tip = s.kind == Riddle.Honey ? "The honey grows back. It needs a gun that shoots faster" : Needs(s); tipT = 4.5f; return;
             }
             switch (s.kind)
             {
@@ -130,11 +120,11 @@ namespace FlexNyx.Gameplay.Realm
 
         void StepSecrets(float dt)
         {
-            Vector3 me = Me; bool foot = mode == Mode.Walk, inLevel = place == Place.Trail || place == Place.Beach; Secret by = null; float byD = 9f;
+            Vector3 me = Me; bool foot = mode == Mode.Walk, inLevel = place == Place.Trail || place == Place.Beach; Secret by = null; float byD = 1f;
             foreach (var s in secrets)
             {
-                float d = Vector3.Distance(s.stone, me); bool on = d < 190f && s.level == inLevel && (inLevel || place == Place.Out); if (s.root.gameObject.activeSelf != on) s.root.gameObject.SetActive(on); if (!on) continue; if (d < byD && s.state < 2) { byD = d; by = s; } if (d < 25f && !s.level && (save.gunSeen & 1 << s.i) == 0) { save.gunSeen |= 1 << s.i; GameState.MarkDirty(); }
-                Awake_(s, false); if (d > 14f) s.told = false; if (s.awake) { s.glow.transform.rotation = cam.transform.rotation; LevelFx.SetGlow(s.glow, StoneLight * (0.2f + 0.08f * Mathf.Sin(s.t * 2.6f))); } KeepOffStone(s, foot); if (s.awake && d < 60f && Random.value < dt * 2.5f) fx.Mote(s.stone + Quaternion.Euler(0f, s.yaw, 0f) * new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(0.9f, 2.1f), -0.5f), Vector3.up * 0.4f, Gold, 0.22f, 0.9f); s.t += dt;
+                float d = Vector3.Distance(s.stone, me); bool on = d < 190f && s.level == inLevel && (inLevel || place == Place.Out); if (s.root.gameObject.activeSelf != on) s.root.gameObject.SetActive(on); if (!on) continue; if (d / s.Reach < byD && s.state < 2) { byD = d / s.Reach; by = s; } if (d < 25f && !s.level && (save.gunSeen & 1 << s.i) == 0) { save.gunSeen |= 1 << s.i; GameState.MarkDirty(); }
+                Awake_(s, false); if (d > s.Reach + 6f) s.told = false; s.t += dt;
                 switch (s.kind)
                 {
                     case Riddle.Honey: if (s.state != 0) break; s.hp = Mathf.Min(1f, s.hp + HoneyHeal / HoneyHp * dt); if (s.off > 0f) s.off -= dt; s.thing.localScale = Vector3.one * (0.55f + 0.45f * s.hp + (s.off > 0f ? 0.05f * Mathf.Sin(s.t * 90f) : 0f)); KeepOff(s, 1.35f, foot); break;
@@ -142,12 +132,12 @@ namespace FlexNyx.Gameplay.Realm
                     case Riddle.Machine: if (!s.side) KeepOff(s, 1.25f, foot); StepMachine(s, dt); break;
                     case Riddle.Sunken: StepSunken(s, dt); break;
                     case Riddle.Eye:
-                        if (s.state == 0) { s.thing.position = s.at + Vector3.up * Mathf.Sin(s.t * 1.1f) * 0.5f; s.mark.pos = s.thing.position; if (s.awake && d < 45f && Random.value < dt * 5f) fx.Mote(s.stone + Vector3.up * 1.6f, (s.at - s.stone).normalized * 9f, new Color(1f, 0.6f, 0.9f), 0.35f, 1.6f); }
+                        if (s.state == 0) { s.thing.position = s.at + Vector3.up * Mathf.Sin(s.t * 1.1f) * 0.5f; s.mark.pos = s.thing.position; }
                         else if (s.state == 1) { if (s.t < 1.6f) fx.Mote(Vector3.Lerp(s.at, s.land + Vector3.up, s.t / 1.6f), Vector3.zero, Gold, 1.1f, 0.6f); else if (s.t - dt < 1.6f || s.step == 0) { s.step = 1; fx.Play("Star", 1f); fx.Burst(s.land + Vector3.up, Gold, 50, 5f, 0.4f, 0.9f); Reveal(s); } } break;
                     case Riddle.Pad: StepPad_(s, dt); break;
                 }
             }
-            foreach (var s in secrets) s.mark.pull = Fits(s, arms.Current) && (s.stone - me).sqrMagnitude < 200f ? 25f : 0f; stoneBy = by; StepLoan(dt, by, foot); StepPads(dt, foot);
+            foreach (var s in secrets) s.mark.pull = Fits(s, arms.Current) && (s.stone - me).magnitude < s.Reach + 5f ? 25f : 0f; StepLoan(dt, by, foot); StepPads(dt, foot);
         }
         /// <summary>He can't walk through it.</summary>
         void KeepOff(Secret s, float r, bool foot) { if (!foot || sideOn) return; Vector3 o = walk.Position - s.at; if (Mathf.Abs(o.y) > 2.2f) return; o.y = 0f; float m = o.magnitude; if (m < r && m > 0.01f) { Vector3 p = walk.Position + o * ((r - m) / m); walk.Position = p; } }
@@ -195,18 +185,18 @@ namespace FlexNyx.Gameplay.Realm
         // ---------------------------------------------------------------- a gun on loan
 
         class Loan { public Secret s; public int slot, rounds, use; public Gun was, gun; public float done; } Loan loan; float loanRest; bool toldLoan, toldPad;
-        /// <summary>By a stone he gets the gun from the picture, if he owns it but doesn't have it with him. It goes back by itself, and shots cost nothing.</summary>
+        /// <summary>By one of them he gets the gun it needs, if he owns it but doesn't have it with him. It goes back by itself, and shots cost nothing.</summary>
         void StepLoan(float dt, Secret by, bool foot)
         {
             if (loanRest > 0f) loanRest -= dt;
             if (loan != null)
             {
-                if (arms.slot[loan.slot] != loan.gun) { loan = null; return; } arms.ammo[loan.slot] = Mathf.Max(arms.ammo[loan.slot], GunInfo.Of(loan.gun).load); float d = Vector3.Distance(loan.s.stone, Me); if (loan.s.state != 0) loan.done += dt; if (loan.s.state == 0 && d < 9f) LookAtRiddle(loan.s); if (loan.done > 1.4f || d > 45f || !loan.s.root.gameObject.activeSelf) EndLoan(); return;
+                if (arms.slot[loan.slot] != loan.gun) { loan = null; return; } arms.ammo[loan.slot] = Mathf.Max(arms.ammo[loan.slot], GunInfo.Of(loan.gun).load); float d = Vector3.Distance(loan.s.stone, Me); if (loan.s.state != 0) loan.done += dt; if (loan.s.state == 0 && d < loan.s.Reach) LookAtRiddle(loan.s); if (loan.done > 1.4f || d > 45f || !loan.s.root.gameObject.activeSelf) EndLoan(); return;
             }
             if (by == null || !foot || by.state != 0 || greys.all.Exists(g => g.Alive && (g.Chest - Me).sqrMagnitude < 256f) || Racing || !introDone) return; bool has = by.gun == Gun.Hornet ? arms.Holds(Gun.Hornet) || arms.Holds(Gun.Comet) || arms.Holds(Gun.GreyRifle) : arms.Holds(by.gun); if (Owns(by)) LookAtRiddle(by); if (glance > 0f) return; if (has && HasRounds(by)) { if (!by.told) { by.told = true; tip = Hint(by); tipT = 5f; for (int i = 0; i < 2; i++) if (!Fits(by, arms.Current) && Fits(by, arms.slot[i])) { arms.Use(i + 1); GunChanged(); } } return; }
-            Gun g = by.gun != Gun.Hornet || Knows_(Gun.Hornet) ? by.gun : Knows_(Gun.Comet) ? Gun.Comet : Knows_(Gun.GreyRifle) ? Gun.GreyRifle : by.gun; if (!Knows_(g)) { if (!by.told && Taught(StoneLesson) && teach == null && !Talking)
+            Gun g = by.gun != Gun.Hornet || Knows_(Gun.Hornet) ? by.gun : Knows_(Gun.Comet) ? Gun.Comet : Knows_(Gun.GreyRifle) ? Gun.GreyRifle : by.gun; if (!Knows_(g)) { if (!by.told && teach == null && !Talking)
             {
-                by.told = true; string need = $"This one needs the {(by.gun == Gun.Hornet ? "Hornet" : GunInfo.Of(by.gun).name)}"; bool her = NyxWithHim; tip = her ? need : need + ". " + Where(by.gun); tipT = 6f; if (her) Say("Nyx", Where(by.gun) + "."); } return; } if (loanRest > 0f || has) return;
+                by.told = true; string need = Needs(by); bool her = NyxWithHim; tip = her ? need : need + ". " + Where(by.gun); tipT = 6f; if (her) Say("Nyx", Where(by.gun) + "."); } return; } if (loanRest > 0f || has) return;
             int slot = arms.slot[0] == Gun.None ? 0 : arms.slot[1] == Gun.None ? 1 : arms.Using == 1 ? 1 : 0; loan = new Loan { s = by, slot = slot, was = arms.slot[slot], rounds = arms.ammo[slot], use = arms.Using, gun = g }; arms.slot[slot] = g; arms.ammo[slot] = GunInfo.Of(g).load; arms.Use(slot + 1); GunChanged(); fx.Play("Chime", 0.8f); fx.Burst(Me + Vector3.up, Gold, 20, 3f, 0.3f, 0.6f); by.told = true; if (!toldLoan && (toldLoan = true)) Toast($"{GunInfo.Of(g).name}, borrowed from the rack"); tip = Hint(by); tipT = 5f;
         }
         bool HasRounds(Secret s) { for (int i = 0; i < 2; i++) if (arms.slot[i] != Gun.None && Fits(s, arms.slot[i])) { if (arms.ammo[i] < 1) arms.ammo[i] = Mathf.Min(5, GunInfo.Of(arms.slot[i]).most); return true; } return false; }
@@ -214,6 +204,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             if (loan == null) return; var l = loan; loan = null; loanRest = 1.5f; if (arms.slot[l.slot] != l.gun) return; int now = arms.Using; arms.Use(0); arms.slot[l.slot] = l.was; arms.ammo[l.slot] = l.rounds; if (now != l.slot + 1) arms.Use(now); else if (l.use > 0 && arms.slot[l.use - 1] != Gun.None && arms.ammo[l.use - 1] > 0) arms.Use(l.use); GunChanged();
         }
+        static string Needs(Secret s) => $"This one needs the {(s.gun == Gun.Hornet ? "Hornet" : GunInfo.Of(s.gun).name)}";
         static string Hint(Secret s) => s.kind == Riddle.Honey ? "Honey that grows back. Hold FIRE on it" : s.kind == Riddle.Rock ? "A cracked rock. Blow it up!" : s.kind == Riddle.Sunken ? "Something is down there. Shoot a bubble at it" : s.kind == Riddle.Machine ? "A dead alien machine. Give it a jolt" : s.kind == Riddle.Eye ? "Something is watching from far away" : "Shoot a bubble at the flower";
         static string Where(Gun g) => g == Gun.Acorn ? "The owls in the Giant Tree have one" : g == Gun.Bubble ? "The big frog in the bog has one" : g == Gun.Storm ? "Make friends with the thunderbird" : g == Gun.GreyLance ? "The sniper in the tower has one" : g == Gun.Comet ? "One lies by the castle in the Jungle Canopy" : g == Gun.GreyBlaster ? "Beaten aliens drop these" : g == Gun.GreyRifle ? "The big aliens at the camps drop these" : "Nyx will bring you one";
 
