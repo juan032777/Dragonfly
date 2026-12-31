@@ -44,6 +44,9 @@ namespace FlexNyx.Gameplay
             c.subMeshCount = m.subMeshCount + 1; c.SetTriangles(ix, m.subMeshCount, false); c.bounds = m.bounds; lined[m] = c; done.Add(c); r.sharedMesh = c; return true;
         }
 
+        /// <summary>Somebody with bones and several materials (the Greys): the same line as Flex and Nyx.</summary>
+        public static void InkBody(Renderer r) { if (inked.ContainsKey(r) || !(r is SkinnedMeshRenderer)) return; var ms = r.sharedMaterials; inked[r] = ms; r.sharedMaterials = Dress(r, ms); }
+
         /// <summary>A line round everything solid under here, but not round plants, ground, water and sky.</summary>
         public static int InkAll(Transform root, string[] without)
         {

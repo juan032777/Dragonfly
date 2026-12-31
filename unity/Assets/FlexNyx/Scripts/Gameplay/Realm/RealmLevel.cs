@@ -40,14 +40,14 @@ namespace FlexNyx.Gameplay.Realm
             var sun = new GameObject("Sun").AddComponent<Light>(); sun.transform.SetParent(transform, false); RealmLight.Day(cam, sun); shine = new RealmShine(cam, transform, save.glow);
             MakeMaterials(); SetUpMothLook(); land.Build(transform, ground); BuildWaterAndSky(); BuildLandmarks();
             plants = new RealmPlants(); var single = new HashSet<string>(map.breaks) { "Moth" }; plants.Load(props, still, sway, bob, single);
-            SetUpBreakables(); SetUpMoths(); BuildLanterns(); BuildPlayer(); SetUpGreys(); SetUpBeasts(); SetUpGuns(); SetUpDrop(); SetUpHome(); SetUpLife(); SetUpFinds(); SetUpShip(); SetUpTalkers(); SetUpTime(); SetUpNight(); SetUpStorm(); SetUpMap(); SetUpCamps(); SetUpGiant(); SetUpTree(); SetUpBog(); SetUpWeapons(); SetUpOutfits(); SetUpFun(); SetUpExtras(); SetUpSurprises(); SetUpTrail(); SetUpBeach(); SetUpLevels(); SetUpTeach(); SetUpCracks(); SetUpSecrets(); SetUpBodies(); SetUpWild(); GameState.Saving += CountAll; GameState.CanAutosave = CalmNow;
+            SetUpBreakables(); SetUpMoths(); BuildLanterns(); BuildPlayer(); SetUpGreys(); SetUpBeasts(); SetUpGuns(); SetUpDrop(); SetUpHome(); SetUpLife(); SetUpFinds(); SetUpShip(); SetUpTalkers(); SetUpTime(); SetUpNight(); SetUpStorm(); SetUpMap(); SetUpCamps(); SetUpGiant(); SetUpTree(); SetUpBog(); SetUpWeapons(); SetUpOutfits(); SetUpFun(); SetUpExtras(); SetUpSurprises(); SetUpTrail(); SetUpBeach(); SetUpLevels(); SetUpTeach(); SetUpCracks(); SetUpSecrets(); SetUpBodies(); SetUpWild(); SetUpHouses(); GameState.Saving += CountAll; GameState.CanAutosave = CalmNow;
 
             sim = new HubFlight(tuning) { GroundHeight = (x, z) => solids.Floor(x, z, sim.Position.y + 0.6f) };
             walk = new RealmWalk(solids, land) { glide = Did(Big_.Glide) }; input = new RealmInput { UiScale = () => UiScale, RoleAt = RoleAt };
             SetHearts(); hearts = maxHearts; ApplySpeed(); diffOpen = !Difficulty.Picked;
             var l = save.lantern >= 0 && save.lantern < lanterns.Count ? lanterns[save.lantern] : null;
             if (l != null) StandAt(LanternSpot(l), Bearing(LanternSpot(l), Vector3.zero)); else StandAt(new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z), map.start.yaw); Shelter(walk.Position);
-            land.Update(camPos, true); fx.PlayMusic(RealmMusic); BuildHud(); OldScenes(); if (testKeys && PlayerPrefs.GetInt("RealmBot", 0) == 1) BotOn();
+            land.Update(camPos, true); if (l != null && save.runTime > 30f && !bot) IntoHouse(save.lantern); fx.PlayMusic(RealmMusic); BuildHud(); OldScenes(); if (testKeys && PlayerPrefs.GetInt("RealmBot", 0) == 1) BotOn();
         }
 
         /// <summary>Raise this when a new test version should start everyone from the beginning again.</summary>
@@ -288,6 +288,7 @@ namespace FlexNyx.Gameplay.Realm
         Vector3 WalkCameraWant() { Vector3 look = walk.Position + Vector3.up * 1.35f; return look - Quaternion.Euler(14f - 9f * KingView + camPitch, camYaw, 0f) * Vector3.forward * (mount != null ? 10.5f : 6.0f + 1.6f * KingView + 1.3f * turboView) + Vector3.up * (mount != null ? 2.2f : 0.5f); }
         void WalkCamera(float dt)
         {
+            if (place == Place.House) { HouseCamera(dt); return; }
             if (input.Looking) { camYaw += input.Look.x; camPitch = Mathf.Clamp(camPitch - input.Look.y, -28f, 42f); }
             else if (mode == Mode.Walk && Aiming && aimGrey != null) { float turn = Mathf.DeltaAngle(camYaw, Mathf.Atan2(aimDir.x, aimDir.z) * Mathf.Rad2Deg); if (Mathf.Abs(turn) > 9f) camYaw += Mathf.Clamp((turn - Mathf.Sign(turn) * 9f) * 2.6f, -110f, 110f) * dt; }     // keeps the alien he is shooting in the picture
             else if (place != Place.Trail && (place != Place.Beach || InTheCastle && (!tunnelOn || InTheDome) && !runOn) && mode == Mode.Walk && !Aiming && walk.Velocity.magnitude > 1f) { float turn = Mathf.DeltaAngle(camYaw, walk.Yaw); if (Mathf.Abs(turn) < 150f) camYaw += Mathf.Clamp(turn * 0.8f, -42f, 42f) * dt; }     // swings round behind him, slowly enough to see him turn

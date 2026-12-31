@@ -93,6 +93,12 @@ namespace FlexNyx.Gameplay.Realm
 
         public void Show(Item it, bool on) { it.gone = !on; it.list[it.index] = on ? it.shown : Matrix4x4.zero; }
 
+        /// <summary>Takes everything that grows inside this circle away for good (the floor of a house, the path to its door).</summary>
+        public void Clear(Vector2 at, float r)
+        {
+            foreach (var sq in squares) { if (sq.box.SqrDistance(new Vector3(at.x, sq.box.center.y, at.y)) > r * r) continue; foreach (var (k, near, far) in sq.sets) for (int i = 0; i < near.Count; i++) { var m = near[i]; if ((new Vector2(m.m03, m.m23) - at).sqrMagnitude > r * r) continue; near[i] = Matrix4x4.zero; if (far != null) far[i] = Matrix4x4.zero; } }
+        }
+
         /// <summary>who = the player: trees standing between them and the camera are left out.</summary>
         public void Draw(Camera cam, Vector3 who)
         {

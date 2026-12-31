@@ -16,7 +16,7 @@ namespace FlexNyx.Gameplay.Realm
         readonly List<Bolt> bolts = new List<Bolt>(); readonly List<Break> breaks = new List<Break>(); Material boltBlue, boltOrange;
         float sinceShot = 9f, tapT, fireHeldT, aimBlend; int nextHeart = 4;
         /// <summary>Where he is aiming while FIRE is in use, and the alien or crate there.</summary>
-        Vector3 aimDir = Vector3.forward; Grey aimGrey; Break aimBreak; bool Target => aimMark != null || aimShip || aimBird || aimGrey != null || aimBeast != null || aimBreak != null; bool Aiming => fireHeldT > 0f;
+        Vector3 aimDir = Vector3.forward; Grey aimGrey; Break aimBreak; bool Target => aimMark != null || aimShip || aimBird || aimGrey != null || aimBeast != null || aimBreak != null; bool Aiming => fireHeldT > 0f && place != Place.House;
 
         void SetUpBreakables()
         {

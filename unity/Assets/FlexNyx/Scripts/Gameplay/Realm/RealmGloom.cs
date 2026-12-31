@@ -119,7 +119,7 @@ namespace FlexNyx.Gameplay.Realm
             for (int i = 0; i < gm.finds.Count; i++)
             {
                 var f = gm.finds[i]; var v = findViews[i]; if (!v.gameObject.activeSelf) continue; Vector3 at = SW(f.x, f.h + 32f); if (f.shell >= 0) { v.rotation = Quaternion.Euler(12f * Mathf.Sin(Time.time * 1.7f), Time.time * 70f, 0f); } if (Mathf.Abs(f.x - SX) < 600f && Mathf.Repeat(Time.time + i, 0.35f) < dt) fx.Mote(at + Random.insideUnitSphere * 0.8f, Vector3.up * 0.5f, Gold, 0.3f, 1f); if ((walk.Position + Vector3.up - at).magnitude > 1.8f || sf.Carry > 0f) continue; v.gameObject.SetActive(false);
-                if (f.shell >= 0) FindShell(f.shell, at, (save.beach & ShellBit << f.shell) != 0); else { fx.Burst(at, Gold, 50, 6f, 0.4f, 1.1f); fx.Play("MothGold", 0.9f); if (f.moths > 0) { Moths(f.moths, at); Toast("Treasure!"); } if (f.heart) { if (hearts < maxHearts) Heal("A heart!"); else Moths(8, at); } }
+                if (f.shell >= 0) FindShell(f.shell, at, (save.beach & ShellBit << f.shell) != 0); else { fx.Burst(at, Gold, 50, 6f, 0.4f, 1.1f); fx.Play("Treasure", 1f); if (f.moths > 0) { Moths(f.moths, at); Toast("Treasure!"); } if (f.heart) { if (hearts < maxHearts) Heal("A heart!"); else Moths(8, at); } }
             }
         }
         void GloomWords()

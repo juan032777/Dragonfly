@@ -20,7 +20,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 var l = prizes[i]; float d = Vector3.Distance(l.pos + Vector3.up * 0.5f, me); if (l.open) { l.t += dt; l.lid.localRotation = Quaternion.Euler(105f * Mathf.SmoothStep(0f, 1f, l.t * 2.2f), 0f, 0f); if (l.t > 12f && d > 45f) { Destroy(l.view.gameObject); Destroy(l.beam.gameObject); prizes.RemoveAt(i); } continue; }
                 float eye = Vector3.Distance(l.pos, cam.transform.position), wide = Mathf.Max(0.6f, eye * 0.010f); bool on = eye < 700f; if (l.look.enabled != on) l.look.enabled = on; l.beam.localScale = new Vector3(wide, 70f, wide); l.look.sharedMaterial.SetFloat("_Power", Mathf.Lerp(0.3f, 0.75f, eye / 120f)); if (mode == Mode.Fly && d < 10f && toastT <= 0f && !Racing) Toast("Land to open the chest"); if (mode != Mode.Walk || d > 2.2f) continue;
-                l.open = true; l.beam.gameObject.SetActive(false); fx.Play("Crack", 0.7f); fx.Play("MothGold", 0.9f); fx.Play("LevelClear", 0.8f); soulFlash = 1.6f; fx.Burst(l.pos + Vector3.up, Gold, 80, 6f, 0.45f, 1.2f); nyxRig?.Face("Happy", 1.5f); l.got(); GameState.Save();
+                l.open = true; l.beam.gameObject.SetActive(false); fx.Play("Crack", 0.7f); fx.Play("Treasure", 1f); soulFlash = 1.6f; fx.Burst(l.pos + Vector3.up, Gold, 80, 6f, 0.45f, 1.2f); nyxRig?.Face("Happy", 1.5f); l.got(); GameState.Save();
             }
         }
 

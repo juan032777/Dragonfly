@@ -33,9 +33,10 @@ namespace FlexNyx.Gameplay.Realm
 
         Vector3 Muzzle(Grey g) => g.pos + Quaternion.Euler(0f, g.yaw, 0f) * new Vector3(0.1f, 1.18f, 0.95f);
 
+        void InkGrey(GreyView v) { if (!Toon.On || v.body == null) return; foreach (var r in v.body) Toon.InkBody(r); InkNew(v.root); }
         GreyView NewView(GreyKind kind)
         {
-            if (spare.TryGetValue(kind, out var s) && s.Count > 0) { var o = s.Pop(); o.root.gameObject.SetActive(true); return o; }
+            if (spare.TryGetValue(kind, out var s) && s.Count > 0) { var o = s.Pop(); o.root.gameObject.SetActive(true); InkGrey(o); return o; }
             var v = new GreyView { kind = kind, root = new GameObject("Grey " + kind).transform }; v.root.SetParent(transform, false); v.rig = CharacterRig.SpawnGrey(v.root, (int)kind, (kind == GreyKind.Scout ? 1.57f : kind == GreyKind.Trooper ? 1.6f : 1.64f) * GreyTall);
             if (v.rig != null)
             {
@@ -43,7 +44,7 @@ namespace FlexNyx.Gameplay.Realm
                 v.rig.Hold("Aim"); Transform Hold(string bone, string model) { var b = v.rig.Bone(bone); var p = guns != null ? guns.Get(model) : null; if (b == null || p == null) return null; var h = new GameObject(model).transform; var m = Instantiate(p, h); m.transform.localPosition = Vector3.zero; foreach (var r in m.GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; } h.SetPositionAndRotation(b.position, v.root.rotation); h.localScale = Vector3.one * 0.92f * GreyTall; h.SetParent(b, true); return h; }
                 v.gun = Hold("hand_n", kind == GreyKind.Trooper ? "GreyRifle" : "GreyBlaster"); if (kind == GreyKind.Shield) v.shield = Hold("hand_p", "GreyShield");
             }
-            v.glow = fx.Glow(v.root, Pink, 0.2f); Beam("Up", 0.8f, 14f, BeamGreen, out v.beam); v.beam.transform.SetParent(v.root, false); return v;
+            v.glow = fx.Glow(v.root, Pink, 0.2f); Beam("Up", 0.8f, 14f, BeamGreen, out v.beam); v.beam.transform.SetParent(v.root, false); InkGrey(v); return v;
         }
         // Test key Y: the three soldiers side by side, close up. Again = the next pose: standing, aiming, hit, beamed away, a pair of close-ups, gone.
         readonly List<GreyView> line = new List<GreyView>(); int pose; Vector3 lineAt; float lineYaw;

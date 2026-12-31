@@ -46,8 +46,8 @@ namespace FlexNyx.Gameplay.Realm
                     if ((int)(Time.time * 1.6f + c.i) != (int)((Time.time - dt) * 1.6f + c.i)) fx.Burst(c.pos + Vector3.up * Random.Range(0.5f, 1.6f) + Random.insideUnitSphere * 0.7f, Gold, 4, 1.2f, 0.32f, 0.9f); if (!c.told && toastT <= 0f && !Racing) { c.told = true; Toast("Something glitters nearby..."); fx.Play("Chime", 0.4f); nyxRig?.Face("Happy", 1f); }
                 }
                 if (mode == Mode.Fly && d < 9f && toastT <= 0f && !Racing) Toast("Land to open the chest"); if (mode != Mode.Walk || d > 2.1f) continue;
-                c.open = true; c.t = 0f; save.chests |= 1 << c.i; Fill(Charge.Hidden, "Found!", c.pos); int n = Count(save.chests); if (c.beam != null) c.beam.gameObject.SetActive(false); fx.Play("Crack", 0.7f); fx.Play("MothGold", 0.9f); fx.Burst(c.pos + Vector3.up, Gold, 60, 5f, 0.4f, 1.1f); nyxRig?.Face("Happy", 1.5f);
-                Moths(c.hidden ? 50 : 30, c.pos + Vector3.up * 1.2f); if (c.hidden) { save.golden++; soulFlash = 1.6f; Big("Golden heart!"); fx.Play("LevelClear", 0.8f); } else { Drop(PickKind.Heart, Gun.None, 0, c.pos + Vector3.up * 1.4f + c.view.rotation * new Vector3(1.3f, 0f, -1.2f)); Big("Treasure!"); fx.Play("Star", 0.8f); }
+                c.open = true; c.t = 0f; save.chests |= 1 << c.i; Fill(Charge.Hidden, "Found!", c.pos); int n = Count(save.chests); if (c.beam != null) c.beam.gameObject.SetActive(false); fx.Play("Crack", 0.7f); fx.Play("Treasure", 1f); fx.Burst(c.pos + Vector3.up, Gold, 60, 5f, 0.4f, 1.1f); nyxRig?.Face("Happy", 1.5f);
+                Moths(c.hidden ? 50 : 30, c.pos + Vector3.up * 1.2f); if (c.hidden) { save.golden++; soulFlash = 1.6f; Big("Golden heart!"); } else { Drop(PickKind.Heart, Gun.None, 0, c.pos + Vector3.up * 1.4f + c.view.rotation * new Vector3(1.3f, 0f, -1.2f)); Big("Treasure!"); }
                 GiveItem(c.i % 4); if (n == chests.Count) Toast(n == chests.Count ? "That was the last chest. You found them all!" : $"Chest {n} of {chests.Count}"); GameState.Save();
             }
         }

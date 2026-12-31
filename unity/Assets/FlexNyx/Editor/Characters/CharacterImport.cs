@@ -40,7 +40,7 @@ namespace FlexNyx.EditorTools
             mi.importLights = false;
             mi.importBlendShapes = false;
             mi.importVisibility = false;
-            { string file = Path.GetFileName(assetPath); mi.isReadable = file.StartsWith("Flex") || file.StartsWith("Nyx"); }      // the cartoon look adds an outline to their mesh (Toon.cs)
+            { string file = Path.GetFileName(assetPath); mi.isReadable = file.StartsWith("Flex") || file.StartsWith("Nyx") || file.StartsWith("Grey"); }      // the cartoon look adds an outline to their mesh (Toon.cs)
             mi.meshCompression = ModelImporterMeshCompression.Low;
             mi.optimizeMeshPolygons = true;
             mi.optimizeMeshVertices = true;

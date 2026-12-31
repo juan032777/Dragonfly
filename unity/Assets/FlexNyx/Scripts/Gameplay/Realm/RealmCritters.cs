@@ -74,7 +74,7 @@ namespace FlexNyx.Gameplay.Realm
 
         BeastView BeastLook(Critter k)
         {
-            if (spareBeasts.TryGetValue(k, out var s) && s.Count > 0) { var o = s.Pop(); o.root.gameObject.SetActive(true); return o; }
+            if (spareBeasts.TryGetValue(k, out var s) && s.Count > 0) { var o = s.Pop(); o.root.gameObject.SetActive(true); InkNew(o.root); return o; }
             var so = Sorts[(int)k]; var v = new BeastView { kind = k };
             if (k == Critter.HopOwl || k == Critter.BabyOwl || k == Critter.NightOwl) { v.owl = new OwletView(transform, k == Critter.HopOwl, fx); v.root = v.owl.root; }
             else
@@ -85,7 +85,7 @@ namespace FlexNyx.Gameplay.Realm
                 else if (k == Critter.Termite || k == Critter.Soldier) { var turn = new GameObject("turn").transform; turn.SetParent(v.body, false); turn.localRotation = Quaternion.Euler(0f, so.turn, 0f); v.chewer = new TermiteView(this, turn, k == Critter.Soldier, so.size); }
                 else { var p = PropSet.Load(so.set)?.Get(so.model); if (p != null) { var g = Instantiate(p, v.body); g.transform.localPosition = Vector3.zero; g.transform.localRotation = Quaternion.Euler(0f, so.turn, 0f) * p.transform.localRotation; g.transform.localScale = p.transform.localScale * so.size; foreach (var q in g.GetComponentsInChildren<Renderer>()) { q.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; q.receiveShadows = false; } } }
             }
-            v.glow = fx.Glow(transform, Pink, 0.2f); v.glow.enabled = false; return v;
+            v.glow = fx.Glow(transform, Pink, 0.2f); v.glow.enabled = false; InkNew(v.root); return v;
         }
         void Forget(Beast b) { b.view.root.gameObject.SetActive(false); if (b.view.body != null) b.view.body.localScale = Vector3.one; b.view.glow.enabled = false; if (!spareBeasts.TryGetValue(b.kind, out var s)) spareBeasts[b.kind] = s = new Stack<BeastView>(); s.Push(b.view); beasts.Remove(b); }
         Beast AddBeast(Critter k, Vector3 at, Nest n) { var b = new Beast { kind = k, pos = at, home = at, nest = n, hp = Sorts[(int)k].hp, yaw = Random.Range(0f, 360f), side = Random.value < 0.5f ? -1f : 1f, wait = Random.Range(0.8f, 2.4f), view = BeastLook(k), life = 22f }; beasts.Add(b); return b; }

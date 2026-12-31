@@ -146,9 +146,12 @@ namespace FlexNyx.Gameplay.Realm
         void WaveNote() { Debug.Log($"[Tour] wave {waveX:0} {waveP} hearts {hearts} half {halfGone} state {waveS} film {(film != null ? film.id + " " + film.t.ToString("0.0") : "none")} shark {string.Join(" ", sharks.ConvertAll(q => q.t < 0f || q.gone ? "-" : (q.at - Me).ToString("0")))}"); }
         void ShaftAt(float x) { if (place != Place.Beach) EnterBeach(true, 17); film = null; glance = 0f; if (!shaftOn) StartShaft(false); shaftX = x; ResetHall(); }
         void SunsetNow() { WaveAt(RideEnd - 2f); }
+        /// <summary>How long a frame takes here, over two seconds, without waiting for the screen.</summary>
+        int meterN; float meterT = -1f; string meterName; void Meter(string name) { meterName = name; meterT = 0f; meterN = 0; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }
+        void StepMeter() { if (meterT < 0f) return; meterT += Time.unscaledDeltaTime; meterN++; if (meterT < 2f) return; Debug.Log($"[Meter] {meterName}: {1000f * meterT / meterN:0.00} ms"); meterT = -1f; }
         void StepTour(float dt)
         {
-            var kb = UnityEngine.InputSystem.Keyboard.current; if (kb != null && kb.f6Key.wasPressedThisFrame && File.Exists("Builds/shots/tour.txt")) { trip = File.ReadAllLines("Builds/shots/tour.txt"); tripAt = 0; tripWait = 0.2f; Debug.Log("[Tour] on"); }
+            StepMeter(); var kb = UnityEngine.InputSystem.Keyboard.current; if (kb != null && kb.f6Key.wasPressedThisFrame && File.Exists("Builds/shots/tour.txt")) { trip = File.ReadAllLines("Builds/shots/tour.txt"); tripAt = 0; tripWait = 0.2f; Debug.Log("[Tour] on"); }
             if (trip == null) return; float real = Time.unscaledDeltaTime; if (tripStickT > 0f) tripStickT -= real; if (tripFire > 0f) tripFire -= real; if (tripHold > 0f) tripHold -= real; if (tripItem > 0f) tripItem -= real; input.Drive(tripStickT > 0f ? tripStick : Vector2.zero, Vector2.zero, tripFire > 0f, tripHold > 0f, tripJump, tripAct, false); input.DriveItem(tripItem > 0f); tripJump = tripAct = false;
             tripWait -= real; int most = 0; while (trip != null && tripWait <= 0f && most++ < 20)
             {
