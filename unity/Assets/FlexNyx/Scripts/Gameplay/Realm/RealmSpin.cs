@@ -40,7 +40,7 @@ namespace FlexNyx.Gameplay.Realm
 
         // ---------------------------------------------------------------- hers for good
 
-        const int SpinMove = 1, SpinTold = 2; float spinShow; bool HasSpin => (GameState.Data.moves & SpinMove) != 0; bool FreeSpins => HasSpin && waveS != Wave_.Fly && !shaftOn && ride == null && !BirdHas && goldT < 0f;
+        const int SpinMove = 1, SpinTold = 2; float spinShow; bool HasSpin => (GameState.Data.moves & SpinMove) != 0; bool FreeSpins => HasSpin && waveS != Wave_.Fly && !shaftOn && !riverOn && ride == null && !BirdHas && goldT < 0f;
         /// <summary>Every frame. Ends the roll when he is off her back, sends shots back, and tells him once that she has learned it.</summary>
         void StepSpinMove(float dt)
         {

@@ -13,8 +13,10 @@ namespace FlexNyx.Gameplay.Movies
     public partial class MoviePlayer : MonoBehaviour
     {
         public static int Layer;
-        /// <summary>The movies of each story, in order. "run" is played by the player.</summary>
-        static readonly Dictionary<string, string[]> Stories = new Dictionary<string, string[]> { { "intro", new[] { "01_the_ambush", "02_the_lullaby", "03_the_alien_ship", "run", "05_goodbye_bolt", "06_the_fall", "07_the_spark", "08_the_voice_in_the_water", "09_half_a_song" } }, { "before_e7", new[] { "owl_before" } }, { "after_e7", new[] { "owl_after" } }, { "owls", new[] { "owl_before", "owl_after" } } };
+        /// <summary>For the test tour: begin with this film, this many seconds before its end.</summary>
+        public static int StartAt; public static float Before;
+        /// <summary>The movies of each story, in order. "run" is played by the player; the opening goes without it since Dec 31 (P), World 3 will use it.</summary>
+        static readonly Dictionary<string, string[]> Stories = new Dictionary<string, string[]> { { "intro", new[] { "01_the_ambush", "02_the_lullaby", "03_the_alien_ship", "05_goodbye_bolt", "06_the_fall", "07_the_spark", "08_the_voice_in_the_water", "09_half_a_song" } }, { "before_e7", new[] { "owl_before" } }, { "after_e7", new[] { "owl_after" } }, { "owls", new[] { "owl_before", "owl_after" } } };
         public static bool Plays(string story) => story != null && Stories.ContainsKey(story);
 
         string[] list; int now = -1; System.Action finished; MovieData d; float t; bool playing, over; Camera cam, screen; Material solid, skyMat, fxMat, fireMat, orbMat, postMat, picMat; Mesh quad, tri; Shader solidShader; AudioSource sound; Transform stage;
@@ -65,10 +67,10 @@ namespace FlexNyx.Gameplay.Movies
 #if UNITY_EDITOR
             string todo = "Builds/shots/movie.txt"; if (System.IO.File.Exists(todo)) { yield return Pictures(System.IO.File.ReadAllLines(todo)); yield break; }
 #endif
-            for (int i = 0; i < list.Length && !skipAll; i++)
+            for (int i = StartAt; i < list.Length && !skipAll; i++)
             {
                 now = i; if (list[i] == "run") { yield return RunGame(); continue; }
-                yield return Load(list[i]); StartCoroutine(Ahead(i + 1)); Open(list[i]); while (playing) yield return null;
+                yield return Load(list[i]); StartCoroutine(Ahead(i + 1)); Open(list[i]); if (Before > 0f && d != null) { t = Mathf.Max(0f, d.end - Before); if (sound.clip != null) sound.time = Mathf.Min(t, sound.clip.length - 0.1f); Before = 0f; StartAt = 0; } while (playing) yield return null;
             }
             if (!skipAll && !jumped && !overlay && list[0].StartsWith("01")) { PlayerPrefs.SetInt(StorySeen, 1); PlayerPrefs.Save(); } if (!skipAll && !jumped) { PlayerPrefs.SetInt("Seen:" + list[0], 1); PlayerPrefs.Save(); } over = true; black = overlay && jumped ? 0f : 1f; if (sound != null) sound.Stop(); yield return null; finished?.Invoke();
         }

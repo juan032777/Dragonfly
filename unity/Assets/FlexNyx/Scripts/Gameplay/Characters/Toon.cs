@@ -14,7 +14,7 @@ namespace FlexNyx.Gameplay
         // painted on the face, thin trims and see-through things: no line of their own
         static readonly string[] NoLine = { "white", "iris", "pupil", "eyeo", "lip", "skinsh", "ink", "gem", "glow", "water", "wing", "vein", "gold", "tongue", "mark", "beetle" };
         /// <summary>No line of their own: plants, ground, water, sky.</summary>
-        public static readonly string[] Bare = { "=Sand", "Palm", "Jungle", "Bush", "Leaf", "Grass", "Fern", "=Sea", "=Water", "=Sky", "Land", "Door light", "Moth", "Shells", "CastleNear", "CastleCrack", "CrabCave", "CrabTide", "ShellGroove", "SeaFloor", "SeaStorm", "SeaKelp", "Leviathan", "Siren", "GlassCrack", "Lamps", "Cracks in the door", "Dark way", "Water", "Into the cave" };
+        public static readonly string[] Bare = { "=Sand", "Palm", "Jungle", "Bush", "Leaf", "Grass", "Fern", "=Sea", "=Water", "=Sky", "Land", "Door light", "Moth", "Shells", "CastleNear", "CastleCrack", "CrabCave", "CrabTide", "ShellGroove", "SeaFloor", "SeaStorm", "SeaKelp", "Leviathan", "Siren", "GlassCrack", "Lamps", "Cracks in the door", "Dark way", "Water", "Into the cave", "BogTree", "ReedWall", "BogLily", "Lines on the water", "River", "Foam line", "Deep water", "Hill", "Calm sea" };
         // 0 Flex and Nyx, 1 big things, 2 small things: the smaller, the finer (P, Dec 31: much thinner, and thinner still on small or far away things)
         static Material Ink(int k) { ref Material m = ref inks[k]; if (m == null) { m = new Material(Resources.Load<Shader>("Realm/RealmInk")) { name = "Line " + k }; m.SetFloat("_ByNormal", k > 0 ? 1f : 0f); m.SetFloat("_Side", k > 0 ? 0f : 1f); m.SetFloat("_Wide", k == 0 ? 0.00075f : k == 1 ? 0.0008f : 0.0005f); } return m; }
 

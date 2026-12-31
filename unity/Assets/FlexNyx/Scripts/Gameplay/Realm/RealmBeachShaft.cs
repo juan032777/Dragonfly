@@ -26,7 +26,7 @@ namespace FlexNyx.Gameplay.Realm
 
         // ----------------------------------------------------------------
 
-        bool shaftOn, shaftHalf, narrow, forkIn; float shaftX, shaftT, shaftNote; Vector2 shaftP, shaftV; Transform shaftRoot, eveningRoot, shaftSky, shaftFork; readonly Transform[] shaftPieces = new Transform[6]; class Stone_Fall { public float x, y, z, now, t = -1f; public bool gone, loose; public Transform view; public Renderer glow; public Mark mark; } readonly List<Stone_Fall> shaftStones = new List<Stone_Fall>(); class Shaft_Shroom { public float x; public Transform view; public Renderer glow; public Lamp lamp; public bool lit; } readonly List<Shaft_Shroom> shaftShrooms = new List<Shaft_Shroom>();
+        bool shaftOn, shaftHalf, narrow, forkIn; float shaftX, shaftT, shaftNote; Vector2 shaftP, shaftV; Transform shaftRoot, eveningSea, eveningRoot, shaftSky, shaftFork; readonly Transform[] shaftPieces = new Transform[6]; class Stone_Fall { public float x, y, z, now, t = -1f; public bool gone, loose; public Transform view; public Renderer glow; public Mark mark; } readonly List<Stone_Fall> shaftStones = new List<Stone_Fall>(); class Shaft_Shroom { public float x; public Transform view; public Renderer glow; public Lamp lamp; public bool lit; } readonly List<Shaft_Shroom> shaftShrooms = new List<Shaft_Shroom>();
         static Vector3 XP(float x, float y, float z) => BeachRoute.O + new Vector3(-240f + x, 60f + y, 5200f + z); static Vector3 EP(float x, float y, float z) => BeachRoute.O + new Vector3(x, 70f + y, 7000f + z);
 
         void BuildShaft()
@@ -38,7 +38,7 @@ namespace FlexNyx.Gameplay.Realm
             // Outside: the mushroom hill in the evening, the sea far below.
             eveningRoot = new GameObject("Evening over the mushroom hill").transform; eveningRoot.SetParent(beachRoot.transform, false); Transform E(string n, Vector3 at, Quaternion q, float size, Material m) { var t = Spawn(n, at, q, size, m).transform; t.SetParent(eveningRoot, true); return t; } E("MushHill", EP(0f, 0f, 0f), Quaternion.identity, 1f, rockMat); var r = new System.Random(9); for (int i = 0; i < 34; i++) { float a = i * 2.4f, d = 9f + 2.1f * i, v = Mathf.Pow((d - 5f) / 95f, 1f / 1.4f); E(i % 7 == 3 ? "MushBounce" : "MushSinger", EP(Mathf.Cos(a) * d, -34f * Mathf.Pow(v, 1.25f) - 2.2f, Mathf.Sin(a) * d), Quaternion.Euler(0f, i * 50f, 0f), (i % 7 == 3 ? 1.6f : 0.9f) + 0.9f * (float)r.NextDouble(), mushOn); }
             for (int i = 0; i < 12; i++) { float a = i * 2.4f + 1f, d = 12f + 5f * i; var g = fx.Glow(eveningRoot, (i % 2 == 0 ? new Color(0.25f, 0.8f, 0.9f) : new Color(0.9f, 0.4f, 0.8f)) * 0.35f, 16f); g.transform.SetPositionAndRotation(EP(Mathf.Cos(a) * d, -0.25f * d, Mathf.Sin(a) * d), Quaternion.Euler(0f, 0f, 0f)); eveningGlow.Add(g); }
-            { var w = new Stone_(77); float[] rs = { 60f, 110f, 180f, 300f, 520f, 900f, 1400f }; Vector3 P(int i, int j) { float a = i / 40f * 6.2832f + j * 0.05f; return new Vector3(Mathf.Cos(a) * rs[j], 0.8f * Mathf.Sin(i * 2.1f + j), Mathf.Sin(a) * rs[j]); } for (int j = 0; j + 1 < rs.Length; j++) for (int i = 0; i < 40; i++) w.Quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), Vector3.up, () => w.R() < 0.6f ? 0 : 9); var p = Piece("Evening sea", w.Bake("Evening sea"), rockMat); p.SetParent(eveningRoot, false); p.position = EP(0f, -36f, 0f); }
+            // The sea down there is laid out when the film starts (FilmEvening): then the sun stands where it will be.
             shaftRoot.gameObject.SetActive(false); eveningRoot.gameObject.SetActive(false);
         }
         readonly List<Renderer> eveningGlow = new List<Renderer>();
@@ -86,7 +86,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void FilmEvening()
         {
-            EndJar(); Hush(); LeaveShaft(); glowLook = 2; eveningRoot.gameObject.SetActive(true); sky.gameObject.SetActive(true); fx.StopMusic(2f); int say = 0; glance = glanceLong = 14f; glanceWords = ""; glanceThen = null; shadow.gameObject.SetActive(false); cam.farClipPlane = 1500f; const float Long = 12.4f, Dive = 9.6f; bool pop = false, seen = false;
+            EndJar(); Hush(); LeaveShaft(); glowLook = 2; eveningRoot.gameObject.SetActive(true); if (eveningSea == null) { RealmLight.Clock(DuskAt); RealmLight.Mood(cam, 0f); eveningSea = CalmSea(eveningRoot, EP(0f, -36f, 0f), 128f); } sky.gameObject.SetActive(true); fx.StopMusic(2f); int say = 0; glance = glanceLong = 14f; glanceWords = ""; glanceThen = null; shadow.gameObject.SetActive(false); cam.farClipPlane = 1500f; const float Long = 12.4f, Dive = 9.6f; bool pop = false, seen = false;
             film = new Film { time = Long, end = () => { filmFlash = 0f; eveningRoot.gameObject.SetActive(false); StartFlight(false); }, step = (t, dt) =>
             {
                 RealmLight.Clock(1128f); RealmLight.Mood(cam, 0f); RealmLight.Fog(70f, 620f); Shader.SetGlobalVector("_RealmOut", Vector4.zero); LevelLooks.Pulse(1f + 0.3f * Mathf.Sin(t * 3f)); filmFlash = 1f - S(0f, 0.7f, t); foreach (var g in eveningGlow) g.transform.rotation = cam.transform.rotation;

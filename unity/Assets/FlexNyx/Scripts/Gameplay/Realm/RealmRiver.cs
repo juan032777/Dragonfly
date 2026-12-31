@@ -1,0 +1,158 @@
+using System.Collections.Generic;
+using FlexNyx.Gameplay.Hub;
+using FlexNyx.Save;
+using UnityEngine;
+
+namespace FlexNyx.Gameplay.Realm
+{
+    /// <summary>
+    /// Level 3, only the river flight so far (top of claude/level-3-plan.md): River Rapids from the original game, from the bog down to the sea, with our Flex on Nyx, in the evening light.
+    /// Rocks to fly round, logs to fly over, giant roots to fly under, fish that leap across, waterfall gates with one gap. The ring shows the safe way. Playable from a test button; ends through the rock arch.
+    /// Its own place: x = to the right of the river's middle, y = above the water, z = along the river. The river runs towards the setting sun.
+    /// </summary>
+    public partial class RealmLevel
+    {
+        // ---------------------------------------------------------------- how it feels: change these
+
+        /// <summary>Metres per second at the start and at the end; sideways, up and down; how quickly she answers.</summary>
+        const float RiverSlow = 17f, RiverQuick = 20.8f, RiverSide = 11f, RiverUp = 9f, RiverAnswer = 55f;
+        /// <summary>How far from the middle and how high she can fly.</summary>
+        const float RiverRoom = 7.6f, RiverLow = 1.0f, RiverHigh = 9.6f;
+        /// <summary>Along the river (metres): the first thing, logs and roots from here, the save point, fish from here, the gates, the arch at the end.</summary>
+        const float RvFirst = 70f, RvLogs = 420f, RvMid = 845f, RvFish = 890f, RvGates = 1290f, RvArch = 1735f;
+        /// <summary>Metres from one thing to the next: rocks, logs and roots, fish, gates. On easy a little more room.</summary>
+        static float RvRoom(float z) => (z < RvLogs ? 33f : z < RvMid ? 32f : z < RvGates ? 29f : 47f) * Difficulty.Of(1.12f, 1f, 0.94f);
+        /// <summary>A fish: seconds in the air before it is over the middle, how high it leaps, how near it hits; shots until it dives.</summary>
+        const float RingSize = 0.42f, FishSoon = 1.95f, FishHigh = 5.2f, FishHits = 1.55f;
+
+        // ----------------------------------------------------------------
+
+        enum Rv { Rock, Log, Root, Fish, Gate } class RvThing { public Rv kind; public float z, x, r, high; public int dir; public bool done, out_; public Transform view; public Mark mark; public Vector3 at; } class RvRing { public float z, x, y; public bool got; public Transform view; } class RvView { public float z; public Transform t; }
+        static readonly Vector3 RiverO = new Vector3(3000f, 900f, 0f); static Vector3 RV(float x, float y, float z) => RiverO + new Vector3(-(RvBend(z) + x), y, -z); static float RvBend(float z) => 7.5f * Mathf.Sin(z * 0.030f) * Mathf.Clamp01(z / 60f) + 5f * Mathf.Sin(z * 0.0105f);
+        GameObject riverRoot; Material riverMat, riverFlat; readonly List<RvThing> rvThings = new List<RvThing>(); readonly List<RvRing> rvRings = new List<RvRing>(); readonly List<RvView> rvViews = new List<RvView>(); bool riverOn, riverHalf; float rvZ, rvT, rvSound; Vector2 rvP, rvV; int rvTold;
+        static readonly string[] RvColours = { "6fb457", "e2c88f", "eafcff", "3fb2d6", "2f9cc9", "d6f6ff", "8fbf9c", "5da04a", "ffd2a0" }; static Vector2 RvUv(int c) => new Vector2((c + 0.5f) / 16f, 0.25f);
+
+        /// <summary>A strip along the river between two edges, in one colour.</summary>
+        Transform RvStrip(string name, System.Func<float, float> left, System.Func<float, float> right, float y, float z0, float z1, float step, int colour)
+        {
+            int n = Mathf.CeilToInt((z1 - z0) / step); var v = new Vector3[(n + 1) * 2]; var nr = new Vector3[v.Length]; var uv = new Vector2[v.Length]; var t = new int[n * 6]; for (int i = 0; i <= n; i++) { float z = Mathf.Min(z1, z0 + i * step); v[i * 2] = RV(left(z), y, z) - RiverO; v[i * 2 + 1] = RV(right(z), y, z) - RiverO; for (int k = 0; k < 2; k++) { nr[i * 2 + k] = Vector3.up; uv[i * 2 + k] = RvUv(colour); } if (i == n) break; int q = i * 6, a = i * 2; t[q] = a; t[q + 1] = a + 2; t[q + 2] = a + 1; t[q + 3] = a + 1; t[q + 4] = a + 2; t[q + 5] = a + 3; }
+            var m = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; m.vertices = v; m.normals = nr; m.uv = uv; m.triangles = t; m.RecalculateBounds(); var p = Piece(name, m, riverFlat); p.SetParent(riverRoot.transform, false); p.position = RiverO; return p;
+        }
+
+        /// <summary>The clean flat colours: for the river and for the evening sea at the end of level 2's cave.</summary>
+        void RiverColours()
+        {
+            if (riverFlat != null) return; riverMat = new Material(Resources.Load<Shader>("Realm/RealmSuit")); riverMat.SetTexture("_BaseMap", Raw("RapidsPalette", 64, 2, TextureFormat.RGBA32)); riverMat.SetFloat("_Shine", 0.1f); riverMat.SetFloat("_Lift", 0.08f);
+            var pic = new Texture2D(16, 2, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "River colours" }; for (int i = 0; i < 16; i++) { ColorUtility.TryParseHtmlString("#" + RvColours[Mathf.Min(i, RvColours.Length - 1)], out var c); pic.SetPixel(i, 0, c); pic.SetPixel(i, 1, i == 5 || i == 2 || i == 8 ? c * 0.35f : Color.black); } pic.Apply(false); riverFlat = new Material(riverMat); riverFlat.SetTexture("_BaseMap", pic); riverFlat.SetFloat("_Shine", 0f); riverFlat.SetFloat("_Lift", 0f);
+        }
+        /// <summary>The sea seen from above in the evening (the planning chat's note, Dec 31): one calm deep blue sheet, one lighter blue round the shore with a clean curved edge, a few thin pale lines, the sun's shine as one long strip.</summary>
+        Transform CalmSea(Transform parent, Vector3 at, float shore)
+        {
+            RiverColours(); var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>(); void Disc(System.Func<float, float> r, float y, int c) { int k = v.Count; const int N = 96; v.Add(new Vector3(0f, y, 0f)); uv.Add(RvUv(c)); for (int i = 0; i <= N; i++) { float a = i * 6.28318f / N; v.Add(new Vector3(Mathf.Cos(a) * r(a), y, Mathf.Sin(a) * r(a))); uv.Add(RvUv(c)); if (i < N) t.AddRange(new[] { k, k + i + 2, k + i + 1 }); } }
+            void Line(float x, float z, float l, float w, float turn, float y, int c) { int k = v.Count; Vector3 a = new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn)), b = new Vector3(-a.z, 0f, a.x), m = new Vector3(x, y, z); v.Add(m - a * l); v.Add(m + b * w); v.Add(m + a * l); v.Add(m - b * w); for (int i = 0; i < 4; i++) uv.Add(RvUv(c)); t.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 }); }
+            Disc(a => 1450f, 0f, 4); Disc(a => shore * (1f + 0.10f * Mathf.Sin(a * 3f + 0.6f) + 0.05f * Mathf.Sin(a * 5f)), 0.7f, 3); var r_ = new System.Random(5); for (int i = 0; i < 90; i++) { float a = 6.28318f * (float)r_.NextDouble(), d = shore * 1.25f + 420f * Mathf.Pow((float)r_.NextDouble(), 1.4f); Line(Mathf.Cos(a) * d, Mathf.Sin(a) * d, 5f + 9f * (float)r_.NextDouble(), 0.35f, 0.5f * Mathf.Sin(i), 1.2f, 5); }
+            Vector3 sun = Shader.GetGlobalVector("_RealmDisc"); sun.y = 0f; if (sun.sqrMagnitude > 0.01f) { float face = Mathf.Atan2(sun.z, sun.x); for (int i = 0; i < 16; i++) { float d = shore * 1.2f + i * i * 4.2f + i * 14f; Line(Mathf.Cos(face) * d, Mathf.Sin(face) * d, 9f + 1.9f * i + 5f * Mathf.Sin(i * 2.3f), 2.2f + 0.7f * i, face + 1.5708f, 1.4f, 8); } }
+            var q = new Mesh { name = "Calm sea" }; q.SetVertices(v); q.SetUVs(0, uv); var n = new Vector3[v.Count]; for (int i = 0; i < n.Length; i++) n[i] = Vector3.up; q.normals = n; q.SetTriangles(t, 0); q.RecalculateBounds(); var p = Piece("Calm sea", q, riverFlat); p.SetParent(parent, false); p.position = at; return p;
+        }
+
+        void BuildRiver()
+        {
+            riverRoot = new GameObject("Level 3: the river"); riverRoot.transform.SetParent(transform, false); RiverColours();
+            const float A = -60f, E = RvArch + 14f, Far = RvArch + 900f; float W(float z) => 11f + 1.2f * Mathf.Sin(z * 0.21f); System.Func<float, float> L(float more) => z => -W(z) - more; System.Func<float, float> R(float more) => z => W(z + 9f) + more;
+            RvStrip("Grass", z => -420f, z => 420f, -0.60f, A, E, 12f, 0); RvStrip("Sand", L(3.4f), R(3.4f), -0.30f, A, E, 3f, 1); RvStrip("Foam line", L(0.7f), R(0.7f), -0.16f, A, E, 3f, 2); RvStrip("River", L(0f), R(0f), -0.06f, A, E, 3f, 3); RvStrip("Deep water", z => -W(z) * 0.62f + 0.8f * Mathf.Sin(z * 0.3f), z => W(z) * 0.55f + 0.8f * Mathf.Sin(z * 0.4f), 0f, A, E, 3f, 4);
+            RvStrip("Beach at the end", z => -420f, z => 420f, -0.34f, E - 4f, E + 9f, 4f, 1); RvStrip("Foam at the end", z => -430f, z => 430f, -0.20f, E + 7f, E + 11f, 4f, 2); RvStrip("The sea", z => -900f, z => 900f, -0.10f, E + 9f, Far, 60f, 4);
+            var rnd = new System.Random(8); float Rnd(float a, float b) => a + (b - a) * (float)rnd.NextDouble();
+            // Thin pale lines on the water: they show how quick it goes.
+            { var v = new List<Vector3>(); var t = new List<int>(); for (float z = 6f; z < E; z += 5.5f) { float x = Rnd(-8.5f, 8.5f), l = Rnd(1.5f, 4f); int k = v.Count; v.Add(RV(x - 0.09f, 0.05f, z) - RiverO); v.Add(RV(x, 0.05f, z + l * 0.5f) - RiverO); v.Add(RV(x + 0.09f, 0.05f, z) - RiverO); v.Add(RV(x, 0.05f, z - l * 0.5f) - RiverO); t.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 }); } for (int i = 0; i < 260; i++) { float z = E + 20f + 500f * (float)rnd.NextDouble(), x = Rnd(-130f, 130f), l = Rnd(4f, 12f); int k = v.Count; v.Add(new Vector3(-x - l, 0.02f, -z)); v.Add(new Vector3(-x, 0.02f, -z - 0.35f)); v.Add(new Vector3(-x + l, 0.02f, -z)); v.Add(new Vector3(-x, 0.02f, -z + 0.35f)); t.AddRange(new[] { k, k + 2, k + 1, k, k + 3, k + 2, k, k + 1, k + 2, k, k + 2, k + 3 }); } var m = new Mesh { name = "Lines on the water" }; m.SetVertices(v); var n = new Vector3[v.Count]; var uv = new Vector2[v.Count]; for (int i = 0; i < n.Length; i++) { n[i] = Vector3.up; uv[i] = RvUv(5); } m.normals = n; m.uv = uv; m.SetTriangles(t, 0); m.RecalculateBounds(); var p = Piece("Lines on the water", m, riverFlat); p.SetParent(riverRoot.transform, false); p.position = RiverO; }
+            // Soft hills far away.
+            for (int i = 0; i < 26; i++) { float z = -40f + i * 80f, s = i % 2 == 0 ? 1f : -1f, x = s * Rnd(230f, 330f), r = Rnd(60f, 105f); Hill(z, x, r); } void Hill(float z, float x, float r) { const int A_ = 14, B_ = 5; var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>(); for (int j = 0; j <= B_; j++) for (int i = 0; i <= A_; i++) { float a = i * 6.2832f / A_, b = j * 1.5708f / B_; var d = new Vector3(Mathf.Cos(a) * Mathf.Cos(b), Mathf.Sin(b), Mathf.Sin(a) * Mathf.Cos(b)); v.Add(new Vector3(d.x * r, d.y * r * 0.42f, d.z * r)); n.Add(d); uv.Add(RvUv(6)); if (j < B_ && i < A_) { int k = j * (A_ + 1) + i; t.AddRange(new[] { k, k + A_ + 1, k + 1, k + 1, k + A_ + 1, k + A_ + 2 }); } } var m = new Mesh { name = "Hill" }; m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateBounds(); var p = Piece("Hill", m, riverFlat); p.SetParent(riverRoot.transform, false); p.position = RV(x - RvBend(z), -3f, z); }
+            Transform View(string n, float x, float y, float z, float turn, float size) { var g = Spawn(n, RV(x, y, z), Quaternion.Euler(0f, 180f + turn, 0f), size, riverMat); if (g == null) return null; g.transform.SetParent(riverRoot.transform, true); rvViews.Add(new RvView { z = z, t = g.transform }); return g.transform; }
+            int side = 1; for (float z = -20f; z < RvArch - 10f; z += 8.5f) { side = -side; View("BogTree", side * (18f + Rnd(0f, 8f)), -0.6f, z, Rnd(0f, 360f), Rnd(0.85f, 1.35f)); if (z % 17f < 8.5f) View("BogTree", -side * (34f + Rnd(0f, 22f)), -0.6f, z + 4f, Rnd(0f, 360f), Rnd(1f, 1.5f)); } for (float z = 3f; z < RvArch - 20f; z += 10f) { side = -side; View(rnd.NextDouble() < 0.66 ? "ReedWall" : "BankStone", side * 13.4f, -0.3f, z, Rnd(0f, 360f), Rnd(0.7f, 1f)); } for (float z = 12f; z < RvArch; z += 26f) { side = -side; View(rnd.NextDouble() < 0.5 ? "BogLily" : "BogLilyFlower", side * Rnd(7.4f, 9f), 0.02f, z, Rnd(0f, 360f), Rnd(0.8f, 1.15f)); }
+            // What is in the way: the kinds of the original game, in an order that goes easy, harder, twist, test.
+            void Ring(float z, float x, float y) { var g = Spawn("RaceRing", RV(x, y, z), Quaternion.Euler(0f, 180f, 0f), RingSize); g.transform.SetParent(riverRoot.transform, true); rvRings.Add(new RvRing { z = z, x = x, y = y, view = g.transform }); rvViews.Add(new RvView { z = z, t = g.transform }); }
+            RvThing Thing(Rv k, float z, float x, float r, float high, string model, float size, float turn) { var q = new RvThing { kind = k, z = z, x = x, r = r, high = high }; q.view = View(model, x, k == Rv.Fish ? -3f : 0f, z, turn, size); if (k == Rv.Fish && q.view != null) { rvViews.RemoveAt(rvViews.Count - 1); q.view.gameObject.SetActive(false); } rvThings.Add(q); return q; }
+            int n_ = 0, moths = 0; for (float z = RvFirst; z < RvArch - 60f; z += RvRoom(z))
+            {
+                if (z > RvMid - 25f && z < RvFish) continue; double r = rnd.NextDouble(); n_++; float x = 0f, y = 4.2f;
+                if (z >= RvGates) { x = (n_ % 2 == 0 ? 1f : -1f) * Rnd(1.2f, 4.2f); y = Rnd(2.6f, 6.4f); Thing(Rv.Gate, z, x, 3f, 15f, "FallGate", 1f, 0f); Ring(z, x, y); if (moths < 15) { moths += 2; AddGlint(RV(x, y, z + 7f)); AddGlint(RV(x, y, z + 11f)); } bool last = z + RvRoom(z) >= RvArch - 60f; if (last) { Fish(z + 21f, 1); Fish(z + 27f, -1); } continue; }
+                if (z < RvLogs || r < 0.24) Rocks(); else if (r < 0.60 && z < RvFish || r < 0.42) { Thing(Rv.Log, z, 0f, 99f, 2.2f, "RiverLog", 1f, Rnd(-7f, 7f)); y = 5.4f; } else if (z < RvFish || r < 0.58) { Thing(Rv.Root, z, 0f, 99f, 5.4f, "RootArch", 1f, Rnd(-7f, 7f)); y = 2.1f; } else { int d = rnd.NextDouble() < 0.5 ? -1 : 1; Fish(z, d); if (n_ % 3 == 0) Fish(z + 7f, -d); y = 6.6f; x = d * -3.4f; }
+                Ring(z + (z < RvLogs ? 0f : 0f), x, y); if (n_ % 6 == 0 && moths < 12) { moths++; AddGlint(RV(x, y, z + 9f)); }
+                void Rocks() { float s = rnd.NextDouble() < 0.5 ? -1f : 1f, off = s * Rnd(1.8f, 4.4f); bool big_ = rnd.NextDouble() < 0.45; Thing(Rv.Rock, z, off, big_ ? 3.0f : 2.4f, big_ ? 6.5f : 4.5f, big_ ? "RiverRock2" : "RiverRock", 1f, Rnd(0f, 360f)); if (z > 180f && rnd.NextDouble() < 0.5) Thing(Rv.Rock, z + 15f, -s * Mathf.Max(Mathf.Abs(off) * 1.35f + 1.6f, 5.6f - Mathf.Abs(off) + 4.4f), 2.4f, 4.5f, "RiverRock", 0.95f, Rnd(0f, 360f)); x = off - s * 5.6f; x = Mathf.Clamp(x, -6.4f, 6.4f); y = 3.6f; }
+                void Fish(float at, int d) { var q = Thing(Rv.Fish, at, 0f, 0f, 0f, "RiverFish", 1.7f, 0f); q.dir = d; }
+            }
+            View("SeaArch", 0f, 0f, RvArch, 0f, 1f); riverRoot.SetActive(false);
+        }
+
+        // ---------------------------------------------------------------- going in and out
+
+        void EnterRiver(bool half)
+        {
+            if (place != Place.River) { EndJar(); Hush(); if (place != Place.Out) LeaveInside(); comeBack = Me; comeYaw = bodyYaw; place = Place.River; paused = false; DropLoad(); DropRide(); greys.shots.ForEach(s => s.on = false); while (beasts.Count > 0) { var b = beasts[0]; if (b.nest != null) b.nest.here = false; Forget(b); } while (souls.Count > 0) RemoveSoul(souls[0]); lamps.Clear(); foreach (var g in greys.all) { onHold.Add(g); if (views.TryGetValue(g, out var gv)) { gv.root.gameObject.SetActive(false); gv.beam.enabled = false; if (gv.glow != null) gv.glow.enabled = false; } } greys.all.Clear(); ceilingWas = tuning.ceiling; tuning.ceiling = 1400f; SaveGuns(); }
+            if (riverRoot == null) BuildRiver(); riverRoot.SetActive(true); riverOn = true; riverHalf = half; rvZ = half ? RvMid : 0f; rvT = 0f; rvP = new Vector2(0f, 4.4f); rvV = Vector2.zero; spinT = 9f; rvTold = half ? 255 : 0; foreach (var q in rvThings) { q.done = q.z < rvZ; q.out_ = false; if (q.mark != null) marks.Remove(q.mark); q.mark = null; if (q.kind != Rv.Fish) continue; q.view.gameObject.SetActive(false); if (q.done) continue; var k = q; q.mark = new Mark { r = 1.6f, inside = true, foe = true, pos = RV(0f, -20f, q.z), live = () => riverOn && k.out_ && !k.done, hit = (p, d) => FishGone(k) }; marks.Add(q.mark); } foreach (var g in rvRings) { g.got = g.z < rvZ; g.view.localScale = Vector3.one * RingSize; }
+            foreach (var b in bits) if (b.at.x > RiverO.x - 600f) b.got = false; bitsGot = 0; flexView.gameObject.SetActive(false); rider?.SetVisible(true); sim.Reset(RV(rvP.x, rvP.y, rvZ), 180f); flyLook = 0f; camPos = RV(0f, 6f, rvZ - 9f); Set(Mode.Fly); point = new Point_ { at = sim.Position, yaw = 180f, fly = true }; checkpoint = point.at; Calm(false); shadow.gameObject.SetActive(false); RiverLook(); fx.PlayMusic("HollowRun", 0.6f); if (hearts < maxHearts) { hearts = maxHearts; halfGone = false; } if (!half) { Big("River Rapids"); tip = "The ring shows the safe way"; tipT = 5f; } RiverCamera(99f);
+        }
+        void LeaveRiver()
+        {
+            if (!riverOn) return; EndJar(); riverOn = false; riverRoot.SetActive(false); foreach (var q in rvThings) { if (q.mark != null) marks.Remove(q.mark); q.mark = null; } foreach (var g in onHold) { greys.all.Add(g); if (views.TryGetValue(g, out var gv)) gv.root.gameObject.SetActive(true); } onHold.Clear(); tuning.ceiling = ceilingWas; rider?.SetVisible(false); sky.gameObject.SetActive(true); shadow.gameObject.SetActive(true); spinT = 9f; filmFlash = 0f;
+        }
+        /// <summary>No hearts left: from the start, or from the save point in the middle.</summary>
+        void RiverDown() { RepOver(); halfGone = false; hearts = maxHearts; safeT = 3f; Difficulty.Lost("river"); if (Difficulty.OfferEasy) diffOpen = true; fx.Play("GameOver", 0.6f); Through(() => { EnterRiver(riverHalf); Toast("Nyx has you. Try again from here"); }); }
+        void RiverLook() { RealmLight.Clock(DuskAt); RealmLight.Mood(cam, 0f); RealmLight.Fog(110f, 430f); Shader.SetGlobalVector("_RealmDisc", new Vector3(0.10f, 0.17f, -1f).normalized); Shader.SetGlobalVector("_RealmOut", Vector4.zero); Shader.SetGlobalVector("_RealmFade", Vector4.zero); sky.gameObject.SetActive(true); cam.farClipPlane = 1500f; still.SetFloat("_Glow", 1f); glowMat.SetFloat("_Glow", 1.1f); }
+
+        // ---------------------------------------------------------------- the flight
+
+        /// <summary>For the test tour: flies from ring to ring by itself.</summary>
+        bool rvAuto; int rvHits; Vector2 RvPilot() { foreach (var g in rvRings) if (g.z > rvZ + 1f) return Vector2.ClampMagnitude((new Vector2(g.x, g.y) - rvP) * 1.4f, 1f); return Vector2.zero; }
+        bool RvOnce(int bit) { if ((rvTold & 1 << bit) != 0) return false; rvTold |= 1 << bit; return true; }
+        float RiverSpeed => Mathf.Lerp(RiverSlow, RiverQuick, rvZ / RvArch) * (Golden ? 1.12f : 1f);
+        bool RiverMoves(float dt)
+        {
+            RiverLook(); rvT += dt; if (calmT > 0f) calmT -= dt; if (shake > 0f) shake -= dt; Vector2 st = rvAuto ? RvPilot() : input.Steer; bool spun = StepSpin(dt, st.x, input.MainPressed); float v = RiverSpeed; rvZ += v * dt; Vector2 want = new Vector2(st.x * RiverSide, st.y * RiverUp); rvV = Vector2.MoveTowards(rvV, want, RiverAnswer * dt); rvP += rvV * dt; rvP.x += SpinPush * dt; rvP.x = Mathf.Clamp(rvP.x, -RiverRoom, RiverRoom); rvP.y = Mathf.Clamp(rvP.y, RiverLow, RiverHigh);
+            float bend = (RvBend(rvZ + 1f) - RvBend(rvZ - 1f)) * 0.5f; Vector3 me = RV(rvP.x, rvP.y, rvZ); sim.Position = me; sim.Yaw = 180f + Mathf.Atan(bend) * Mathf.Rad2Deg + rvV.x * 1.5f; sim.Pitch = rvV.y * 1.9f; sim.Bank = -(rvV.x + bend * v * 0.6f) * 2.6f; sim.Speed = v; nyxView.SetPositionAndRotation(me, Quaternion.Euler(-sim.Pitch, sim.Yaw, sim.Bank + SpinAngle)); nyxRig?.Play(Mathf.Abs(sim.Pitch) > 8f || Spinning ? "Fly" : "Glide", 0.2f, Spinning ? 2f : 1.2f); rider?.Play("Ride", 0.12f); if (Spinning) { safeT = Mathf.Max(safeT, 0.05f); fx.Mote(me + Random.insideUnitSphere * 1.6f, Vector3.forward * 5f, spun ? Color.white : Gold, 0.4f, 0.5f); }
+            if (rvP.y < 1.7f && Mathf.Repeat(rvT, 0.05f) < dt) fx.Mote(RV(rvP.x + Random.Range(-1.2f, 1.2f), 0.15f, rvZ - 1f), new Vector3(Random.Range(-1f, 1f), 2.4f, 0f), Color.white, 0.4f, 0.5f); rvSound -= dt; if (rvSound <= 0f) { rvSound = 1.7f; fx.Play("Surf", 0.28f, 0.15f); }
+            DrawBits(me, dt); foreach (var w in rvViews) { float d = w.z - rvZ; bool on = d > -24f && d < 260f; if (w.t.gameObject.activeSelf != on) w.t.gameObject.SetActive(on); } StepRvRings(dt); StepRvThings(dt, me); if (!riverOn || inBlack != null) return true;
+            if (!riverHalf && rvZ > RvMid) { riverHalf = true; Toast("Halfway! You start from here now"); fx.Play("Chime", 0.9f); if (hearts < maxHearts) Heal("A heart!"); } if (rvZ > RvArch - 6f) { FilmRiverEnd(); return true; } RiverCamera(dt); return true;
+        }
+        void RiverCamera(float dt)
+        {
+            float back = rvZ - 8.8f, on = rvZ + 14f; Vector3 eye = RV(rvP.x * 0.90f, Mathf.Max(2.1f, rvP.y * 0.82f + 2.5f), back), look = RV(rvP.x * 0.72f, rvP.y * 0.62f + 1.5f, on); float k = 1f - Mathf.Exp(-9f * dt); camPos = new Vector3(Mathf.Lerp(camPos.x, eye.x, k), Mathf.Lerp(camPos.y, eye.y, k), eye.z); camYaw = sim.Yaw; cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Fov + 3f, 4f * dt); cam.transform.SetPositionAndRotation(camPos + (shake > 0f ? new Vector3(Mathf.Sin(Time.time * 61f), Mathf.Sin(Time.time * 53f), 0f) * 0.12f * shake : Vector3.zero), Quaternion.LookRotation(look - camPos));
+        }
+        void StepRvRings(float dt)
+        {
+            foreach (var g in rvRings) { float d = g.z - rvZ; if (d > 90f || d < -20f) continue; if (g.got) { g.view.localScale = Vector3.MoveTowards(g.view.localScale, Vector3.zero, dt * 2f); continue; } if (Mathf.Abs(d) > 1f || (new Vector2(g.x, g.y) - rvP).magnitude > 2.3f) continue; g.got = true; fx.Play("Chime", 0.45f, 0.08f); fx.Burst(RV(g.x, g.y, g.z + 2f), Gold, 18, 4f, 0.3f, 0.5f); }
+        }
+        void StepRvThings(float dt, Vector3 me)
+        {
+            float v = RiverSpeed; foreach (var q in rvThings)
+            {
+                float d = q.z - rvZ; if (q.kind == Rv.Fish) { StepFish(q, d, d / v, dt); if (!riverOn || inBlack != null) return; continue; } if (q.done || d > 0.4f) { if (!q.done && d < 60f) RvWord(q.kind); continue; } q.done = true;
+                bool hit = q.kind == Rv.Rock ? Mathf.Abs(rvP.x - q.x) < q.r + 0.55f && rvP.y < q.high * 0.95f : q.kind == Rv.Log ? rvP.y < q.high + 0.65f : q.kind == Rv.Root ? rvP.y > q.high - 0.75f : Mathf.Abs(rvP.x - q.x) > q.r - 0.45f; if (!hit) { if (q.kind == Rv.Gate) { fx.Play("Whoosh", 0.8f, 0.1f); fx.Burst(me, Color.white, 14, 5f, 0.3f, 0.4f); } continue; }
+                if (Spinning || Golden) { fx.Play("Ting", 0.7f); fx.Burst(me, Gold, 24, 6f, 0.4f, 0.6f); continue; } if (safeT > 0f || noHurt) continue; RvHurt(me, q.kind == Rv.Rock ? "Fly round the rocks!" : q.kind == Rv.Log ? "Fly over the logs!" : q.kind == Rv.Root ? "Fly under the roots!" : "Through the gap!"); rvV = q.kind == Rv.Log ? new Vector2(rvV.x, 9f) : q.kind == Rv.Root ? new Vector2(rvV.x, -9f) : new Vector2(q.kind == Rv.Rock ? Mathf.Sign(rvP.x - q.x) * 9f : Mathf.Sign(q.x - rvP.x) * 9f, rvV.y); if (!riverOn || inBlack != null) return;
+            }
+        }
+        void RvWord(Rv k) { if (calmT > 0f || !RvOnce((int)k)) return; tip = k == Rv.Rock ? "Round the rocks" : k == Rv.Log ? "Over the logs" : k == Rv.Root ? "Under the roots" : "Through the gap"; tipT = 3f; }
+        /// <summary>Half a heart on Easy, a whole one from Normal on.</summary>
+        void RvHurt(Vector3 me, string words) { rvHits++; if (rvAuto) Debug.Log($"[Tour] river hit at {rvZ:0}: {words}"); shake = 0.7f; fx.Burst(me, Color.white, 34, 6f, 0.5f, 0.7f); fx.Play("Pop", 0.9f); if (Difficulty.Level == 0) SideNip(); else Hurt(words); }
+        void StepFish(RvThing q, float d, float soon, float dt)
+        {
+            if (q.done) { if (d < -14f && q.view.gameObject.activeSelf) q.view.gameObject.SetActive(false); if (!q.out_) return; } if (soon > FishSoon + 0.55f) return;
+            // A ring of foam where it comes out, then the leap across.
+            float side = -q.dir * 9f; if (soon > FishSoon) { if (Mathf.Repeat(rvT, 0.05f) < dt) fx.Mote(RV(side + Random.Range(-0.9f, 0.9f), 0.1f, q.z + Random.Range(-0.9f, 0.9f)), Vector3.up * 1.6f, Color.white, 0.5f, 0.45f); return; } if (!q.out_ && !q.done) { q.out_ = true; q.view.gameObject.SetActive(true); fx.Play("Surf", 0.5f, 0.2f, 0.1f); fx.Play("Pop", 0.6f, 0.2f); fx.Burst(RV(side, 0.3f, q.z), Color.white, 26, 6f, 0.4f, 0.6f); if (RvOnce(6)) { tip = "Watch out for the fish. FIRE scares them off"; tipT = 3.5f; } }
+            float u = (FishSoon - soon) / (FishSoon * 1.32f), x = side + q.dir * 18f * u, y = FishHigh * Mathf.Sin(Mathf.Clamp01(u) * Mathf.PI) - 0.4f; if (u > 1f) { if (q.view.gameObject.activeSelf) { q.view.gameObject.SetActive(false); fx.Burst(RV(x, 0.2f, q.z), Color.white, 20, 5f, 0.4f, 0.5f); } q.out_ = false; q.done = true; return; }
+            float up = Mathf.Cos(Mathf.Clamp01(u) * Mathf.PI) * 42f; q.at = RV(x, y, q.z); q.view.SetPositionAndRotation(q.at, Quaternion.Euler(0f, q.dir > 0 ? 90f : -90f, 0f) * Quaternion.Euler(up, 0f, 0f) * Quaternion.Euler(0f, 9f * Mathf.Sin(Time.time * 22f), 0f)); if (q.mark != null) q.mark.pos = q.at; if (q.done || Mathf.Abs(d) > 1.0f) return;
+            if ((new Vector2(x, y) - rvP).magnitude > FishHits) return; q.done = true; if (Spinning || Golden) { fx.Play("Ting", 0.8f); fx.Burst(q.at, Gold, 20, 6f, 0.4f, 0.5f); FishGone(q); return; } if (safeT > 0f || noHurt) return; RvHurt(q.at, "Watch the fish!");
+        }
+        void FishGone(RvThing q) { q.done = true; q.out_ = false; q.view.gameObject.SetActive(false); fx.Play("Pop", 0.8f, 0.12f); fx.Burst(q.at, Color.white, 30, 6f, 0.45f, 0.7f); Fill(Charge.Soul, null, q.at); }
+
+        /// <summary>Through the rock arch, over the open sea into the sunset. More of level 3 comes later.</summary>
+        void FilmRiverEnd()
+        {
+            EndJar(); Hush(); const float Long = 6.4f; float z0 = rvZ, x0 = rvP.x, y0 = rvP.y; Vector3 eye0 = camPos; glance = glanceLong = Long + 1f; glanceWords = ""; glanceThen = null; fx.StopMusic(3f); fx.Play("LevelClear", 0.9f); nyxRig?.Face("Happy", 4f); film = new Film { time = Long, end = () => { filmFlash = 0f; Through(() => { StepOutOfRiver(); }); }, step = (t, dt) =>
+            {
+                RiverLook(); float k = S(0f, 2.4f, t), z = z0 + RiverQuick * t; Vector3 p = RV(Mathf.Lerp(x0, 0f, k), Mathf.Lerp(y0, 9f + 1.6f * t, k), z); PoseRide(p, 180f + 12f * Mathf.Sin(t * 1.1f), 9f * k, 16f * Mathf.Sin(t * 1.4f), t < 2f ? "Fly" : "Glide", 1.2f); foreach (var w in rvViews) { float d = w.z - z; bool on = d > -60f && d < 260f; if (w.t.gameObject.activeSelf != on) w.t.gameObject.SetActive(on); }
+                Vector3 eye = Vector3.Lerp(eye0 + Vector3.back * RiverQuick * t, RV(1.5f, 7.5f, z0 + 2f + 16f * t), S(0.4f, 2.6f, t)); Shot(eye, p + new Vector3(0f, 1.2f, -6f), 48f); filmFlash = S(Long - 0.9f, Long - 0.1f, t);
+            } }; film.step(0f, 0f);
+        }
+        void StepOutOfRiver() { Vector3 at = comeBack; float yaw = comeYaw; LeaveInside(); at.y = land.Height(at.x, at.z); StandAt(at, yaw); land.Update(at, true); Toast("That's the river. More of level 3 comes later"); }
+    }
+}

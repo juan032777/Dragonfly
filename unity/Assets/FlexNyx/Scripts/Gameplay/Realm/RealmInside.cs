@@ -12,7 +12,7 @@ namespace FlexNyx.Gameplay.Realm
     /// </summary>
     public partial class RealmLevel
     {
-        enum Place { Out, Cave, Ship, Grove, Frog, Crab, Trail, Beach, House }
+        enum Place { Out, Cave, Ship, Grove, Frog, Crab, Trail, Beach, House, River }
         Place place; static readonly Vector3 CaveO = new Vector3(0f, 600f, 0f), ShipO = new Vector3(320f, 600f, 0f); Vector3 CaveDoorAt => new Vector3(-395f, land.Height(-395f, -209f), -209f); Vector3 comeBack; float comeYaw;
 
         // ---------------------------------------------------------------- black fade, a look at something, lamps
@@ -51,7 +51,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         void LeaveInside()
         {
-            if (place == Place.Out) return; DropLoad(); LeaveTrail(); LeaveBeach(); LeaveCrabs(); LeaveHouse(); place = Place.Out; if (caveRoot != null) caveRoot.SetActive(false); if (shipRoot != null) shipRoot.SetActive(false); if (groveRoot != null) groveRoot.SetActive(false); if (partyRoot != null) partyRoot.gameObject.SetActive(false); marks.RemoveAll(m => m.inside); ClearLoose(true); foreach (var d in walls) solids.Remove(d); walls.Clear(); for (int i = greys.all.Count - 1; i >= 0; i--) if (greys.all[i].group >= 200) { Undress(greys.all[i]); greys.all.RemoveAt(i); } while (beasts.Count > 0) Forget(beasts[0]); for (int i = picks.Count - 1; i >= 0; i--) if (picks[i].pos.y > 500f) Remove(picks[i]); swarmOn = false; InsideLook(false); SendLamps();
+            if (place == Place.Out) return; DropLoad(); LeaveTrail(); LeaveBeach(); LeaveCrabs(); LeaveHouse(); LeaveRiver(); place = Place.Out; if (caveRoot != null) caveRoot.SetActive(false); if (shipRoot != null) shipRoot.SetActive(false); if (groveRoot != null) groveRoot.SetActive(false); if (partyRoot != null) partyRoot.gameObject.SetActive(false); marks.RemoveAll(m => m.inside); ClearLoose(true); foreach (var d in walls) solids.Remove(d); walls.Clear(); for (int i = greys.all.Count - 1; i >= 0; i--) if (greys.all[i].group >= 200) { Undress(greys.all[i]); greys.all.RemoveAt(i); } while (beasts.Count > 0) Forget(beasts[0]); for (int i = picks.Count - 1; i >= 0; i--) if (picks[i].pos.y > 500f) Remove(picks[i]); swarmOn = false; InsideLook(false); SendLamps();
         }
         void StepOut() { Vector3 at = comeBack; float yaw = comeYaw; Through(() => { LeaveInside(); at.y = land.Height(at.x, at.z); StandAt(at, yaw); land.Update(at, true); }); }
         void InsideLook(bool on)
@@ -73,7 +73,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 float d = Vector3.Distance(me, CaveDoorAt); if (d < 60f) StepCaveMouth(dt, d); if (d < 14f && mode == Mode.Fly && toastT <= 0f && !Racing) Toast("Land to go into the cave"); if (foot && me.z > CaveDoorAt.z - 1.5f && Mathf.Abs(me.x + 395f) < 5.5f && d < 7f) Through(() => GoInside(Place.Cave, new Vector3(0f, 0f, 2.5f), 0f)); StepBoarding(dt, me, foot); if (inBlack == null) StepHouses(dt, me, foot); if (inBlack == null) StepCrabDoor(dt, me); if (inBlack == null) StepTrailDoors(dt, me); if (inBlack == null) StepBeachDoors(dt, me); return;
             }
-            if (place == Place.House) StepHouse(dt, me - HouseO, foot); else if (place == Place.Trail) StepTrail(dt, me - TrailRoute.O, foot); else if (place == Place.Beach) StepBeach(dt, me - BeachRoute.O, foot); else if (place == Place.Crab) StepCrabs(dt, me - CrabO, foot); else if (place == Place.Frog) StepParty(dt, me - PartyO, foot); else if (place == Place.Grove) StepGrove(dt, me - GroveO, foot); else if (place == Place.Cave) StepCave(dt, me - CaveO, foot); else StepShipIn(dt, me - ShipO, foot);
+            if (place == Place.River) { } else if (place == Place.House) StepHouse(dt, me - HouseO, foot); else if (place == Place.Trail) StepTrail(dt, me - TrailRoute.O, foot); else if (place == Place.Beach) StepBeach(dt, me - BeachRoute.O, foot); else if (place == Place.Crab) StepCrabs(dt, me - CrabO, foot); else if (place == Place.Frog) StepParty(dt, me - PartyO, foot); else if (place == Place.Grove) StepGrove(dt, me - GroveO, foot); else if (place == Place.Cave) StepCave(dt, me - CaveO, foot); else StepShipIn(dt, me - ShipO, foot);
         }
         void StepCaveMouth(float dt, float d) { if (d < 34f && Mathf.Repeat(Time.time, 1.1f) < dt) fx.Mote(CaveDoorAt + new Vector3(Random.Range(-4f, 4f), Random.Range(1f, 5f), 2f), new Vector3(0f, 0.4f, -0.8f), new Color(0.4f, 1f, 0.95f), 0.4f, 2.2f); }
 

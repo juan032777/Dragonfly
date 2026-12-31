@@ -12,7 +12,7 @@ namespace FlexNyx.Gameplay.Realm
     /// </summary>
     public partial class RealmLevel
     {
-        const int Fox = 0, Elder = 1, Granny = 2, Trick = 3, Sprout = 4, SirenWho = 5; static readonly string[] FolkNames = { "", "The Elder", "Granny", "The Trickster", "Little Sprout", "" }; static readonly float[] FolkTall = { 1.75f, 1.32f, 1.02f, 1.12f, 0.82f, 2.1f };
+        const int Fox = 0, Elder = 1, Granny = 2, Trick = 3, Sprout = 4, SirenWho = 5; static readonly string[] FolkNames = { "", "Kibbler", "Auntie Sea Moss", "Yippee", "Little Sprout", "" }; static readonly float[] FolkTall = { 1.75f, 1.32f, 1.02f, 1.12f, 0.82f, 2.1f };
         class Person { public int who, line; public Transform root; public CharacterRig rig; public Vector3 pos, home; public float yaw, t; public bool told; public void Place() { root.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f)); } }
         Material nightSuit, veil; Vector3 FolkSpot => Spot3(map.night.folk); readonly List<Person> folk = new List<Person>(); Lamp folkLamp;
 
@@ -44,11 +44,11 @@ namespace FlexNyx.Gameplay.Realm
 
         static readonly string[][] FolkTalk =
         {
-            new[] { "The Elder|Sit, sit. Not on that one, that one's Granny's.", "The Elder|I know every old story in this forest. Come back whenever you like. I never sleep. At my age you're afraid you'll miss something." },
-            new[] { "The Elder|My grandfather built a stone bridge under the Giant Tree's cliffs, down by the lake. There is no river under it.", "The Elder|People laughed. But my grandfather was not a stupid man.", "Flex|He built a bridge over nothing?", "The Elder|That's what I said. And he said: 'You'll see.'" },
-            new[] { "The Elder|The moths and the fireflies made a deal, long ago. One of them for the day, one of them for the night. So it's never quite dark here.", "Nyx|That's beautiful.", "The Elder|It was the fireflies who lost the coin toss." },
-            new[] { "Granny|Look at you, all bones! Well, all metal. You should eat something.", "Granny|My grandma swore she heard a waterfall out there. We looked for it every single day. Never found a drop.", "Nyx|Somebody must have seen it.", "Granny|Nobody. But she heard it, and my grandma's ears were THIS big." },
-            new[] { "Granny|If a little fellow with an acorn on his head runs off with your things, that's my nephew. Just catch him. He likes it.", "Flex|He likes being caught?", "Granny|Nobody ever plays with him, dear." },
+            new[] { "Kibbler|Sit, sit. Not on that one, that one's Auntie Sea Moss's.", "Kibbler|I know every old story in this forest. Come back whenever you like. I never sleep. At my age you're afraid you'll miss something." },
+            new[] { "Kibbler|My grandfather built a stone bridge under Ceibah's cliffs, down by the lake. There is no river under it.", "Kibbler|People laughed. But my grandfather was not a stupid man.", "Flex|He built a bridge over nothing?", "Kibbler|That's what I said. And he said: 'You'll see.'" },
+            new[] { "Kibbler|The moths and the fireflies made a deal, long ago. One of them for the day, one of them for the night. So it's never quite dark here.", "Nyx|That's beautiful.", "Kibbler|It was the fireflies who lost the coin toss." },
+            new[] { "Auntie Sea Moss|Look at you, all bones! Well, all metal. You should eat something.", "Auntie Sea Moss|You look tired, baby. Sea moss.", "Auntie Sea Moss|My grandma swore she heard a waterfall out there. We looked for it every single day. Never found a drop.", "Nyx|Somebody must have seen it.", "Auntie Sea Moss|Nobody. But she heard it, and my grandma's ears were THIS big." },
+            new[] { "Auntie Sea Moss|If a little fellow with an acorn on his head runs off with your things, that's my nephew. Just catch him. He likes it.", "Flex|He likes being caught?", "Auntie Sea Moss|Nobody ever plays with him, dear." },
             new[] { "Little Sprout|Look! LOOK! I caught one! My very first one!", "Little Sprout|Do you think he's mad at me?", "Nyx|I think he likes the ride.", "Little Sprout|I'm letting him go tomorrow. Or when I'm a hundred." },
             new[] { "Little Sprout|Are you a real knight?", "Flex|Yes.", "Little Sprout|Is she a real dragon?", "Nyx|DragonFLY. And yes.", "Little Sprout|I'm a real sprout." },
         };
@@ -66,7 +66,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 // Shy: they run off when somebody walks up, and come back if he keeps still.
                 if (!hiding && far < 14f && fightT <= 0f) { hiding = true; shyT = 0f; stillT = 0f; fx.Play("Pop", 0.6f, 0.2f); if (!toldShy && !Talking) { toldShy = true; Say("Flex", "Did those mushrooms just run away?"); Say("Nyx", "They're shy! Stand still, by their light. Let them come to you."); } }
-                if (hiding) { shyT += dt; stillT = foot && far < 11f && walk.Velocity.magnitude < 0.4f && !input.Fire ? stillT + dt : 0f; if (far > 26f && shyT > 3f) hiding = false; if (stillT > 3.2f && shyT > 3f) { hiding = false; save.folkFriend = true; GameState.Save(); fx.Play("Chime", 0.7f); Say("The Elder", "Hm. He stands still. Greys never stand still."); Say("Granny", "Then he's welcome. Come, dear, come into the light."); } }
+                if (hiding) { shyT += dt; stillT = foot && far < 11f && walk.Velocity.magnitude < 0.4f && !input.Fire ? stillT + dt : 0f; if (far > 26f && shyT > 3f) hiding = false; if (stillT > 3.2f && shyT > 3f) { hiding = false; save.folkFriend = true; GameState.Save(); fx.Play("Chime", 0.7f); Say("Kibbler", "Hm. He stands still. Greys never stand still."); Say("Auntie Sea Moss", "Then he's welcome. Come, dear, come into the light."); } }
             }
             foreach (var p in folk)
             {
@@ -93,7 +93,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 case Prank.Come:
                     Move(to, 7.6f); if (prankT > 12f || !foot) { EndTrick(false); return; } if (d > 1.5f) break; loot = Mathf.Min(20, GameState.Data.wallet.moths); GameState.Data.wallet.moths -= loot; GameState.MarkDirty(); prank = Prank.Dash; prankT = chaseT = 0f; fx.Play("Whoosh", 0.7f); fx.Burst(me, new Color(0.8f, 0.7f, 1f), 26, 4f, 0.3f, 0.6f); heartShake = 0.2f; Big($"He took {loot} moths!"); break;
-                case Prank.Dash: Move(-to, 11.5f); if (prankT > 0.95f) { prank = Prank.Laugh; prankT = 0f; Say("The Trickster", "Hee hee hee! Finders keepers!"); trick.rig?.Restart("Laugh"); } break;
+                case Prank.Dash: Move(-to, 11.5f); if (prankT > 0.95f) { prank = Prank.Laugh; prankT = 0f; Say("Yippee", "Hee hee hee! Finders keepers!"); trick.rig?.Restart("Laugh"); } break;
                 case Prank.Laugh: trick.yaw = Mathf.MoveTowardsAngle(trick.yaw, Bearing(trick.pos, me), 500f * dt); if (prankT > 1.5f || d < 3.5f) { prank = Prank.Run; prankT = 0f; if (!save.trickster) Toast("Catch him!"); } break;
                 case Prank.Run:
                     chaseT += dt; turnT -= dt; if (turnT <= 0f) { turnT = Random.Range(0.7f, 1.6f); zig = Random.Range(-48f, 48f); } if (d < 26f) Move(Quaternion.Euler(0f, zig, 0f) * -to, (d < 5f ? 7.4f : 6.4f) * Mathf.Lerp(1f, 0.8f, chaseT / 40f)); else { trick.yaw = Bearing(trick.pos, me); if (Mathf.Repeat(prankT, 3f) < dt) trick.rig?.Restart("Laugh"); }
@@ -104,7 +104,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         void Caught(bool fair)
         {
-            int extra = !fair ? 0 : save.trickster ? 10 : 25; GameState.AddMoths(loot); Moths(extra, trick.pos + Vector3.up); Hush(); if (fair) { save.trickster = true; fx.Play("Star", 0.9f); fx.Play("MothGold", 0.7f); Big($"Got him! {loot} moths back, and {extra} more"); Say("The Trickster", "All right, all right! You're fast for a tin can."); Say("The Trickster", "Same time tomorrow?"); } else { Say("The Trickster", "Pff... pff... You can have them. I've got... a stitch."); Toast("He gives your moths back"); } loot = 0; EndTrick(false); trickWait = 330f; GameState.Save();
+            int extra = !fair ? 0 : save.trickster ? 10 : 25; GameState.AddMoths(loot); Moths(extra, trick.pos + Vector3.up); Hush(); if (fair) { save.trickster = true; fx.Play("Star", 0.9f); fx.Play("MothGold", 0.7f); Big($"Got him! {loot} moths back, and {extra} more"); Say("Yippee", "All right, all right! You're fast for a tin can."); Say("Yippee", "Same time tomorrow?"); } else { Say("Yippee", "Pff... pff... You can have them. I've got... a stitch."); Toast("He gives your moths back"); } loot = 0; EndTrick(false); trickWait = 330f; GameState.Save();
         }
         void EndTrick(bool give) { if (give && loot > 0) { GameState.AddMoths(loot); mothJump = 0.35f; Toast("He dropped your moths"); } loot = 0; if (prank != Prank.Off && trick != null) { fx.Burst(trick.pos + Vector3.up * 0.6f, new Color(0.75f, 0.55f, 0.3f), 22, 3f, 0.3f, 0.6f); fx.Play("Pop", 0.5f); ShowPerson(trick, false); } prank = Prank.Off; trickWait = Mathf.Max(trickWait, 60f); }
 
@@ -124,7 +124,7 @@ namespace FlexNyx.Gameplay.Realm
             StepGift(dt, me); if (foxState == FoxDoes.Off)
             {
                 foxWait -= dt; if (foxWait > 0f || mode != Mode.Walk || fightT > 0f || Talking || drop != DropState.Off || prank != Prank.Off || Racing || gift != null || Vector3.Distance(FolkSpot, me) < 40f || Vector3.Distance(Falls(0f, 0f, 0f), me) < 80f) return; if (!NearSpot(12.5f, cam.aspect < 1f ? 13f : 26f, out var at) || !FoxPlan(at)) { foxWait = 4f; return; }
-                if (fox == null) fox = NewPerson(Fox); fox.pos = at; fox.yaw = Bearing(at, foxGoal); foxState = FoxDoes.Look; foxT = 0f; foxStep = 0; ShowPerson(fox, true); fox.rig?.Restart("LookBack"); fx.Play("Chime", 0.45f); Moons(at + Vector3.up * 0.8f, 24); if (!save.foxGift) { Say("Nyx", "Flex. Don't move. Over there."); Say("Nyx", "I think she wants us to follow her."); } else Toast("Something silver moves between the trees..."); return;
+                if (fox == null) fox = NewPerson(Fox); fox.pos = at; fox.yaw = Bearing(at, foxGoal); foxState = FoxDoes.Look; foxT = 0f; foxStep = 0; ShowPerson(fox, true); fox.rig?.Restart("LookBack"); fx.Play("Chime", 0.45f); Moons(at + Vector3.up * 0.8f, 24); if (!save.foxGift) { Say("Nyx", "Flex. Don't move. Over there."); Say("Nyx", "I think he wants us to follow him."); } else Toast("Something silver moves between the trees..."); return;
             }
             foxT += dt; Vector3 to = me - fox.pos; float d = to.magnitude; if (d > 62f || drop == DropState.Fight) { EndFox(100f); return; } if (Mathf.Repeat(foxT, 0.22f) < dt) Moons(fox.pos + Vector3.up * 1.2f - Quaternion.Euler(0f, fox.yaw, 0f) * Vector3.forward * 0.5f, 1); foxLamp.pos = fox.pos + Vector3.up * 1.3f; foxLamp.power = 0.4f * RealmLight.Dark;
             switch (foxState)
@@ -135,7 +135,7 @@ namespace FlexNyx.Gameplay.Realm
                     bool wait = d > 17f && lookT > 0f || d > 15.5f; if (d > 15.5f) lookT = 0.4f; else lookT -= dt; if (wait) { if (Mathf.Repeat(foxT, 3.4f) < dt) fox.rig?.Restart("LookBack"); break; }
                     { float speed = d < 6.5f ? 9f : d < 10f ? 5.2f : 3.2f; if (foxT % 3.4f < 0.01f) foxT += 0.02f; Vector3 aim = foxWay[foxStep] - fox.pos; aim.y = 0f; if (aim.magnitude < 0.8f) { foxStep++; break; } fox.pos += aim.normalized * Mathf.Min(aim.magnitude, speed * dt); fox.pos.y = Mathf.MoveTowards(fox.pos.y, solids.Floor(fox.pos.x, fox.pos.z, fox.pos.y + 0.8f), 7f * dt); fox.yaw = Mathf.MoveTowardsAngle(fox.yaw, Mathf.Atan2(aim.x, aim.z) * Mathf.Rad2Deg, 260f * dt); fox.rig?.Play(speed > 4.5f ? "Run" : "Walk", 0.2f, speed > 4.5f ? speed / 6f : 1.1f); } break;
                 case FoxDoes.There:
-                    fox.yaw = Mathf.MoveTowardsAngle(fox.yaw, Bearing(fox.pos, me), 160f * dt); fox.rig?.Play("Idle", 0.25f); if (d < 6.5f || foxT > 40f) { Moons(fox.pos + Vector3.up * 0.9f, 70); fx.Play("Chime", 0.6f); if (!save.foxGift && !Talking) Say("Flex", "She's gone. Just like that."); EndFox(240f); return; } break;
+                    fox.yaw = Mathf.MoveTowardsAngle(fox.yaw, Bearing(fox.pos, me), 160f * dt); fox.rig?.Play("Idle", 0.25f); if (d < 6.5f || foxT > 40f) { Moons(fox.pos + Vector3.up * 0.9f, 70); fx.Play("Chime", 0.6f); if (!save.foxGift && !Talking) Say("Flex", "He's gone. Just like that."); EndFox(240f); return; } break;
             }
             fox.Place();
         }
