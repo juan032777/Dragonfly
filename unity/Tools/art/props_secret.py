@@ -45,8 +45,10 @@ def lit(b):
     b.egg((.43, 2.9, .1), (.11, .11, .11), 'pinkw', 2, bias=1); b.disc((.56, 1.72, -.55), (0, 0, -1), .09, .09, .03, 'pinkw', 10, bias=1); [b.disc((.51 + k % 2 * .10, 1.38 + k // 2 * .13, -.575), (0, 0, -1), .037, .037, .02, ('voltg', 'capglow', 'capglowp')[k % 3], 6, bias=1) for k in range(6)]
     for s in (-1, 1): b.bx((s * .80, .5, -.38), (.03, 1.5, .06), 'capglow', 0, bias=1)
 def flap(b): b.jit = .1; b.bx((0, -.24, 0), (.78, .24, .04), 'steel', .02); b.bx((0, -.20, -.03), (.3, .05, .02), 'cage', 0)
-SETS = {'SecretStone': stone, 'CrackBoulder': boulder, 'HoneyLump': honey, 'SecretEye': eye, 'SecretEyeShut': lambda b: eye(b, True), 'SnackMachine': snack, 'SnackLit': lit, 'SnackFlap': flap}
+def ring(b, on):          # goes over the stone's own ring: glowing while he can open the secret, dark while the stone sleeps
+    b.jit = 0; b.ring((0, 1.42, -.17), (0, 0, -1), .53, .125, .17, 'uyel' if on else 'sblk', 24, bias=.5); [b.egg((math.sin(a) * .60, 1.42 + math.cos(a) * .60, -.27), (.085, .085, .06), 'white' if on else 'dark', 1) for a in (.785, 2.356, 3.927, 5.498)]
+SETS = {'StoneRingOn': lambda b: ring(b, True), 'StoneRingOff': lambda b: ring(b, False), 'SecretStone': stone, 'CrackBoulder': boulder, 'HoneyLump': honey, 'SecretEye': eye, 'SecretEyeShut': lambda b: eye(b, True), 'SnackMachine': snack, 'SnackLit': lit, 'SnackFlap': flap}
 if __name__ == '__main__':
     out = sys.argv[1]; P.NAMES[:] = list(P.COL); rep = {}
-    for i, (n, fn) in enumerate(SETS.items()): P.reset(); b = Ship(seed=300 + i); fn(b); rep[n] = b.export(n, out)[0]
+    for i, (n, fn) in enumerate(SETS.items()): P.reset(); b = Ship(seed=298 + i); fn(b); rep[n] = b.export(n, out)[0]
     print(json.dumps(rep))

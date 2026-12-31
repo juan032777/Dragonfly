@@ -22,7 +22,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             postMat = new Material(Resources.Load<Shader>("Realm/RealmBeam")); postMat.SetTexture("_Noise", noise); postMesh = Tube(1f, 18); greys = new RealmGreys(solids, 11); flash = new MaterialPropertyBlock(); var pal = Raw("GreyPalette", 16, 2, TextureFormat.RGBA32); suit = new Material(Resources.Load<Shader>("Realm/RealmSuit")); suit.SetTexture("_BaseMap", pal); glass = new Material(Resources.Load<Shader>("Realm/RealmGlass"));
             foreach (var s in map.solids) { float top = s.y1 - land.Height(s.x, s.z); if (s.r > 0.9f && s.r < 3.4f && top > 1.1f && top < 3.6f) greys.cover.Add(new Vector3(s.x, s.r, s.z)); }
-            greys.Woke = g => { fx.Play("Alarm", 0.35f); Toast("Greys!"); };
+            greys.NoGo = NoGo; greys.Woke = g => { fx.Play("Alarm", 0.35f); Toast("Greys!"); };
             greys.Aiming = g => { if ((g.pos - Me).sqrMagnitude < 40f * 40f) fx.Play("Charge", 0.45f, 0.06f, 0.1f); };
             greys.Shot = g => { fx.Play("Zap", 0.5f, 0.08f, 0.04f); if (views.TryGetValue(g, out var v)) { v.rig?.Restart("Fire"); v.fired = 0.3f; fx.Burst(Muzzle(g), Pink, 4, 1.5f, 0.2f, 0.18f); } };
             Post P(float x, float z, float roam, params GreyKind[] who) { var p = new Post { at = new Vector3(x, land.Height(x, z), z), roam = roam, who = who, group = 100 + posts.Count }; posts.Add(p); return p; }
@@ -78,7 +78,7 @@ namespace FlexNyx.Gameplay.Realm
                 else if (p.here && d > 185f) { p.here = false; for (int i = greys.all.Count - 1; i >= 0; i--) if (greys.all[i].group == p.group) { Undress(greys.all[i]); greys.all.RemoveAt(i); } }
             }
             if (place == Place.Out) StepLife(dt); else StepSmoke(dt);
-            bool hit = greys.Step(dt, me, foot ? 0.5f : 1.25f, there && safeT <= 0f && !noHurt, there);
+            bool hit = greys.Step(dt, me, foot ? 0.5f : 1.25f, there && safeT <= 0f && !noHurt && !Sheltered, there && !Unseen);
             if (hit) { fx.Burst(me, Pink, 18, 3.5f, 0.3f, 0.4f); fightT = 6f; if (!foot) { sim.Speed *= 0.6f; } Hurt(null); }
             // Shots.
             for (int i = 0; i < greys.shots.Count; i++)

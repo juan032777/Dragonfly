@@ -40,19 +40,19 @@ namespace FlexNyx.Gameplay.Realm
             var sun = new GameObject("Sun").AddComponent<Light>(); sun.transform.SetParent(transform, false); RealmLight.Day(cam, sun); shine = new RealmShine(cam, transform, save.glow);
             MakeMaterials(); land.Build(transform, ground); BuildWaterAndSky(); BuildLandmarks();
             plants = new RealmPlants(); var single = new HashSet<string>(map.breaks) { "Moth" }; plants.Load(props, still, sway, bob, single);
-            SetUpBreakables(); SetUpMoths(); BuildLanterns(); BuildPlayer(); SetUpGreys(); SetUpBeasts(); SetUpGuns(); SetUpDrop(); SetUpHome(); SetUpLife(); SetUpFinds(); SetUpShip(); SetUpTalkers(); SetUpTime(); SetUpNight(); SetUpStorm(); SetUpMap(); SetUpCamps(); SetUpGiant(); SetUpTree(); SetUpBog(); SetUpWeapons(); SetUpOutfits(); SetUpFun(); SetUpExtras(); SetUpSurprises(); SetUpTrail(); SetUpBeach(); SetUpLevels(); SetUpTeach(); SetUpCracks(); SetUpSecrets(); GameState.Saving += CountAll; GameState.CanAutosave = CalmNow;
+            SetUpBreakables(); SetUpMoths(); BuildLanterns(); BuildPlayer(); SetUpGreys(); SetUpBeasts(); SetUpGuns(); SetUpDrop(); SetUpHome(); SetUpLife(); SetUpFinds(); SetUpShip(); SetUpTalkers(); SetUpTime(); SetUpNight(); SetUpStorm(); SetUpMap(); SetUpCamps(); SetUpGiant(); SetUpTree(); SetUpBog(); SetUpWeapons(); SetUpOutfits(); SetUpFun(); SetUpExtras(); SetUpSurprises(); SetUpTrail(); SetUpBeach(); SetUpLevels(); SetUpTeach(); SetUpCracks(); SetUpSecrets(); SetUpBodies(); GameState.Saving += CountAll; GameState.CanAutosave = CalmNow;
 
             sim = new HubFlight(tuning) { GroundHeight = (x, z) => solids.Floor(x, z, sim.Position.y + 0.6f) };
             walk = new RealmWalk(solids, land) { glide = Did(Big_.Glide) }; input = new RealmInput { UiScale = () => UiScale, RoleAt = RoleAt };
             SetHearts(); hearts = maxHearts; ApplySpeed(); diffOpen = !Difficulty.Picked;
             var l = save.lantern >= 0 && save.lantern < lanterns.Count ? lanterns[save.lantern] : null;
-            if (l != null) StandAt(LanternSpot(l), Bearing(LanternSpot(l), Vector3.zero)); else StandAt(new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z), map.start.yaw);
+            if (l != null) StandAt(LanternSpot(l), Bearing(LanternSpot(l), Vector3.zero)); else StandAt(new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z), map.start.yaw); Shelter(walk.Position);
             land.Update(camPos, true); fx.PlayMusic(RealmMusic); BuildHud(); OldScenes(); if (testKeys && PlayerPrefs.GetInt("RealmBot", 0) == 1) BotOn();
         }
 
         /// <summary>Raise this when a new test version should start everyone from the beginning again.</summary>
         const int Build = 5;
-        void NewRun() { NewFinds(); save.build = Build; save.dayStart = Now; save.sawNight = save.folkFriend = save.trickster = save.foxGift = save.note = save.shell = save.pearl = save.sawFalls = save.groveChest = save.thunder = save.sawStorm = save.sawHunt = save.toldStone = save.stoneChest = false; save.feathers = save.stones = save.heartPieces = save.bigs = save.looks = save.hearts9 = save.drawings = save.waveMedal = save.saved = save.geraldFlights = save.crab = save.crabBest = save.crabTune = save.crabDay = save.trail = save.beach = 0; save.trailBest = 0f; save.crabGift = false; save.hordeBest = 0f; save.cracks = 0; save.rackTold = false; GameState.Data.moves = 0; save.gunsKnown = save.gunFinds = save.gunSeen = 0; GameState.Data.guns = new GunSave { moved = true }; save.gunGift = false; save.taught = save.doorsSeen = 0; save.welcomedAt = 0f; save.explored.Clear(); save.blooms = save.fliesCaught = 0; save.lantern = -1; save.lit.Clear(); save.seen.Clear(); save.moths.Clear(); save.runTime = 0f; save.welcomed = save.awake = save.beam = save.shipDown = save.boarded = save.page = save.lunch = false; save.ships = save.dropsWon = save.follow = save.clues = save.campsBeaten = save.aliens = save.creatures = save.heartsLost = save.runMoths = save.souls = save.golden = save.soulsEaten = 0; save.gun0 = save.gun1 = -1; save.ammo0 = save.ammo1 = 0; GameState.MarkDirty(); }
+        void NewRun() { NewFinds(); save.build = Build; save.dayStart = Now; save.sawNight = save.folkFriend = save.trickster = save.foxGift = save.note = save.shell = save.pearl = save.sawFalls = save.groveChest = save.thunder = save.sawStorm = save.sawHunt = save.toldStone = save.stoneChest = false; save.feathers = save.stones = save.heartPieces = save.bigs = save.looks = save.hearts9 = save.drawings = save.waveMedal = save.saved = save.geraldFlights = save.crab = save.crabBest = save.crabTune = save.crabDay = save.trail = save.beach = 0; save.trailBest = 0f; save.crabGift = false; save.hordeBest = 0f; save.cracks = 0; save.rackTold = false; GameState.Data.moves = 0; save.stoneLooks = 0; save.gunsKnown = save.gunFinds = save.gunSeen = 0; GameState.Data.guns = new GunSave { moved = true }; save.gunGift = false; save.taught = save.doorsSeen = 0; save.welcomedAt = 0f; save.explored.Clear(); save.blooms = save.fliesCaught = 0; save.lantern = -1; save.lit.Clear(); save.seen.Clear(); save.moths.Clear(); save.runTime = 0f; save.welcomed = save.awake = save.beam = save.shipDown = save.boarded = save.page = save.lunch = false; save.ships = save.dropsWon = save.follow = save.clues = save.campsBeaten = save.aliens = save.creatures = save.heartsLost = save.runMoths = save.souls = save.golden = save.soulsEaten = 0; save.gun0 = save.gun1 = -1; save.ammo0 = save.ammo1 = 0; GameState.MarkDirty(); }
 
         // ---------------------------------------------------------------- building
 
@@ -119,7 +119,7 @@ namespace FlexNyx.Gameplay.Realm
             return go;
         }
 
-        void BuildLandmarks() { foreach (var p in map.props) if (p.name == "Pond") { var m = new Material(water); m.SetFloat("_Pond", 0.3f); var d = Quad("Pond", 26f, m); d.position = new Vector3(p.x, p.y, p.z); } else Spawn(p.name, new Vector3(p.x, p.y, p.z), Quaternion.Euler(p.pitch, p.yaw, 0f), p.scale); }
+        void BuildLandmarks() { foreach (var p in map.props) if (p.name == "Pond") { var m = new Material(water); m.SetFloat("_Pond", 0.3f); var d = Quad("Pond", 26f, m); d.position = new Vector3(p.x, p.y, p.z); } else { var g = Spawn(p.name, new Vector3(p.x, p.y, p.z), Quaternion.Euler(p.pitch, p.yaw, 0f), p.scale); if (g != null && p.name.StartsWith("Umbrella")) cloths.Add((g.GetComponentInChildren<Renderer>(), g.transform.position + Vector3.up * 3.3f, 2.4f)); } }
 
         void BuildLanterns()
         {
@@ -158,14 +158,14 @@ namespace FlexNyx.Gameplay.Realm
             StepTour(dt);
 #endif
             BotStep(dt); TrailBot(dt); BeachBot(dt); StepBlack(dt); StepLook(dt); if (!paused && teach == null) StepTalk(dt); if (!paused) StepLesson();
-            if (scene > 0f) { if (SkipAsked("StepScene", scene)) { quick = true; fx.Quiet = true; for (int i = 0; i < 600 && scene > 0f; i++) StepScene(0.05f); quick = false; fx.Quiet = false; Hush(); shake = 0f; } else { StepScene(dt); if (scene <= 0f) MarkScene("StepScene"); } }
+            if (scene > 0f) { if (SkipAsked("StepScene", scene)) { quick = true; fx.Quiet = true; try { for (int i = 0; i < 600 && scene > 0f; i++) StepScene(0.05f); } catch (System.Exception e) { Debug.LogException(e); } finally { quick = false; fx.Quiet = false; } Hush(); shake = 0f; } else { StepScene(dt); if (scene <= 0f) MarkScene("StepScene"); } }
             else if (glance > 0f) { if (!paused) StepGlance(dt); }
             else if (ride != null) { if (!paused && inBlack == null) StepRide(dt); }
             else if (!paused && !results && !PageOpen && inBlack == null)
             {
                 modeT += dt; playT += dt; save.runTime += dt; if (safeT > 0f) safeT -= dt;
                 switch (mode) { case Mode.Fly: if (BirdHas) Carried(dt); else Fly(dt); break; case Mode.Landing: Landing(dt); break; case Mode.Walk: if (gunner != null) Gunner(dt); else Walk(dt); break; case Mode.Mounting: Mounting(dt); break; case Mode.Rescue: Rescue(dt); break; }
-                StepMount(dt); StepGold(dt); StepSpecials(dt); StepSecrets(dt); StepTractor(dt); StepLoose(dt); StepThings(); StepShots(dt); StepFight(dt); StepBeasts(dt); StepGuns(dt); StepSouls(dt); StepNyx(dt); StepSpinMove(dt); if (place == Place.Out) { StepPull(dt); StepDrop(dt); StepFinds(dt); StepWorld(dt); StepShipOut(dt); StepTalkers(dt); StepNight(dt); StepStorm(dt); StepPrize(dt); StepMap(dt); StepCamps(dt); StepGiant(dt); StepTree(dt); StepBog(dt); StepWeapons(dt); StepSurprises(dt); StepBeats(dt); StepConga(dt, Me); StepSurf(dt, Me); StepLessons(dt, Me); StepConcert(dt, Me); StepExtras(dt); StepOutfits(dt); StepIntro(); StepHow(); StepCampLook(dt); } else { if (bigT > 0f) bigT -= dt; if (shake > 0f) shake -= dt; } StepPlaces(dt); StepRest(); StepGoals(dt); StepHud(dt); StepGuide(dt); StepTeach(dt);
+                StepMount(dt); StepGold(dt); StepHavens(dt); StepCloths(); StepSpecials(dt); StepSecrets(dt); StepTractor(dt); StepLoose(dt); StepThings(); StepShots(dt); StepFight(dt); StepBeasts(dt); StepGuns(dt); StepSouls(dt); StepNyx(dt); StepSpinMove(dt); if (place == Place.Out) { StepPull(dt); StepDrop(dt); StepFinds(dt); StepWorld(dt); StepShipOut(dt); StepTalkers(dt); StepNight(dt); StepStorm(dt); StepPrize(dt); StepMap(dt); StepCamps(dt); StepGiant(dt); StepTree(dt); StepBog(dt); StepWeapons(dt); StepSurprises(dt); StepBeats(dt); StepConga(dt, Me); StepSurf(dt, Me); StepLessons(dt, Me); StepConcert(dt, Me); StepExtras(dt); StepOutfits(dt); StepIntro(); StepHow(); StepCampLook(dt); } else { if (bigT > 0f) bigT -= dt; if (shake > 0f) shake -= dt; } StepPlaces(dt); StepRest(); StepGoals(dt); StepHud(dt); StepGuide(dt); StepTeach(dt);
             }
             SkipRepeats(); StepSnap(); if (!paused) DrawStorm(dt); StepTime(dt); shine.Step(fps, mood, place == Place.Out ? RealmLight.Dark : 0f); sky.position = cam.transform.position; if (place == Place.Trail) DrawClumps(); else if (place == Place.Beach) DrawBeach(); SendLamps(); StepGunPage(); DrawSwarm(dt); DrawNight(dt); if (place == Place.Out) { land.Update(cam.transform.position); plants.Draw(cam, scene > 0f || results || glance > 0f ? sceneLook : Me + Vector3.up); }
             StepReport(); fps = Mathf.Lerp(fps, 1f / Mathf.Max(0.001f, Time.unscaledDeltaTime), 0.04f);
@@ -189,11 +189,11 @@ namespace FlexNyx.Gameplay.Realm
         void Fly(float dt)
         {
             if (WaveMoves(dt)) return;
-            sim.Step(input.Steer, input.Main, dt); if (FreeSpins) { StepSpin(dt, input.Steer.x, false, true); if (Spinning) { safeT = Mathf.Max(safeT, 0.15f); sim.Position += Quaternion.Euler(0f, sim.Yaw, 0f) * Vector3.right * SpinPush * dt; if (Random.value < dt * 45f) fx.Mote(sim.Position + Random.insideUnitSphere * 1.6f, sim.Forward * sim.Speed * 0.5f, Gold, 0.35f, 0.5f); } }
+            StepStop(dt); sim.Step(input.Steer, input.Main, dt); if (FreeSpins) { StepSpin(dt, input.Steer.x, false, true); if (Spinning) { safeT = Mathf.Max(safeT, 0.15f); sim.Position += Quaternion.Euler(0f, sim.Yaw, 0f) * Vector3.right * SpinPush * dt; if (Random.value < dt * 45f) fx.Mote(sim.Position + Random.insideUnitSphere * 1.6f, sim.Forward * sim.Speed * 0.5f, Gold, 0.35f, 0.5f); } }
             Vector3 body = sim.Position - Vector3.up * 0.6f; if (solids.Push(ref body, 1.15f, 1.5f)) { sim.Position.x = body.x; sim.Position.z = body.z; }
             float roof = solids.Ceiling(sim.Position); if (sim.Position.y > roof - 0.9f) sim.Position.y = roof - 0.9f;
-            nyxView.SetPositionAndRotation(sim.Position, Quaternion.Euler(-sim.Pitch, sim.Yaw, sim.Bank + (FreeSpins ? SpinAngle : 0f)));
-            if (nyxRig != null) { if (sim.Pitch < -14f) nyxRig.Play("Dive", 0.15f); else if (sim.Pitch > 8f || sim.Boosting) nyxRig.Play("Fly", 0.1f, sim.Boosting ? 1.7f : 1.3f); else nyxRig.Play("Glide", 0.3f); }
+            nyxView.SetPositionAndRotation(sim.Position + Vector3.up * (Hovering ? 0.16f * Mathf.Sin(Time.time * 2.3f) : 0f), Quaternion.Euler(-sim.Pitch, sim.Yaw, sim.Bank + (FreeSpins ? SpinAngle : 0f)));
+            if (nyxRig != null) { if (Hovering) nyxRig.Play("Hover", 0.25f); else if (sim.Pitch < -14f) nyxRig.Play("Dive", 0.15f); else if (sim.Pitch > 8f || sim.Boosting) nyxRig.Play("Fly", 0.1f, sim.Boosting ? 1.7f : 1.3f); else nyxRig.Play("Glide", 0.3f); }
             rider?.Play("Ride", 0.12f);
             FlyCamera(dt); PutShadow(sim.Position, 2.6f);
             if (input.ActionPressed && CanLand) { from = sim.Position; to = sim.Position; to.y = solids.Floor(to.x, to.z, to.y) + tuning.nyxParkHover; Set(Mode.Landing); fx.Play("Flap", 0.7f); }
@@ -221,7 +221,7 @@ namespace FlexNyx.Gameplay.Realm
         void Walk(float dt)
         {
             if (SlingMoves(dt) || TrailMoves(dt)) return; Vector2 s = WaveSteer(input.Steer); float c = Mathf.Cos(camYaw * Mathf.Deg2Rad), n = Mathf.Sin(camYaw * Mathf.Deg2Rad); var move = new Vector2(s.x * c + s.y * n, -s.x * n + s.y * c);
-            if (Aiming && input.Fire) move *= GunInfo.Of(arms.Current).slow; walk.Step(move, input.MainPressed, input.Main, dt); float v = walk.Velocity.magnitude;
+            if (Aiming && input.Fire) move *= GunInfo.Of(arms.Current).slow; StepTurbo(dt); walk.Step(move, input.MainPressed, input.Main, dt); float v = walk.Velocity.magnitude;
             // He faces the way he runs. Aiming turns his upper body; his feet only follow when he stands still or the target is behind him.
             float aimAt = Mathf.Atan2(aimDir.x, aimDir.z) * Mathf.Rad2Deg; bool target = Aiming && Target, still = move.sqrMagnitude < 0.02f; if (target && still) walk.Yaw = Mathf.MoveTowardsAngle(walk.Yaw, aimAt, 720f * dt);
             bool behind = target && !still && Mathf.Abs(Mathf.DeltaAngle(walk.Yaw, aimAt)) > 100f; bodyYaw = Mathf.MoveTowardsAngle(bodyYaw, behind ? aimAt : walk.Yaw, 1100f * dt); SyncFlex();
@@ -235,7 +235,7 @@ namespace FlexNyx.Gameplay.Realm
             }
             // Nyx flies along beside him.
             if (job == Job.None) {
-            Vector3 want = NyxSpot(), was = nyxView.position; nyxView.position = Vector3.Lerp(was, want, 1f - Mathf.Exp(-3.6f * dt)); Vector3 go = nyxView.position - was; float sp = go.magnitude / Mathf.Max(dt, 1e-4f); go.y *= 0.3f;
+            Vector3 want = NyxSpot(), was = nyxView.position; nyxView.position = Vector3.Lerp(was, want, 1f - Mathf.Exp(-NyxCatch(want) * dt)); NyxRound(); Vector3 go = nyxView.position - was; float sp = go.magnitude / Mathf.Max(dt, 1e-4f); go.y *= 0.3f;
             var face = listenTo != null && place == Place.Out && sp < 3f ? Quaternion.LookRotation(Vector3.Scale(listenTo.pos - nyxView.position, new Vector3(1f, 0f, 1f)) + Vector3.down * 0.4f) : sp > 1.5f && go.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(go) : Quaternion.Euler(0f, bodyYaw, 0f); nyxView.rotation = Quaternion.Slerp(nyxView.rotation, face, 1f - Mathf.Exp(-6f * dt)); nyxRig?.Play(sp > 2f ? "Fly" : "Hover", 0.2f); }
             WalkCamera(dt); PutShadow(walk.Position + Vector3.up * 0.4f, mount != null ? 3.4f : 1.3f); if (input.FrogPressed && (FrogShown || testKeys)) ToggleFrog();
 
@@ -260,12 +260,12 @@ namespace FlexNyx.Gameplay.Realm
         {
             float time = Mathf.Clamp(Vector3.Distance(from, to) / 40f, 0.9f, 2.2f), u = Mathf.Clamp01(modeT / time), k = Mathf.SmoothStep(0f, 1f, u); var p = Vector3.Lerp(from, to, k); p.y += Mathf.Sin(u * Mathf.PI) * (3f + Vector3.Distance(from, to) * 0.12f); walk.Position = p; SyncFlex(); flexRig?.Play("Fall", 0.2f);
             nyxView.position = p + Vector3.up * 1.9f; Vector3 d = to - from; d.y = 0f; if (d.sqrMagnitude > 0.5f) nyxView.rotation = Quaternion.Slerp(nyxView.rotation, Quaternion.LookRotation(d), 6f * dt); nyxRig?.Play("Fly", 0.1f, 1.5f); WalkCamera(dt); PutShadow(p, 1.3f);
-            if (u >= 1f) StandAt(to, walk.Yaw, true);
+            if (u >= 1f) { StandAt(to, walk.Yaw, true); if (place == Place.Out) shelterSoon = true; }
         }
 
         void SyncFlex()
         {
-            flexView.SetPositionAndRotation(walk.Position, Quaternion.Euler(0f, bodyYaw, 0f)); bool on = safeT <= 0f || Mathf.Repeat(safeT * 7f, 1f) < 0.6f; flexRig?.SetVisible(on); flexShown = on;
+            flexView.SetPositionAndRotation(walk.Position, Quaternion.Euler(TurboLean(Time.deltaTime), bodyYaw, 0f)); bool on = safeT <= 0f || Mathf.Repeat(safeT * 7f, 1f) < 0.6f; flexRig?.SetVisible(on); flexShown = on;
         }
 
         void PutShadow(Vector3 p, float size)
@@ -285,14 +285,14 @@ namespace FlexNyx.Gameplay.Realm
             Aim(sim.Position - dir * back + Vector3.up * tuning.camUp, sim.Position + HubFlight.Dir(sim.Yaw + flyLook, 0f) * 6f + Vector3.up * 0.6f, sim.Position + Vector3.up * 0.8f, 6.5f, dt); cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Fov + (Golden ? 13f : 7f) * fast, 4f * dt); camYaw = sim.Yaw;
         }
 
-        Vector3 WalkCameraWant() { Vector3 look = walk.Position + Vector3.up * 1.35f; return look - Quaternion.Euler(14f - 9f * KingView + camPitch, camYaw, 0f) * Vector3.forward * (mount != null ? 10.5f : 6.0f + 1.6f * KingView) + Vector3.up * (mount != null ? 2.2f : 0.5f); }
+        Vector3 WalkCameraWant() { Vector3 look = walk.Position + Vector3.up * 1.35f; return look - Quaternion.Euler(14f - 9f * KingView + camPitch, camYaw, 0f) * Vector3.forward * (mount != null ? 10.5f : 6.0f + 1.6f * KingView + 1.3f * turboView) + Vector3.up * (mount != null ? 2.2f : 0.5f); }
         void WalkCamera(float dt)
         {
             if (input.Looking) { camYaw += input.Look.x; camPitch = Mathf.Clamp(camPitch - input.Look.y, -28f, 42f); }
             else if (mode == Mode.Walk && Aiming && aimGrey != null) { float turn = Mathf.DeltaAngle(camYaw, Mathf.Atan2(aimDir.x, aimDir.z) * Mathf.Rad2Deg); if (Mathf.Abs(turn) > 9f) camYaw += Mathf.Clamp((turn - Mathf.Sign(turn) * 9f) * 2.6f, -110f, 110f) * dt; }     // keeps the alien he is shooting in the picture
             else if (place != Place.Trail && (place != Place.Beach || InTheCastle) && mode == Mode.Walk && !Aiming && walk.Velocity.magnitude > 1f) { float turn = Mathf.DeltaAngle(camYaw, walk.Yaw); if (Mathf.Abs(turn) < 150f) camYaw += Mathf.Clamp(turn * 0.8f, -42f, 42f) * dt; }     // swings round behind him, slowly enough to see him turn
             if (!input.Looking && mode == Mode.Walk && treeAt >= 0 && !onTop && walk.Position.y > 111f) { float along = Bearing(Tree, walk.Position) + 78f; camYaw = Mathf.MoveTowardsAngle(camYaw, along, 95f * dt); }     // round the Giant Tree: always looking along the way up, never into the trunk
-            Vector3 look = walk.Position + Vector3.up * 1.35f; Aim(WalkCameraWant(), look + Vector3.up * (0.25f + 1.35f * KingView), look, 11f, dt); cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Fov, 4f * dt);
+            Vector3 look = walk.Position + Vector3.up * 1.35f; Aim(WalkCameraWant(), look + Vector3.up * (0.25f + 1.35f * KingView), look, 11f, dt); cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Fov + 5f * turboView, 4f * dt);
         }
 
         /// <summary>Moves the camera to where it wants to be, stopping short of walls and never below the ground.</summary>
@@ -310,7 +310,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void Hurt(string why)
         {
-            if (safeT > 0f) return; RepLost(why); fightHurt = true; hearts--; save.heartsLost++; safeT = 1.6f * Difficulty.Safe; heartShake = 0.5f; nyxRig?.Face("Sad", 0.6f); fx.Play("Hurt", 0.9f); if (why != null) Toast(why);
+            if (safeT > 0f || Sheltered) return; RepLost(why); fightHurt = true; hearts--; save.heartsLost++; safeT = 1.6f * Difficulty.Safe; heartShake = 0.5f; nyxRig?.Face("Sad", 0.6f); fx.Play("Hurt", 0.9f); if (why != null) Toast(why);
             if (hearts > 0 || UseGolden()) return;
             if (place == Place.Trail) { TrailDown(); return; } if (place == Place.Beach) { BeachDown(); return; } if (place != Place.Out) { hearts = maxHearts; safeT = 3f; DropLoad(); Toast("Nyx pulls you back to safety"); fx.Play("GameOver", 0.6f); foreach (var s in greys.shots) s.on = false; if (alarm && place == Place.Ship) ResetTail(); StartRescue(checkpoint); return; }
             RepOver(); EndHorde(); Difficulty.Lost("realm"); if (Difficulty.OfferEasy) diffOpen = true; if (gunner != null) OffCannon(); hearts = maxHearts; DropLoad(); EndDrop(20f); if (mode == Mode.Fly || mode == Mode.Landing) { rider?.SetVisible(false); flexView.gameObject.SetActive(true); walk.Position = sim.Position; } safeT = 3f; Toast("Nyx carries you back to the nearest lantern"); fx.Play("GameOver", 0.6f);

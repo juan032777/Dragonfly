@@ -36,11 +36,11 @@ namespace FlexNyx.Gameplay.Realm
         void ResetShell(bool done)
         {
             if (bigShell == null) return; shellS = done ? Big_Shell.Still : Big_Shell.Waits; shellAt = ShellFrom; shellV = shellT = shellTurn = pegBump = 0f; hermitT = done ? 99f : -1f; hermit.gameObject.SetActive(false); shore.gateOpen = done; castleGate.gameObject.SetActive(!done); castleGateBroken.gameObject.SetActive(done);
-            for (int i = 0; i < 2; i++) { pegGone[i] = done; pegs[i].gameObject.SetActive(!done); pegsBroken[i].gameObject.SetActive(done); int k = i; marks.Remove(pegMarks[i]); if (!done) marks.Add(pegMarks[i] = new Mark { pos = BP(Groove(PegsAt[i])) + Quaternion.Euler(0f, GrooveYaw, 0f) * new Vector3(-2.75f, 1.95f, -0.35f), r = 1.15f, inside = true, foe = true, live = () => !pegGone[k] && shellS == Big_Shell.Rolls && (k == 0 || pegGone[0]), hit = (p, d) => BreakPeg(k) }); } PoseShell();
+            for (int i = 0; i < 2; i++) { pegGone[i] = done; PegSolid(i, !done); pegs[i].gameObject.SetActive(!done); pegsBroken[i].gameObject.SetActive(done); int k = i; marks.Remove(pegMarks[i]); if (!done) marks.Add(pegMarks[i] = new Mark { pos = BP(Groove(PegsAt[i])) + Quaternion.Euler(0f, GrooveYaw, 0f) * new Vector3(-2.75f, 1.95f, -0.35f), r = 1.15f, inside = true, foe = true, live = () => !pegGone[k] && shellS == Big_Shell.Rolls && (k == 0 || pegGone[0]), hit = (p, d) => BreakPeg(k) }); } PoseShell();
         }
         void BreakPeg(int i)
         {
-            if (pegGone[i]) return; pegGone[i] = true; pegs[i].gameObject.SetActive(false); pegsBroken[i].gameObject.SetActive(true); Vector3 p = pegMarks[i].pos; fx.Play("Shatter", 0.8f); fx.Play("Crack", 1f); fx.Play("Chime", 0.6f); fx.Burst(p, new Color(1f, 0.4f, 0.3f), 24, 5f, 0.3f, 0.6f); fx.Burst(BP(Groove(PegsAt[i])) + Vector3.up * 1.5f, new Color(0.75f, 0.52f, 0.32f), 34, 6f, 0.4f, 0.9f); shake = 0.4f; Moths(4, p); if (i == 0 && TellOnce(51)) Say("Flex", "And off it goes!");
+            if (pegGone[i]) return; pegGone[i] = true; PegSolid(i, false); pegs[i].gameObject.SetActive(false); pegsBroken[i].gameObject.SetActive(true); Vector3 p = pegMarks[i].pos; fx.Play("Shatter", 0.8f); fx.Play("Crack", 1f); fx.Play("Chime", 0.6f); fx.Burst(p, new Color(1f, 0.4f, 0.3f), 24, 5f, 0.3f, 0.6f); fx.Burst(BP(Groove(PegsAt[i])) + Vector3.up * 1.5f, new Color(0.75f, 0.52f, 0.32f), 34, 6f, 0.4f, 0.9f); shake = 0.4f; Moths(4, p); if (i == 0 && TellOnce(51)) Say("Flex", "And off it goes!");
         }
 
         /// <summary>Middle of the shell and which way it goes, from how far it has rolled.</summary>

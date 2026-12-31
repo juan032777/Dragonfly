@@ -181,7 +181,7 @@ namespace FlexNyx.Gameplay.Realm
             if (gloomOn) { StepGloom(dt); return true; } if (place != Place.Trail) return false; if (sideOn) { StepSide(dt); return true; } if (climbing) { StepClimb(dt); return true; } if (swing >= 0) { StepSwing(dt); return true; } if (toss == null) return false; var m = toss; m.t += dt; float u = Mathf.Clamp01(m.t / m.time); Vector3 p = Vector3.Lerp(m.from, m.to, u); p.y += m.high * 4f * u * (1f - u); Vector3 go = m.to - m.from; go.y = 0f; if (go.sqrMagnitude > 0.2f) bodyYaw = Mathf.MoveTowardsAngle(bodyYaw, Mathf.Atan2(go.x, go.z) * Mathf.Rad2Deg, 500f * dt); walk.Position = p; walk.Yaw = bodyYaw; SyncFlex(); if (u > 0.55f && m.clip == "DoubleJump") flexRig?.Play("Fall", 0.2f);
             Follow_(dt); camYaw = Mathf.MoveTowardsAngle(camYaw, 0f, 60f * dt); WalkCamera(dt); PutShadow(p + Vector3.up * 0.4f, 1.3f); if (u < 1f) return true; toss = null; walk.Reset(m.to, bodyYaw); fx.Burst(m.to + Vector3.up * 0.1f, new Color(0.5f, 0.8f, 0.4f), 10, 2f, 0.2f, 0.4f); m.end?.Invoke(); return true;
         }
-        void Follow_(float dt) { Vector3 want = NyxSpot(); nyxView.position = Vector3.Lerp(nyxView.position, want, 1f - Mathf.Exp(-3.6f * dt)); nyxView.rotation = Quaternion.Slerp(nyxView.rotation, Quaternion.Euler(0f, bodyYaw, 0f), 5f * dt); nyxRig?.Play("Fly", 0.2f); }
+        void Follow_(float dt) { Vector3 want = NyxSpot(); nyxView.position = Vector3.Lerp(nyxView.position, want, 1f - Mathf.Exp(-3.6f * dt)); NyxRound(); nyxView.rotation = Quaternion.Slerp(nyxView.rotation, Quaternion.Euler(0f, bodyYaw, 0f), 5f * dt); nyxRig?.Play("Fly", 0.2f); }
 
         // ---------------------------------------------------------------- treasures and the three hidden carvings
 

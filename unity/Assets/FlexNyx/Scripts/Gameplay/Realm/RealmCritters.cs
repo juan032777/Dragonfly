@@ -64,7 +64,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 for (int tries = 0; tries < 5; tries++)
                 {
-                    float x = gx + R(-15f, 15f), z = gz + R(-15f, 15f), y = solids.Ground(x, z); if (y < 0.6f || Vector2.Distance(village, new Vector2(x, z)) < 48f || land.Slope(x, z, out _) > 0.45f) continue; var p = new Vector3(x, y, z); var q = p; if (solids.Push(ref q, 1.2f, 1.5f)) continue;
+                    float x = gx + R(-15f, 15f), z = gz + R(-15f, 15f), y = solids.Ground(x, z); if (y < 0.6f || HavenDeep(new Vector3(x, y, z)) > -3f || Vector2.Distance(village, new Vector2(x, z)) < 48f || land.Slope(x, z, out _) > 0.45f) continue; var p = new Vector3(x, y, z); var q = p; if (solids.Push(ref q, 1.2f, 1.5f)) continue;
                     bool taken = false; foreach (var s in posts) if (Vector3.Distance(s.at, p) < 30f) taken = true; if (map.night != null && locals == NightLocals && (Vector2.Distance(new Vector2(x, z), new Vector2(map.night.folk.x, map.night.folk.z)) < 42f || Vector2.Distance(new Vector2(x, z), new Vector2(map.night.cliff.x, map.night.cliff.z)) < 55f)) taken = true; if (taken) break;
                     RealmLayout.Area near = null; float best = 9f; foreach (var a in map.areas) { if (a.minY > 0f) continue; float d = Vector2.Distance(new Vector2(a.x, a.z), new Vector2(x, z)) / a.r; if (d < best) { best = d; near = a; } }
                     if (near == null || !locals.TryGetValue(near.name, out var who)) break; bool sleeper = locals == NightLocals && r.Next(5) == 0; if (sleeper) who = Locals[near.name]; var kind = who[r.Next(who.Length)]; if (sleeper && Sorts[(int)kind].way == Way.Air) { kind = Critter.Beetle; } list.Add(new Nest { at = p, kind = kind, asleep = sleeper, count = kind == Critter.NightOwl || sleeper ? 1 : kind == Critter.Wasp || kind == Critter.Beetle || kind == Critter.GlowBat ? 2 + r.Next(2) : 1 + r.Next(2) }); break;
@@ -93,17 +93,17 @@ namespace FlexNyx.Gameplay.Realm
 
         void StepBeasts(float dt)
         {
-            bool foot = mode == Mode.Walk, fly = mode == Mode.Fly, calmed = prank > Prank.Come || foxState == FoxDoes.Lead, there = (foot || fly) && !calmed && !Ghosted; Vector3 me = foot ? walk.Position + Vector3.up * 0.9f : Me, go = fly ? sim.Forward * sim.Speed : foot ? new Vector3(walk.Velocity.x, 0f, walk.Velocity.y) : Vector3.zero; int room = MostAlive - AliveGreys - beasts.Count;
+            bool foot = mode == Mode.Walk, fly = mode == Mode.Fly, calmed = prank > Prank.Come || foxState == FoxDoes.Lead, there = (foot || fly) && !calmed && !Ghosted && !InHaven(Me), quiet = InHaven(Me); Vector3 me = foot ? walk.Position + Vector3.up * 0.9f : Me, go = fly ? sim.Forward * sim.Speed : foot ? new Vector3(walk.Velocity.x, 0f, walk.Velocity.y) : Vector3.zero; int room = MostAlive - AliveGreys - beasts.Count;
             // The nearest sleeping nest wakes up; far ones go back to sleep.
             Nest pick = null; float near = 999f, most = fly ? 85f : 60f; Vector3 ahead = fly ? sim.Forward : Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward; bool busy = drop == DropState.Warn || drop == DropState.Fight || calmed;
             foreach (var n in nests) { if (n.away > 0f) n.away -= dt; if (n.here || n.away > 0f || busy) continue; float d = Vector3.Distance(n.at, me); if (d > most) continue; d *= 1.35f - 0.35f * Vector3.Dot((n.at - me).normalized, ahead); if (d < near) { near = d; pick = n; } }
             if (pick != null && pick.kind == Critter.Crab && CoveFriend && Vector3.Distance(pick.at, cove) < 170f) pick = null;
             if (pick != null && room >= pick.count) { pick.here = true; for (int i = 0; i < pick.count; i++) { float a = i * 2.4f; Vector3 at = pick.at + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * (i == 0 ? 0f : 3f); at.y = solids.Floor(at.x, at.z, at.y + 2f); if (at.y < 0.2f) at = pick.at; if (Sorts[(int)pick.kind].way == Way.Air) at.y += 2.4f + i * 0.6f; AddBeast(pick.kind, at, pick).asleep = pick.asleep; } }
             // Up in the air something comes to meet you.
-            bool pack = place != Place.Out || tractorPull; foreach (var b in beasts) if (b.air) pack = true; if (fly && !busy && !pack) { airWait -= dt; if (airWait <= 0f && room >= 2 && sim.Position.y - Mathf.Max(0f, land.Height(sim.Position.x, sim.Position.z)) > 5f) SendPack(); }
+            bool pack = place != Place.Out || tractorPull; foreach (var b in beasts) if (b.air) pack = true; if (fly && !busy && !pack && !quiet) { airWait -= dt; if (airWait <= 0f && room >= 2 && sim.Position.y - Mathf.Max(0f, land.Height(sim.Position.x, sim.Position.z)) > 5f) SendPack(); }
             for (int i = beasts.Count - 1; i >= 0; i--)
             {
-                var b = beasts[i]; if (b.side_ != null) continue; b.t += dt; b.age += dt; if (b.hurtT > 0f) b.hurtT -= dt; float d = Vector3.Distance(b.pos, me);
+                var b = beasts[i]; if (b.side_ != null) continue; b.t += dt; b.age += dt; if (b.hurtT > 0f) b.hurtT -= dt; float d = Vector3.Distance(b.pos, me); if (b.air && quiet && b.doing != Doing.Leave) { b.doing = Doing.Leave; b.t = 0f; }
                 if (b.air ? d > 95f || b.doing == Doing.Leave && b.t > 2.5f : d > 105f || place == Place.Out && d > 34f && b.doing == Doing.Calm && Vector3.Dot((b.pos - me).normalized, ahead) < -0.2f) { if (b.nest != null) b.nest.here = false; bool last = true; foreach (var q in beasts) if (q != b && q.nest == b.nest && b.nest != null) last = false; if (!last && b.nest != null) b.nest.here = true; Forget(b); continue; }
                 if (b.asleep) { if (Sorts[(int)b.kind].way != Way.Air) b.pos.y = Mathf.MoveTowards(b.pos.y, solids.Floor(b.pos.x, b.pos.z, b.pos.y + 0.3f), 6f * dt); b.doing = Doing.Calm; b.grounded = true; if (d < 30f) Zzz(b.pos + Vector3.up * (Sorts[(int)b.kind].tall + 0.5f), dt, b.home.x); Show(b, dt); continue; }
                 if (Sorts[(int)b.kind].way == Way.Air) StepFlyer(b, dt, me, go, there, fly); else StepWalker(b, dt, me, there && foot);
@@ -126,7 +126,7 @@ namespace FlexNyx.Gameplay.Realm
             {
                 case Doing.Calm:
                     Vector3 want; float quick = so.speed;
-                    if (b.air) { Vector3 f = go.sqrMagnitude > 1f ? go.normalized : Vector3.forward, s = Vector3.Cross(Vector3.up, f).normalized; want = me + f * (15f + 2f * Mathf.Abs(b.side)) + s * b.side * 5.5f + Vector3.up * (1.4f + Mathf.Sin(b.age * 1.7f + b.side) * 1.6f); quick = 15f + go.magnitude; if (b.age > b.life) { b.doing = Doing.Leave; b.t = 0f; } }
+                    if (b.air) { Vector3 f = go.sqrMagnitude > 1f ? go.normalized : fly ? sim.Forward : Vector3.forward, s = Vector3.Cross(Vector3.up, f).normalized; want = me + f * (15f + 2f * Mathf.Abs(b.side)) + s * b.side * 5.5f + Vector3.up * (1.4f + Mathf.Sin(b.age * 1.7f + b.side) * 1.6f); quick = 15f + go.magnitude; if (b.age > b.life) { b.doing = Doing.Leave; b.t = 0f; } }
                     else if (see) { Vector3 away = b.pos - me; away.y = 0f; away = away.sqrMagnitude > 0.1f ? away.normalized : Vector3.forward; want = me + Quaternion.Euler(0f, b.side * 22f, 0f) * away * 7.5f + Vector3.up * (1.5f + Mathf.Sin(b.age * 2.3f) * 0.5f); quick = 6.5f; }
                     else { want = b.home + new Vector3(Mathf.Sin(b.age * 0.8f + b.side), 0.3f * Mathf.Sin(b.age * 2.1f), Mathf.Cos(b.age * 0.8f + b.side)) * 2.4f; quick = 3.2f; }
                     b.pos = Vector3.MoveTowards(b.pos, want, Mathf.Min(quick, Vector3.Distance(b.pos, want) * 3.5f) * dt); if (see) b.yaw = Bearing(b.pos, me); else b.yaw += 60f * dt;
@@ -139,7 +139,7 @@ namespace FlexNyx.Gameplay.Realm
                 case Doing.Back: b.pos += b.vel * dt; b.vel *= 1f - 3f * dt; if (b.t > 0.6f) { b.doing = Doing.Calm; b.wait = 1.2f; } break;
                 case Doing.Leave: b.pos += (Vector3.up * 14f + go * 0.5f) * dt; break;
             }
-            float floor = Mathf.Max(solids.Ground(b.pos.x, b.pos.z), 0f) + 0.8f; if (b.pos.y < floor) b.pos.y = floor; if (!b.air) solids.Push(ref b.pos, 0.4f, 0.6f);
+            float floor = Mathf.Max(solids.Ground(b.pos.x, b.pos.z), 0f) + 0.8f; if (b.pos.y < floor) b.pos.y = floor; if (!b.air) { solids.Push(ref b.pos, 0.4f, 0.6f); if (HavensOn) foreach (var h in Havens) { Vector2 o = new Vector2(b.pos.x, b.pos.z) - h; float m = o.magnitude; if (m >= HavenR || m < 0.1f) continue; o *= Mathf.Min(HavenR, m + 14f * dt) / m; b.pos.x = h.x + o.x; b.pos.z = h.y + o.y; } }
         }
 
         /// <summary>Walkers crouch, then run at you; hoppers come closer in hops.</summary>
@@ -164,14 +164,14 @@ namespace FlexNyx.Gameplay.Realm
             }
             float fl = solids.Floor(b.pos.x, b.pos.z, b.pos.y); b.pos.y = Mathf.MoveTowards(b.pos.y, fl, 12f * dt);
         }
-        void MoveBeast(Beast b, Vector3 by) { Vector3 p = b.pos + by; float y = solids.Floor(p.x, p.z, b.pos.y + 0.2f); if (y < 0.15f && b.kind != Critter.Crab && b.kind != Critter.Frog || y < -0.6f || y - b.pos.y > 1f || b.grounded && b.pos.y - y > 1.2f) return; solids.Push(ref p, 0.4f, 0.8f); b.pos.x = p.x; b.pos.z = p.z; }
+        void MoveBeast(Beast b, Vector3 by) { Vector3 p = b.pos + by; float y = solids.Floor(p.x, p.z, b.pos.y + 0.2f); if (y < 0.15f && b.kind != Critter.Crab && b.kind != Critter.Frog || y < -0.6f || y - b.pos.y > 1f || b.grounded && b.pos.y - y > 1.2f || NoGo(b.pos, p)) return; solids.Push(ref p, 0.4f, 0.8f); b.pos.x = p.x; b.pos.z = p.z; }
 
         /// <summary>Bumping into you, or being jumped on.</summary>
         void Touch(Beast b, Vector3 me, bool foot, bool fly)
         {
             if (!foot && !fly || b.doing == Doing.Leave) return; Vector3 d = b.Mid - me; float reach = foot ? 0.95f : 1.7f; if (new Vector2(d.x, d.z).sqrMagnitude > reach * reach || Mathf.Abs(d.y) > (foot ? 1.35f : 1.5f)) return;
             if (foot && !walk.OnGround && walk.VY < -1f && walk.Position.y > b.Mid.y - 0.1f) { walk.Launch(9.5f); fx.Play("Pop", 0.8f, 0.1f); HitBeast(b, 99f, Vector3.down); return; }
-            if (safeT > 0f || noHurt) return; fightT = 6f; Vector3 off = d; off.y = 0f; b.vel = (off.sqrMagnitude > 0.01f ? off.normalized : Vector3.forward) * 6f + Vector3.up * 2f; if (Sorts[(int)b.kind].way == Way.Air) { b.doing = Doing.Back; b.t = 0f; } else { b.doing = Doing.Calm; b.wait = 1.4f; } if (fly) sim.Speed *= 0.65f; fx.Burst(me, new Color(1f, 0.8f, 0.4f), 14, 3f, 0.25f, 0.35f); Hurt(null); if (foot && mode == Mode.Walk) { walk.Velocity = new Vector2(-off.x, -off.z).normalized * 9f; } if (fly) { safeT = Mathf.Max(safeT, 2.6f); foreach (var q in beasts) if (q.air) { q.wait = Mathf.Max(q.wait, 2.4f); if (q == b && q.kind != Critter.Drone) { q.doing = Doing.Leave; q.t = 0f; } } }     // one bump, then room to breathe
+            if (safeT > 0f || noHurt || Sheltered) return; fightT = 6f; Vector3 off = d; off.y = 0f; b.vel = (off.sqrMagnitude > 0.01f ? off.normalized : Vector3.forward) * 6f + Vector3.up * 2f; if (Sorts[(int)b.kind].way == Way.Air) { b.doing = Doing.Back; b.t = 0f; } else { b.doing = Doing.Calm; b.wait = 1.4f; } if (fly) sim.Speed *= 0.65f; fx.Burst(me, new Color(1f, 0.8f, 0.4f), 14, 3f, 0.25f, 0.35f); Hurt(null); if (foot && mode == Mode.Walk) { walk.Velocity = new Vector2(-off.x, -off.z).normalized * 9f; } if (fly) { safeT = Mathf.Max(safeT, 2.6f); foreach (var q in beasts) if (q.air) { q.wait = Mathf.Max(q.wait, 2.4f); if (q == b && q.kind != Critter.Drone) { q.doing = Doing.Leave; q.t = 0f; } } }     // one bump, then room to breathe
         }
 
         void HitBeast(Beast b, float power, Vector3 dir)

@@ -28,7 +28,8 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>The rest of the scene at once and without a sound: everything stands where it would at the end.</summary>
         void SkipFilm()
         {
-            var f = film; if (f == null) return; quick = true; fx.Quiet = true; int n = 0; while (film == f && f.t < f.time && n++ < 1600) { f.t += 0.05f; f.step(Mathf.Min(f.t, f.time), 0.05f); } quick = false; fx.Quiet = false; Hush(); shake = 0f; if (Time.timeScale < 1f) Time.timeScale = 1f; if (film == f) EndFilm(f);
+            var f = film; if (f == null) return; quick = true; fx.Quiet = true; int n = 0; try { while (film == f && f.t < f.time && n++ < 1600) { f.t += 0.05f; f.step(Mathf.Min(f.t, f.time), 0.05f); } } catch (System.Exception e) { Debug.LogException(e); f.t = f.time; } finally { quick = false; fx.Quiet = false; }      // a mistake in a scene must never leave the sound off
+            Hush(); shake = 0f; if (Time.timeScale < 1f) Time.timeScale = 1f; if (film == f) EndFilm(f);
         }
         void EndFilm(Film f) { f.step(f.time, 0f); MarkScene(f.id); glance = 0f; if (film == f) film = null; cam.fieldOfView = Fov; f.end(); if (film != null) return; if (gloomOn) { GloomCamera(0f, true); return; } if (sideOn) { SideCamera(0f, true); return; } if (mode == Mode.Walk) camPos = WalkCameraWant(); }
         /// <summary>A scene that has just begun although he saw it on this run (he lost all his hearts behind it): straight on.</summary>

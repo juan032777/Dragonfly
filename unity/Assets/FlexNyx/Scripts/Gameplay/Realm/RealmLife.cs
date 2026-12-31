@@ -19,7 +19,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             if (map.patrols != null) foreach (var r in map.patrols)
             {
-                var p = new Patrol { way = new Vector3[r.p.Length / 2], who = new GreyKind[r.who.Length], group = PatrolGroup + patrols.Count }; for (int i = 0; i < p.way.Length; i++) p.way[i] = new Vector3(r.p[2 * i], land.Height(r.p[2 * i], r.p[2 * i + 1]), r.p[2 * i + 1]); for (int i = 0; i < p.who.Length; i++) p.who[i] = r.who[i] == 'T' ? GreyKind.Trooper : GreyKind.Scout; patrols.Add(p);
+                var p = new Patrol { way = new Vector3[r.p.Length / 2], who = new GreyKind[r.who.Length], group = PatrolGroup + patrols.Count }; for (int i = 0; i < p.way.Length; i++) p.way[i] = new Vector3(r.p[2 * i], land.Height(r.p[2 * i], r.p[2 * i + 1]), r.p[2 * i + 1]); for (int i = 0; i < p.who.Length; i++) p.who[i] = r.who[i] == 'T' ? GreyKind.Trooper : GreyKind.Scout; p.way = OutsideHavens(p.way); patrols.Add(p);
             }
             if (map.crates != null) foreach (var c in map.crates) AddSupply(new Vector3(c.x, land.Height(c.x, c.z), c.z), c.what, false);
             var s = Spawn("GreyShip", Vector3.up * 400f, Quaternion.identity, SupplyScale); supplyShip = new GameObject("Supply ship").transform; supplyShip.SetParent(transform, false); if (s != null) { var turn = s.transform.localRotation; s.transform.SetParent(supplyShip, false); s.transform.localPosition = Vector3.zero; s.transform.localRotation = turn; } supplyShip.gameObject.SetActive(false); supplyGlow = fx.Glow(transform, Pink, 1f); supplyGlow.enabled = false; shipBody = supplyShip.GetComponentsInChildren<Renderer>(true);

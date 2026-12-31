@@ -23,6 +23,8 @@ namespace FlexNyx.Gameplay.Realm
         readonly Matrix4x4[] chunk = new Matrix4x4[511];
         /// <summary>Kinds whose every item is remembered one by one, so it can be found and taken away (crates, moths).</summary>
         public readonly Dictionary<string, List<Item>> items = new Dictionary<string, List<Item>>();
+        /// <summary>Bushes, big leaves, rocks: the ones that may still need something solid (RealmBodies.cs).</summary>
+        public readonly List<Item> loose = new List<Item>(); static bool Loose(string n) => n.StartsWith("Bush") || n == "JungleLeaf" || n == "GlowCluster" || n == "Rock" || n == "Reeds"; static bool Fir(string n, float s) => s < 0.98f && (n == "Pine" || n == "MoonBlue");
         public int Drawn { get; private set; }
         /// <summary>One kind that isn't drawn at all just now (the moths, at night).</summary>
         public string hidden;
@@ -65,6 +67,7 @@ namespace FlexNyx.Gameplay.Realm
                     if (set_ < 0) { sq.sets.Add((kind, new List<Matrix4x4>(), kind.far != null ? new List<Matrix4x4>() : null)); set_ = sq.sets.Count - 1; }
                     var trs = Matrix4x4.TRS(pos, Quaternion.Euler(0f, yaw, 0f), Vector3.one * s); var lists = sq.sets[set_];
                     lists.near.Add(trs * kind.nearLocal); lists.far?.Add(trs * kind.farLocal);
+                    if (keep == null && (Loose(name) || Fir(name, s))) loose.Add(new Item { kind = name, pos = pos, yaw = yaw, scale = s, list = lists.near, index = lists.near.Count - 1, shown = trs * kind.nearLocal });
                     keep?.Add(new Item { kind = name, pos = pos, yaw = yaw, scale = s, list = lists.near, index = lists.near.Count - 1, shown = trs * kind.nearLocal });
                 }
             }
@@ -120,7 +123,13 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>A tree the camera is standing in isn't drawn, so leaves never fill the screen.</summary>
         void HideCamera(Kind k, Vector3 cp, Vector3 who)
         {
-            if (k.far == null) return;
+            if (k.far == null)
+            {
+                // Bushes and big leaves have no simple copy: near him and in the way they aren't drawn either.
+                if (!Loose(k.name) || k.name == "Rock") return; Vector3 v = who - cp; float l = Mathf.Max(0.01f, v.sqrMagnitude);
+                for (int i = 0; i < k.na; i++) { Vector3 o = new Vector3(k.a[i].m03, k.a[i].m13 + 0.6f, k.a[i].m23) - cp; if (o.sqrMagnitude > 120f) continue; if ((o - v * Mathf.Clamp(Vector3.Dot(o, v) / l, 0f, 0.8f)).sqrMagnitude < 1.7f) k.a[i] = Matrix4x4.zero; }
+                return;
+            }
             float vx = who.x - cp.x, vz = who.z - cp.z, l2 = Mathf.Max(0.01f, vx * vx + vz * vz);
             for (int i = 0; i < k.na; i++)
             {

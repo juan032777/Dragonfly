@@ -18,6 +18,9 @@ namespace FlexNyx.Gameplay.Hub
 
         public Vector3 Position;
         public float Yaw, Pitch, Bank, Speed;
+        /// <summary>She stands in the air: brakes in about half a second, then the stick turns her on the spot and lifts or lowers her.</summary>
+        public bool Stopped; float lift;
+        const float Brake = 36f, LiftSpeed = 6f;
         public bool Boosting { get; private set; }
         public float Wind { get; private set; }   // 0..1, how hard the edge wind is pushing
 
@@ -33,21 +36,22 @@ namespace FlexNyx.Gameplay.Hub
 
         public void Reset(Vector3 at, float yaw)
         {
-            Position = at; Yaw = yaw; Pitch = 0f; Bank = 0f; Speed = t.cruiseSpeed; Wind = 0f;
+            Position = at; Yaw = yaw; Pitch = 0f; Bank = 0f; Speed = t.cruiseSpeed; Wind = 0f; Stopped = false; lift = 0f;
         }
 
         public void Step(Vector2 steer, bool boost, float dt)
         {
             steer = Vector2.ClampMagnitude(steer, 1f);
-            Boosting = boost;
-            float target = t.cruiseSpeed * (boost ? t.boostMultiplier : 1f);
-            Speed = Mathf.MoveTowards(Speed, target, t.speedChange * dt);
+            if (Stopped) boost = false; Boosting = boost;
+            float target = t.cruiseSpeed * (boost ? t.boostMultiplier : 1f); if (Stopped) target = 0f;
+            Speed = Mathf.MoveTowards(Speed, target, (Stopped ? Brake : t.speedChange) * dt);
+            lift = Mathf.MoveTowards(lift, Stopped ? steer.y * LiftSpeed : 0f, 22f * dt);
 
             Yaw = Mathf.Repeat(Yaw + steer.x * t.turnRate * dt, 360f);
-            Pitch = Mathf.MoveTowards(Pitch, steer.y * t.maxPitch, t.pitchRate * dt);
-            Bank = Mathf.MoveTowards(Bank, -steer.x * t.maxBank, t.bankRate * dt);
+            Pitch = Mathf.MoveTowards(Pitch, Stopped ? 0f : steer.y * t.maxPitch, t.pitchRate * dt);
+            Bank = Mathf.MoveTowards(Bank, -steer.x * t.maxBank * (Stopped ? 0.35f : 1f), t.bankRate * dt);
 
-            Vector3 move = Forward * Speed * dt;
+            Vector3 move = Forward * Speed * dt + Vector3.up * lift * dt;
 
             // Edge wind: pushes toward the centre and turns Nyx inward, so there is no invisible wall.
             Vector2 flat = new Vector2(Position.x, Position.z);

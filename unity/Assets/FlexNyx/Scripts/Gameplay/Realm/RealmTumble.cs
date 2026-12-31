@@ -14,7 +14,7 @@ namespace FlexNyx.Gameplay.Realm
         void ResetTumble() { tum = Tum.Away; tumAt = -1; tumT = 0f; tumTold = false; if (hopper != null) hopper.root.gameObject.SetActive(false); }
         bool marksHaveTumble => marks.Exists(m => m.view != null && hopper != null && m.view == hopper.root);
         Vector3 TumbleTop(int i) => TRP(TrailRoute.OnWay(TumbleSpots[i].z, TumbleSpots[i].x)) + Vector3.up * StumpH;
-        void BuildTumble() { hopper = new OwletView(transform, true, fx); Dress_(hopper); hopper.root.name = "Tumble"; hopper.root.SetParent(trailRoot.transform, true); for (int i = 0; i < 3; i++) Put_("Stump", TrailRoute.OnWay(TumbleSpots[i].z, TumbleSpots[i].x), i * 70f, 1.1f); AddFind("SeaTreasure", TrailRoute.OnWay(TumbleSpots[1].z, TumbleSpots[1].x) + Vector3.up * 7.6f, 200f, 25); }
+        void BuildTumble() { hopper = new OwletView(transform, true, fx); Dress_(hopper); hopper.root.name = "Tumble"; hopper.root.SetParent(trailRoot.transform, true); for (int i = 0; i < 3; i++) { Vector3 p = TrailRoute.OnWay(TumbleSpots[i].z, TumbleSpots[i].x); Put_("Stump", p, i * 70f, 1.1f); Solid_("Stump", TRP(p), 1.1f); } AddFind("SeaTreasure", TrailRoute.OnWay(TumbleSpots[1].z, TumbleSpots[1].x) + Vector3.up * 7.6f, 200f, 25); }
         /// <summary>His scarf and backpack, his big friendly eyes and the little green helmet.</summary>
         void Dress_(OwletView o) { Part("GeraldGear", o.root.GetChild(0), Vector3.zero); Part("TumbleFace", o.root.GetChild(0), Vector3.zero); }
 

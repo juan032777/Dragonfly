@@ -33,29 +33,29 @@ namespace FlexNyx.Gameplay.Realm
         /// </summary>
         void FindTarget(Vector3 at, float range, bool foot, bool moving)
         {
-            if (sideOn) { SideTarget(at, range); return; } Vector3 face = foot ? Quaternion.Euler(0f, walk.Yaw, 0f) * Vector3.forward : FlyAim, view = foot ? Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward : FlyAim; var keep = aimGrey; var keepB = aimBeast; aimGrey = null; aimBeast = null; aimBreak = null; aimShip = aimBird = false; aimMark = null; float score = float.MaxValue;
+            if (sideOn) { SideTarget(at, range); return; } Vector3 face = foot ? Quaternion.Euler(0f, walk.Yaw, 0f) * Vector3.forward : FlyAim, view = foot ? Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward : FlyAim; var keep = aimGrey; var keepB = aimBeast; aimGrey = null; aimBeast = null; aimBreak = null; aimShip = aimBird = false; aimMark = null; float score = float.MaxValue; bool wide = !foot && Hovering;
             foreach (var g in greys.all)
             {
-                if (!g.Alive) continue; Vector3 d = g.Chest - at; float m = d.magnitude; if (m > range) continue; float a = Vector3.Angle(face, d), b = Vector3.Angle(view, d), open = foot ? (m < 13f ? 180f : 75f) : 22f; if (Mathf.Min(a, b) > open) continue;
+                if (!g.Alive) continue; Vector3 d = g.Chest - at; float m = d.magnitude; if (m > range) continue; float a = Vector3.Angle(face, d), b = Vector3.Angle(view, d), open = foot ? (m < 13f ? 180f : 75f) : wide ? 85f : 22f; if (Mathf.Min(a, b) > open) continue;
                 float s = m + Mathf.Min(a, b * 0.9f) * range / (foot ? 130f : 50f) - (g == keep ? 4f : 0f); if (s < score && Clear(at, g.Chest)) { score = s; aimGrey = g; }
             }
             foreach (var g in beasts)
             { if (g.asleep) continue;
-                if (g.doing == Doing.Leave) continue; Vector3 d = g.Mid - at; float m = d.magnitude; if (m > range) continue; float a = Vector3.Angle(face, d), b = Vector3.Angle(view, d), open = foot ? (m < 9f ? 180f : 60f) : 24f; if (Mathf.Min(a, b) > open) continue;
+                if (g.doing == Doing.Leave) continue; Vector3 d = g.Mid - at; float m = d.magnitude; if (m > range) continue; float a = Vector3.Angle(face, d), b = Vector3.Angle(view, d), open = foot ? (m < 9f ? 180f : 60f) : wide ? 85f : 24f; if (Mathf.Min(a, b) > open) continue;
                 float s = m + 3f + Mathf.Min(a, b * 0.9f) * range / (foot ? 130f : 50f) - (g == keepB ? 4f : 0f); if (s < score && Clear(at, g.Mid)) { score = s; aimBeast = g; aimGrey = null; }
             }
             if (ShipThere) { Vector3 d = cargoAt - at, e = new Vector3(d.x, foot ? 0f : d.y, d.z); if (d.magnitude < CargoRange(range, foot) && Mathf.Min(Vector3.Angle(face, e), Vector3.Angle(view, e)) < (foot ? 60f : 30f) && d.magnitude * 0.6f < score) { aimShip = true; aimGrey = null; aimBeast = null; return; } }
             if (bird == Bird.Duel) { Vector3 d = BirdChest - at, e = new Vector3(d.x, foot ? 0f : d.y, d.z); if (d.magnitude < range * 1.1f && Mathf.Min(Vector3.Angle(face, e), Vector3.Angle(view, e)) < (foot ? 70f : 34f) && d.magnitude * 0.5f < score) { aimBird = true; aimGrey = null; aimBeast = null; return; } }
-            if (aimGrey == null) foreach (var k in marks) if (k.pull > 0f && k.live()) { Vector3 d = k.pos - at, flat = new Vector3(d.x, foot ? 0f : d.y, d.z); if (d.magnitude < range * 1.15f && (aimBeast == null || (aimBeast.Mid - at).magnitude > 7f) && Mathf.Min(Vector3.Angle(face, flat), Vector3.Angle(view, flat)) < (foot ? 62f : 22f) && Clear(at, Vector3.MoveTowards(k.pos, at, k.r + 0.3f))) { aimBeast = null; aimMark = k; return; } }
+            if (aimGrey == null) foreach (var k in marks) if (k.pull > 0f && k.live()) { Vector3 d = k.pos - at, flat = new Vector3(d.x, foot ? 0f : d.y, d.z); if (d.magnitude < range * 1.15f && (aimBeast == null || (aimBeast.Mid - at).magnitude > 7f) && Mathf.Min(Vector3.Angle(face, flat), Vector3.Angle(view, flat)) < (foot ? 62f : wide ? 60f : 22f) && Clear(at, Vector3.MoveTowards(k.pos, at, k.r + 0.3f))) { aimBeast = null; aimMark = k; return; } }
             if (aimGrey != null || aimBeast != null) return;
             foreach (var b in breaks)
             {
-                if (b.item.gone) continue; Vector3 d = b.mid - at; float m = d.magnitude; if (m > range || m < 0.3f) continue; float a = Vector3.Angle(face, d); if (foot && !moving) a = Mathf.Min(a, Vector3.Angle(view, d)); if (a > (foot ? 30f : 15f) && m > 2.2f) continue;
+                if (b.item.gone) continue; Vector3 d = b.mid - at; float m = d.magnitude; if (m > range || m < 0.3f) continue; float a = Vector3.Angle(face, d); if (foot && !moving) a = Mathf.Min(a, Vector3.Angle(view, d)); if (a > (foot ? 30f : wide ? 32f : 15f) && m > 2.2f) continue;
                 float s = m + a * range / 45f; if (s < score && Clear(at, b.mid)) { score = s; aimBreak = b; }
             }
             foreach (var k in marks)
             {
-                if (k.heavy || !k.live()) continue; Vector3 d = k.pos - at; float m = d.magnitude; if (m > range * 1.15f || m < 0.3f) continue; Vector3 flat = new Vector3(d.x, foot ? 0f : d.y, d.z); float a = Vector3.Angle(face, flat); if (foot && (!moving || k.foe)) a = Mathf.Min(a, Vector3.Angle(view, flat)); if (a > (foot ? k.foe ? 62f : 32f : 20f) && m > 2.6f) continue;
+                if (k.heavy || !k.live()) continue; Vector3 d = k.pos - at; float m = d.magnitude; if (m > range * 1.15f || m < 0.3f) continue; Vector3 flat = new Vector3(d.x, foot ? 0f : d.y, d.z); float a = Vector3.Angle(face, flat); if (foot && (!moving || k.foe)) a = Mathf.Min(a, Vector3.Angle(view, flat)); if (a > (foot ? k.foe ? 62f : 32f : wide ? 40f : 20f) && m > 2.6f) continue;
                 float s = m * 0.8f + a * range / 45f - k.pull; if (s < score && Clear(at, Vector3.MoveTowards(k.pos, at, k.r + 0.3f))) { score = s; aimBreak = null; aimMark = k; }
             }
         }

@@ -122,7 +122,7 @@ namespace FlexNyx.Gameplay.Realm
                     if (doT < 1.15f)
                     {
                         birdAt += birdDir * dt; if (doT > 0.75f) birdDir = Vector3.Lerp(birdDir, Vector3.up * 30f + lockVel * 1.5f, 1f - Mathf.Exp(-6f * dt)); float low = solids.Ground(birdAt.x, birdAt.z) + 2.5f; if (birdAt.y < low) birdAt.y = low; birdYaw = Mathf.Atan2(birdDir.x, birdDir.z) * Mathf.Rad2Deg; PlaceBird(Mathf.Clamp(-Mathf.Asin(birdDir.normalized.y) * Mathf.Rad2Deg, -50f, 50f)); fx.Mote(birdAt + Random.insideUnitSphere * 2f, Vector3.zero, new Color(1f, 0.8f, 0.35f), 0.5f, 0.6f);
-                        if (safeT <= 0f && (birdAt - me).sqrMagnitude < 3.0f * 3.0f) Grab(); break;
+                        if (safeT <= 0f && !Sheltered && (birdAt - me).sqrMagnitude < 3.0f * 3.0f) Grab(); break;
                     }
                     lunged = false; birdRig?.Play("Hover", 0.3f); birdAt = me + Vector3.ClampMagnitude(birdAt - me, 40f) + Vector3.up * 4f; SetDo(Does.Rest); doT = -0.9f; break;     // a miss gives them longer to shoot
             }

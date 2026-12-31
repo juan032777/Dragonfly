@@ -163,7 +163,7 @@ namespace FlexNyx.Gameplay.Realm
             for (int i = 0; i < 5; i++)
             {
                 float turn = i == 0 ? 0f : (i % 2 == 1 ? 1f : -1f) * g.strafe * (i < 3 ? 50f : 100f); Vector3 f = Dir(b + turn), p = g.pos + f * step, look = g.pos + f * Mathf.Max(step, 0.6f); float y = world.Floor(look.x, look.z, g.pos.y);
-                if (y < 0.3f || Mathf.Abs(y - g.pos.y) > 0.75f) continue; Vector3 q = look; if (i < 4 && world.Push(ref q, Body, 1.5f) && Flat(q, look) > 0.25f) continue;
+                if (y < 0.3f || Mathf.Abs(y - g.pos.y) > 0.75f || NoGo != null && NoGo(g.pos, look)) continue; Vector3 q = look; if (i < 4 && world.Push(ref q, Body, 1.5f) && Flat(q, look) > 0.25f) continue;
                 world.Push(ref p, Body, 1.5f); g.pos.x = p.x; g.pos.z = p.z; g.moving = true; if (face) g.yaw = Mathf.MoveTowardsAngle(g.yaw, b + turn, 420f * dt); return;
             }
         }
@@ -184,6 +184,8 @@ namespace FlexNyx.Gameplay.Realm
 
         /// <summary>How well the gun that is hitting eats shields.</summary>
         public float ShieldK = 1f;
+        /// <summary>Steps they don't take (from, to): into the quiet circles round the lanterns.</summary>
+        public System.Func<Vector3, Vector3, bool> NoGo;
         public enum Result { Miss, Blocked, ShieldBroken, Hurt, Beaten }
         /// <summary>A shot going in direction dir hits him. The shield stops anything from the front.</summary>
         public Result Hit(Grey g, float power, Vector3 dir, bool pierce = false)

@@ -12,6 +12,8 @@ namespace FlexNyx.Gameplay.Realm
         public float runSpeed = 8.5f, accel = 38f, airAccel = 22f, jump = 8.2f, doubleJump = 7.6f, gravity = 21f, turn = 720f, tooSteep = 1.15f, hardLanding = 24f;
         readonly RealmSolids world; readonly RealmLand land;
 
+        /// <summary>TURBO: how many times faster he runs just now. Gliding stays as it is.</summary>
+        public float turbo = 1f;
         public Vector3 Position; public Vector2 Velocity; public float VY, Yaw;
         public bool OnGround { get; private set; }
         public bool JustJumped, JustDoubled, JustBounced, JustLanded, LandedHard, InDeepWater;
@@ -31,7 +33,7 @@ namespace FlexNyx.Gameplay.Realm
         public void Step(Vector2 move, bool press, bool held, float dt)
         {
             JustJumped = JustDoubled = JustBounced = JustLanded = LandedHard = false; move = Vector2.ClampMagnitude(move, 1f);
-            Gliding = glide && (held || force) && !OnGround && VY < 0.5f && airTime > 0.22f && !canDouble || force && !OnGround && VY < 0f; Velocity = Vector2.MoveTowards(Velocity, Gliding && move.sqrMagnitude < 0.04f ? new Vector2(Mathf.Sin(Yaw * Mathf.Deg2Rad), Mathf.Cos(Yaw * Mathf.Deg2Rad)) * 8f : move * runSpeed * (Gliding ? 1.45f : 1f), (OnGround ? accel : airAccel) * dt);
+            Gliding = glide && (held || force) && !OnGround && VY < 0.5f && airTime > 0.22f && !canDouble || force && !OnGround && VY < 0f; Velocity = Vector2.MoveTowards(Velocity, Gliding && move.sqrMagnitude < 0.04f ? new Vector2(Mathf.Sin(Yaw * Mathf.Deg2Rad), Mathf.Cos(Yaw * Mathf.Deg2Rad)) * 8f : move * runSpeed * (Gliding ? 1.45f : turbo), (OnGround ? accel : airAccel) * dt);
             if (move.sqrMagnitude > 0.02f) Yaw = Mathf.MoveTowardsAngle(Yaw, Mathf.Atan2(move.x, move.y) * Mathf.Rad2Deg, turn * dt);
             pressed = press ? 0f : pressed + dt; airTime = OnGround ? 0f : airTime + dt;
             if (pressed < 0.12f && (OnGround || (airTime < 0.1f && VY <= 0f))) { VY = jump; OnGround = false; airTime = 1f; canDouble = true; pressed = 9f; JustJumped = true; }

@@ -69,13 +69,15 @@ namespace FlexNyx.Gameplay.Realm
         readonly Dictionary<string, Clump> clumps = new Dictionary<string, Clump>(); readonly Matrix4x4[] clumpNow = new Matrix4x4[500];
         void Plant(string model, Vector3 local, float yaw, float size, float far, bool sways = false)
         {
-            if (!clumps.TryGetValue(model, out var c)) { c = new Clump { far = far, m = sways ? sway : still }; if (!RealmPlants.Get(props, model, out c.mesh, out c.local)) return; clumps[model] = c; } c.at.Add(Matrix4x4.TRS(TrailRoute.O + local, Quaternion.Euler(0f, yaw, 0f), Vector3.one * size) * c.local); c.z.Add(local.z);
+            if (!clumps.TryGetValue(model, out var c)) { c = new Clump { far = far, m = sways ? sway : still }; if (!RealmPlants.Get(props, model, out c.mesh, out c.local)) return; clumps[model] = c; } c.at.Add(Matrix4x4.TRS(TrailRoute.O + local, Quaternion.Euler(0f, yaw, 0f), Vector3.one * size) * c.local); c.z.Add(local.z); Solid_(model, TrailRoute.O + local, size);
         }
+        /// <summary>A crown or a bush between the camera and Flex isn't drawn.</summary>
+        bool ClumpHides(Matrix4x4 m, Clump c) { Vector3 p = new Vector3(m.m03, m.m13, m.m23), me = cam.transform.position; if ((p - me).sqrMagnitude > 500f || c.far < 70f) return false; float high = c.mesh.bounds.size.magnitude * 0.4f * m.lossyScale.x; return Hides(p + Vector3.up * high * 0.6f, high * 0.42f); }
         void DrawClumps()
         {
             float z = cam.transform.position.z - TrailRoute.O.z, look = cam.transform.forward.z; if (logDark >= 1f) return; foreach (var c in clumps.Values)
             {
-                int n = 0; float a = look > 0.3f ? z - 26f : z - c.far, b = look < -0.3f ? z + 26f : z + c.far; for (int i = 0; i < c.at.Count && n < clumpNow.Length; i++) if (c.z[i] > a && c.z[i] < b) clumpNow[n++] = c.at[i]; if (n > 0) Graphics.RenderMeshInstanced(new RenderParams(c.m) { worldBounds = new Bounds(TrailRoute.O + new Vector3(0f, 0f, z), Vector3.one * 1400f), shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off }, c.mesh, 0, clumpNow, n);
+                int n = 0; float a = look > 0.3f ? z - 26f : z - c.far, b = look < -0.3f ? z + 26f : z + c.far; for (int i = 0; i < c.at.Count && n < clumpNow.Length; i++) if (c.z[i] > a && c.z[i] < b && !ClumpHides(c.at[i], c)) clumpNow[n++] = c.at[i]; if (n > 0) Graphics.RenderMeshInstanced(new RenderParams(c.m) { worldBounds = new Bounds(TrailRoute.O + new Vector3(0f, 0f, z), Vector3.one * 1400f), shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off }, c.mesh, 0, clumpNow, n);
             }
         }
         void PlantTrail()

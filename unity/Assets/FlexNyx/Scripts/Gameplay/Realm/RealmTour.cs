@@ -37,11 +37,51 @@ namespace FlexNyx.Gameplay.Realm
         void Hardness(int n) { Difficulty.Level = n; SetHearts(); }
         void PageNow(int g) { paused = true; settings = howOpen = false; tab = 3; bagPage = GunsPage; gunSel = (Gun)g; }
         void LearnSpin(int told) { FlexNyx.Save.GameState.Data.moves = told == 1 ? 3 : 1; if (told == 1) save.taught |= 1 << 9; if (told == 2) save.taught &= ~(1 << 9); }
+        /// <summary>Is there a way for his feet along the road of this level? Says where all lanes are shut, or how many are open.</summary>
+        void RoadCheck(int to)
+        {
+            int shut = 0, few = 0; string where = ""; for (float z = 2f; z < to; z += 0.5f)
+            {
+                int open = 0; for (float s = -5f; s <= 5f; s += 0.5f) { Vector3 p = place == Place.Beach ? BP(BeachRoute.On(z, s)) : TRP(TrailRoute.OnWay(z, s)); p.y = solids.Floor(p.x, p.z, p.y + 0.6f) + 0.05f; var q = p; if (!solids.Push(ref q, RealmWalk.Radius, RealmWalk.Height)) open++; } if (open == 0) { shut++; if (where.Length < 200) where += $" {z:0}"; } else if (open < 5) few++;
+            }
+            Debug.Log($"[Tour] road {place} to {to}: shut {shut} at{where}, narrow {few}");
+        }
+        /// <summary>Can he stand next to everything he has to reach in the open world?</summary>
+        void ReachCheck()
+        {
+            int all = 0; foreach (var m in marks.ConvertAll(k => k.pos)) One("mark", m); foreach (var l in lanterns) One("lantern " + l.area.name, LanternSpot(l)); foreach (var s in secrets) if (!s.side) One("stone " + s.i, s.stone - Quaternion.Euler(0f, s.yaw, 0f) * Vector3.forward * 1.6f); foreach (var t in talkers) One("talker", t.pos); foreach (var k in picks) One("gun", k.pos); foreach (var c in chests) One("chest", c.pos); foreach (var p in prisoners) One("frog", p.pos); One("rack", rackAt); foreach (var s in sketches) One("drawing", s.at); foreach (var l in looks) One("lookout", l.at); One("doors 1", doorIn.Spot(0f, 0f, -5f)); One("doors 2", beachIn.Spot(0f, 0f, -5f)); Debug.Log($"[Tour] reach: looked at {all}");
+            void One(string n, Vector3 at) { all++; int free = 0; for (int i = 0; i < 16; i++) { Vector3 p = at + Dir_(i * 22.5f) * 2f; p.y = solids.Floor(p.x, p.z, at.y + 1f) + 0.05f; var q = p; if (!solids.Push(ref q, RealmWalk.Radius, RealmWalk.Height)) free++; } if (free < 5) Debug.Log($"[Tour] reach: {n} {at:0} only {free} of 16 free"); }
+        }
+        void NyxNote() { Vector3 p = nyxView.position, b = p - Vector3.up * 0.8f, q = b; bool in_ = solids.Push(ref q, 0.8f, 1.4f); Debug.Log($"[Tour] nyx {p:0.0} from him {(p - Me).magnitude:0.0} touches {in_} shell {(bigShell != null ? (bigShell.position - p).magnitude : 0f):0.0} {shellS} at {shellAt:0} me {Me:0.0} turbo {Turbo}"); }
+        void TurboNow(int on) { holdTurbo = on == 1; }
+        /// <summary>Everything he can see near the ground that he can walk through.</summary>
+        void SoftThings()
+        {
+            Debug.Log($"[Tour] bodies {bodiesOn} on, {bodiesOff} taken away"); var seen = new System.Collections.Generic.Dictionary<string, (int n, Vector3 at, Vector3 size)>(); int all = 0;
+            foreach (var r in GetComponentsInChildren<MeshRenderer>())
+            {
+                if (!r.enabled || r.transform.IsChildOf(nyxView) || r.transform.IsChildOf(flexView)) continue; var b = r.bounds; if (b.size.y < 0.5f || b.extents.x > 7f || b.extents.z > 7f) continue; Vector3 c = b.center; float g = solids.Ground(c.x, c.z); if (Mathf.Abs(b.min.y - g) > 0.9f || b.max.y - g < 0.45f) continue; all++;
+                Vector3 p = new Vector3(c.x, g + 0.1f, c.z), q = p; if (solids.Push(ref q, 0.35f, 1.5f) || solids.Floor(c.x, c.z, b.max.y) > g + 0.3f) continue; string n = r.name; var t = r.transform; while (t.parent != null && t.parent != transform && n.Length < 40) { t = t.parent; n = t.name + "/" + n; } seen.TryGetValue(n, out var k); seen[n] = (k.n + 1, c, b.size);
+            }
+            Debug.Log($"[Tour] looked at {all}"); foreach (var k in seen) Debug.Log($"[Tour] soft {k.Value.n}x {k.Key} {k.Value.at:0} size {k.Value.size:0.0}");
+        }
+        void ModelRow(int from)
+        {
+            string[] n = { "RollShell", "ShellHermit", "ShellPeg", "ShellPegBroken", "CastleGate", "CastleGateSmashed", "CastleStick", "GullBody", "CrabLegs", "CrabArm", "CrabSpade", "WaveWood", "WaveFish", "CaveSpike", "CaveSpikeUp", "CaveJelly", "CastleDeck", "CastleRun" };
+            foreach (Transform t in transform) if (t.name == "Row") Destroy(t.gameObject); Vector3 a = cam.transform.position, f = cam.transform.forward, s = cam.transform.right;
+            for (int i = from; i < from + 6 && i < n.Length; i++) { var g = Spawn(n[i], Vector3.zero, Quaternion.Euler(0f, 35f, 0f), 1f, i < 4 ? shellMat : i == 11 || i == 12 ? rockMat : i > 12 && i < 16 ? gloomMat : i == 6 || i > 15 ? castleMat : beachMat); if (g == null) continue; var b = g.GetComponentInChildren<Renderer>().bounds; float k = 1.5f / b.size.magnitude; g.transform.localScale *= k; int j = i - from; Vector3 at = a + f * 5f + s * ((j % 2 - 0.5f) * 1.7f) + cam.transform.up * ((1 - j / 2) * 1.6f); g.transform.position = at - b.center * k; g.name = "Row"; }
+        }
         void UpHere() { Vector3 p = Me + Vector3.up * 28f; flexView.gameObject.SetActive(false); rider?.SetVisible(true); sim.Reset(p, camYaw); flyLook = 0f; Set(Mode.Fly); }
         void ClockTo(int s) { MoveClock(s); }
         void ShootMe() { Vector3 f = sim.Forward; greys.Fire(sim.Position + f * 9f, -f, 22f); greys.Fire(sim.Position + f * 11f + Vector3.up, -f, 22f); }
         void SpinSay() { int b = 0; foreach (var q in greys.shots) if (q.on && q.back) b++; Debug.Log($"[Tour] note spin {Spinning} t {spinT:0.00} safe {safeT:0.00} hearts {hearts} back {b} pos {sim.Position} moves {FlexNyx.Save.GameState.Data.moves} guide {guideOn} {guideName}"); }
         void RackGo(int far) { Vector3 p = rackAt + Dir_(rackYaw) * far; p.y = land.Height(p.x, p.z) + 1f; StandAt(p, rackYaw + 180f); land.Update(p, true); }
+        void StopNow(int on) { sim.Stopped = on != 0; }
+        void HavenSay(int i) { int n = 0; float close = 999f; foreach (var l in new[] { dayNests, nightNests }) foreach (var q in l) { float d = -HavenDeep(q.at); if (d < close) close = d; n++; } float pat = 999f; foreach (var p in patrols) foreach (var w in p.way) pat = Mathf.Min(pat, -HavenDeep(w)); float now = 999f; foreach (var b in beasts) now = Mathf.Min(now, Vector3.Distance(b.pos, Me)); float al = 999f; foreach (var g in greys.all) al = Mathf.Min(al, Vector3.Distance(g.pos, Me)); Debug.Log($"[Tour] note haven nests {n} nearest nest outside by {close:0.0} patrol {pat:0.0} sheltered {Sheltered} deep {HavenDeep(Me):0} beast {now:0} alien {al:0} hearts {hearts} fight {fightT:0.0} me {Me} speed {sim.Speed:0.0} stop {sim.Stopped} yaw {sim.Yaw:0} sound {!fx.Quiet}"); }
+        void LampGo(int i) { save.lantern = i; var l = lanterns[i]; StandAt(LanternSpot(l), Bearing(LanternSpot(l), Vector3.zero)); land.Update(walk.Position, true); Shelter(walk.Position); }
+        void Unteach(int i) { save.taught &= ~(1 << i); teachRest = 0f; }
+        void ToStone(int i) { var s = secrets.Find(q => q.i == i); walk.Yaw = Bearing(walk.Position, s.stone); camYaw = walk.Yaw; }
+        void HurtNow(int n) { hearts = 1; sheltered = false; safeT = 0f; Hurt("test"); }
         void GunNow(int g) { Know((Gun)g); arms.slot[0] = (Gun)g; arms.ammo[0] = GunInfo.Of((Gun)g).most; arms.slot[1] = Gun.None; arms.Use(1); GunChanged(); }
         /// <summary>Three soldiers in front of him to shoot at: 0 Scouts, 1 Troopers, 2 Shields.</summary>
         void Targets(int k) { foreach (var g in greys.all.ToArray()) if (g.Alive && g.group == 77) HitGrey(g, 99f, Vector3.up, g.Chest, true); welcomeHere = true; save.welcomed = true; for (int i = -1; i <= 1; i++) { var q = Quaternion.Euler(0f, camYaw, 0f); var p = walk.Position + q * new Vector3(i * 2.6f, 0f, 11f); p.y = land.Height(p.x, p.z) + 0.2f; AddGrey((GreyKind)k, p, 77, 30f, false).yaw = camYaw + 180f; } }
