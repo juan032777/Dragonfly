@@ -1,0 +1,5 @@
+exec(open('/tmp/l4/lib.py').read())
+room(1.5); baby(T((-.25,1.3,.42))@K(1.55),'cry',(4,14,10),(-.36,.12,.42),(.40,.30,.40))
+for k in range(7): a=math.pi*.92+k/6*math.pi*1.16; blade([V((.10,1.1,.05))+V((math.cos(a)*r,math.sin(a)*r*.7,.10+.35*r*r)) for r in(.5,.75,1.0,1.25)],lambda t:.26*(1-t**2)+.01,('#94a548','#7f8f3e')[k%2],Matrix(),.014)
+heartrings(-.2,-2.5,1.0,(1.5,2.2))
+dust(70); shoot((.05,10.0,2.8),(.05,0,1.05),27,'#3a2018',SM)
