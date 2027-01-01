@@ -28,6 +28,10 @@ namespace FlexNyx.Gameplay.Realm
             // Shadow moths: they make Heru's light small.
             "..m...B..m..L..P..T..m..o..u..h.P..B..g..m..d..T..L..b..G...",
         };
+        /// <summary>On foot in the middle. 1 2 3: the puzzles (RealmWoodsPuzzles.cs).</summary>
+        public const string Foot = "C..L..t..b.LC1..P..o..L..t..C2..b..L..P..o..C3......";
+        /// <summary>Metres along the second puzzle: where the ring is. How high the flowers climb, how high the mushroom throws him.</summary>
+        public const float RingAt = 14.5f, FlowerCliff = 13f, SneezeCliff = 14f;
         /// <summary>Metres: how high a step is, a pit's width, how low a branch hangs, how high the wall and the low thorns are.</summary>
         public const float Px = 30f, StepUp = 1.7f, PitWide = 6.2f, BranchLow = 2.15f, WallHigh = 5.4f, LowThorns = 1.35f;
 
@@ -36,6 +40,8 @@ namespace FlexNyx.Gameplay.Realm
         public enum K { Log, Branch, Thorns, Low, Pit, Step, Beetles, Owlet, Gerald, Hand, Moths }
         /// <summary>x: where it begins, w: how wide, h: the ground there.</summary>
         public class Thing { public K k; public float x, w, h; public Solid s, over; public bool broken, called; public float t, hp = 3f; public int i; }
+        /// <summary>src: where Heru's light comes in.</summary>
+        public class Puzzle { public int k; public float x, h; public Vector2 src; public OneWay[] steps; }
         public class Ground { public float x0, x1, h; public Solid s; }
         public class Lamp { public float x, h; public int i; }
         /// <summary>A hidden way: two steps of light, and up there a chest.</summary>
@@ -43,11 +49,11 @@ namespace FlexNyx.Gameplay.Realm
 
         public readonly OnFootMap map = new OnFootMap { groundY = 0f, screenHeight = 1e7f, length = 400000f };
         public readonly List<Thing> things = new List<Thing>(); public readonly List<Ground> grounds = new List<Ground>(); public readonly List<Lamp> lamps = new List<Lamp>(); public readonly List<Secret> secrets = new List<Secret>(); public readonly List<OneWay> boughs = new List<OneWay>(); public readonly List<Vector2> moths = new List<Vector2>(), dens = new List<Vector2>(); public readonly List<float> starts = new List<float>();
-        public float end; float at, h, from;
+        public readonly List<Puzzle> puzzles = new List<Puzzle>(); public int footFrom; public float last; public float end; float at, h, from;
 
         public WoodsMap()
         {
-            at = 0f; h = 0f; from = -60f; starts.Add(4f); at = 6f; foreach (var line in Ride) { starts.Add(at); foreach (char c in line) Put(c); } at += 30f; end = at * Px; Close(at); map.solids.Add(wallL); map.solids.Add(wallR); Stage(false);
+            at = 0f; h = 0f; from = -60f; starts.Add(4f); at = 6f; foreach (var line in Ride) { starts.Add(at); foreach (char c in line) Put(c); } at += 30f; end = at * Px; at += 8f; Close(at); at += 34f; from = at; map.solids.Add(new Solid { x = (at - 2f) * Px, y = -60f * Px, w = 2f * Px, h = 90f * Px }); at += 3f; footFrom = lamps.Count + 1; foreach (char c in Foot) Put(c); last = at * Px; Close(at); map.solids.Add(new Solid { x = last - 60f, y = -90f * Px, w = Px, h = 120f * Px }); map.solids.Add(wallL); map.solids.Add(wallR); Stage(false);
         }
         /// <summary>Walls nobody sees: behind the beginning of the ride, or round the clearing of the opening.</summary>
         readonly Solid wallL = new Solid { x = -90f * Px, y = -40f * Px, w = 30f * Px, h = 80f * Px }, wallR = new Solid { y = -40f * Px, h = 80f * Px };
@@ -69,6 +75,12 @@ namespace FlexNyx.Gameplay.Realm
                 case 'h': boughs.Add(Way(at - 2f, 13f, h + 3.6f)); for (int i = 0; i < 4; i++) moths.Add(new Vector2((at + 1f + i * 2.6f) * Px, (h + 4.9f) * Px)); break;
                 case 'S': { var s = new Secret { x = at * Px, h = h * Px, i = secrets.Count, a = Step_(at + 1f, 3.2f, h + 2.9f), b = Step_(at + 5.5f, 3.2f, h + 5.8f), top = Step_(at + 9.5f, 6f, h + 8.4f) }; secrets.Add(s); at += 15f; break; }
                 case 'C': lamps.Add(new Lamp { x = at * Px + 60f, h = h * Px, i = lamps.Count }); at += 8f; break;
+                case '1':
+                {
+                    var p = new Puzzle { k = 1, x = at * Px, h = h * Px, src = new Vector2((at - 3f) * Px, (h + 9f) * Px), steps = new OneWay[3] }; puzzles.Add(p); for (int i = 0; i < 3; i++) p.steps[i] = Step_(at + 17f + 4.3f * i, 2.6f, h + 3.9f + 3.5f * i); at += 32f; Close(at); h += FlowerCliff; break;
+                }
+                case '2': puzzles.Add(new Puzzle { k = 2, x = at * Px, h = h * Px, src = new Vector2((at - 2f) * Px, (h + 8.5f) * Px) }); at += 22.5f; Close(at); h += SneezeCliff; break;
+                case '3': puzzles.Add(new Puzzle { k = 3, x = at * Px, h = h * Px, src = new Vector2((at + 1f) * Px, (h + 9f) * Px) }); at += 38f; break;
                 case 'b': Add(K.Beetles, 9f); at += 11f; break;
                 case 'o': Add(K.Owlet, 1f); at += 5f; break;
                 case 'G': Add(K.Gerald, 1f); at += 5f; break;

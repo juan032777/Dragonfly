@@ -32,7 +32,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void BuildWoods()
         {
-            SideO = WoodsO; woodsRoot = new GameObject("Level 4: the woods").transform; woodsRoot.SetParent(transform, false); var m = new WoodsMap(); woodsMat = Suit("WoodsPalette", 0.16f, 0.08f); woodMat = Suit("WoodPalette", 0.10f, 0.08f); heruMat = Suit("NightPalette", 0.42f, 0.25f); var r = new System.Random(4); float R(float a, float b) => a + (b - a) * (float)r.NextDouble(); float long_ = m.end / 30f + 30f;
+            SideO = WoodsO; woodsRoot = new GameObject("Level 4: the woods").transform; woodsRoot.SetParent(transform, false); var m = new WoodsMap(); woodsMat = Suit("WoodsPalette", 0.16f, 0.08f); woodMat = Suit("WoodPalette", 0.10f, 0.08f); heruMat = Suit("NightPalette", 0.42f, 0.25f); var r = new System.Random(4); float R(float a, float b) => a + (b - a) * (float)r.NextDouble(); float long_ = m.last / 30f + 30f;
             // The ground: a path in the middle, grass beside it, the cut edge with roots.
             foreach (var g in m.grounds)
             {
@@ -69,8 +69,13 @@ namespace FlexNyx.Gameplay.Realm
                 var root = new GameObject("Hidden way").transform; root.SetParent(woodsRoot, false); secretViews[s.i] = root; foreach (var o in new[] { s.a, s.b, s.top }) { var w = new Stone_((int)o.x); for (float z = 0.25f; z < o.w / 30f; z += 0.62f) Blob(w, new Vector3(0f, -0.16f, z), new Vector3(0.9f, 0.16f, 0.4f), new[] { wGold, wGold, wGold, 12 }); WoodsPiece("Gold step", w, SW(o.x, -o.y)).SetParent(root, true); for (int k = 0; k < 2; k++) { var q = fx.Glow(root, Gold * 0.5f, 3.4f); q.transform.SetPositionAndRotation(SW(o.x + o.w * (0.25f + 0.5f * k), -o.y - 4f, 1f), Quaternion.Euler(0f, 270f, 0f)); } }
                 var c = new GameObject("Chest").transform; c.SetParent(root, false); c.SetPositionAndRotation(SW(s.top.x + s.top.w * 0.6f, -s.top.y, -0.2f), Quaternion.Euler(0f, 270f, 0f)); Part("Chest", c, Vector3.zero); var lid = new GameObject("lid").transform; lid.SetParent(c, false); lid.localPosition = new Vector3(0f, 0.73f, 0.5f); Part("ChestLid", lid, Vector3.zero); secretLids[s.i] = lid;
             }
-            foreach (var p in m.moths) AddGlint(SW(p.x, p.y)); woodMoon = fx.Glow(woodsRoot, new Color(0.30f, 0.34f, 0.55f) * 0.6f, 46f); moonDisc = fx.Glow(woodsRoot, new Color(0.75f, 0.8f, 1f) * 0.55f, 13f);
+            BuildPuzzles(m); BuildRootWall(m); foreach (var p in m.moths) AddGlint(SW(p.x, p.y)); woodMoon = fx.Glow(woodsRoot, new Color(0.30f, 0.34f, 0.55f) * 0.6f, 46f); moonDisc = fx.Glow(woodsRoot, new Color(0.75f, 0.8f, 1f) * 0.55f, 13f);
             heruView = new GameObject("Heru").transform; heruView.SetParent(woodsRoot, false); heruView.localScale = Vector3.one * 2.65f; heruRig = CharacterRig.SpawnBig(heruView, 18); if (heruRig != null) foreach (var q in heruRig.Renderers) { var ms = q.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = heruMat; q.sharedMaterials = ms; q.receiveShadows = false; if (q is SkinnedMeshRenderer s) s.updateWhenOffscreen = true; } heruHalo = fx.Glow(woodsRoot, Color.black, 12f); heruHalo2 = fx.Glow(woodsRoot, Color.black, 12f); InkNew(woodsRoot);
+        }
+        /// <summary>The end of the ride: roots from the ground to the leaves, with a hole as high as Flex.</summary>
+        void BuildRootWall(WoodsMap m)
+        {
+            var w = new Stone_(97); for (int i = 0; i < 26; i++) { float z = 7.5f * w.R(), x = -3.5f + 6.2f * w.R(); bool hole = x > -1.3f && x < 1.9f; Vector3 a = new Vector3(x, hole ? 2.3f + 0.3f * w.R() : -0.3f, z); int c = w.R() < 0.5f ? 16 : 28; for (int j = 0; j < 7; j++) { var b = new Vector3(Mathf.Clamp(a.x + 1.5f * (w.R() - 0.5f), -4f, 2.4f), a.y + 1.5f, Mathf.Clamp(a.z + 2.2f * (w.R() - 0.5f), -0.6f, 8f)); if (hole && b.y < 2.5f) b.y = 2.5f; Tube(w, a, b, 0.5f - 0.03f * j, 0.47f - 0.03f * j, c, c == 16 ? 28 : 59, 6); a = b; } } for (int i = 0; i < 12; i++) Blob(w, new Vector3(-2.5f + 4.5f * w.R(), 3.4f + 7f * w.R(), 7.5f * w.R()), new Vector3(1f, 0.8f, 1.4f), wLeaf); WoodsPiece("Root wall", w, SW(m.end - 210f, m.Floor(m.end - 210f)));
         }
         Mesh branchMesh, wallMesh, lowMesh;
         Transform ThingView(WoodsMap.Thing t)
@@ -95,7 +100,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             float dt = Time.deltaTime; foreach (var l in wm.lamps) lampLights[l.i].gameObject.SetActive(l.i < woodsFrom); foreach (var s in wm.secrets) { if (secretViews[s.i].gameObject.activeSelf != s.shown) secretViews[s.i].gameObject.SetActive(s.shown); if (lidT[s.i] > 0f && lidT[s.i] < 1f) { lidT[s.i] += dt; secretLids[s.i].localRotation = Quaternion.Euler(105f * Mathf.SmoothStep(0f, 1f, lidT[s.i] * 2.2f), 0f, 0f); } }
             Vector3 eye = cam.transform.position; woodMoon.transform.SetPositionAndRotation(eye + new Vector3(-92f, 17f, cam.aspect < 1f ? 31f : 14f), cam.transform.rotation); moonDisc.transform.SetPositionAndRotation(woodMoon.transform.position, cam.transform.rotation);
-            if (film != null) return; float up = cam.aspect < 1f ? 10.0f : 9.4f; Vector3 want = SW(SX + (OnHeru ? 110f : 40f), wm.Floor(SX), -0.5f) + Vector3.up * (up + 0.35f * Mathf.Sin(woodsT * 1.7f)); nyxView.position = (nyxView.position - want).sqrMagnitude > 900f ? want : Vector3.Lerp(nyxView.position, want, 1f - Mathf.Exp(-4f * dt)); nyxView.rotation = Quaternion.Euler(callT > 0f ? 14f : 4f, sf.Face > 0 ? 12f : 168f, 0f); nyxRig?.Play("Fly", 0.2f); nyxView.gameObject.SetActive(true);
+            if (film != null) return; float up = cam.aspect < 1f ? 10.0f : 9.4f; Vector3 want = SW(SX + (OnHeru ? 110f : 40f), wm.Floor(SX), -0.5f) + Vector3.up * (up + 0.35f * Mathf.Sin(woodsT * 1.7f)); nyxView.position = (nyxView.position - want).sqrMagnitude > 900f ? want : Vector3.Lerp(nyxView.position, want, 1f - Mathf.Exp(-4f * dt)); nyxView.rotation = Quaternion.Euler(callT > 0f ? 14f : 4f, sf.Face > 0 ? 12f : 168f, 0f); nyxRig?.Play("Fly", 0.2f); nyxView.gameObject.SetActive(!Inner);
         }
     }
 }

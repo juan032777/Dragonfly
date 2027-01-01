@@ -103,7 +103,7 @@ namespace FlexNyx.Gameplay.Realm
                         else { f.x += f.vx * dt; f.h += f.vh * dt; f.v.position = SW(f.x, f.h, 1f); if (f.t > 0.85f) EndFoe(f); } break;
                 }
             }
-            if (cling > 0 && TellOnce(12)) { tip = "Dash burns them off!"; tipT = 4f; } woodsDim = Mathf.MoveTowards(woodsDim, 1f - MothTakes * Mathf.Min(cling, 3), dt * (cling > 0 ? 0.8f : 1.8f));
+            if (cling > 0 && TellOnce(12)) { tip = "Dash burns them off!"; tipT = 4f; } if (!Inner) woodsDim = Mathf.MoveTowards(woodsDim, 1f - MothTakes * Mathf.Min(cling, 3), dt * (cling > 0 ? 0.8f : 1.8f));
         }
         bool Thrower(WFoe a) { foreach (var o in wFoes) if (o.k == W_.Owlet && o.of == a.of && o.s < 2) return true; return a.s > 0; }
         void StepHand(WFoe f, float dt)
