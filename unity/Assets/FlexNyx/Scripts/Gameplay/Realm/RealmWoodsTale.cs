@@ -75,6 +75,6 @@ namespace FlexNyx.Gameplay.Realm
                 bool up = cam.aspect < 1f; float back = up ? -16.5f : -14.5f, face = S(TaleFace - 0.6f, TaleFace + 1f, t) * (crash ? 0f : 1f), pick = S(TaleFigures, TaleFigures + 2f, t) * (1f - S(TaleKid - 1f, TaleKid, t)); Shot(HA(0.15f, 2.7f, back + (up ? 0.7f : 2f) * (face + pick)), HA(0.15f, 2.95f + 0.25f * face + 0.5f * pick + 0.5f * (crash ? 1f : 0f), 0f), 41f); woodsBlack = Mathf.Max(1f - S(0f, 0.7f, t), S(TaleLong - 0.5f, TaleLong - 0.05f, t));
             }, () => { woodsBlack = 0f; filmFlash = 0f; glance = 0f; film = null; hallRoot.gameObject.SetActive(false); AfterTale(); });
         }
-        void AfterTale() { StepOutOfWoods(); black = 1f; }
+        void AfterTale() { int f = wm.chaseFrom; EnterWoods(f); black = 1f; }
     }
 }

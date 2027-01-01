@@ -18,15 +18,15 @@ namespace FlexNyx.Gameplay.Realm
 
         // ----------------------------------------------------------------
 
-        enum W_ { Beetle, Owlet, Gerald, Hand, Moth, Acorn } static readonly int[] WoodBig = { 21, 22, 22, 24, 20, -1 }; static readonly float[] WoodSize = { 0.9f, 1.15f, 1.15f, 1f, 0.5f, 1f };
+        enum W_ { Beetle, Owlet, Gerald, Hand, Moth, Acorn, Monkey, Fruit, Banana } static readonly int[] WoodBig = { 21, 22, 22, 24, 20, -1, 23, -1, -1 }; static readonly float[] WoodSize = { 0.9f, 1.15f, 1.15f, 1f, 0.5f, 1f, 1.5f, 1f, 1f };
         class WFoe { public W_ k; public WoodsMap.Thing of; public float x, h, vx, vh, t, hp = 1f, spin, deep; public int s, i; public Transform v, ball; public CharacterRig rig; public Mark mark; public Renderer glow; public bool over; }
         readonly List<WFoe> wFoes = new List<WFoe>(); readonly Dictionary<W_, Stack<WFoe>> wPool = new Dictionary<W_, Stack<WFoe>>();
 
         WFoe NewFoe(W_ k, WoodsMap.Thing of, float x, float h)
         {
             if (!wPool.TryGetValue(k, out var pool)) wPool[k] = pool = new Stack<WFoe>(); WFoe f = null; if (pool.Count > 0) { var o = pool.Pop(); f = new WFoe { v = o.v, rig = o.rig, ball = o.ball, glow = o.glow }; }
-            else { f = new WFoe { v = new GameObject(k.ToString()).transform }; f.v.SetParent(woodsRoot, false); f.v.localScale = Vector3.one * WoodSize[(int)k]; if (WoodBig[(int)k] >= 0) f.rig = WoodBody(f.v, WoodBig[(int)k], woodsMat); if (k == W_.Beetle) f.ball = InW("BeetleBall", Vector3.zero, 0f, 1.05f, woodsMat); if (k == W_.Acorn) f.ball = InW("WoodAcorn", Vector3.zero, 0f, 1.05f, woodsMat); if (k == W_.Hand) f.glow = fx.Glow(woodsRoot, Color.black, 5f); InkNew(f.v); if (f.ball != null) { InkNew(f.ball.parent == woodsRoot ? f.ball : f.ball); } }
-            f.k = k; f.of = of; f.x = x; f.h = h; f.v.gameObject.SetActive(true); if (f.ball != null) f.ball.gameObject.SetActive(k == W_.Acorn); if (f.glow != null) { f.glow.gameObject.SetActive(true); LevelFx.SetGlow(f.glow, Color.black); } var me = f; f.mark = new Mark { pos = SW(x, h + 20f), r = k == W_.Hand ? 1.3f : k == W_.Moth ? 0.8f : 0.75f, inside = true, foe = true, live = () => woodsOn && !me.over && CanShoot(me), hit = (p, d) => ShotFoe(me, p) }; AddWoodMark(f.mark); wFoes.Add(f); return f;
+            else { f = new WFoe { v = new GameObject(k.ToString()).transform }; f.v.SetParent(woodsRoot, false); f.v.localScale = Vector3.one * WoodSize[(int)k]; if (WoodBig[(int)k] >= 0) f.rig = WoodBody(f.v, WoodBig[(int)k], woodsMat); if (k == W_.Beetle) f.ball = InW("BeetleBall", Vector3.zero, 0f, 1.05f, woodsMat); if (k == W_.Acorn) f.ball = InW("WoodAcorn", Vector3.zero, 0f, 1.05f, woodsMat); if (k == W_.Fruit) f.ball = InW("JungleFruit", Vector3.zero, 0f, 2.1f, woodsMat); if (k == W_.Banana) f.ball = InW("JungleBanana", Vector3.zero, 0f, 2.1f, woodsMat); if (k == W_.Hand) f.glow = fx.Glow(woodsRoot, Color.black, 5f); InkNew(f.v); if (f.ball != null) { InkNew(f.ball.parent == woodsRoot ? f.ball : f.ball); } }
+            f.k = k; f.of = of; f.x = x; f.h = h; f.v.gameObject.SetActive(true); if (f.ball != null) f.ball.gameObject.SetActive(k == W_.Acorn || k == W_.Fruit || k == W_.Banana); if (f.glow != null) { f.glow.gameObject.SetActive(true); LevelFx.SetGlow(f.glow, Color.black); } var me = f; f.mark = new Mark { pos = SW(x, h + 20f), r = k == W_.Hand ? 1.3f : k == W_.Fruit ? 1.25f : k == W_.Moth ? 0.8f : 0.75f, inside = true, foe = true, live = () => woodsOn && !me.over && CanShoot(me), hit = (p, d) => ShotFoe(me, p) }; AddWoodMark(f.mark); wFoes.Add(f); return f;
         }
         void EndFoe(WFoe f) { f.over = true; marks.Remove(f.mark); woodMarks.Remove(f.mark); f.v.gameObject.SetActive(false); if (f.ball != null) f.ball.gameObject.SetActive(false); if (f.glow != null) f.glow.gameObject.SetActive(false); wFoes.Remove(f); wPool[f.k].Push(f); }
         void ClearFoes() { while (wFoes.Count > 0) EndFoe(wFoes[0]); woodsDim = 1f; }
@@ -44,14 +44,15 @@ namespace FlexNyx.Gameplay.Realm
                     case WoodsMap.K.Owlet: { var o = NewFoe(W_.Owlet, t, t.x + 110f, h); o.rig?.Play("Idle", 0f); var a = NewFoe(W_.Acorn, t, t.x + 72f, h + 16f); a.deep = 0f; break; }
                     case WoodsMap.K.Gerald: { var g = NewFoe(W_.Gerald, t, t.x + 90f, h + 96f); g.rig?.Play("GeraldHop", 0f); break; }
                     case WoodsMap.K.Hand: { var g = NewFoe(W_.Hand, t, t.x + 20f, h); g.hp = HandHp; g.v.gameObject.SetActive(false); break; }
+                    case WoodsMap.K.Monkey: case WoodsMap.K.Banana: NewFoe(W_.Monkey, t, t.x + 30f, h + 150f); break;
                     case WoodsMap.K.Moths: for (int i = 0; i < MothMany; i++) { var m = NewFoe(W_.Moth, t, t.x + 120f + i * 60f, h + 190f + 40f * (i % 2)); m.i = i; m.hp = 1f; m.rig?.Play("Fly", 0f); } break;
                 }
             }
         }
-        bool CanShoot(WFoe f) => f.k == W_.Hand ? f.s == 2 || f.s == 3 : f.k == W_.Gerald ? false : f.k == W_.Beetle || f.k == W_.Owlet || f.k == W_.Acorn ? f.s == 0 || f.s == 1 && f.k != W_.Beetle : f.s == 0;
+        bool CanShoot(WFoe f) => f.k == W_.Fruit ? f.s == 0 : f.k == W_.Banana ? false : f.k == W_.Monkey ? f.s < 3 && f.of.k == WoodsMap.K.Monkey : f.k == W_.Hand ? f.s == 2 || f.s == 3 : f.k == W_.Gerald ? false : f.k == W_.Beetle || f.k == W_.Owlet || f.k == W_.Acorn ? f.s == 0 || f.s == 1 && f.k != W_.Beetle : f.s == 0;
         void ShotFoe(WFoe f, float power)
         {
-            f.hp -= Mathf.Max(0.5f, power); fx.Play("Crack", 0.4f, 0.2f); switch (f.k) { case W_.Beetle: Bowl(f, walk.Yaw < 90f ? 1f : -1f, 0.55f); break; case W_.Acorn: BreakAcorn(f); break; case W_.Owlet: OwletOff(f, 1f); break; case W_.Moth: MothOff(f); break; case W_.Hand: if (f.hp <= 0f) HandOff(f); else f.rig?.Restart("Hit", 0.05f); break; }
+            f.hp -= Mathf.Max(0.5f, power); fx.Play("Crack", 0.4f, 0.2f); switch (f.k) { case W_.Beetle: Bowl(f, walk.Yaw < 90f ? 1f : -1f, 0.55f); break; case W_.Acorn: BreakAcorn(f); break; case W_.Owlet: OwletOff(f, 1f); break; case W_.Fruit: FruitBack(f); break; case W_.Monkey: f.s = 3; f.rig?.Restart("Hit", 0.05f); hangs.Add((f, 1f)); fx.Play("Boing", 0.7f); break; case W_.Moth: MothOff(f); break; case W_.Hand: if (f.hp <= 0f) HandOff(f); else f.rig?.Restart("Hit", 0.05f); break; }
         }
 
         // ---------------------------------------------------------------- how they go
@@ -69,9 +70,9 @@ namespace FlexNyx.Gameplay.Realm
         bool Meets(WFoe f, float half, float low, float high) { float mine = OnHeru ? 30f : 11f, tall = OnHeru ? sf.Low > 0f ? 50f : 84f : 54f; return sf.Carry <= 0f && Mathf.Abs(SX - f.x) < mine + half && SH < f.h + high && SH + tall > f.h + low; }
         void StepFoes(float dt, float wasH)
         {
-            WakeFoes(); int cling = 0; for (int n = wFoes.Count - 1; n >= 0; n--)
+            WakeFoes(); StepHangs(dt); int cling = 0; for (int n = wFoes.Count - 1; n >= 0; n--)
             {
-                if (n >= wFoes.Count) continue; var f = wFoes[n]; f.t += dt; if (f.x < SX - 1500f || f.x > SX + 2600f) { EndFoe(f); continue; } float yaw = SX < f.x ? 168f : 12f; switch (f.k)
+                if (n >= wFoes.Count) continue; var f = wFoes[n]; f.t += dt; if (f.x < SX - 1500f || f.x > SX + 2600f) { EndFoe(f); continue; } float yaw = SX < f.x ? 168f : 12f; f.mark.pos = SW(f.x, f.h + (f.k == W_.Hand ? 45f : f.k == W_.Acorn || f.k == W_.Fruit || f.k == W_.Moth ? 0f : 15f), f.k == W_.Moth ? 0.6f : 0f); switch (f.k)
                 {
                     case W_.Beetle:
                         if (f.s == 0)
@@ -93,6 +94,8 @@ namespace FlexNyx.Gameplay.Realm
                     case W_.Gerald:
                         // He hops on his branch, loses it, and sits there seeing stars. He never hurts anybody.
                         if (f.s == 0 && Mathf.Abs(SX - f.x) < 330f) { f.s = 1; f.t = 0f; f.rig?.Restart("Fall", 0.1f); fx.Play("Fid3", 0.8f); } if (f.s == 1 && f.t > 0.7f) { f.s = 2; f.vh = 60f; f.rig?.Play("Flail", 0.1f); } if (f.s == 2) { f.vh -= 900f * dt; f.h += f.vh * dt; float g = wm.Floor(f.x); if (f.h <= g) { f.h = g; f.s = 3; fx.Play("Boing", 0.9f); fx.Play("Pop", 0.6f); fx.Burst(SW(f.x, g + 10f, 0.6f), new Color(0.7f, 0.7f, 1f), 16, 3f, 0.3f, 0.7f); f.rig?.Play("Dizzy", 0.1f); if (TellOnce(11)) Say("Nyx", "That's Gerald."); } } f.deep = f.s >= 2 ? 1.1f : -0.3f; f.v.SetPositionAndRotation(SW(f.x, f.h, f.deep), Quaternion.Euler(0f, f.s >= 2 ? 90f : 130f, 0f)); break;
+                    case W_.Monkey: StepMonkey(f, dt); break;
+                    case W_.Fruit: case W_.Banana: StepFruit(f, dt); if (!woodsOn || inBlack != null) return; break;
                     case W_.Hand: StepHand(f, dt); if (!woodsOn || inBlack != null) return; break;
                     case W_.Moth:
                         if (f.s == 0)
@@ -120,7 +123,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         string FoeCall(WoodsMap.Thing t, ref int kind)
         {
-            switch (t.k) { case WoodsMap.K.Beetles: kind = OnHeru ? 3 : 1; return OnHeru ? "Beetles! DASH!" : "Beetles! Jump!"; case WoodsMap.K.Owlet: kind = 1; return "Acorn! Jump!"; case WoodsMap.K.Hand: kind = 1; return "Hand! Jump!"; case WoodsMap.K.Moths: if (!OnHeru) return ""; kind = 3; return "Moths! DASH!"; } return "";
+            switch (t.k) { case WoodsMap.K.Beetles: kind = OnHeru ? 3 : 1; return OnHeru ? "Beetles! DASH!" : "Beetles! Jump!"; case WoodsMap.K.Owlet: kind = 1; return "Acorn! Jump!"; case WoodsMap.K.Hand: kind = 1; return "Hand! Jump!"; case WoodsMap.K.Moths: if (!OnHeru) return ""; kind = 3; return "Moths! DASH!"; case WoodsMap.K.Monkey: return "Monkey! Shoot the fruit!"; } return "";
         }
     }
 }
