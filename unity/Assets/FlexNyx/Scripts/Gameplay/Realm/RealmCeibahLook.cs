@@ -49,7 +49,7 @@ namespace FlexNyx.Gameplay.Realm
             foreach (var p in m.moths) AddGlint(SW(p.x, p.y)); BuildWalls(m);
         }
         void BuildWalls(CeibahMap m) { }
-        void ResetCeibahLook() { foreach (var p in cm.perches) p.awake = true; for (int i = 0; i < perchView.Length; i++) { var p = cm.perches[i]; perchView[i].SetPositionAndRotation(SW(p.x, p.h + 42f, 0f), Quaternion.Euler(0f, 160f, 0f)); perchView[i].gameObject.SetActive(true); perchOff[i % perchOff.Length] = 0f; } foreach (var f in faller_) f.gameObject.SetActive(false); foreach (var b in bits) if (b.at.x < CeO.x + 50f) b.got = false; }
+        void ResetCeibahLook() { foreach (var p in cm.perches) p.awake = true; for (int i = 0; i < perchView.Length; i++) { var p = cm.perches[i]; perchView[i].SetPositionAndRotation(SW(p.x, p.h + 42f, 0f), Quaternion.Euler(0f, 160f, 0f)); perchView[i].gameObject.SetActive(true); perchOff[i % perchOff.Length] = 0f; } foreach (var f in faller_) f.gameObject.SetActive(false); foreach (var b in bits) if (b.at.x < CeO.x + 400f) b.got = false; }
         readonly float[] perchOff = new float[16]; void OwletGone(CeibahMap.Perch p) { int i = cm.perches.IndexOf(p); perchOff[i % perchOff.Length] = 0.01f; perchRig[i]?.Play("Flail", 0.05f); }
 
         // ---------------------------------------------------------------- every frame

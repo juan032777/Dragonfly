@@ -28,7 +28,7 @@ namespace FlexNyx.Gameplay.Realm
 
         static readonly Vector3 CeO = new Vector3(-9000f, 900f, 0f);
         /// <summary>The parts, also the save points and the test buttons: see CePart.</summary>
-        enum Ce { Forest, Warm, Branch, Bed, Storm, Steps, Nest, Nest2, Nest3, Sky, Dive, Catch, Ending } int cePart; bool barkOn, ceCut = true; CeibahMap cm; float ceClock, ceT; int ceLost;
+        enum Ce { Forest, Warm, Fly, Branch, Climb, Bed, Storm, Steps, Nest, Nest2, Nest3, Sky, Dive, Catch, Ending } int cePart; bool barkOn, ceCut = true; CeibahMap cm; float ceClock, ceT; int ceLost;
         float cGustT, gustK; int gustS, gustWay = -1; bool gustHit; float barkBest; CeibahMap.Ledge onLedge; class CAcorn { public float x, h, vx, vh, spin; public Transform v; public Mark mark; } readonly List<CAcorn> cAcorns = new List<CAcorn>(); float[] perchT;
         string CeibahLine => cePart == 0 ? "Ancient Forest" : cePart < (int)Ce.Nest ? "Giant Tree Climb" : "La Misteriosa"; bool InCeibah => place == Place.Ceibah;
 
@@ -42,11 +42,13 @@ namespace FlexNyx.Gameplay.Realm
             switch (p)
             {
                 case Ce.Forest: toldBits = 0; SideStart(60f, 0f); fx.StopMusic(1f); Big("Ancient Forest"); tip = "Hide behind a trunk when the wind comes"; tipT = 6f; break;
-                default: Through(StepOutOfCeibah); SideStart(60f, 0f); break;
+                case Ce.Warm: FilmWarmBark(); break;
+                case Ce.Fly: StartCourse(Course.Round); fx.PlayMusic("CeibahClimb", 1f); tip = "Round the trunk, higher and higher"; tipT = 4f; break;
+                default: StepOutOfCeibah(); Toast("The next part of level 5 is being built"); break;
             }
         }
         /// <summary>Everything of the part before goes away.</summary>
-        void ClearCeibah() { barkOn = sideOn = false; ClearWoodMarks(); foreach (var a in cAcorns) if (a.v != null) Destroy(a.v.gameObject); cAcorns.Clear(); }
+        void ClearCeibah() { barkOn = sideOn = false; if (ceFly) BuildCourse(Course.None); if (moonOwl != null) moonOwl.gameObject.SetActive(false); ClearWoodMarks(); foreach (var a in cAcorns) if (a.v != null) Destroy(a.v.gameObject); cAcorns.Clear(); }
         void LeaveCeibah()
         {
             if (place != Place.Ceibah) return; EndJar(); ceCut = true; ClearCeibah(); ceRoot.gameObject.SetActive(false); film = null; woodsBlack = filmFlash = 0f; SideO = TrailRoute.O + new Vector3(600f, 0f, 0f); flexView.localScale = nyxView.localScale = Vector3.one; nyxView.gameObject.SetActive(true); shadow.gameObject.SetActive(true); rider?.SetVisible(false); cam.fieldOfView = Fov; sky.gameObject.SetActive(true); tuning.ceiling = ceilingWas; foreach (var g in onHold) { greys.all.Add(g); if (views.TryGetValue(g, out var gv)) gv.root.gameObject.SetActive(true); } onHold.Clear(); Time.timeScale = 1f; climbPose?.Hand(0f);
@@ -81,7 +83,7 @@ namespace FlexNyx.Gameplay.Realm
             if (sf.Carry <= 0f && (wall != null ? SH < barkBest - BarkFall : SH < cm.Floor(SX) - 240f)) { CeibahFall(); if (inBlack != null) return; }
             if (OnForest && SX > cm.forestEnd - 60f && sf.OnGround) EndForest(); else if (wall != null && sf.OnGround && SH > wall.top - 5f) EndWall(wall); else if (InRoom) StepRoom(dt);
         }
-        void EndForest() { Through(() => { StepOutOfCeibah(); FromBlack(); Toast("The next part of level 5 is being built"); }); } void EndWall(CeibahMap.Wall w) { } void StepRoom(float dt) { }
+        void EndForest() { Through(() => NextPart(Ce.Warm)); } void EndWall(CeibahMap.Wall w) { } void StepRoom(float dt) { }
         void CeibahFall()
         {
             fx.Play("Whoosh", 0.8f); ceLost++; if (!noHurt && Difficulty.Level > 0) { heartShake = 0.5f; fx.Play("Hurt", 0.6f); if (Difficulty.Level == 1 && !halfGone) halfGone = true; else { halfGone = false; hearts--; save.heartsLost++; if (hearts <= 0 && !UseGolden()) { CeibahDown(); return; } } }
@@ -144,7 +146,7 @@ namespace FlexNyx.Gameplay.Realm
 
         // ---------------------------------------------------------------- test buttons, and looks for the picture tour
 
-        static readonly (string, int)[] CeTests = { ("5: forest", 0) };
+        static readonly (string, int)[] CeTests = { ("5: forest", 0), ("5: warm bark", 1), ("5: flight 1", 2) };
         /// <summary>The third row of test buttons on the pause screen.</summary>
         bool CeibahTests(float x, ref float foot, float pw)
         {

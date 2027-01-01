@@ -19,17 +19,17 @@ namespace FlexNyx.Gameplay.Realm
         void StepTalk(float dt)
         {
             if (sayT > 0f) { sayT -= dt; if (input.TalkPressed && glance <= 0f && scene <= 0f && sayLong - sayT > 0.25f) sayT = 0f; } if (sayT > 0f || talk.Count == 0) return;
-            saying = talk.Dequeue(); sayT = sayLong = Mathf.Max(2.2f, 1.3f + saying.text.Length * 0.052f); fx.Play(saying.who == "Nyx" ? "Moth" : saying.who == "Heru" ? "Hum" : "Pop", 0.35f, 0.15f); if (saying.who == "Nyx") nyxRig?.Face("Happy", 1.2f);
+            saying = talk.Dequeue(); sayT = sayLong = Mathf.Max(2.2f, 1.3f + saying.text.Length * 0.052f); fx.Play(saying.who == "Nyx" ? "Moth" : saying.who == "Heru" || saying.who == "???" ? "Hum" : "Pop", 0.35f, 0.15f); if (saying.who == "Nyx") nyxRig?.Face("Happy", 1.2f);
         }
         Rect TalkBox { get { float w = Mathf.Min(W - 28f, 440f); note.fontSize = 16; float h = note.CalcHeight(new GUIContent(saying.text ?? ""), w - 32f) + 36f; return new Rect((W - w) * 0.5f, Wide ? Top + 62f : H * 0.215f, w, h); } }
         /// <summary>Heru speaks in Flex's head: gold letters, no bubble.</summary>
         void HeruWords()
         {
-            var r = TalkBox; float a = Mathf.Clamp01(Mathf.Min(sayT, sayLong - sayT) * 4f); Box(new Rect(r.x - 4f, r.y - 2f, r.width + 8f, r.height + 10f), new Color(0.05f, 0.04f, 0.14f, 0.62f * a), 18f); words.fontSize = 13; words.alignment = TextAnchor.MiddleCenter; words.wordWrap = false; Plain(new Rect(r.x, r.y + 2f, r.width, 20f), "HERU", words, new Color(1f, 0.78f, 0.36f, 0.85f * a)); int was = big.fontSize; bool wrap = big.wordWrap; big.fontSize = 18; big.wordWrap = true; Label(new Rect(r.x + 10f, r.y + 20f, r.width - 20f, r.height - 14f), saying.text, big, new Color(1f, 0.86f, 0.45f), a); big.fontSize = was; big.wordWrap = wrap;
+            var r = TalkBox; float a = Mathf.Clamp01(Mathf.Min(sayT, sayLong - sayT) * 4f); Box(new Rect(r.x - 4f, r.y - 2f, r.width + 8f, r.height + 10f), new Color(0.05f, 0.04f, 0.14f, 0.62f * a), 18f); words.fontSize = 13; words.alignment = TextAnchor.MiddleCenter; words.wordWrap = false; Plain(new Rect(r.x, r.y + 2f, r.width, 20f), saying.who == "???" ? "???" : "HERU", words, new Color(1f, 0.78f, 0.36f, 0.85f * a)); int was = big.fontSize; bool wrap = big.wordWrap; big.fontSize = 18; big.wordWrap = true; Label(new Rect(r.x + 10f, r.y + 20f, r.width - 20f, r.height - 14f), saying.text, big, new Color(1f, 0.86f, 0.45f), a); big.fontSize = was; big.wordWrap = wrap;
         }
         void TalkHud()
         {
-            if (sayT <= 0f) return; if (saying.who == "Heru") { HeruWords(); return; } var r = TalkBox; float a = Mathf.Clamp01(Mathf.Min(sayT, sayLong - sayT) * 6f); Color c = saying.who == "Nyx" ? new Color(0.62f, 0.42f, 0.95f) : saying.who == "Flex" ? new Color(0.2f, 0.62f, 0.36f) : new Color(0.72f, 0.48f, 0.2f);
+            if (sayT <= 0f) return; if (saying.who == "Heru" || saying.who == "???") { HeruWords(); return; } var r = TalkBox; float a = Mathf.Clamp01(Mathf.Min(sayT, sayLong - sayT) * 6f); Color c = saying.who == "Nyx" ? new Color(0.62f, 0.42f, 0.95f) : saying.who == "Flex" ? new Color(0.2f, 0.62f, 0.36f) : new Color(0.72f, 0.48f, 0.2f);
             Box(new Rect(r.x - 2f, r.y - 2f, r.width + 4f, r.height + 4f), new Color(c.r, c.g, c.b, 0.95f * a), 16f); Box(r, new Color(0.97f, 0.97f, 0.92f, 0.97f * a), 14f); words.fontSize = 14; words.alignment = TextAnchor.MiddleCenter; words.wordWrap = false; float tw = words.CalcSize(new GUIContent(saying.who)).x + 24f; Box(new Rect(r.x + 14f, r.y - 13f, tw, 25f), new Color(c.r, c.g, c.b, a)); Plain(new Rect(r.x + 14f, r.y - 13f, tw, 25f), saying.who, words, new Color(1f, 1f, 1f, a)); words.wordWrap = true;
             note.fontSize = 16; Plain(new Rect(r.x + 16f, r.y + 18f, r.width - 32f, r.height - 22f), saying.text, note, new Color(0.08f, 0.12f, 0.16f, a));
         }

@@ -76,7 +76,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>The flight itself: forward by itself, the joystick moves her inside the tunnel. False when she flies the usual way.</summary>
         bool WaveMoves(float dt)
         {
-            if (riverOn) return RiverMoves(dt); if (shaftOn) return ShaftMoves(dt); if (waveS != Wave_.Fly) return false; waveT += dt; if (calmT > 0f) calmT -= dt; Vector2 st = input.Steer; bool spun = StepSpin(dt, st.x, input.MainPressed); float fast = Golden ? 1.15f : 1f;
+            if (ceFly) return CfMoves(dt); if (riverOn) return RiverMoves(dt); if (shaftOn) return ShaftMoves(dt); if (waveS != Wave_.Fly) return false; waveT += dt; if (calmT > 0f) calmT -= dt; Vector2 st = input.Steer; bool spun = StepSpin(dt, st.x, input.MainPressed); float fast = Golden ? 1.15f : 1f;
             waveX += WaveSpeed * fast * dt; Vector2 want = new Vector2(st.y * WaveUp, -st.x * WaveSide); waveV = Vector2.MoveTowards(waveV, want, WaveAnswer * dt); if (downT > 0f) { downT -= dt; waveV.x = -FallFast; } waveP += waveV * dt; waveP.y -= SpinPush * dt;
             // The room there is: round on the wall's side, open towards the beach.
             waveP.x = Mathf.Clamp(waveP.x, 1.7f, 10.6f); waveP.y = Mathf.Clamp(waveP.y, -8.2f, 5.6f); Vector2 mid = new Vector2(6.6f, 0f), o = waveP - mid; float room = o.y > 0f || o.x > 0f ? 5.0f : 8.4f; if (o.y > 0f && o.magnitude > room) waveP = mid + o.normalized * room; if (o.x > 0f && o.y <= 0f) waveP.x = Mathf.Min(waveP.x, 6.6f + 5.0f * Mathf.Sqrt(Mathf.Max(0f, 1f - o.y * o.y / 90f))); waveP.x = Mathf.Min(waveP.x, UnderLip(waveP.y, 4.2f));
