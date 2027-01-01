@@ -20,4 +20,21 @@ Pictures: `baby-and-room.jpg`, `trees-and-roots.jpg`.
 - **`GrayTree`, `GrayTreeB`** stand on **`GrayStump`** at the same spot. To make one fall: put the tree 0.45 m up and turn it about its own 0; the stump stays. **`GrayLog`** (poisoned) and **`MossLog`**: lie across the path, 4.6 m long, 1.2 m high.
 - Where they stand for the two shots in the room: numbers in `opening/models_picture.py`.
 
-**Enemies, mushroom, painting (ideas in pictures, no game models yet):** enemies-1.jpg, enemies-2.jpg, the-old-painting.jpg. **Heru's tune:** Heru-Starlight.mp3, made by `Tools/audio/heru.py` (93.7 s, loops). Waiting for P's ears; not in the game's Music folder yet.
+## Creatures and puzzle pieces (P's yes, Dec 31, 9:20 pm; made by `Tools/art/rig_woods.py`, colours `Resources/Realm/WoodsPalette.bytes`, shader RealmSuit). Seen in Blender only
+Look: enemies-1.jpg, enemies-2.jpg, the-old-painting.jpg. Real models in their moves: level-4-creatures.jpg. All of them swap faces by the size of bones, so **scale has to stay in the clips**. Feet or middle at 0, they face Unity +Z like the others.
+| Characters/ | Size, triangles | Loop | Once (frame that matters) |
+|---|---|---|---|
+| ShadowMoth | 2.8 m wide, use 0.4 to 0.6; 5,600 | Fly (14), Cling (40, sits on Heru) | Burn (18, blown off) |
+| RolyBeetle | 1.9 m long, use 0.7; 3,000 | Walk (16), Dizzy (40, on his back) | CurlUp (12, then show Realm/BeetleBall, 1 m, and roll it) |
+| WoodOwlet | 1 m; 4,000 | Idle, Hop (18), GeraldHop, Flail (10, upside down in the air), Dizzy | Push (22, the acorn goes at 13), Fall (24, Gerald loses his balance), Hit (20) |
+| JungleMonkey | 1.4 m, sits, 0 = the branch; 6,400 | Idle, OopsStay, Hang (on his tail, head down) | Throw (28, leaves the bone `hand` at 15), Oops (40), Hit (24, then Hang) |
+| RotHand | 3 m out of the ground; 4,000 | Wave | Rise (16), Grab (32, closes at 11), Sink (16), Hit (18). Show the red glow on the ground 1.5 s before Rise |
+| SneezeShroom | 2.7 m; 5,000 | Sleep, Tickle (40), Ahh (48, play once) | Sneeze (34, the blast goes at 9 toward +Z) |
+Realm/: BeetleBall, WoodAcorn (1 m), JungleFruit, JungleBanana, SleepFlower (shut) and WakeFlower (open, 2 m wide, stand on it at 1.2 m), MoonGate (way through 2.6 m wide), MoonGateLeaf (hinge at 0; second one turned by 180), OldPainting (8.4 x 6.8 m, flat, no lines).
+`Loops` in CharacterImport.cs: add Cling, Hop, GeraldHop, Flail, OopsStay, Hang, Wave, Sleep, Tickle (Fly, Walk, Idle, Dizzy are there).
+
+## Music (P: "Song is perfect", 9:20 pm)
+`Resources/Music/HeruStarlight.ogg` (93.7 s, loops): the whole level until the owl comes. `HeruRun.ogg` (51.9 s, loops): the falling forest, same tune, fast, big drums. Both from `Tools/audio/heru.py`.
+
+## Heru's story (P's idea, 9:24 pm; pictures herus-story-1/2.jpg)
+The figures of light are the normal models in one gold colour. The Great Owl: `Tools/art/rig_owl.py`.
