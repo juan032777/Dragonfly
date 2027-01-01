@@ -111,7 +111,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void OnGUI()
         {
-            if (heart == null || goldFilm) return; float s = UiScale; GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f)); float w = W, h = H;
+            if (heart == null || goldFilm || Movies.MovieNight.On && film == null) return; float s = UiScale; GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f)); float w = W, h = H;
             if (big == null) { big = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }; mid = new GUIStyle(big) { fontSize = 17, wordWrap = true }; small = new GUIStyle(big) { fontSize = 13, alignment = TextAnchor.MiddleLeft }; button = new GUIStyle(big) { fontSize = 14 }; words = new GUIStyle(big) { fontSize = 14, alignment = TextAnchor.UpperLeft, wordWrap = true, padding = new RectOffset(0, 0, 0, 0) }; note = new GUIStyle(words) { fontStyle = FontStyle.Normal }; }
             if (scene > 0f || glance > 0f) { if (!paused) { SceneHud(w, h); SongHud(w, h); SkipHud(w, h); } SqueezeHud(w, h); Black(w, h); return; }
             if (noteOpen) { NotePage(w, h); return; } if (featherOpen) { FeatherPage(w, h); return; } if (diffOpen) { DifficultyPage(w, h); return; } if (drawOpen >= 0) { DrawingPage(w, h); return; } if (results) { ResultsPage(w, h); return; } if (trailPage > 0 && inBlack == null) { TrailPage(w, h); Black(w, h); return; } if (paused) { PauseScreen(w, h); return; }

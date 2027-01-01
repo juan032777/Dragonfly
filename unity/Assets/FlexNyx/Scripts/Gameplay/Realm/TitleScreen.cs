@@ -129,7 +129,7 @@ namespace FlexNyx.Gameplay.Realm
             Place(); StepRiders(dt); StepLetters(dt); if (Mathf.Repeat(Time.time, 0.09f) < dt) fx.Mote(new Vector3(Random.Range(-9f, 9f), Random.Range(0.3f, 8f), Random.Range(-7f, 22f)), new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(-0.05f, 0.25f), 0f), new Color(1f, 0.82f, 0.42f), Random.Range(0.10f, 0.22f), 4f);
             DrawForest(); shine.Step(fps, 0f, 0.6f); if (step == Step.Leaving && t > 2.6f && leaveTo != null) { var go = leaveTo; leaveTo = null; go(); }
         }
-        void Begin() { step = Step.Title; t = 0f; landed = false; fx.PlayMusic("BoltsLullaby", 0.4f); }
+        void Begin() { if (Movies.MovieNight.BackToList) { Movies.MovieNight.BackToList = false; landed = true; letters.gameObject.SetActive(true); step = Step.Menu; menuK = 1f; page = Page.Movies; pageT = 0f; t = 9f; fx.PlayMusic("BoltsLullaby", 0.4f); return; } step = Step.Title; t = 0f; landed = false; fx.PlayMusic("BoltsLullaby", 0.4f); }
         void ToMenu() { step = Step.Menu; page = Page.Main; pageT = 0f; fx.Play("Chime", 0.6f); nyx?.Face("Happy", 1f); if (!landed) { landed = true; letters.gameObject.SetActive(true); } }
         static bool Tapped() { foreach (var q in Touchscreen.current != null ? Touchscreen.current.touches : default) if (q.press.wasPressedThisFrame) return true; return Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame || Keyboard.current != null && (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.enterKey.wasPressedThisFrame) || Gamepad.current != null && (Gamepad.current.buttonSouth.wasPressedThisFrame || Gamepad.current.startButton.wasPressedThisFrame); }
 

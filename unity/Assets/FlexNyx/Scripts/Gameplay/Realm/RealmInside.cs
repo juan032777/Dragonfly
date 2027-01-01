@@ -19,7 +19,7 @@ namespace FlexNyx.Gameplay.Realm
 
         float black, blackDir; System.Action inBlack;
         /// <summary>Fades to black, does something nobody should see, and fades back.</summary>
-        void Through(System.Action then) { if (inBlack != null) return; inBlack = then; blackDir = 3.2f; }
+        void Through(System.Action then) { if (Movies.MovieNight.On) { then?.Invoke(); return; } if (inBlack != null) return; inBlack = then; blackDir = 3.2f; }
         void StepBlack(float dt) { if (blackDir == 0f) return; black += blackDir * dt; if (black >= 1.15f && blackDir > 0f) { var a = inBlack; a?.Invoke(); inBlack = null; blackDir = -2.2f; } else if (black <= 0f && blackDir < 0f) { black = 0f; blackDir = 0f; } }
 
         float glance, glanceLong, glanceDrift = 2.2f; Vector3 glanceFrom; System.Func<Vector3> glanceTo; string glanceWords; System.Action glanceThen;

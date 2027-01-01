@@ -10,7 +10,7 @@ namespace FlexNyx.Gameplay.Realm
     /// </summary>
     public partial class TitleScreen
     {
-        enum Page { Main, Story, Spot, Sure, Hard, Outfits, Settings } Page page; float pageT; int spotNow; bool sureDelete, outfitFlex; int outfitPage; float spin; string buying = ""; float buyT;
+        enum Page { Main, Story, Spot, Sure, Hard, Outfits, Settings, Movies } Page page; float pageT; int spotNow; bool sureDelete, outfitFlex; int outfitPage; float spin; string buying = ""; float buyT;
         const string Forest = "Test_Realm"; Font gold; GUIStyle big, mid, note, tag; Texture2D bar, disc, wing; float W, H, S, Top;
 
         void Go(Page p) { page = p; pageT = 0f; fx.Play("Pop", 0.4f); }
@@ -50,15 +50,15 @@ namespace FlexNyx.Gameplay.Realm
 #endif
                 return; } if (WebPilot.ShowLevels) return; S = Wide ? Mathf.Min(Screen.height / 400f, Screen.width / 760f) : Mathf.Min(Screen.width / 400f, Screen.height / 720f); GUI.matrix = Matrix4x4.Scale(new Vector3(S, S, 1f)); W = Screen.width / S; H = Screen.height / S; Top = safeTop / S; if (Event.current.type == EventType.Repaint) pageT += Mathf.Min(Time.unscaledDeltaTime, 0.05f); if (buyT > 0f) buyT -= Time.unscaledDeltaTime * 0.5f;
             if (step == Step.Title && t > 2.4f) { float a = Mathf.Clamp01((t - 2.4f) / 0.8f) * (0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 2.1f)); tag.fontSize = 22; float u = Wide ? W * 0.275f : W * 0.5f; Words(new Rect(u - 180f, Wide ? H * 0.86f : H * 0.925f - 20f, 360f, 40f), "TAP TO START", tag, new Color(1f, 0.96f, 0.86f, a)); }
-            if (step == Step.Menu && menuK > 0.35f) switch (page) { case Page.Main: MainPage(); break; case Page.Story: StoryPage(); break; case Page.Spot: SpotPage(); break; case Page.Sure: SurePage(); break; case Page.Hard: HardPage(); break; case Page.Outfits: LooksPage(); break; case Page.Settings: SettingsPage(); break; }
+            if (step == Step.Menu && menuK > 0.35f) switch (page) { case Page.Main: MainPage(); break; case Page.Story: StoryPage(); break; case Page.Spot: SpotPage(); break; case Page.Sure: SurePage(); break; case Page.Hard: HardPage(); break; case Page.Outfits: LooksPage(); break; case Page.Settings: SettingsPage(); break; case Page.Movies: MoviesPage(); break; }
             if (black > 0f) { GUI.color = new Color(0f, 0f, 0f, black); GUI.DrawTexture(new Rect(0f, 0f, W, H), Texture2D.whiteTexture); GUI.color = Color.white; }
         }
 
         float Mid_ => Wide ? W * 0.27f : W * 0.5f; float Wid => Wide ? Mathf.Min(W * 0.46f, 380f) : Mathf.Min(W - 48f, 380f);
         void MainPage()
         {
-            bool any = GameState.AnySave; int n = any ? 4 : 2; float bh = Wide ? 50f : 60f, gap = Wide ? 11f : 15f, x = Mid_ - Wid * 0.5f, y = Wide ? H * 0.34f : H - 74f - n * (bh + gap) - (H - 720f) * 0.18f; int k = 0;
-            if (any) { if (Gold(new Rect(x, y, Wid, bh), "CONTINUE", 27, false, k++)) Continue(); y += bh + gap; } if (Gold(new Rect(x, y, Wid, bh), "STORY", any ? 23 : 27, any, k++)) Go(Page.Story); y += bh + gap; if (any) { if (Gold(new Rect(x, y, Wid, bh), "OUTFITS", 23, true, k++)) { outfitPage = 0; spin = 0f; Go(Page.Outfits); } y += bh + gap; } if (Gold(new Rect(x, y, Wid, bh), "SETTINGS", 23, true, k++)) Go(Page.Settings);
+            bool any = GameState.AnySave; int n = any ? 5 : 3; float bh = Wide ? n > 4 ? 42f : 50f : n > 4 ? 54f : 60f, gap = Wide ? n > 4 ? 8f : 11f : n > 4 ? 12f : 15f, x = Mid_ - Wid * 0.5f, y = Wide ? H * 0.34f : H - 74f - n * (bh + gap) - (H - 720f) * 0.18f; int k = 0;
+            if (any) { if (Gold(new Rect(x, y, Wid, bh), "CONTINUE", 27, false, k++)) Continue(); y += bh + gap; } if (Gold(new Rect(x, y, Wid, bh), "STORY", any ? 23 : 27, any, k++)) Go(Page.Story); y += bh + gap; if (any) { if (Gold(new Rect(x, y, Wid, bh), "OUTFITS", 23, true, k++)) { outfitPage = 0; spin = 0f; Go(Page.Outfits); } y += bh + gap; } if (Gold(new Rect(x, y, Wid, bh), "MOVIES", 23, true, k++)) Go(Page.Movies); y += bh + gap; if (Gold(new Rect(x, y, Wid, bh), "SETTINGS", 23, true, k++)) Go(Page.Settings);
             if (RealmLevel.DoorsOpenForTesting) { var r = new Rect(W - 116f, H - 38f, 104f, 28f); Box(r, new Color(0.1f, 0.08f, 0.16f, 0.7f), 14f); note.alignment = TextAnchor.MiddleCenter; Flat(r, "Test levels", note, new Color(0.8f, 0.8f, 0.9f)); note.alignment = TextAnchor.MiddleLeft; if (Tap(r)) { fx.Play("Pop", 0.4f); WebPilot.ShowLevels = true; } r.x -= 112f; Box(r, new Color(0.1f, 0.08f, 0.16f, 0.7f), 14f); note.alignment = TextAnchor.MiddleCenter; Flat(r, "Owl movies", note, new Color(0.8f, 0.8f, 0.9f)); note.alignment = TextAnchor.MiddleLeft; if (Tap(r)) { fx.Play("Pop", 0.4f); StoryFlow.Watch("owls", SceneManager.GetActiveScene().name); } }
             BackButton();
         }
@@ -127,6 +127,23 @@ namespace FlexNyx.Gameplay.Realm
                 if (!have) { if (GameState.Data.wallet.moths < cost) { fx.Play("Ting", 0.4f); continue; } if (buying != id || buyT <= 0f) { buying = id; buyT = 4f; fx.Play("Pop", 0.4f); continue; } GameState.Data.wallet.moths -= cost; c.nyxSkins.Add(id); } if (outfitFlex) c.flexSkin = id; else c.nyxSkin = id; Outfits.DressAll(); fx.Play("Star", 0.6f); GameState.Save();
             }
             if (outfitFlex && total < 2) { note.fontSize = 14; Flat(new Rect(r.x + 4f, y + 58f, r.width - 8f, 40f), "More armor for Flex waits in the secret places.", note, new Color(0.84f, 0.80f, 0.95f)); note.fontSize = 13; } if (total > per) { bool end = first + per >= total; var q = new Rect(r.center.x - 90f, y + rows * 54f + 2f, 180f, 34f); if (Gold(q, end ? "FIRST ONES" : "MORE", 15, true)) { outfitPage = end ? 0 : outfitPage + 1; fx.Play("Pop", 0.3f); } }
+        }
+
+        // ---------------------------------------------------------------- Movies: every scene of the story, all in a row or one by one
+
+        static float mvAt; float mvSpeed, mvFrom, mvPress; bool mvHeld;
+        void Watch_(int from, bool row) { fx.Play("LevelStart", 0.5f); Leave(() => Movies.MovieNight.Begin(from, row)); }
+        void MoviesPage()
+        {
+            var r = Sheet("MOVIES"); if (Gold(new Rect(r.x, r.y, r.width, Wide ? 42f : 52f), "PLAY ALL", 22)) Watch_(0, true); float off = Wide ? 52f : 66f; var v = new Rect(r.x, r.y + off, r.width, r.height - off); const float RowH = 46f, Head = 40f; var all = Movies.MovieNight.All; float long_ = 0f; string was = ""; foreach (var q in all) { if (q.part != was) { was = q.part; long_ += Head; } long_ += RowH; } float most = Mathf.Max(0f, long_ - v.height); var e = Event.current;
+            if (e.type == EventType.MouseDown && v.Contains(e.mousePosition)) { mvHeld = true; mvPress = mvFrom = e.mousePosition.y; mvSpeed = 0f; } bool tap = e.type == EventType.MouseUp && mvHeld && Mathf.Abs(e.mousePosition.y - mvPress) < 9f && pageT > 0.3f && step == Step.Menu; if (e.type == EventType.MouseDrag && mvHeld) { float d = mvFrom - e.mousePosition.y; mvFrom = e.mousePosition.y; mvAt += d; mvSpeed = Mathf.Lerp(mvSpeed, d / Mathf.Max(0.008f, Time.unscaledDeltaTime), 0.5f); } if (e.type == EventType.MouseUp) mvHeld = false; if (e.type == EventType.ScrollWheel) mvAt += e.delta.y * 14f;
+            if (e.type == EventType.Repaint && !mvHeld) { float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f); mvSpeed = Mathf.Clamp(mvSpeed, -1500f, 1500f); mvAt += mvSpeed * dt; mvSpeed *= Mathf.Exp(-4f * dt); } mvAt = Mathf.Clamp(mvAt, 0f, most); int pick = -1; GUI.BeginClip(v); float y = -mvAt; was = ""; Vector2 p = e.mousePosition;
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i].part != was) { was = all[i].part; if (y > -Head && y < v.height) { tag.fontSize = 15; tag.alignment = TextAnchor.LowerLeft; Words(new Rect(6f, y, v.width - 12f, Head - 7f), was, tag, new Color(1f, 0.82f, 0.46f)); tag.alignment = TextAnchor.MiddleCenter; } y += Head; }
+                if (y > -RowH && y < v.height) { var q = new Rect(0f, y, v.width - 12f, RowH - 6f); Box(q, new Color(0.20f, 0.14f, 0.32f), 13f); mid.fontSize = 16; mid.alignment = TextAnchor.MiddleLeft; Flat(new Rect(48f, q.y, q.width - 54f, q.height), all[i].name, mid, Cream); note.fontSize = 13; note.alignment = TextAnchor.MiddleCenter; Flat(new Rect(8f, q.y, 34f, q.height), (i + 1).ToString(), note, new Color(0.72f, 0.66f, 0.86f)); note.alignment = TextAnchor.MiddleLeft; if (tap && q.Contains(p) && p.y >= 0f && p.y <= v.height) pick = i; } y += RowH;
+            }
+            if (most > 0f) { float bh = Mathf.Max(36f, v.height * v.height / long_); Box(new Rect(v.width - 5f, (v.height - bh) * mvAt / most, 4f, bh), new Color(0.93f, 0.68f, 0.32f, 0.8f), 2f); } GUI.EndClip(); if (pick >= 0) Watch_(pick, false);
         }
 
         // ---------------------------------------------------------------- Settings: sound, controls and glow are for every save; difficulty belongs to the last one played

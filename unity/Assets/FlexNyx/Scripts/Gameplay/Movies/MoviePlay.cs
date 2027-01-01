@@ -22,7 +22,7 @@ namespace FlexNyx.Gameplay.Movies
             rings.Clear(); ringAt = 0; taps.Clear(); tapAt = 0; missed = 0; waited = 0f; warmer = 0f; eyesUp = 0f; lift = 1f; rockK = 0f; good = 0; moment = Moment.None; if (tunes != null && tunes.TryGetValue(n, out var l)) foreach (var e in l) { if (n == "02_the_lullaby" && e.t > 19f && e.t < 20.5f) continue; foreach (var q in Lullaby.Part(e.first, e.count, e.secs)) rings.Add(new Ring_ { at = e.t + q.at, len = q.len, midi = q.midi, gain = e.gain, sing = e.voice == "sing", far = e.far }); } rings.Sort((x, y) => x.at.CompareTo(y.at));
             if (n == "02_the_lullaby") { var q = Lullaby.Part(0, 7, 2.3f); foreach (var k in q) taps.Add(new Tap { at = 18.35f + k.at, midi = k.midi, len = k.len }); moment = Moment.Sing; }
             if (n == "09_half_a_song") { var q = Lullaby.Part(7, 7, 4.7f); foreach (var k in q) taps.Add(new Tap { at = 17.15f + k.at, midi = k.midi, len = k.len }); moment = Moment.Finish; }
-            if (n == "07_the_spark") moment = Moment.Heart; if (n == "06_the_fall") moment = Moment.Awake;
+            if (MovieNight.On) missed = 9; if (n == "07_the_spark") moment = Moment.Heart; if (n == "06_the_fall") moment = Moment.Awake;
         }
         void SongPlay()
         {
@@ -50,7 +50,7 @@ namespace FlexNyx.Gameplay.Movies
         static float WordSize(float W, float H) => W > H * 0.8f ? Mathf.Min(H / 760f, W / 1200f) : W / 800f;
         void Holding()
         {
-            Fingers(); float W = Screen.width, H = Screen.height; if (!playing && !running) return; if (tapHint > 0f) tapHint -= Time.unscaledDeltaTime;
+            if (MovieNight.On) { downs.Clear(); held = false; return; } Fingers(); float W = Screen.width, H = Screen.height; if (!playing && !running) return; if (tapHint > 0f) tapHint -= Time.unscaledDeltaTime;
             bool plays = running || Tapping || moment == Moment.Awake && t > 0.6f && t < 7.2f || moment == Moment.Heart && t > 6.6f && t < 14.7f; if (plays) tapN = 0; else if (downs.Count > 0 && (t > 0.5f || now > 0) && MaySkip) { float at = Time.unscaledTime; if (tapN == 0 || at - tapFrom > 1.1f) { tapN = 0; tapFrom = at; } if (++tapN == 1) tapHint = 2f; if (tapN >= 3) { tapHint = 0f; SkipNow(true); return; } } if (overlay) return;
             var k = Keyboard.current; if (k != null && k.nKey.wasPressedThisFrame && (Application.isEditor || (Application.absoluteURL ?? "").Contains("?dev"))) SkipNow(k.shiftKey.isPressed);      // for testing
         }
@@ -100,7 +100,7 @@ void SkipGui(float W, float H, float s) { if (tapHint <= 0f || over || !playing 
         void Circle_(Vector2 p, float r, Color c, bool rim) { GUI.color = c; GUI.DrawTexture(new Rect(p.x - r, p.y - r, r * 2f, r * 2f), rim ? loop : dot); GUI.color = Color.white; }
         void MomentGui(float W, float H, float s)
         {
-            if (dot == null) { dot = Round(false); loop = Round(true); } if (running) { RunGui(W, H, s); return; } if (!playing || d == null) return; bool wide = W > H * 0.8f; string words = null; float k = 0f, wy = H * (wide ? 0.60f : 0.60f);
+            if (MovieNight.On) return; if (dot == null) { dot = Round(false); loop = Round(true); } if (running) { RunGui(W, H, s); return; } if (!playing || d == null) return; bool wide = W > H * 0.8f; string words = null; float k = 0f, wy = H * (wide ? 0.60f : 0.60f);
             if (moment == Moment.Awake && t > 1.2f && t < 6.4f) { words = "Hold to stay awake"; k = Mathf.Clamp01((t - 1.2f) * 2f) * Mathf.Clamp01((6.4f - t) * 2f); wy = H * (wide ? 0.70f : 0.74f); }
             if (moment == Moment.Heart && t > 6.6f && t < 14.4f)
             {

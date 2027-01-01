@@ -18,10 +18,11 @@ namespace FlexNyx.Gameplay.Realm
 
         string skipId = "", glanceId = ""; int skipN, skipKind; float skipAt, skipHint; bool quick; readonly HashSet<string> runSeen = new HashSet<string>();
         static bool SeenScene(string id) => PlayerPrefs.GetInt("Seen:" + id, 0) == 1;
-        void MarkScene(string id) { if (id == "") return; runSeen.Add(id); if (SeenScene(id)) return; PlayerPrefs.SetInt("Seen:" + id, 1); PlayerPrefs.Save(); }
+        void MarkScene(string id) { if (id == "" || Movies.MovieNight.On) return; runSeen.Add(id); if (SeenScene(id)) return; PlayerPrefs.SetInt("Seen:" + id, 1); PlayerPrefs.Save(); }
         /// <summary>Has he just asked to skip this scene? t: how long it has been running.</summary>
         bool SkipAsked(string id, float t)
         {
+            if (Movies.MovieNight.On) return false;
             if (skipId != id) { skipId = id; skipN = 0; skipHint = 0f; } if (skipHint > 0f) skipHint -= Time.unscaledDeltaTime; int kind = input.TalkPressed ? 1 : input.MainPressed ? 2 : input.FirePressed ? 3 : input.ActionPressed ? 4 : 0; if (kind == 0 || t < TapsWait || !SeenScene(id)) return false;
             float now = Time.unscaledTime; if (skipN == 0 || kind != skipKind || now - skipAt > TapsIn) { skipN = 0; skipAt = now; skipKind = kind; } if (++skipN == 1) skipHint = TapHint; if (skipN < 3) return false; skipN = 0; skipHint = 0f; input.Swallow(0.4f); return true;
         }
@@ -31,7 +32,7 @@ namespace FlexNyx.Gameplay.Realm
             var f = film; if (f == null) return; quick = true; fx.Quiet = true; int n = 0; try { while (film == f && f.t < f.time && n++ < 1600) { f.t += 0.05f; f.step(Mathf.Min(f.t, f.time), 0.05f); } } catch (System.Exception e) { Debug.LogException(e); f.t = f.time; } finally { quick = false; fx.Quiet = false; }      // a mistake in a scene must never leave the sound off
             Hush(); shake = 0f; if (Time.timeScale < 1f) Time.timeScale = 1f; if (film == f) EndFilm(f);
         }
-        void EndFilm(Film f) { f.step(f.time, 0f); MarkScene(f.id); glance = 0f; if (film == f) film = null; cam.fieldOfView = Fov; f.end(); if (film != null) return; if (barkOn) { CeibahCamera(0f, true); return; } if (woodsOn) { WoodsCamera(0f, true); return; } if (gloomOn) { GloomCamera(0f, true); return; } if (sideOn) { SideCamera(0f, true); return; } if (mode == Mode.Walk) camPos = WalkCameraWant(); }
+        void EndFilm(Film f) { if (Movies.MovieNight.On) { EndWatch(f); return; } f.step(f.time, 0f); MarkScene(f.id); glance = 0f; if (film == f) film = null; cam.fieldOfView = Fov; f.end(); if (film != null) return; if (barkOn) { CeibahCamera(0f, true); return; } if (woodsOn) { WoodsCamera(0f, true); return; } if (gloomOn) { GloomCamera(0f, true); return; } if (sideOn) { SideCamera(0f, true); return; } if (mode == Mode.Walk) camPos = WalkCameraWant(); }
         /// <summary>A scene that has just begun although he saw it on this run (he lost all his hearts behind it): straight on.</summary>
         void SkipRepeats()
         {

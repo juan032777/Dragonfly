@@ -109,7 +109,7 @@ namespace FlexNyx.Save
 
         public static void Save()
         {
-            EnsureLoaded();
+            EnsureLoaded(); if (Watching) { dirty = false; return; }
             Saving?.Invoke(); data.savedAtUnixMs = NowMs;
             try
             {

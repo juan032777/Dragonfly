@@ -37,6 +37,13 @@ namespace FlexNyx.Save
         }
         public static bool AnySave { get { for (int i = 0; i < Slots; i++) if (Look(i) != null) return true; return false; } }
 
+        /// <summary>While the scenes under "Movies" play, the game works on a copy and nothing is written.</summary>
+        public static bool Watching { get; private set; }
+        public static void BeginWatching() { EnsureLoaded(); if (Watching) return; SaveIfDirty(); kept = data; data = Copy(data); Watching = true; }
+        public static void EndWatching() { if (!Watching) return; Watching = false; data = kept; kept = null; dirty = false; }
+        static SaveData kept;
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)] static void NotWatching() => EndWatching();
+
         /// <summary>Plays on in this spot.</summary>
         public static void Use(int i)
         {

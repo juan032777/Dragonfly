@@ -47,7 +47,7 @@ namespace FlexNyx.Gameplay.Realm
             SetHearts(); hearts = maxHearts; ApplySpeed(); diffOpen = !Difficulty.Picked;
             var l = save.lantern >= 0 && save.lantern < lanterns.Count ? lanterns[save.lantern] : null;
             if (l != null) StandAt(LanternSpot(l), Bearing(LanternSpot(l), Vector3.zero)); else StandAt(new Vector3(map.start.x, land.Height(map.start.x, map.start.z), map.start.z), map.start.yaw); Shelter(walk.Position);
-            land.Update(camPos, true); if (l != null && save.runTime > 30f && !bot) IntoHouse(save.lantern); fx.PlayMusic(RealmMusic); BuildHud(); OldScenes(); if (testKeys && PlayerPrefs.GetInt("RealmBot", 0) == 1) BotOn();
+            land.Update(camPos, true); if (l != null && save.runTime > 30f && !bot && !Movies.MovieNight.On) IntoHouse(save.lantern); fx.PlayMusic(RealmMusic); BuildHud(); OldScenes(); if (testKeys && PlayerPrefs.GetInt("RealmBot", 0) == 1) BotOn();
         }
 
         /// <summary>Raise this when a new test version should start everyone from the beginning again.</summary>
@@ -152,7 +152,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void Update()
         {
-            if (goldFilm) return; float dt = Mathf.Min(Time.deltaTime, 0.05f); input.Poll(dt); if (input.PausePressed && teach == null && (paused || scene <= 0f && glance <= 0f)) paused = !paused; if (input.BagPressed && ride == null) OpenBag();
+            if (goldFilm) return; float dt = Mathf.Min(Time.deltaTime, 0.05f); input.Poll(dt); if (Movies.MovieNight.On) { if (StepWatch()) return; } else if (input.PausePressed && teach == null && (paused || scene <= 0f && glance <= 0f)) paused = !paused; if (input.BagPressed && ride == null && !Movies.MovieNight.On) OpenBag();
             if (testKeys) TestKeys();
 #if UNITY_EDITOR
             StepTour(dt);
