@@ -32,18 +32,18 @@ ModelImporter:
     extraUserProperties: []
     clipAnimations:
     - serializedVersion: 16
-      name: Cry
-      takeName: Cry
-      internalID: 6007417343056220348
+      name: Stare
+      takeName: Stare
+      internalID: -4255118921698863426
       firstFrame: 0
-      lastFrame: 40
-      wrapMode: 2
+      lastFrame: 90
+      wrapMode: 8
       orientationOffsetY: 0
       level: 0
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
-      loopTime: 1
+      loopTime: 0
       loopBlend: 0
       loopBlendOrientation: 0
       loopBlendPositionY: 0
@@ -61,9 +61,9 @@ ModelImporter:
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
-      name: Notice
-      takeName: Notice
-      internalID: -1042841457395006061
+      name: Blink
+      takeName: Blink
+      internalID: -701877523992768443
       firstFrame: 0
       lastFrame: 24
       wrapMode: 8
@@ -90,9 +90,9 @@ ModelImporter:
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
-      name: Reach
-      takeName: Reach
-      internalID: 6264263948477751174
+      name: Open
+      takeName: Open
+      internalID: 5984496454500463648
       firstFrame: 0
       lastFrame: 26
       wrapMode: 8
@@ -119,69 +119,11 @@ ModelImporter:
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
-      name: Hold
-      takeName: Hold
-      internalID: 3222998120386176991
+      name: Shut
+      takeName: Shut
+      internalID: 467007860359853749
       firstFrame: 0
-      lastFrame: 48
-      wrapMode: 2
-      orientationOffsetY: 0
-      level: 0
-      cycleOffset: 0
-      loop: 0
-      hasAdditiveReferencePose: 0
-      loopTime: 1
-      loopBlend: 0
-      loopBlendOrientation: 0
-      loopBlendPositionY: 0
-      loopBlendPositionXZ: 0
-      keepOriginalOrientation: 0
-      keepOriginalPositionY: 1
-      keepOriginalPositionXZ: 0
-      heightFromFeet: 0
-      mirror: 0
-      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000u
-      curves: []
-      events: []
-      transformMask: []
-      maskType: 3
-      maskSource: {instanceID: 0}
-      additiveReferencePoseFrame: 0
-    - serializedVersion: 16
-      name: Laugh
-      takeName: Laugh
-      internalID: -167814886002320886
-      firstFrame: 0
-      lastFrame: 32
-      wrapMode: 2
-      orientationOffsetY: 0
-      level: 0
-      cycleOffset: 0
-      loop: 0
-      hasAdditiveReferencePose: 0
-      loopTime: 1
-      loopBlend: 0
-      loopBlendOrientation: 0
-      loopBlendPositionY: 0
-      loopBlendPositionXZ: 0
-      keepOriginalOrientation: 0
-      keepOriginalPositionY: 1
-      keepOriginalPositionXZ: 0
-      heightFromFeet: 0
-      mirror: 0
-      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000u
-      curves: []
-      events: []
-      transformMask: []
-      maskType: 3
-      maskSource: {instanceID: 0}
-      additiveReferencePoseFrame: 0
-    - serializedVersion: 16
-      name: FallAsleep
-      takeName: FallAsleep
-      internalID: 2734182486936051755
-      firstFrame: 0
-      lastFrame: 40
+      lastFrame: 7
       wrapMode: 8
       orientationOffsetY: 0
       level: 0
@@ -206,18 +148,18 @@ ModelImporter:
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
-      name: Sleep
-      takeName: Sleep
-      internalID: 1354083256325142241
+      name: Strike
+      takeName: Strike
+      internalID: -8000929409577499573
       firstFrame: 0
-      lastFrame: 80
-      wrapMode: 2
+      lastFrame: 20
+      wrapMode: 8
       orientationOffsetY: 0
       level: 0
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
-      loopTime: 1
+      loopTime: 0
       loopBlend: 0
       loopBlendOrientation: 0
       loopBlendPositionY: 0
@@ -234,7 +176,7 @@ ModelImporter:
       maskType: 3
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
-    isReadable: 1
+    isReadable: 0
   meshes:
     lODScreenPercentages: []
     globalScale: 1
