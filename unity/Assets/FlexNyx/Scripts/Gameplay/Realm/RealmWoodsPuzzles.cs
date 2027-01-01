@@ -122,6 +122,5 @@ namespace FlexNyx.Gameplay.Realm
                 NyxAbove(ST(-0.5f, h0 + 10f + 1.5f * S(3f, 6f, t), stop - 0.5f), 0f); Line(0, 2.3f, "Nyx", "Flex? I can't see you any... Flex?"); Line(1, 5.0f, "Flex", "Wait here, boy. I won't be long."); Shot(ST(18f, h0 + 3.4f, stop + 1.2f), ST(0f, h0 + 3.2f, stop + 1.6f), 44f);
             }, () => { glance = 0f; film = null; int f = wm.footFrom; EnterWoods(f); black = 1f; });
         }
-        void IntoTheHall() { Through(StepOutOfWoods); }
     }
 }

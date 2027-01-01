@@ -95,13 +95,13 @@ ModelImporter:
       internalID: -1061025114218709832
       firstFrame: 0
       lastFrame: 80
-      wrapMode: 8
+      wrapMode: 2
       orientationOffsetY: 0
       level: 0
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
-      loopTime: 0
+      loopTime: 1
       loopBlend: 0
       loopBlendOrientation: 0
       loopBlendPositionY: 0
@@ -124,13 +124,13 @@ ModelImporter:
       internalID: 3062751248675125811
       firstFrame: 0
       lastFrame: 120
-      wrapMode: 8
+      wrapMode: 2
       orientationOffsetY: 0
       level: 0
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
-      loopTime: 0
+      loopTime: 1
       loopBlend: 0
       loopBlendOrientation: 0
       loopBlendPositionY: 0
@@ -327,13 +327,13 @@ ModelImporter:
       internalID: 6553976587340279071
       firstFrame: 0
       lastFrame: 32
-      wrapMode: 8
+      wrapMode: 2
       orientationOffsetY: 0
       level: 0
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
-      loopTime: 0
+      loopTime: 1
       loopBlend: 0
       loopBlendOrientation: 0
       loopBlendPositionY: 0
@@ -385,13 +385,13 @@ ModelImporter:
       internalID: -2861340925227477554
       firstFrame: 0
       lastFrame: 64
-      wrapMode: 8
+      wrapMode: 2
       orientationOffsetY: 0
       level: 0
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
-      loopTime: 0
+      loopTime: 1
       loopBlend: 0
       loopBlendOrientation: 0
       loopBlendPositionY: 0
@@ -414,13 +414,13 @@ ModelImporter:
       internalID: 9042524048795546211
       firstFrame: 0
       lastFrame: 120
-      wrapMode: 8
+      wrapMode: 2
       orientationOffsetY: 0
       level: 0
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
-      loopTime: 0
+      loopTime: 1
       loopBlend: 0
       loopBlendOrientation: 0
       loopBlendPositionY: 0
@@ -466,7 +466,7 @@ ModelImporter:
       maskType: 3
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
-    isReadable: 0
+    isReadable: 1
   meshes:
     lODScreenPercentages: []
     globalScale: 1
