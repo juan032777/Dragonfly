@@ -18,3 +18,9 @@ CeibahTrunk (10 m thick, 10 m high, pieces fit on each other) on CeibahFoot (its
 From level 4: HeartRoom, HeartRoots, WoodOwlet, RotArch, RotHand.
 For the phone: NestFloor 7,800 and CeibahFoot 7,700 triangles, one each. Trunk pieces 3,200.
 `Loops` in CharacterImport.cs: add Cloak, Gust, Stunned, Glide, Dive, Fall, Calm, Watch, Stare, Hold, Wide, Still if they aren't there.
+
+## Music and his heartbeat (made by `Tools/audio/ceibah.py`; measured, not heard by Claude)
+- `Resources/Music/CeibahClimb.ogg` (112 s, loops): the climb. Harp and a woman's humming: it is her. Begin with the warm bark; the Ancient Forest before it only has wind. 60 beats a minute, no heartbeat in it.
+- `Resources/Sfx/FlexHeart.wav`: ONE beat (lub-dub, exactly 1 s). **It is Flex's own heart (P, 10:14 pm).** Calm: once a second, started with the song, so it is in time. Danger: every 0.5 to 0.6 s. In the branch and in the little bed: every 1.3 s, and soft. The gold light in the bark (CeibahGold) gets brighter with each beat.
+- `Resources/Music/Misteriosa.ogg` (75.8 s, loops): the fight. From 37.9 to 50.5 s the drums stop and her humming tune from the climb comes back.
+- Her voice ("???"): lines are in the plan; gold letters, only Flex hears her.
