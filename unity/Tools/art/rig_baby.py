@@ -8,7 +8,7 @@ from mathutils import Vector as V, Matrix
 from kit import reset
 import rig_common as K, rig_heron as H, rig_duck as D
 from rig_heron import T, RX, RY, RZ, ball, tube, spl, feather, put, PARTS, at
-COL = {'skin': '#e0a074', 'skin2': '#c9855c', 'blush': '#ec8f72', 'hair': '#2a2150', 'pure': '#ffffff', 'iris': '#ff8a1f', 'dark': '#141020', 'line': '#2a1420', 'mouth': '#7c2b34', 'tongue': '#ef8a8a', 'tear': '#bfeaff', 'leaf': '#6fa24a', 'leafA': '#86b856', 'leafB': '#5d8f3f',
+COL = {'skin': '#ebb48e', 'skin2': '#d6966e', 'blush': '#f09c82', 'hair': '#2a2150', 'pure': '#ffffff', 'iris': '#ff8a1f', 'dark': '#141020', 'line': '#2a1420', 'mouth': '#7c2b34', 'tongue': '#ef8a8a', 'tear': '#bfeaff', 'leaf': '#6fa24a', 'leafA': '#86b856', 'leafB': '#5d8f3f',
        'w0': '#3a2018', 'w1': '#4d2c1d', 'w2': '#643a22', 'w3': '#7f4c27', 'w4': '#a0652d', 'w5': '#c48636', 'w6': '#e2ab4b', 'w7': '#f6cd73', 'w8': '#fff0ba', 'root': '#7a4a2b', 'root2': '#5d3620', 'vein': '#ffc65a', 'm0': '#6d7a37', 'm1': '#7f8f3e', 'm2': '#94a548', 'm3': '#a9b652', 'petal': '#fff3cf', 'petal2': '#ffd98a', 'heart': '#f0a030',
        'gray': '#a5a6b4', 'gray2': '#8b8c9e', 'gray3': '#6b6c80', 'red': '#ff3d5a', 'torn': '#cfc9b8', 'torn2': '#b3ac98', 'gl': '#9a9bb0', 'gl2': '#84859d', 'gl3': '#b0b1c2', 'vi': '#6b4a8f', 'vi2': '#8a68b0', 'l1': '#3d3f86', 'l2': '#4a4a99', 'l3': '#34377a', 'cut': '#e6c79a', 'cut2': '#b98d62', 'moss': '#57b08a'}
 GLOW = {'pure': .1, 'tear': .3, 'w5': .04, 'w6': .08, 'w7': .14, 'w8': .22, 'vein': .5, 'red': .8, 'heart': .3}; H.NAMES[:] = list(COL); NAMES = H.NAMES; assert len(NAMES) <= 64
