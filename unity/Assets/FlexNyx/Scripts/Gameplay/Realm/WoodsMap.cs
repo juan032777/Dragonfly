@@ -1,0 +1,83 @@
+using System.Collections.Generic;
+using FlexNyx.Gameplay.OnFoot;
+using UnityEngine;
+
+namespace FlexNyx.Gameplay.Realm
+{
+    /// <summary>
+    /// The plan of level 4's woods, seen from the side (claude/level-4-plan.md). Same measures as TrailSideMap: 30 = a metre, heights go UP.
+    /// The ride is written as a line of letters, so the rhythm is easy to read and change. Only the plan: RealmWoods.cs plays it, RealmWoodsLook.cs draws it.
+    /// . nine metres of way   L log: jump, or dash through   B branch: duck   T wall of thorns: dash (or shoot)   t low thorns: jump   P pit
+    /// u / d a step up / down   h high road with moths   S secret: the gold sparks of a dash show the steps   C lantern
+    /// b roly beetles   o owlet with an acorn   G Gerald   g gray hand   m shadow moths
+    /// </summary>
+    public class WoodsMap
+    {
+        // ---------------------------------------------------------------- the ride: change these
+
+        public static readonly string[] Ride =
+        {
+            // Learn Nyx's calls: one thing at a time, then two together.
+            "...L..B..T..L..L..B..B..T..P..L.B..h.T...C",
+            // Roly beetles.
+            "..b...L..u..b..B..d..P..b..T..S..L..t..u..B.b..d..T..P..L.B..",
+            // Red-eyed owlets and their acorns. Gerald falls off everything.
+            "..o...L..o..u..B..o..G..d..P..T..h.L..o..S..t..B..P..T..C",
+            // Gray hands out of the ground.
+            "..g...L..g..u..P..B..g..G..d..t..g..T..b..P..S..g..L..",
+            // Shadow moths: they make Heru's light small.
+            "..m...B..m..L..P..T..m..o..u..h.P..B..g..m..d..T..L..b..G...",
+        };
+        /// <summary>Metres: how high a step is, a pit's width, how low a branch hangs, how high the wall and the low thorns are.</summary>
+        public const float Px = 30f, StepUp = 1.7f, PitWide = 6.2f, BranchLow = 2.15f, WallHigh = 5.4f, LowThorns = 1.35f;
+
+        // ----------------------------------------------------------------
+
+        public enum K { Log, Branch, Thorns, Low, Pit, Step, Beetles, Owlet, Gerald, Hand, Moths }
+        /// <summary>x: where it begins, w: how wide, h: the ground there.</summary>
+        public class Thing { public K k; public float x, w, h; public Solid s, over; public bool broken, called; public float t, hp = 3f; public int i; }
+        public class Ground { public float x0, x1, h; public Solid s; }
+        public class Lamp { public float x, h; public int i; }
+        /// <summary>A hidden way: two steps of light, and up there a chest.</summary>
+        public class Secret { public float x, h, on; public OneWay a, b, top; public bool shown, got; public int i; }
+
+        public readonly OnFootMap map = new OnFootMap { groundY = 0f, screenHeight = 1e7f, length = 400000f };
+        public readonly List<Thing> things = new List<Thing>(); public readonly List<Ground> grounds = new List<Ground>(); public readonly List<Lamp> lamps = new List<Lamp>(); public readonly List<Secret> secrets = new List<Secret>(); public readonly List<OneWay> boughs = new List<OneWay>(); public readonly List<Vector2> moths = new List<Vector2>(), dens = new List<Vector2>(); public readonly List<float> starts = new List<float>();
+        public float end; float at, h, from;
+
+        public WoodsMap()
+        {
+            at = 0f; h = 0f; from = -60f; starts.Add(4f); at = 6f; foreach (var line in Ride) { starts.Add(at); foreach (char c in line) Put(c); } at += 30f; end = at * Px; Close(at); map.solids.Add(new Solid { x = -62f * Px, y = -40f * Px, w = 60f * Px, h = 80f * Px });
+        }
+        void Close(float to) { if (to <= from) return; var s = new Solid { x = from * Px, y = -h * Px, w = (to - from) * Px, h = 40f * Px }; map.solids.Add(s); grounds.Add(new Ground { x0 = from * Px, x1 = to * Px, h = h * Px, s = s }); from = to; }
+        Thing Add(K k, float w) { var t = new Thing { k = k, x = at * Px, w = w * Px, h = h * Px, i = things.Count }; things.Add(t); return t; }
+        void Put(char c)
+        {
+            switch (c)
+            {
+                case '.': if (things.Count == 0 || at * Px - things[things.Count - 1].x > 7f * Px) dens.Add(new Vector2((at + 4.5f) * Px, h * Px)); at += 9f; break;
+                case 'L': { var t = Add(K.Log, 1.7f); t.s = new Solid { x = t.x, y = -t.h - 1.75f * Px, w = t.w, h = 1.75f * Px }; map.solids.Add(t.s); at += 3f; break; }
+                case 'B': { var t = Add(K.Branch, 2.2f); t.s = new Solid { x = t.x, y = -t.h - (BranchLow + 1.3f) * Px, w = t.w, h = 1.3f * Px }; map.solids.Add(t.s); at += 4f; break; }
+                case 'T': Add(K.Thorns, 1.7f); at += 3.5f; break;
+                case 't': Add(K.Low, 3.0f); at += 5f; break;
+                case 'P': Close(at); Add(K.Pit, PitWide); moths.Add(new Vector2((at + PitWide * 0.5f) * Px, (h + 4.6f) * Px)); at += PitWide; from = at; break;
+                case 'u': Close(at); Add(K.Step, 0.5f); h += StepUp; at += 1f; break;
+                case 'd': Close(at); h -= StepUp; at += 1f; break;
+                case 'h': boughs.Add(Way(at - 2f, 13f, h + 3.6f)); for (int i = 0; i < 4; i++) moths.Add(new Vector2((at + 1f + i * 2.6f) * Px, (h + 4.9f) * Px)); break;
+                case 'S': { var s = new Secret { x = at * Px, h = h * Px, i = secrets.Count, a = Step_(at + 1f, 3.2f, h + 2.9f), b = Step_(at + 5.5f, 3.2f, h + 5.8f), top = Step_(at + 9.5f, 6f, h + 8.4f) }; secrets.Add(s); at += 15f; break; }
+                case 'C': lamps.Add(new Lamp { x = at * Px + 60f, h = h * Px, i = lamps.Count }); at += 8f; break;
+                case 'b': Add(K.Beetles, 9f); at += 11f; break;
+                case 'o': Add(K.Owlet, 1f); at += 5f; break;
+                case 'G': Add(K.Gerald, 1f); at += 5f; break;
+                case 'g': Add(K.Hand, 2f); at += 5f; break;
+                case 'm': Add(K.Moths, 1f); at += 7f; break;
+            }
+        }
+        OneWay Step_(float x, float w, float y) => new OneWay { x = x * Px, y = -y * Px, w = w * Px }; OneWay Way(float x, float w, float y) { var o = Step_(x, w, y); map.oneWays.Add(o); return o; }
+        public bool Inside(float x, float y) { foreach (var s in map.solids) if (x > s.x && x < s.x + s.w && -y > s.y && -y < s.y + s.h) return true; return false; }
+        /// <summary>The ground at x; over a pit the ground before it.</summary>
+        public float Floor(float x) { float last = 0f; foreach (var g in grounds) { if (x < g.x0) break; last = g.h; } return last; }
+        public bool Pit(float x) { foreach (var g in grounds) if (x >= g.x0 && x <= g.x1) return false; return true; }
+        public void Break(Thing t) { t.broken = true; if (t.s != null) map.solids.Remove(t.s); }
+    }
+}
