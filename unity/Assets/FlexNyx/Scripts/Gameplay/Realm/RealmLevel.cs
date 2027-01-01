@@ -152,7 +152,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void Update()
         {
-            if (goldFilm) return; float dt = Mathf.Min(Time.deltaTime, 0.05f); input.Poll(dt); if (Movies.MovieNight.On) { if (StepWatch()) return; } else if (input.PausePressed && teach == null && (paused || scene <= 0f && glance <= 0f)) paused = !paused; if (input.BagPressed && ride == null && !Movies.MovieNight.On) OpenBag();
+            if (goldFilm) return; float dt = Mathf.Min(Time.deltaTime, 0.05f); input.Poll(dt); if (Movies.MovieNight.On) { if (StepWatch()) return; } else if (input.PausePressed && teach == null && (paused || scene <= 0f && glance <= 0f)) { paused = !paused; if (paused) OpenHome(); else settings = howOpen = false; } if (input.BagPressed && ride == null && !Movies.MovieNight.On) OpenBag();
             if (testKeys) TestKeys();
 #if UNITY_EDITOR
             StepTour(dt);
@@ -167,7 +167,7 @@ namespace FlexNyx.Gameplay.Realm
                 switch (mode) { case Mode.Fly: if (BirdHas) Carried(dt); else Fly(dt); break; case Mode.Landing: Landing(dt); break; case Mode.Walk: if (gunner != null) Gunner(dt); else Walk(dt); break; case Mode.Mounting: Mounting(dt); break; case Mode.Rescue: Rescue(dt); break; }
                 StepMount(dt); StepScale(); StepGold(dt); StepHavens(dt); StepCloths(); StepSpecials(dt); StepSecrets(dt); StepTractor(dt); StepLoose(dt); StepThings(); StepShots(dt); StepFight(dt); StepBeasts(dt); StepGuns(dt); StepSouls(dt); StepNyx(dt); StepSpinMove(dt); if (place == Place.Out) { StepPull(dt); StepDrop(dt); StepFinds(dt); StepWorld(dt); StepShipOut(dt); StepTalkers(dt); StepNight(dt); StepStorm(dt); StepPrize(dt); StepMap(dt); StepCamps(dt); StepGiant(dt); StepTree(dt); StepBog(dt); StepWeapons(dt); StepSurprises(dt); StepBeats(dt); StepConga(dt, Me); StepSurf(dt, Me); StepLessons(dt, Me); StepConcert(dt, Me); StepExtras(dt); StepOutfits(dt); StepIntro(); StepHow(); StepCampLook(dt); } else { if (bigT > 0f) bigT -= dt; if (shake > 0f) shake -= dt; } StepPlaces(dt); StepRest(); StepGoals(dt); StepHud(dt); StepGuide(dt); StepTeach(dt);
             }
-            SkipRepeats(); StepSnap(); if (!paused) DrawStorm(dt); StepTime(dt); shine.Step(fps, mood, place == Place.Out ? RealmLight.Dark : 0f); sky.position = cam.transform.position; StepToon(); if (place == Place.Trail) DrawClumps(); else if (place == Place.Beach) DrawBeach(); SendLamps(); StepGunPage(); DrawSwarm(dt); DrawMoths(); DrawNight(dt); if (place == Place.Out) { land.Update(cam.transform.position); plants.Draw(cam, scene > 0f || results || glance > 0f ? sceneLook : Me + Vector3.up); }
+            SkipRepeats(); StepSnap(); if (!paused) DrawStorm(dt); StepTime(dt); shine.Step(fps, mood, place == Place.Out ? RealmLight.Dark : 0f); sky.position = cam.transform.position; StepToon(); if (place == Place.Trail) DrawClumps(); else if (place == Place.Beach) DrawBeach(); SendLamps(); StepGunPage(); StepPause(); DrawSwarm(dt); DrawMoths(); DrawNight(dt); if (place == Place.Out) { land.Update(cam.transform.position); plants.Draw(cam, scene > 0f || results || glance > 0f ? sceneLook : Me + Vector3.up); }
             StepReport(); fps = Mathf.Lerp(fps, 1f / Mathf.Max(0.001f, Time.unscaledDeltaTime), 0.04f);
         }
         /// <summary>Seconds since this page was opened.</summary>

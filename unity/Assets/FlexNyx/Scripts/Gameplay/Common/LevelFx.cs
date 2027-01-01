@@ -79,11 +79,11 @@ namespace FlexNyx.Gameplay
             if (clip == null) { StopMusic(fadeSeconds); return; }
             if (music.clip != clip)
             {
-                music.clip = clip; music.volume = 0f; music.Play();
+                music.clip = clip; own = music.volume = 0f; held = false; music.Play();
                 if (MusicCarry.Track == track && Time.realtimeSinceStartup - MusicCarry.At < CarrySeconds && MusicCarry.Seconds < clip.length) music.time = MusicCarry.Seconds;
                 MusicCarry.Track = null;
             }
-            else if (!music.isPlaying) { music.volume = 0f; music.Play(); }
+            else if (!music.isPlaying && !held) { own = music.volume = 0f; music.Play(); }
             musicTarget = 1f; musicFade = Mathf.Max(0.01f, fadeSeconds);
         }
 
@@ -98,14 +98,28 @@ namespace FlexNyx.Gameplay
             if (paused) music.Pause(); else music.UnPause();
         }
 
+        // The pause menu's own song: the game's music fades down, waits, and goes on where it was.
+        AudioSource pauseSong; float own, duck = 1f; bool held, songOn;
+        /// <summary>A track from Resources/Music while the menu is open, null when it closes.</summary>
+        public void PauseSong(string track)
+        {
+            songOn = track != null; if (!songOn) { if (held && music != null) music.UnPause(); held = false; return; } var clip = Resources.Load<AudioClip>("Music/" + track); if (clip == null) { songOn = false; return; } if (pauseSong == null) { pauseSong = gameObject.AddComponent<AudioSource>(); pauseSong.playOnAwake = false; pauseSong.loop = true; pauseSong.spatialBlend = 0f; pauseSong.volume = 0f; }
+            if (!pauseSong.isPlaying) { pauseSong.clip = clip; pauseSong.volume = 0f; pauseSong.Play(); }
+        }
+        void StepPauseSong(float full)
+        {
+            float dt = Time.unscaledDeltaTime; duck = Mathf.MoveTowards(duck, songOn ? 0f : 1f, dt / 0.5f); if (songOn && duck <= 0f && !held && music != null && music.isPlaying) { held = true; music.Pause(); }
+            if (pauseSong == null) return; pauseSong.volume = Mathf.MoveTowards(pauseSong.volume, songOn ? full * 0.9f : 0f, dt / (songOn ? 1.2f : 0.4f) * Mathf.Max(0.1f, full)); if (!songOn && pauseSong.isPlaying && pauseSong.volume <= 0.001f) pauseSong.Stop();
+        }
+
         void Update()
         {
-            if (music == null || music.clip == null) return;
+            if (music == null || music.clip == null) { StepPauseSong(FlexNyx.Save.GameState.Data.settings.music ? musicVolume : 0f); return; }
             float full = FlexNyx.Save.GameState.Data.settings.music ? musicVolume : 0f;
             float step = full / musicFade * Time.unscaledDeltaTime;
-            music.volume = Mathf.MoveTowards(music.volume, musicTarget * full, step);
+            StepPauseSong(full); own = Mathf.MoveTowards(own, musicTarget * full, step); music.volume = own * duck; if (held) return;
             if (musicTarget > 0f && music.isPlaying) { MusicCarry.Track = music.clip.name; MusicCarry.Seconds = music.time; MusicCarry.At = Time.realtimeSinceStartup; }
-            if (musicTarget == 0f && music.volume <= 0.001f && music.isPlaying) music.Stop();
+            if (musicTarget == 0f && own <= 0.001f && music.isPlaying) music.Stop();
         }
 
         /// <summary>Plays several sounds one after another (star jingles).</summary>

@@ -21,7 +21,7 @@ namespace FlexNyx.Gameplay.Realm
             y += 40f; h -= 40f; int many = PageGuns, cols = 5, rows = (many + cols - 1) / cols; float gap = 7f, gw = Wide ? w * 0.54f : w, cw = (gw - gap * (cols - 1)) / cols, ch = Mathf.Min(Wide ? (h - gap * (rows - 1)) / rows : 118f, 122f), pic = Mathf.Min(46f, ch - 54f);
             for (int i = 0; i < many; i++)
             {
-                Gun g = PageGun(i); bool have = Has_(g), hand = g == Gun.Cannon || arms.Holds(g) && (loan == null || loan.gun != g), on = g == gunSel; var r = new Rect(x + i % cols * (cw + gap), y + i / cols * (ch + gap), cw, ch); if (on) Box(new Rect(r.x - 2.5f, r.y - 2.5f, r.width + 5f, r.height + 5f), new Color(1f, 0.82f, 0.35f), 13f); Box(r, !have ? new Color(0.24f, 0.30f, 0.38f) : hand ? new Color(0.13f, 0.31f, 0.27f) : new Color(0.12f, 0.2f, 0.3f), 11f);
+                Gun g = PageGun(i); bool have = Has_(g), hand = g == Gun.Cannon || arms.Holds(g) && (loan == null || loan.gun != g), on = g == gunSel; var r = new Rect(x + i % cols * (cw + gap), y + i / cols * (ch + gap), cw, ch); if (on) Box(new Rect(r.x - 2.5f, r.y - 2.5f, r.width + 5f, r.height + 5f), new Color(1f, 0.82f, 0.35f), 13f); Box(r, !have ? new Color(0.25f, 0.20f, 0.36f) : hand ? new Color(0.13f, 0.31f, 0.27f) : PCard, 11f);
                 GunPic(g, new Vector2(r.center.x, r.y + 5f + pic * 0.5f), pic, have); note.fontSize = 11; note.wordWrap = true; note.alignment = TextAnchor.UpperCenter; float ty = r.y + pic + 7f; string name = have ? Short(g) : "?"; Plain(new Rect(r.x + 2f, ty, cw - 4f, 28f), name, note, Color.white); note.alignment = TextAnchor.LowerCenter; Plain(new Rect(r.x, r.yMax - 32f, cw, 29f), !have ? "Not found" : hand ? cw < 74f ? "In hand" : "In your hands" : "On the rack", note, !have ? new Color(0.72f, 0.78f, 0.86f) : hand ? new Color(0.55f, 1f, 0.65f) : new Color(0.7f, 0.82f, 0.95f)); note.alignment = TextAnchor.UpperLeft;
                 if (Tap(r) && !on) { gunSel = g; fx.Play("Pop", 0.35f); }
             }
@@ -39,7 +39,7 @@ namespace FlexNyx.Gameplay.Realm
         {
             Gun g = gunSel; var gun = GunInfo.Of(g); bool have = Has_(g); Box(p, PageBack, 14f); float pad = Wide ? 9f : 14f, x = p.x + pad, y = p.y + pad - 2f, w = p.width - 2f * pad; words.fontSize = Wide ? 16 : 19; words.alignment = TextAnchor.UpperLeft; words.wordWrap = true; Plain(new Rect(x, y, w, 26f), have ? gun.name : "Not found yet", words, new Color(1f, 0.86f, 0.5f)); y += Wide ? 22f : 28f;
             float side = Wide ? Mathf.Min(104f, w * 0.38f) : Mathf.Min(190f, w * 0.44f); var pic = new Rect(x, y, side, side);
-            if (!have) { Box(new Rect(x, y, side, side), new Color(0.24f, 0.30f, 0.38f), 14f); GunPic(g, new Vector2(x + side * 0.5f, y + side * 0.5f), side * 0.8f, false); note.fontSize = Wide ? 13 : 15; Plain(new Rect(x + side + 12f, y + 6f, w - side - 12f, side), Where(g) + ".", note, new Color(0.9f, 0.95f, 1f)); return; }
+            if (!have) { Box(new Rect(x, y, side, side), new Color(0.25f, 0.20f, 0.36f), 14f); GunPic(g, new Vector2(x + side * 0.5f, y + side * 0.5f), side * 0.8f, false); note.fontSize = Wide ? 13 : 15; Plain(new Rect(x + side + 12f, y + 6f, w - side - 12f, side), Where(g) + ".", note, new Color(0.9f, 0.95f, 1f)); return; }
             if (turnSlow || turnTex == null || turnGun != g) Icon(GI(g), pic.center, side * 0.85f); else GUI.DrawTexture(pic, turnTex);
             // Four bars. The white line is the gun he is using now.
             Gun now = arms.Current; bool other = now != g; float bx = x + side + 12f, bw = w - side - 12f, step = (side - (other ? 16f : 0f)) / 4f, lab = 48f; string[] names = { "Power", "Speed", "Range", "Ammo" }; Color[] cols = { new Color(1f, 0.45f, 0.35f), new Color(1f, 0.8f, 0.3f), new Color(0.4f, 0.8f, 1f), new Color(0.5f, 0.92f, 0.5f) };
@@ -51,11 +51,11 @@ namespace FlexNyx.Gameplay.Realm
 
         // ---------------------------------------------------------------- the gun that turns
 
-        static readonly Color PageBack = new Color(0.10f, 0.17f, 0.26f); const int TurnLayer = 31; Camera turnCam; RenderTexture turnTex; Transform turnHold; Gun turnGun = Gun.None; float pageTurn, turnBad; bool turnSlow;
+        static readonly Color PageBack = new Color(0.141f, 0.094f, 0.239f); const int TurnLayer = 31; Camera turnCam; RenderTexture turnTex; Transform turnHold; Gun turnGun = Gun.None; float pageTurn, turnBad; bool turnSlow;
         /// <summary>A small camera far above the world that only sees this one gun, and only while the page is open.</summary>
         void StepGunPage()
         {
-            bool open = paused && !settings && !howOpen && tab == 3 && bagPage == GunsPage && Time.frameCount - gunsFrame < 4 && gunSel != Gun.Cannon && Has_(gunSel) && !turnSlow; if (turnCam != null && turnCam.enabled != open) turnCam.enabled = open; if (!open) { if (turnHold != null && turnHold.gameObject.activeSelf) turnHold.gameObject.SetActive(false); return; }
+            bool open = paused && !home && !settings && !howOpen && tab_ == 3 && bagPage == GunsPage && Time.frameCount - gunsFrame < 4 && gunSel != Gun.Cannon && Has_(gunSel) && !turnSlow; if (turnCam != null && turnCam.enabled != open) turnCam.enabled = open; if (!open) { if (turnHold != null && turnHold.gameObject.activeSelf) turnHold.gameObject.SetActive(false); return; }
             float real = Mathf.Min(0.1f, Time.unscaledDeltaTime); if (turnCam == null)
             {
                 turnTex = new RenderTexture(384, 384, 16) { name = "Turning gun", antiAliasing = 2 }; turnCam = new GameObject("Gun page camera").AddComponent<Camera>(); turnCam.transform.SetParent(transform, false); turnCam.clearFlags = CameraClearFlags.SolidColor; turnCam.backgroundColor = PageBack; turnCam.cullingMask = 1 << TurnLayer; cam.cullingMask &= ~(1 << TurnLayer); turnCam.targetTexture = turnTex; turnCam.fieldOfView = 26f; turnCam.nearClipPlane = 0.1f; turnCam.farClipPlane = 12f; turnCam.depth = -20f; turnHold = new GameObject("Turning gun").transform; turnHold.SetParent(transform, false);

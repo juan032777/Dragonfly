@@ -139,6 +139,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>Shows for a moment where touching her hurts (red = body).</summary>
         void Balls() { int n = PlaceBalls(); float k = echoView.localScale.x * EchoSkin; for (int i = 0; i < n; i++) fx.Mote(SW(ballAt[i].x, ballAt[i].y, 0.2f), Vector3.zero, echoBalls[i].body ? new Color(1f, 0.2f, 0.2f) : new Color(1f, 0.9f, 0.2f), echoBalls[i].r * 4f * k, 0.4f); Debug.Log("[Tour] balls " + string.Join(" ", System.Array.ConvertAll(ballAt, b => $"{b.x - echoX:0},{b.y - echoH:0}"))); }
         void TourMap() { paused = true; tab = 1; }
+        void TourPause(int p) { paused = true; if (p < 0) { home = settings = howOpen = false; testOpen = true; } else if (p == 7) { OpenPage(6); howOpen = true; } else if (p == 8) { OpenPage(5); goalSeg = 1; } else OpenPage(p); }
         void NoPause() { paused = false; }
         void Card() => mapLevel = mapLevel == null ? levels[0] : null;
         /// <summary>The flight in the wave from this many metres on; the end of the way out; the last film.</summary>

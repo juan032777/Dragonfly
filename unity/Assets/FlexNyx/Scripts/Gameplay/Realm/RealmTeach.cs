@@ -73,9 +73,9 @@ namespace FlexNyx.Gameplay.Realm
         {
             var all = new List<(string head, string text)>(); foreach (var l in lessons) { if (l.name == "" || l.name == "The Spin" && !HasSpin) continue; string t = ""; foreach (var s in l.steps) t += (t == "" ? "" : "\n") + (input.OnPad ? s.pad : s.touch).Replace("Drag here", "Drag on the right side").Replace("Tap here for", "Tap the gun button for").Replace("Tap here and", "Tap the gold button and"); all.Add((l.name, t)); } note.fontSize = 14; float top = y; int i = howPage, shown = 0; for (; i < all.Count; i++)
             {
-                float th = note.CalcHeight(new GUIContent(all[i].text), w - 32f), bh = th + 36f; if (top + bh > y + h - 46f && shown > 0) break; var r = new Rect(x, top, w, bh); Box(r, new Color(0.12f, 0.2f, 0.3f)); words.fontSize = 15; words.alignment = TextAnchor.UpperLeft; Plain(new Rect(r.x + 16f, r.y + 8f, w - 32f, 22f), all[i].head, words, new Color(1f, 0.86f, 0.5f)); Plain(new Rect(r.x + 16f, r.y + 28f, w - 32f, th + 4f), all[i].text, note, Color.white); top += bh + 7f; shown++;
+                float th = note.CalcHeight(new GUIContent(all[i].text), w - 32f), bh = th + 36f; if (top + bh > y + h - 46f && shown > 0) break; var r = new Rect(x, top, w, bh); Box(r, PCard); words.fontSize = 15; words.alignment = TextAnchor.UpperLeft; Plain(new Rect(r.x + 16f, r.y + 8f, w - 32f, 22f), all[i].head, words, new Color(1f, 0.86f, 0.5f)); Plain(new Rect(r.x + 16f, r.y + 28f, w - 32f, th + 4f), all[i].text, note, Color.white); top += bh + 7f; shown++;
             }
-            if (howPage > 0 || i < all.Count) { var r = new Rect(x + w * 0.5f - 80f, y + h - 38f, 160f, 36f); Box(r, new Color(0.3f, 0.38f, 0.5f), 18f); button.fontSize = 14; Label(r, i < all.Count ? "More" : "Back to the top", button, Color.white); if (Tap(r)) howPage = i < all.Count ? i : 0; }
+            if (howPage > 0 || i < all.Count) { var r = new Rect(x + w * 0.5f - 80f, y + h - 38f, 160f, 36f); Box(r, PSel, 18f); button.fontSize = 14; Label(r, i < all.Count ? "More" : "Back to the top", button, Color.white); if (Tap(r)) howPage = i < all.Count ? i : 0; }
         }
     }
 }

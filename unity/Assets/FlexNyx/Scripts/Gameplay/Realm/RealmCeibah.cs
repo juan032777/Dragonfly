@@ -169,11 +169,6 @@ namespace FlexNyx.Gameplay.Realm
         // ---------------------------------------------------------------- test buttons, and looks for the picture tour
 
         static readonly (string, int)[] CeTests = { ("5: forest", 0), ("5: warm bark", 1), ("5: flight 1", 2), ("5: the branch", 3), ("5: climb", 4), ("5: little bed", 5), ("5: storm flight", 6), ("5: last steps", 7), ("5: moon goes out", 8), ("5: boss round 1", 108), ("5: boss round 2", 9), ("5: boss round 3", 10), ("5: boss sky", 11), ("5: boss dive", 12), ("5: boss catch", 13), ("5: ENDING", 14) };
-        /// <summary>The third row of test buttons on the pause screen.</summary>
-        bool CeibahTests(float x, ref float foot, float pw)
-        {
-            int rows = (CeTests.Length + 6) / 7; for (int k = rows - 1; k >= 0; k--) { int a = k * 7, n = Mathf.Min(7, CeTests.Length - a); float w = (pw - 6f * 6f) / 7f; for (int i = 0; i < n; i++) { var q = new Rect(x + i * (w + 6f), foot, w, 44f); Box(q, new Color(0.20f, 0.42f, 0.34f), 22f); button.fontSize = Wide ? 13 : 9; Label(q, CeTests[a + i].Item1, button, Color.white); if (Tap(q)) { int part = CeTests[a + i].Item2; paused = false; ceCut = true; Through(() => { ceSkip = part >= 100; EnterCeibah(part % 100); ceSkip = false; }); return true; } } foot -= 50f; } return false;
-        }
         bool ceAuto; Vector2 CeibahPilot()
         {
             if (film != null || sf.Carry > 0f) return Vector2.zero; bool g = sf.OnGround; if (OnForest) { if (gustS > 0 && Sheltered_) return Vector2.zero; if (gustS == 1) { foreach (var t in cm.trunks) if (SX < t.x - 20f && t.x - SX < 230f) return Vector2.right; } bool jump = false; foreach (var r in cm.roots) if (r.x - SX > 0f && r.x - SX < 75f) jump = true; if (cm.Pit(SX + 45f)) jump = true; foreach (var a in cAcorns) if (a.x - SX > 0f && a.x - SX < 95f && a.h < SH + 40f) jump = true; if (cm.Floor(SX + 40f) > SH + 10f) jump = true; if (jump && g) sf.Press(); if (!g && sf.VY > 100f && sf.Flutter && cm.Pit(SX)) sf.Press(); foreach (var f in cm.fallers) if (f.t >= 0f && f.t < BranchWarn && Mathf.Abs(f.x - SX) < 120f && SX < f.x) return Vector2.left; return Vector2.right; }

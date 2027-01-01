@@ -229,6 +229,7 @@ namespace FlexNyx.Save
         public List<string> levelLooks = new List<string>();           // level looks the player may wear anywhere: all of them once the last boss is beaten (LevelLooks.All)
         public List<string> trails = new List<string>();               // ownedTrails
         public string trail = "";                                      // activeTrail
+        public int looksSeen = 2;                                      // how many skins they had when the Outfits page was last open: more now = the red dot
         public bool transformationPowers;                              // fn_w5_power
     }
 

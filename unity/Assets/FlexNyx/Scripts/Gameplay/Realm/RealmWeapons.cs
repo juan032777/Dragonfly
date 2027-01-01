@@ -71,7 +71,7 @@ namespace FlexNyx.Gameplay.Realm
         }
 
         Vector2 BagAt => PauseAt + new Vector2(Wide ? -64f : 0f, Wide ? 0f : 66f);
-        void OpenBag() { paused = true; settings = false; tab = 3; fx.Play("Pop", 0.4f); }
+        void OpenBag() { paused = true; settings = false; tab = 3; if (bagPage > 1) bagPage = 0; fx.Play("Pop", 0.4f); }
 
         /// <summary>What he owns in this realm is also in the game's one shared bag, for the other worlds and levels to ask for.</summary>
         void FillBag() { var b = GameState.Data.bag; void K(bool has, string id) { if (has) b.Add(b.keys, id); } K(save.beam, "Tractor Beam"); K(GoalDone(Frogs), "Frog choir's lullaby"); K(GoalDone(Race), "Sky feather"); K(save.thunder, "Storm feather"); K(save.shell, "Siren's shell"); K(Did(Big_.Frog), "Frog whistle"); K(Did(Big_.Giant), "Moon Shot"); K(Did(Big_.Glide), "Glide"); if (save.pearl) b.Add(b.treasures, "Moon Pearl"); if (save.page) b.Add(b.treasures, "Sketchbook page"); if (save.lunch) b.Add(b.treasures, "Alien lunch"); }
