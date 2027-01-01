@@ -82,9 +82,9 @@ namespace FlexNyx.Gameplay.Realm
             for (int g = 0; g < TheShip; g++) if (g != f && !GoalDone(g) && GoalPlace(g, out var q)) { int k = g; On(q, px => QuietMark(new Vector2(px, r.center.y), 9f, k), false); } foreach (var l in levels) if (l.state() == LevelIs.Open && !(StoryIsDoors && l == StoryLevel)) { var k = l; On(l.doors.at, px => LevelIcon(new Vector2(px, r.center.y), 11f, k), iconPop > 0f); }
             if (StoryPlace(out var story)) On(story, px => StoryMark(new Vector2(px, r.center.y), 13f), true); if (guideOn) On(guideAt, px => GuideMark(new Vector2(px, r.center.y + 1f), 12f), true);
         }
-        bool DoorsOpen_ => doorIn != null && doorIn.lit; bool StoryIsDoors => Following < 0 && (DoorsOpen_ && !TrailBeaten || beachIn != null && beachIn.lit && (save.beach & (BeachPlayed | BeachWon)) == 0 || bogIn != null && bogIn.lit && !RiverBeaten);
+        bool DoorsOpen_ => doorIn != null && doorIn.lit; bool StoryIsDoors => Following < 0 && (DoorsOpen_ && !TrailBeaten || beachIn != null && beachIn.lit && (save.beach & (BeachPlayed | BeachWon)) == 0 || bogIn != null && bogIn.lit && !RiverBeaten || woodsIn != null && woodsIn.lit && !WoodsBeaten);
         /// <summary>The level whose doors the story leads to now.</summary>
-        LevelSpot StoryLevel => bogIn != null && bogIn.lit && levels.Count > 2 ? levels[2] : TrailBeaten && levels.Count > 1 ? levels[1] : levels[0];
+        LevelSpot StoryLevel => woodsIn != null && woodsIn.lit && levels.Count > 3 ? levels[3] : bogIn != null && bogIn.lit && levels.Count > 2 ? levels[2] : TrailBeaten && levels.Count > 1 ? levels[1] : levels[0];
         /// <summary>Where the main story goes on.</summary>
         bool StoryPlace(out Vector3 at) { if (StoryGoal == 100) { at = FirstFight; return introDone; } int f = Following; if (f >= 0) return GoalPlace(f, out at); at = StoryIsDoors ? StoryLevel.doors.at : Vector3.zero; return StoryIsDoors; }
         void RedMark(Vector2 p, float size) { TouchHud.Disc(p.x, p.y, size + 1.2f * Mathf.Sin(Time.unscaledTime * 3.2f), new Color(0.90f, 0.13f, 0.12f), Color.white); int was = button.fontSize; button.fontSize = Mathf.RoundToInt(size * 1.45f); Plain(new Rect(p.x - 20f, p.y - 20f, 40f, 39f), "!", button, Color.white); button.fontSize = was; }

@@ -75,6 +75,5 @@ namespace FlexNyx.Gameplay.Realm
             }, () => { woodsBlack = 0f; glance = 0f; film = null; heruView.localScale = Vector3.one * 2.65f; FinishWoods(); });
         }
         void StepChaseFilm(float dt) { foreach (var f in falls_) if (f.t > 1.5f) { f.tree.gameObject.SetActive(false); f.stump.gameObject.SetActive(false); } }
-        void FinishWoods() { StepOutOfWoods(); black = 1f; }
     }
 }

@@ -156,7 +156,7 @@ namespace FlexNyx.Gameplay.Realm
                     Line(0, b0 + 1.9f, "Flex", "...What? Do I have something on me?"); Line(1, b0 + 4.6f, "Nyx", "Flex... that's HERU. The Mythical Starlight. He's never let ANYBODY ride him."); Line(2, b0 + 10.4f, "Flex", "Good boy. Now, nice and slow."); Line(3, b0 + 13.5f, "Flex", "WHOOAAA!");
                     float up = S(3.8f, 5f, q) * (1f - S(8.8f, 9.6f, q)); woodsBlack = 1f - S(0f, 0.4f, q); Shot(ST(17f - 1.5f * up, 3.2f, HeruZ - 1.9f + 3f * Mathf.Min(run, 1.4f)), ST(0f, 2.8f + 0.9f * up, HeruZ - 1.9f + 4.5f * Mathf.Min(run, 1.4f)), 42f); woodsBlack = Mathf.Max(woodsBlack, S(BowLong - 0.6f, BowLong - 0.05f, q));
                 }
-            }, () => { woodsBlack = 0f; climbPose?.Hand(0f); SetGlow_(0f); ShowStage(0); save.woods |= 1; GameState.Save(); glance = 0f; film = null; wm.Stage(false); EnterWoods(0); black = 1f; });
+            }, () => { woodsBlack = 0f; climbPose?.Hand(0f); SetGlow_(0f); ShowStage(0); save.woods |= 1; GameState.Save(); glance = 0f; film = null; wm.Stage(false); EnterWoods(0); SaveWoods(0); FromBlack(); });
         }
     }
 }

@@ -120,7 +120,7 @@ namespace FlexNyx.Gameplay.Realm
                 WoodsLight(); woodsT += dt; void Line(int n, float at, string who, string text) { if (dt > 0f && say == n && t > at) { say++; Say(who, text); } } float stop = wall - 4.6f, u = S(0f, 1.4f, t); Vector3 her = ST(0f, h0, Mathf.Lerp(x0, stop, u)); bool off = t > 1.9f; HeruAt(her, 0f, t < 1.3f ? "Gallop" : t > 5.4f ? "LookBack" : "Idle", 0.2f, 1.2f); if (!off) { heruSeat ??= heruRig?.Bone("seat"); seatLean = 4f; safeT = 0f; SeatFlex(); walk.Position = flexView.position; }
                 else { float w = Mathf.Clamp01((t - 2.0f) / 0.4f), go = Mathf.Clamp01((t - 6.3f) / 2.4f); Vector3 a = her + new Vector3(0.9f, 0.9f * (1f - w), 0.6f), b = ST(0f, h0, wall + 2.5f); FlexAt(Vector3.Lerp(a, b, go), t < 5.8f && t > 4.2f ? 180f : 0f, go > 0f ? "Walk" : "Idle", 1.3f); }
                 NyxAbove(ST(-0.5f, h0 + 10f + 1.5f * S(3f, 6f, t), stop - 0.5f), 0f); Line(0, 2.3f, "Nyx", "Flex? I can't see you any... Flex?"); Line(1, 5.0f, "Flex", "Wait here, boy. I won't be long."); Shot(ST(18f, h0 + 3.4f, stop + 1.2f), ST(0f, h0 + 3.2f, stop + 1.6f), 44f);
-            }, () => { glance = 0f; film = null; int f = wm.footFrom; EnterWoods(f); black = 1f; });
+            }, () => { glance = 0f; film = null; int f = wm.footFrom; EnterWoods(f); SaveWoods(f); FromBlack(); });
         }
     }
 }

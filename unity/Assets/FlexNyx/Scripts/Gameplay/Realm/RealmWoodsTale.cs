@@ -47,7 +47,7 @@ namespace FlexNyx.Gameplay.Realm
         void HallLight(float k, float night) { sky.gameObject.SetActive(false); cam.farClipPlane = 140f; RealmLight.Inside(cam, new Color(0.72f, 0.69f, 0.92f) * k, new Color(0.55f, 0.50f, 0.70f) * k, new Color(0.10f, 0.10f, 0.22f), 120f, 300f, 0.55f * k); Shader.SetGlobalColor("_RealmSun", Color.black); }
         static float Pop_(float a, float t) { float u = Mathf.Clamp01((t - a) / 0.55f); return u <= 0f ? 0f : 1f + 0.22f * Mathf.Sin(u * Mathf.PI * 2f) * (1f - u) - (1f - u) * (1f - u); }
 
-        void IntoTheHall() { Through(FilmTale); }
+        void IntoTheHall() { SaveWoods(AtStory); Through(FilmTale); }
         void FilmTale()
         {
             BuildStage(); BuildHall(); ShowStage(0); hallRoot.gameObject.SetActive(true); stageRoot.gameObject.SetActive(false); ClearFoes(); ClearWoodMarks(); foreach (var r in wRays) r.gameObject.SetActive(false); lamps.Clear(); lamps.Add(heruLamp); heruView.gameObject.SetActive(true); nyxView.gameObject.SetActive(false); flexHalo.enabled = false; for (int i = 0; i < hallBlocks.Count; i++) { hallBlocks[i].SetPositionAndRotation(hallHome[i], Quaternion.identity); } int say = 0, beat = 0; float fallT = -1f; foreach (var q in new[] { goldCurl, goldBaby, goldBoy, goldGuard }) Grow(q, 0f); Vector3 figure = HA(0f, 0f, 0f);
@@ -75,6 +75,6 @@ namespace FlexNyx.Gameplay.Realm
                 bool up = cam.aspect < 1f; float back = up ? -16.5f : -14.5f, face = S(TaleFace - 0.6f, TaleFace + 1f, t) * (crash ? 0f : 1f), pick = S(TaleFigures, TaleFigures + 2f, t) * (1f - S(TaleKid - 1f, TaleKid, t)); Shot(HA(0.15f, 2.7f, back + (up ? 0.7f : 2f) * (face + pick)), HA(0.15f, 2.95f + 0.25f * face + 0.5f * pick + 0.5f * (crash ? 1f : 0f), 0f), 41f); woodsBlack = Mathf.Max(1f - S(0f, 0.7f, t), S(TaleLong - 0.5f, TaleLong - 0.05f, t));
             }, () => { woodsBlack = 0f; filmFlash = 0f; glance = 0f; film = null; hallRoot.gameObject.SetActive(false); AfterTale(); });
         }
-        void AfterTale() { int f = wm.chaseFrom; EnterWoods(f); black = 1f; }
+        void AfterTale() { int f = wm.chaseFrom; EnterWoods(f); SaveWoods(f); FromBlack(); }
     }
 }
