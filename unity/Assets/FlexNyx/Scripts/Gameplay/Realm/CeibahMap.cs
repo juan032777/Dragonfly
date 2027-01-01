@@ -28,6 +28,8 @@ namespace FlexNyx.Gameplay.Realm
         {
             (4f, 3.6f, 3.4f, 0), (10f, 4.0f, 3f, 1), (14f, 4.2f, 2.8f, 0), (8f, 4.6f, 2.8f, 1), (2.5f, 4.2f, 2.8f, 0), (7.5f, 4.4f, 2.6f, 1), (13f, 4.4f, 2.8f, 1), (7f, 5.6f, 3f, 0), (1.5f, 4.2f, 2.8f, 1), (6.5f, 4.4f, 2.6f, 1), (12.5f, 4.6f, 2.8f, 0), (6f, 6.0f, 3f, 0), (10f, 4.2f, 8f, 0),
         };
+        /// <summary>The ledges beside which 2, 3, 5 and 8 are scratched in, and the drawing.</summary>
+        public const int Number2 = 6, Number3 = 11, Number5 = 17, Number8 = 22, Drawing = 24;
         public const float Px = 30f, RootHigh = 1.55f, PitWide = 5.6f, StepUp = 1.7f, WallWide = 17f;
 
         // ----------------------------------------------------------------

@@ -44,18 +44,24 @@ namespace FlexNyx.Gameplay.Realm
                 case Ce.Forest: toldBits = 0; SideStart(60f, 0f); fx.StopMusic(1f); Big("Ancient Forest"); tip = "Hide behind a trunk when the wind comes"; tipT = 6f; break;
                 case Ce.Warm: FilmWarmBark(); break;
                 case Ce.Fly: StartCourse(Course.Round); fx.PlayMusic("CeibahClimb", 1f); tip = "Round the trunk, higher and higher"; tipT = 4f; break;
+                case Ce.Branch: FilmBranch(); break;
+                case Ce.Climb: SideStart(cm.bark.x + 90f, 0f); leftFoot = 0; fx.PlayMusic("CeibahClimb", 1f); Big("Up the bark"); tip = "Jump twice to reach higher"; tipT = 5f; break;
+                case Ce.Bed: FilmBed(); break;
+                case Ce.Storm: StartCourse(Course.Storm); fx.PlayMusic("CeibahClimb", 1f); Big("Into the storm"); break;
+                case Ce.Steps: SideStart(cm.steps.x + 90f, 0f); leftFoot = 4; fx.PlayMusic("CeibahClimb", 1f); Big("The last steps"); break;
+                case Ce.Nest: if (ceSkip) { ceSkip = false; StartNest(0); } else FilmMoon(); break; case Ce.Nest2: StartNest(1); break; case Ce.Nest3: StartNest(2); break; case Ce.Sky: StartSky(); break; case Ce.Dive: StartDive(); break; case Ce.Catch: StartCatch(); break;
                 default: StepOutOfCeibah(); Toast("The next part of level 5 is being built"); break;
             }
         }
         /// <summary>Everything of the part before goes away.</summary>
-        void ClearCeibah() { barkOn = sideOn = false; if (ceFly) BuildCourse(Course.None); if (moonOwl != null) moonOwl.gameObject.SetActive(false); ClearWoodMarks(); foreach (var a in cAcorns) if (a.v != null) Destroy(a.v.gameObject); cAcorns.Clear(); }
+        void ClearCeibah() { barkOn = sideOn = false; filmFlash = 0f; EndNest(); EndSky(); foreach (var s in new[] { barkStage, handStage, doorStage, roomStage }) if (s != null) s.gameObject.SetActive(false); if (ceFly) BuildCourse(Course.None); if (moonOwl != null) moonOwl.gameObject.SetActive(false); ClearWoodMarks(); foreach (var a in cAcorns) if (a.v != null) Destroy(a.v.gameObject); cAcorns.Clear(); }
         void LeaveCeibah()
         {
             if (place != Place.Ceibah) return; EndJar(); ceCut = true; ClearCeibah(); ceRoot.gameObject.SetActive(false); film = null; woodsBlack = filmFlash = 0f; SideO = TrailRoute.O + new Vector3(600f, 0f, 0f); flexView.localScale = nyxView.localScale = Vector3.one; nyxView.gameObject.SetActive(true); shadow.gameObject.SetActive(true); rider?.SetVisible(false); cam.fieldOfView = Fov; sky.gameObject.SetActive(true); tuning.ceiling = ceilingWas; foreach (var g in onHold) { greys.all.Add(g); if (views.TryGetValue(g, out var gv)) gv.root.gameObject.SetActive(true); } onHold.Clear(); Time.timeScale = 1f; climbPose?.Hand(0f);
         }
         void StepOutOfCeibah() { Vector3 at = comeBack; float yaw = comeYaw; LeaveInside(); at.y = land.Height(at.x, at.z); StandAt(at, yaw); land.Update(at, true); fx.PlayMusic(RealmMusic, 1f); }
         /// <summary>No hearts left: the same part again, in a moment.</summary>
-        void CeibahDown() { RepOver(); halfGone = false; hearts = maxHearts; safeT = 3f; Difficulty.Lost("ceibah"); if (Difficulty.OfferEasy) diffOpen = true; fx.Play("GameOver", 0.6f); int p = cePart; Through(() => { EnterCeibah(p); Toast("Try again from here"); }); }
+        void CeibahDown() { RepOver(); halfGone = false; hearts = maxHearts; safeT = 3f; Difficulty.Lost("ceibah"); if (Difficulty.OfferEasy) diffOpen = true; fx.Play("GameOver", 0.6f); int p = cePart >= (int)Ce.Sky ? (int)Ce.Sky : cePart >= (int)Ce.Nest ? (int)Ce.Nest : cePart; if (cePart >= (int)Ce.Nest) save.bossTries++; Through(() => { ceSkip = true; EnterCeibah(p); ceSkip = false; Toast("Try again from here"); }); } bool ceSkip;
         void NextPart(Ce p) { int k = (int)p; EnterCeibah(k); FromBlack(); }
         /// <summary>Saves the way, so that he goes on from this part.</summary>
         void SaveCeibah(int part) { if (ceCut) return; save.ceibah |= CeSaved; save.ceibahAt = part; save.ceibahClock = ceClock; GameState.Save(); } const int CeSeen = 1, CeWon = 2, CeSaved = 4, CeGoal = 8, BossMet = 64, BossWon = 128, EndSeen = 256;
@@ -64,7 +70,7 @@ namespace FlexNyx.Gameplay.Realm
 
         void SideStart(float x, float h)
         {
-            SideO = CeO; barkOn = sideOn = true; st ??= new OnFootTuning(); sf = new FlexOnFoot(st); sf.Reset(cm.map); sf.X = x; sf.Y = -h; sf.SafeX = x; sf.SafeY = -h; sf.Flutter = true; sf.Face = 1; sideAcc = 0f; cGustT = 0f; gustS = 0; gustK = 0f; gustWay = -1; barkBest = h; onLedge = null; perchT = new float[cm.perches.Count]; point = new Point_ { at = SW(x, h), side = cePart }; checkpoint = point.at; mode = Mode.Walk; modeT = 0f; rider?.SetVisible(false); flexView.gameObject.SetActive(true); flexRig?.SetVisible(true); nyxView.gameObject.SetActive(true); chats = null; chat = null;
+            SideO = CeO; barkOn = sideOn = true; st ??= new OnFootTuning(); sf = new FlexOnFoot(st); sf.Reset(cm.map); sf.X = x; sf.Y = -h; sf.SafeX = x; sf.SafeY = -h; sf.Flutter = true; sf.Face = 1; sideAcc = 0f; cGustT = 0f; gustS = 0; gustK = 0f; gustWay = -1; barkBest = h; onLedge = firmLedge = null; climbAt = -1; perchT = new float[cm.perches.Count]; point = new Point_ { at = SW(x, h), side = cePart }; checkpoint = point.at; mode = Mode.Walk; modeT = 0f; rider?.SetVisible(false); flexView.gameObject.SetActive(true); flexRig?.SetVisible(true); nyxView.gameObject.SetActive(true); chats = null; chat = null;
             foreach (var p in cm.perches) { var q = p; AddWoodMark(new Mark { pos = SW(p.x, p.h + 62f), r = 0.95f, inside = true, foe = true, live = () => barkOn && q.awake, hit = (k, d) => PerchOff(q) }); } lamps.Add(woodLamp); ResetCeibahLook(); nyxView.position = SW(x + 60f, h + 170f); SyncCeibah(); CeibahCamera(0f, true); CeibahLight();
         }
         bool OnForest => barkOn && SX < cm.forestEnd + 700f; CeibahMap.Wall CeWall => !barkOn ? null : SX > cm.steps.x - 100f ? cm.steps : SX > cm.bark.x - 100f && SX < cm.bark.x + 700f ? cm.bark : null; bool InRoom => barkOn && SX > cm.roomX - 400f && SX < cm.roomEnd + 100f;
@@ -79,15 +85,22 @@ namespace FlexNyx.Gameplay.Realm
         void CeibahTick(Vector2 stick, float dt)
         {
             StepGust(dt); bool open = gustK > 0.5f && !Sheltered_; sf.Push = 0f; var wall = CeWall; if (gustS == 2 && sf.Carry <= 0f) { if (OnForest && open) { sf.Push = gustWay * GustForce * Mathf.Lerp(0.55f, 1f, gustK); gustHit = true; } } float vx = sf.VX; if (OnForest && gustS != 2 && stick.x > 0f) stick.x *= HeadWind; sf.Step(stick); if (wall != null && gustS == 2 && sf.Carry <= 0f) { float dx = gustWay * BarkGust * gustK * dt; if (!cm.Inside(SX + dx + gustWay * 12f, SH + 20f)) sf.X += dx; }
-            if (sf.Push != 0f) sf.Face = 1; StepFallers(dt); if (inBlack != null || !barkOn) return; StepPerches(dt); if (inBlack != null || !barkOn) return; if (wall != null) StepLedges(wall, dt); if (sf.OnGround) barkBest = Mathf.Max(barkBest, SH);
+            if (sf.Push != 0f) sf.Face = 1; StepFallers(dt); if (inBlack != null || !barkOn) return; StepPerches(dt); if (inBlack != null || !barkOn) return; if (wall != null) { StepLedges(wall, dt); StepLeftFoot(dt); } if (sf.OnGround) barkBest = Mathf.Max(barkBest, SH);
             if (sf.Carry <= 0f && (wall != null ? SH < barkBest - BarkFall : SH < cm.Floor(SX) - 240f)) { CeibahFall(); if (inBlack != null) return; }
             if (OnForest && SX > cm.forestEnd - 60f && sf.OnGround) EndForest(); else if (wall != null && sf.OnGround && SH > wall.top - 5f) EndWall(wall); else if (InRoom) StepRoom(dt);
         }
-        void EndForest() { Through(() => NextPart(Ce.Warm)); } void EndWall(CeibahMap.Wall w) { } void StepRoom(float dt) { }
+        void EndForest() { Through(() => NextPart(Ce.Warm)); } void EndWall(CeibahMap.Wall w) { if (sf.Carry > 0f) return; Through(() => NextPart(w == cm.bark ? Ce.Bed : Ce.Nest)); } /// <summary>The little empty bed: he looks round as long as he likes. He goes on at the right side.</summary>
+        void StepRoom(float dt)
+        {
+            StepHeart(dt, 0.4f, 1.3f); roomT += dt; if (roomSaid == 0 && Mathf.Abs(SX - (cm.roomX + LeafBedAt * 30f)) < 110f) { roomSaid = 1; roomT = 0f; Say("Flex", "Why do I know this place?"); } if (roomSaid == 1 && roomT > 4f && tipT <= 0f) { roomSaid = 2; tip = "Stay as long as you like. The way on is to the right"; tipT = 5f; }
+            if (SX > cm.roomEnd - 75f && roomSaid < 3) { roomSaid = 3; roomT = 0f; Say("???", "Not yet."); fx.StopMusic(2f); } if (roomSaid == 3 && roomT > 1.6f) { roomSaid = 4; Through(() => NextPart(Ce.Storm)); }
+        }
+        int roomSaid; float roomT; const float LeafBedAt = 1.2f;
+        void StartRoom() { SideStart(cm.roomX - 6.3f * 30f, 0f); roomSaid = 0; roomT = 0f; BuildRoom(); roomStage.gameObject.SetActive(true); fx.PlayMusic("CeibahClimb", 2f); }
         void CeibahFall()
         {
             fx.Play("Whoosh", 0.8f); ceLost++; if (!noHurt && Difficulty.Level > 0) { heartShake = 0.5f; fx.Play("Hurt", 0.6f); if (Difficulty.Level == 1 && !halfGone) halfGone = true; else { halfGone = false; hearts--; save.heartsLost++; if (hearts <= 0 && !UseGolden()) { CeibahDown(); return; } } }
-            if (CeWall == null) foreach (var g in cm.grounds) if (sf.SafeX > g.x0 - 40f && sf.SafeX < g.x1 + 40f) sf.SafeX = Mathf.Clamp(sf.SafeX, g.x0 + 45f, g.x1 - 45f); if (CeWall != null && onLedge != null) { sf.SafeX = onLedge.x + onLedge.w * 0.5f; sf.SafeY = -onLedge.y; if (onLedge.gone) LedgeBack_(onLedge); } sf.Respawn(); safeT = Mathf.Max(safeT, 2.2f); Toast(TellOnce(1) ? "Nyx catches you" : "Got you again");
+            if (CeWall == null) foreach (var g in cm.grounds) if (sf.SafeX > g.x0 - 40f && sf.SafeX < g.x1 + 40f) sf.SafeX = Mathf.Clamp(sf.SafeX, g.x0 + 45f, g.x1 - 45f); if (CeWall != null && firmLedge != null) { sf.SafeX = firmLedge.x + firmLedge.w * 0.5f; sf.SafeY = -firmLedge.y; foreach (var l in CeWall.ledges) if (l.kind != 0 && !l.gone) l.t = -1f; } sf.Respawn(); safeT = Mathf.Max(safeT, 2.2f); Toast(TellOnce(1) ? "Nyx catches you" : "Got you again");
         }
 
         // ---------------------------------------------------------------- the wind
@@ -95,7 +108,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>Calm, a warning you see and hear, then the gust. gustK: how strong it blows now.</summary>
         void StepGust(float dt)
         {
-            bool windy = OnForest && SX > 200f || CeWall != null && SH > 300f; if (!windy || film != null) { gustS = 0; cGustT = 0f; gustK = Mathf.MoveTowards(gustK, 0f, dt * 2f); return; } cGustT += dt; float calm = CeWall != null ? GustCalm * 1.7f : GustCalm;
+            bool windy = OnForest && SX > 200f || CeWall != null && SH > 300f; if (!windy || film != null) { gustS = 0; cGustT = 0f; gustK = Mathf.MoveTowards(gustK, 0f, dt * 2f); return; } cGustT += dt; float calm = CeWall == cm.steps ? GustCalm * 1.1f : CeWall != null ? GustCalm * 1.7f : GustCalm;
             if (gustS == 0) { gustK = Mathf.MoveTowards(gustK, 0f, dt * 2.5f); if (cGustT > calm) { gustS = 1; cGustT = 0f; gustHit = false; if (CeWall != null) gustWay = Random.value < 0.5f ? -1 : 1; fx.Play("Wind", 0.7f, 0.05f); } } else if (gustS == 1) { gustK = Mathf.MoveTowards(gustK, 0.3f, dt * 0.5f); if (cGustT > GustWarn) { gustS = 2; cGustT = 0f; fx.Play("Whoosh", 1f, 0.1f); fx.Play("Wind", 1f, 0.05f); } } else { gustK = Mathf.MoveTowards(gustK, 1f, dt * 5f); shake = Mathf.Max(shake, 0.08f); if (cGustT > GustBlows * (CeWall != null ? 0.7f : 1f)) { gustS = 0; cGustT = 0f; if (!gustHit && OnForest && Sheltered_ && TellOnce(2)) Say("Nyx", "Behind the trunk! Good!"); } }
         }
         bool Sheltered_ { get { if (!OnForest) return false; foreach (var t in cm.trunks) if (SX > t.x - ShelterLeft && SX < t.x + ShelterRight && SH < t.h + 200f) return true; return false; } }
@@ -126,10 +139,19 @@ namespace FlexNyx.Gameplay.Realm
         {
             foreach (var l in w.ledges)
             {
-                bool on = sf.OnGround && Mathf.Abs(SH - l.y) < 3f && SX > l.x - 12f && SX < l.x + l.w + 12f && !l.gone; if (on && onLedge != l) { onLedge = l; Landed_(w, l); } if (l.kind == 0) continue; if (l.gone) { l.t += dt; if (l.t > LedgeBack) LedgeBack_(l); continue; } if (on && l.t < 0f && (l.kind == 1 || l.kind == 2 && leftFoot > 1)) { l.t = 0f; fx.Play("Crack", 0.5f, 0.2f); } if (l.t < 0f) continue; l.t += dt; if (Mathf.Repeat(l.t, 0.12f) < dt) fx.Burst(SW(l.x + Random.value * l.w, l.y - 6f, 0.5f), new Color(0.6f, 0.58f, 0.68f), 2, 1.5f, 0.2f, 0.5f); if (l.t > LedgeHolds) { l.gone = true; l.t = 0f; cm.map.oneWays.Remove(l.o); fx.Play("Crack", 1f, 0.1f); shake = Mathf.Max(shake, 0.25f); fx.Burst(SW(l.x + l.w * 0.5f, l.y - 8f, 0.4f), new Color(0.6f, 0.58f, 0.68f), 30, 4f, 0.4f, 0.9f); }
+                bool on = sf.OnGround && Mathf.Abs(SH - l.y) < 3f && SX > l.x - 12f && SX < l.x + l.w + 12f && !l.gone; if (on && onLedge != l) { onLedge = l; if (l.kind == 0) firmLedge = l; Landed_(w, l); } if (l.kind == 0) continue; if (l.gone) { l.t += dt; if (l.t > LedgeBack) LedgeBack_(l); continue; } if (on && l.t < 0f && (l.kind == 1 || l.kind == 2 && leftFoot > 2)) { l.t = 0f; fx.Play("Crack", 0.5f, 0.2f); } if (l.t < 0f) continue; l.t += dt; if (Mathf.Repeat(l.t, 0.12f) < dt) fx.Burst(SW(l.x + Random.value * l.w, l.y - 6f, 0.5f), new Color(0.6f, 0.58f, 0.68f), 2, 1.5f, 0.2f, 0.5f); if (l.t > LedgeHolds) { l.gone = true; l.t = 0f; cm.map.oneWays.Remove(l.o); fx.Play("Crack", 1f, 0.1f); shake = Mathf.Max(shake, 0.25f); fx.Burst(SW(l.x + l.w * 0.5f, l.y - 8f, 0.4f), new Color(0.6f, 0.58f, 0.68f), 30, 4f, 0.4f, 0.9f); }
             }
         }
-        int leftFoot; void Landed_(CeibahMap.Wall w, CeibahMap.Ledge l) { }
+        int leftFoot; float leftT; CeibahMap.Ledge firmLedge;
+        /// <summary>He lands on a ledge: the first number, and the piece she warns him about.</summary>
+        void Landed_(CeibahMap.Wall w, CeibahMap.Ledge l)
+        {
+            if (w != cm.bark) return; if (l.i == CeibahMap.Number2 && TellOnce(5)) { Say("Flex", "Two?! Out of WHAT?"); return; } if (l.kind != 2 || leftFoot != 0) return; leftFoot = 1; leftT = 0f; fx.Play("Crack", 0.35f, 0.2f); Say("???", "Left foot.");
+        }
+        void StepLeftFoot(float dt)
+        {
+            if (leftFoot == 0 || leftFoot == 4) return; leftT += dt; if (leftFoot == 1 && leftT > 2.3f) { leftFoot = 2; foreach (var l in cm.bark.ledges) if (l.kind == 2) { l.t = LedgeHolds - 0.35f; fx.Play("Crack", 0.8f, 0.1f); } leftT = 0f; } else if (leftFoot == 2 && leftT > 1.3f && sf.OnGround) { leftFoot = 3; leftT = 0f; Say("Flex", "...Thanks."); } else if (leftFoot == 3 && leftT > 1.8f) { leftFoot = 4; Say("Nyx", "You're welcome? For what?"); }
+        }
         void LedgeBack_(CeibahMap.Ledge l) { if (!l.gone) return; l.gone = false; l.t = -1f; cm.map.oneWays.Add(l.o); }
 
         // ---------------------------------------------------------------- where everybody is in the picture
@@ -146,18 +168,20 @@ namespace FlexNyx.Gameplay.Realm
 
         // ---------------------------------------------------------------- test buttons, and looks for the picture tour
 
-        static readonly (string, int)[] CeTests = { ("5: forest", 0), ("5: warm bark", 1), ("5: flight 1", 2) };
+        static readonly (string, int)[] CeTests = { ("5: forest", 0), ("5: warm bark", 1), ("5: flight 1", 2), ("5: the branch", 3), ("5: climb", 4), ("5: little bed", 5), ("5: storm flight", 6), ("5: last steps", 7), ("5: moon goes out", 8), ("5: boss round 1", 108), ("5: boss round 2", 9), ("5: boss round 3", 10), ("5: boss sky", 11), ("5: boss dive", 12), ("5: boss catch", 13) };
         /// <summary>The third row of test buttons on the pause screen.</summary>
         bool CeibahTests(float x, ref float foot, float pw)
         {
-            int rows = (CeTests.Length + 6) / 7; for (int k = rows - 1; k >= 0; k--) { int a = k * 7, n = Mathf.Min(7, CeTests.Length - a); float w = (pw - 6f * 6f) / 7f; for (int i = 0; i < n; i++) { var q = new Rect(x + i * (w + 6f), foot, w, 44f); Box(q, new Color(0.20f, 0.42f, 0.34f), 22f); button.fontSize = Wide ? 13 : 9; Label(q, CeTests[a + i].Item1, button, Color.white); if (Tap(q)) { int part = CeTests[a + i].Item2; paused = false; ceCut = true; Through(() => EnterCeibah(part)); return true; } } foot -= 50f; } return false;
+            int rows = (CeTests.Length + 6) / 7; for (int k = rows - 1; k >= 0; k--) { int a = k * 7, n = Mathf.Min(7, CeTests.Length - a); float w = (pw - 6f * 6f) / 7f; for (int i = 0; i < n; i++) { var q = new Rect(x + i * (w + 6f), foot, w, 44f); Box(q, new Color(0.20f, 0.42f, 0.34f), 22f); button.fontSize = Wide ? 13 : 9; Label(q, CeTests[a + i].Item1, button, Color.white); if (Tap(q)) { int part = CeTests[a + i].Item2; paused = false; ceCut = true; Through(() => { ceSkip = part >= 100; EnterCeibah(part % 100); ceSkip = false; }); return true; } } foot -= 50f; } return false;
         }
         bool ceAuto; Vector2 CeibahPilot()
         {
             if (film != null || sf.Carry > 0f) return Vector2.zero; bool g = sf.OnGround; if (OnForest) { if (gustS > 0 && Sheltered_) return Vector2.zero; if (gustS == 1) { foreach (var t in cm.trunks) if (SX < t.x - 20f && t.x - SX < 230f) return Vector2.right; } bool jump = false; foreach (var r in cm.roots) if (r.x - SX > 0f && r.x - SX < 75f) jump = true; if (cm.Pit(SX + 45f)) jump = true; foreach (var a in cAcorns) if (a.x - SX > 0f && a.x - SX < 95f && a.h < SH + 40f) jump = true; if (cm.Floor(SX + 40f) > SH + 10f) jump = true; if (jump && g) sf.Press(); if (!g && sf.VY > 100f && sf.Flutter && cm.Pit(SX)) sf.Press(); foreach (var f in cm.fallers) if (f.t >= 0f && f.t < BranchWarn && Mathf.Abs(f.x - SX) < 120f && SX < f.x) return Vector2.left; return Vector2.right; }
+            var w = CeWall; if (w != null) { int at = onLedge != null && g && Mathf.Abs(SH - onLedge.y) < 4f ? onLedge.i : climbAt; if (g) climbAt = at; if (SH < 5f) climbAt = -1; var to = w.ledges[Mathf.Min(climbAt + 1, w.ledges.Count - 1)]; if (to.gone) return Vector2.zero; float mid = to.x + to.w * 0.5f, side = mid - SX; if (g) { bool near = Mathf.Abs(side) < 170f; if (near) sf.Press(); return new Vector2(Mathf.Sign(side), 0f); } if (sf.VY > -60f && SH < to.y + 14f && sf.Flutter) sf.Press(); return Mathf.Abs(side) < 14f ? Vector2.zero : new Vector2(Mathf.Sign(side), 0f); }
             return Vector2.zero;
         }
-        void GoCeibah(int p) { ceCut = true; EnterCeibah(p); } void CeibahPut(float metres) { sf.X = metres * 30f; sf.Y = -cm.Floor(sf.X); sf.VX = 0f; CeibahCamera(0f, true); } void GustNow() { gustS = 1; cGustT = 0f; }
+        int climbAt = -1; void ClimbPut(int i) { var w = CeWall ?? cm.bark; var l = w.ledges[i]; sf.X = l.x + l.w * 0.5f; sf.Y = -l.y; sf.VX = sf.VY = 0f; barkBest = l.y; climbAt = i; CeibahCamera(0f, true); }
+        void GoCeibah(int p) { ceCut = true; ceSkip = p >= 100; EnterCeibah(p % 100); ceSkip = false; } void CeibahPut(float metres) { sf.X = metres * 30f; sf.Y = -cm.Floor(sf.X); sf.VX = 0f; CeibahCamera(0f, true); } void GustNow() { gustS = 1; cGustT = 0f; }
         void CeibahNote() { Debug.Log($"[Tour] ceibah part {(Ce)cePart} at {SX / 30f:0} h {SH / 30f:0.0} hearts {hearts} lost {ceLost} gust {gustS} {gustK:0.0} t {ceClock:0} forest {cm.forestEnd / 30f:0} bark {cm.bark.x / 30f:0} top {cm.bark.top / 30f:0} room {cm.roomX / 30f:0} steps {cm.steps.x / 30f:0} top {cm.steps.top / 30f:0}"); }
     }
 }
