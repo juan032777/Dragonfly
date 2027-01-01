@@ -96,6 +96,7 @@ namespace FlexNyx.Save
         public int bigs;                                     // big adventures done, one bit each: see enum Big_ in RealmAdventure.cs
         public List<int> explored = new List<int>();         // the map page: 32 rows of 32 squares, one bit each
         /// <summary>Level 1 (RealmTrail.cs), bits: 1 saved at the catch, 2 beaten, 4 to 16 the hidden carvings, 64 and up the films seen. trailBest: fastest time.</summary>
+        public int ceibah, ceibahAt, bossTries; public float ceibahBest, ceibahClock, bossBest;        // level 5: 1 = seen, 2 = complete, 4 = saved on the way, 8 16 32 = goals, 64 = met La Misteriosa, 128 = beat her, 256 = saw the ending; ceibahAt: the part to go on from
         public int woods, woodsMiss, woodsAt; public float woodsBest, woodsClock;        // level 4: 1 = opening seen, 2 = beaten, 4 = saved on the way, 8 16 32 = goals, woodsMiss: times thrown off, and the chests from bit 256 on; woodsAt: the lantern to go on from
         public int river, riverMiss; public float riverBest, riverClock, riverAt;        // level 3: 1 = saved on the way, 2 = beaten, 8 16 32 = goals; riverMiss: 1 = a baby missed, 2 = a heart lost to the heron
         public int beach, beachSlips; public float beachBest, beachClock;        // level 2: 1 = lantern saved, 2 = beaten, 4 8 16 = shells, 64 = first view seen, 128 = played as far as it is built

@@ -69,7 +69,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>The cartoon look, for now only on the beach of level 2 (P, Dec 31).</summary>
         void StepToon()
         {
-            bool on = !toonOff && (toonTry || place == Place.Out || place == Place.House || place == Place.River || place == Place.Woods || place == Place.Beach && !gloomOn && !shaftOn); if (on == Toon.On) return; Toon.Set(on); if (on) Toon.InkAll(transform, Toon.Bare);
+            bool on = !toonOff && (toonTry || place == Place.Out || place == Place.House || place == Place.River || place == Place.Woods || place == Place.Ceibah || place == Place.Beach && !gloomOn && !shaftOn); if (on == Toon.On) return; Toon.Set(on); if (on) Toon.InkAll(transform, Toon.Bare);
         }
         void DrawBeach()
         {

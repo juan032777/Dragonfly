@@ -33,7 +33,7 @@ namespace FlexNyx.Gameplay.Realm
             return best < 1e8f;
         }
         /// <summary>In level 1 his glove can grab from the start, whatever he found outside.</summary>
-        bool HasBeam => save.beam || place == Place.Trail; bool beamCan; bool BeamShown => HasBeam && !Seated && (Loaded || beamCan || PullReady);
+        bool HasBeam => save.beam || place == Place.Trail || place == Place.Ceibah; bool beamCan; bool BeamShown => HasBeam && !Seated && (Loaded || beamCan || PullReady);
 
         void StepTractor(float dt)
         {

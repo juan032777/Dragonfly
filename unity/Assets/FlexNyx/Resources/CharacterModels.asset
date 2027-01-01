@@ -50,6 +50,11 @@ MonoBehaviour:
   - {fileID: 919132149155446097, guid: 0871cdb511b24ed0aa0d5cd27e2597e6, type: 3}
   - {fileID: 919132149155446097, guid: 395e69eb29b54b7fae170bdb7e519cc8, type: 3}
   - {fileID: 919132149155446097, guid: 1c77e2af14674fe7a991a28759b64fdf, type: 3}
+  - {fileID: 919132149155446097, guid: 7389d98a832d4d179534632156dd8b88, type: 3}
+  - {fileID: 919132149155446097, guid: 051a0eeb1d8c4c428679349e1a1fd98c, type: 3}
+  - {fileID: 919132149155446097, guid: 265dcac41f7e40bdbea14ab6e3be0323, type: 3}
+  - {fileID: 919132149155446097, guid: c72df574299e49aeb6a46dc96475b4c9, type: 3}
+  - {fileID: 919132149155446097, guid: 07b6be5957584e37aa1e55cca2e69418, type: 3}
   night:
   - {fileID: 919132149155446097, guid: fd2106dfbac3a2d3cb31014f5343ab9f, type: 3}
   - {fileID: 919132149155446097, guid: 130fd4907bdc2140a8e5395f53e0dbcf, type: 3}

@@ -20,8 +20,8 @@ namespace FlexNyx.EditorTools
         const string Folder = "Assets/FlexNyx/Art/Characters/";
         const string MaterialTable = Folder + "CharacterMaterials.json";
         const string SetPath = "Assets/FlexNyx/Resources/CharacterModels.asset";
-        static readonly string[] WoodFolk = { "LeafBaby", "ShadowMoth", "RolyBeetle", "WoodOwlet", "JungleMonkey", "RotHand", "SneezeShroom" };
-        static readonly HashSet<string> Loops = new HashSet<string> { "Idle", "Run", "Fall", "Ride", "Fly", "Hover", "Dive", "Glide", "Walk", "Aim", "Sing", "Talk", "Sleepwalk", "Sit", "Party", "Lurk", "Swim", "Chase", "AimOne", "AimTwo", "AimBig", "Nap", "Play", "Listen", "Dance", "Stuck", "Climb", "Knot", "Sad", "Cheer", "Hide", "Tumble", "LeanLeft", "LeanRight", "March", "Float", "Dizzy", "Gallop", "Dash", "Duck", "Scared", "Air", "Trapped", "BowStay", "Curl", "Cry", "Hold", "Laugh", "Sleep", "Cling", "Hop", "GeraldHop", "Flail", "OopsStay", "Hang", "Wave", "Tickle", "Gust", "Cloak", "Stunned", "Watch", "Calm" };
+        static readonly string[] WoodFolk = { "LeafBaby", "ShadowMoth", "RolyBeetle", "WoodOwlet", "JungleMonkey", "RotHand", "SneezeShroom", "OwlEyes", "CeibahHand", "CeibahDoor" };
+        static readonly HashSet<string> Loops = new HashSet<string> { "Idle", "Run", "Fall", "Ride", "Fly", "Hover", "Dive", "Glide", "Walk", "Aim", "Sing", "Talk", "Sleepwalk", "Sit", "Party", "Lurk", "Swim", "Chase", "AimOne", "AimTwo", "AimBig", "Nap", "Play", "Listen", "Dance", "Stuck", "Climb", "Knot", "Sad", "Cheer", "Hide", "Tumble", "LeanLeft", "LeanRight", "March", "Float", "Dizzy", "Gallop", "Dash", "Duck", "Scared", "Air", "Trapped", "BowStay", "Curl", "Cry", "Hold", "Laugh", "Sleep", "Cling", "Hop", "GeraldHop", "Flail", "OopsStay", "Hang", "Wave", "Tickle", "Gust", "Cloak", "Stunned", "Watch", "Calm", "Stare", "Still", "Shut", "Wide", "Grounded", "CryQuiet", "CryHard", "Hum", "Nuzzle" };
 
         [System.Serializable] class MatEntry { public string name; public float[] color; public float metallic, smoothness; public float[] emission; public float emissionStrength, alpha; }
         [System.Serializable] class MatTable { public MatEntry[] materials; }
@@ -41,7 +41,7 @@ namespace FlexNyx.EditorTools
             mi.importLights = false;
             mi.importBlendShapes = false;
             mi.importVisibility = false;
-            { string file = Path.GetFileName(assetPath); mi.isReadable = file.StartsWith("Flex") || file.StartsWith("Nyx") || file.StartsWith("Grey") || file.StartsWith("Heron") || file.StartsWith("Duck") || file.StartsWith("Heru") || System.Array.IndexOf(WoodFolk, Path.GetFileNameWithoutExtension(file)) >= 0 || file.StartsWith("GreatOwl") || file.StartsWith("FrogBaby"); }      // the cartoon look adds an outline to their mesh (Toon.cs)
+            { string file = Path.GetFileName(assetPath); mi.isReadable = file.StartsWith("Flex") || file.StartsWith("Nyx") || file.StartsWith("Grey") || file.StartsWith("Heron") || file.StartsWith("Duck") || file.StartsWith("Heru") || System.Array.IndexOf(WoodFolk, Path.GetFileNameWithoutExtension(file)) >= 0 || file.StartsWith("GreatOwl") || file.StartsWith("Kin") || file.StartsWith("Heartglow") || file.StartsWith("FrogBaby"); }      // the cartoon look adds an outline to their mesh (Toon.cs)
             mi.meshCompression = ModelImporterMeshCompression.Low;
             mi.optimizeMeshPolygons = true;
             mi.optimizeMeshVertices = true;
@@ -171,7 +171,7 @@ namespace FlexNyx.EditorTools
             var night = System.Array.ConvertAll(new[] { "MysticFox", "FolkElder", "FolkGranny", "FolkTrickster", "FolkSprout", "Siren" }, k => AssetDatabase.LoadAssetAtPath<GameObject>(Folder + k + "Lite.fbx"));
             same = same && set.night != null && set.night.Length == night.Length; for (int i = 0; same && i < night.Length; i++) same = set.night[i] == night[i];
             var thunder = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "ThunderbirdLite.fbx"); same = same && set.thunder == thunder;
-            var bigs = System.Array.ConvertAll(new[] { "Walker", "StoneGiant", "GiantFrog", "ElderPike", "CrabKing", "CrabThrone", "OldEcho", "WaveDolphin", "WaveDolphinBaby", "GloomBat", "Heron", "FrogBabyGreen", "FrogBabyOrange", "FrogBabyBlue", "FrogBabyPink", "FrogBabyPurple", "DuckTrooper", "DuckCaptain", "Heru", "LeafBaby", "ShadowMoth", "RolyBeetle", "WoodOwlet", "JungleMonkey", "RotHand", "SneezeShroom", "GreatOwl" }, k => AssetDatabase.LoadAssetAtPath<GameObject>(Folder + k + (k.StartsWith("FrogBaby") || k.StartsWith("Duck") || System.Array.IndexOf(WoodFolk, k) >= 0 ? ".fbx" : "Lite.fbx"))); same = same && set.bigs != null && set.bigs.Length == bigs.Length; for (int i = 0; same && i < bigs.Length; i++) same = set.bigs[i] == bigs[i];
+            var bigs = System.Array.ConvertAll(new[] { "Walker", "StoneGiant", "GiantFrog", "ElderPike", "CrabKing", "CrabThrone", "OldEcho", "WaveDolphin", "WaveDolphinBaby", "GloomBat", "Heron", "FrogBabyGreen", "FrogBabyOrange", "FrogBabyBlue", "FrogBabyPink", "FrogBabyPurple", "DuckTrooper", "DuckCaptain", "Heru", "LeafBaby", "ShadowMoth", "RolyBeetle", "WoodOwlet", "JungleMonkey", "RotHand", "SneezeShroom", "GreatOwl", "Heartglow", "OwlEyes", "CeibahHand", "CeibahDoor", "Kin" }, k => AssetDatabase.LoadAssetAtPath<GameObject>(Folder + k + (k.StartsWith("FrogBaby") || k.StartsWith("Duck") || System.Array.IndexOf(WoodFolk, k) >= 0 ? ".fbx" : "Lite.fbx"))); same = same && set.bigs != null && set.bigs.Length == bigs.Length; for (int i = 0; same && i < bigs.Length; i++) same = set.bigs[i] == bigs[i];
             if (same && set.flex == flex && set.nyx == nyx && set.flexHD == flexHD && set.nyxHD == nyxHD) return;
             set.greys = greys;
             set.night = night;
