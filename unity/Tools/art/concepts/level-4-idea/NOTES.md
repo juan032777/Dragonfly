@@ -19,3 +19,5 @@ Pictures: `baby-and-room.jpg`, `trees-and-roots.jpg`.
 - **`WoodTree`, `WoodTreeB`**: healthy trees, 4,100 each: only near the path, far ones need a light copy.
 - **`GrayTree`, `GrayTreeB`** stand on **`GrayStump`** at the same spot. To make one fall: put the tree 0.45 m up and turn it about its own 0; the stump stays. **`GrayLog`** (poisoned) and **`MossLog`**: lie across the path, 4.6 m long, 1.2 m high.
 - Where they stand for the two shots in the room: numbers in `opening/models_picture.py`.
+
+**Enemies, mushroom, painting (ideas in pictures, no game models yet):** enemies-1.jpg, enemies-2.jpg, the-old-painting.jpg. **Heru's tune:** Heru-Starlight.mp3, made by `Tools/audio/heru.py` (93.7 s, loops). Waiting for P's ears; not in the game's Music folder yet.
