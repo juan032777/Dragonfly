@@ -13,7 +13,7 @@ if S_=='room':
     warm(); W_('HeartRoom',Matrix(),0); W_('HeartRoots',Matrix(),.03)
     Cl=os.environ.get('M','sleep')
     if Cl=='sleep': posed('Curl',10,T((.15,0,0))@RZ(-90)@K(2.4),.014); one('LeafBaby','Wood','Sleep',10,T((.20,1.15,.50))@RZ(180)@K(1.35),.008); dust(40); shoot((.15,10.0,3.0),(.15,0,1.55),33,'#3a2018',SM)
-    else: posed('Bow',38,T((-1.78,.05,0))@RZ(98)@K(2.3),.013); one('LeafBaby','Wood','Hold',10,T((.52,.66,.36))@RZ(180)@K(1.35),.008); [ball((x,y,0),(a,.55,b),c,Matrix(),.014) for x,y,a,b,c in((.95,.72,.85,.46,'#94a548'),(1.6,.5,.6,.34,'#7f8f3e'),(.2,.75,.5,.26,'#7f8f3e'))]; dust(40); shoot((-.1,10.0,2.6),(-.1,0,1.45),36,'#3a2018',SM)
+    else: posed('Bow',38,T((-1.63,.05,0))@RZ(98)@K(2.3),.013); one('LeafBaby','Wood','Hold',10,T((.52,.66,.36))@RZ(180)@K(1.35),.008); [ball((x,y,0),(a,.55,b),c,Matrix(),.014) for x,y,a,b,c in((.95,.72,.85,.46,'#94a548'),(1.6,.5,.6,.34,'#7f8f3e'),(.2,.75,.5,.26,'#7f8f3e'))]; dust(40); shoot((-.1,10.0,2.6),(-.1,0,1.45),36,'#3a2018',SM)
 if S_=='trees':
     night(False,-3,60)
     W_('WoodTree',T((-6.6,-1.2,0)),.028); W_('WoodTreeB',T((-3.0,-6.5,0)),.032)
