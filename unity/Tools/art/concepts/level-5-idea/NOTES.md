@@ -22,5 +22,5 @@ For the phone: NestFloor 7,800 and CeibahFoot 7,700 triangles, one each. Trunk p
 ## Music and his heartbeat (made by `Tools/audio/ceibah.py`; measured, not heard by Claude)
 - `Resources/Music/CeibahClimb.ogg` (112 s, loops): the climb. Harp and a woman's humming: it is her. Begin with the warm bark; the Ancient Forest before it only has wind. 60 beats a minute, no heartbeat in it.
 - `Resources/Sfx/FlexHeart.wav`: ONE beat (lub-dub, exactly 1 s). **It is Flex's own heart (P, 10:14 pm).** Calm: once a second, started with the song, so it is in time. Danger: every 0.5 to 0.6 s. In the branch and in the little bed: every 1.3 s, and soft. The gold light in the bark (CeibahGold) gets brighter with each beat.
-- `Resources/Music/Misteriosa.ogg` (75.8 s, loops): the fight. From 37.9 to 50.5 s the drums stop and her humming tune from the climb comes back.
+- `Resources/Music/Misteriosa.ogg` (88.4 s, loops): the fight. Her humming tune from the climb comes in at 12.6 s and again at 50.5 s, each time 12.6 s long (P: that is the best part, it came too late before).
 - Her voice ("???"): lines are in the plan; gold letters, only Flex hears her.

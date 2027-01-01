@@ -48,7 +48,9 @@ def climb(path):
 CB = {'Dm': (38, (57, 62, 65)), 'Bb': (34, (58, 62, 65)), 'Gm': (31, (55, 58, 62)), 'A': (33, (57, 61, 64)), 'C': (36, (55, 60, 64)), 'F': (41, (57, 60, 65)), 'C/E': (40, (55, 60, 64))}
 HA = [(74, 3), (77, 1), (76, 2), (74, 1), (73, 1), (74, 3), (70, 1), (77, 2), (74, 2), (79, 3), (77, 1), (76, 1), (74, 1), (70, 2), (73, 2), (76, 2), (81, 4)]
 HB = [(77, 2), (74, 2), (79, 2), (76, 2), (81, 3), (79, 1), (77, 4), (77, 2), (74, 2), (79, 2), (76, 2), (73, 2), (76, 1), (79, 1), (81, 4)]
-FIGHT = [(None, 'Dm Dm Bb A Dm Dm Bb A', 'hoot'), (HA, 'Dm Dm Bb Bb Gm Gm A A', 'full'), (HB, 'Bb C Dm Dm Bb C A A', 'full'), (M1, 'F F C/E C/E Dm Dm Bb Bb', 'slow'), (HA, 'Dm Dm Bb Bb Gm Gm A A', 'big'), (HB, 'Bb C Dm Dm Bb C A A', 'big')]
+HS = HA[:5] + HA[-3:]          # the short way in: straight to her tune (P, 10:25 pm: "it's too long for the second part to kick in which that's the best part")
+HUM = (M1, 'F F C/E C/E Dm Dm Bb Bb', 'slow'); A_, B_ = 'Dm Dm Bb Bb Gm Gm A A', 'Bb C Dm Dm Bb C A A'
+FIGHT = [(None, 'Dm Dm Bb A', 'hoot'), (HS, 'Dm Dm A A', 'full'), HUM, (HA, A_, 'big'), (HB, B_, 'big'), HUM, (HA, A_, 'big'), (HB, B_, 'full')]
 def choir(ms, d, v=1.):
     t = t_(d + .12); x = 0
     for m in ms:
@@ -56,11 +58,11 @@ def choir(ms, d, v=1.):
     x = bp(x, 560, 840) * 1.2 + bp(x, 1000, 1350) * .8 + bp(x, 2500, 3100) * .35 + lp(x, 420) * .25; return x * np.minimum(1, t / .05) * np.clip((d + .12 - t) / .14, 0, 1) * v * .085
 def hoot(m, d, v=1.): t = t_(d + .1); f = mf(m) * (1 + .05 * np.exp(-t * 14) - .035 * np.clip((t - d * .6) / (d * .5), 0, 1)); ph = 2 * np.pi * np.cumsum(f) / SR; return (np.sin(ph) + .28 * np.sin(2 * ph) + .08 * np.sin(3 * ph) + .07 * bp(rng.standard_normal(len(t)), 300, 1400)) * np.minimum(1, t / .05) * np.clip((d + .1 - t) / .18, 0, 1) * v * .30
 def fight(path):
-    Q = 60 / 152; S16 = Q / 4; BAR = 4 * Q; L = BAR * 8 * len(FIGHT); N = int((L + 4) * SR); dry, wet = np.zeros((2, N)), np.zeros((2, N)); T = 0.
+    Q = 60 / 152; S16 = Q / 4; BAR = 4 * Q; L = BAR * sum(len(c.split()) for _, c, _ in FIGHT); N = int((L + 4) * SR); dry, wet = np.zeros((2, N)), np.zeros((2, N)); T = 0.
     for k, (mel, ch, kind) in enumerate(FIGHT):
         big = kind == 'big'; slow = kind == 'slow'
         if mel:
-            assert sum(n for _, n in mel) == 32, k; q = T
+            assert sum(n for _, n in mel) == 4 * len(ch.split()), k; q = T
             for m, n in mel:
                 d = n * Q
                 if slow: s = hum(m, d * .97, 1.0, .3); put(dry, s, q, 0, .9); put(wet, s, q, 0, 1.3)
@@ -69,8 +71,8 @@ def fight(path):
                     if big: s = choir([m, m - 12], d * .95, 1.0); put(dry, s, q, .1, .8); put(wet, s, q, .1, .9); s = saw(m, d * .95, 1.1, 3800, .02); put(dry, s, q, .45)
                 q += d
         if kind == 'hoot':
-            for b in (0, 2, 4, 6):
-                for at, m, d in ((0, 62, .55), (.75, 62, .30), (1.25, 62 if b != 6 else 65, 1.5)): s = hoot(m, d * Q * 1.1, 1.05); put(dry, s, T + b * BAR + at * Q, 0); put(wet, s, T + b * BAR + at * Q, 0, 1.3)
+            for b in range(0, len(ch.split()), 2):
+                for at, m, d in ((0, 62, .55), (.75, 62, .30), (1.25, 62 if b != 2 else 65, 1.5)): s = hoot(m, d * Q * 1.1, 1.05); put(dry, s, T + b * BAR + at * Q, 0); put(wet, s, T + b * BAR + at * Q, 0, 1.3)
         for b, c in enumerate(ch.split()):
             lo, v = CB[c]; lo = lo + 12 if lo < 33 else lo; t = T + b * BAR
             if slow:          # nothing but her voice, the harp and a heart; at the end it all comes back
@@ -86,11 +88,11 @@ def fight(path):
                 put(dry, shaker(.8 if e % 4 == 2 else .35), t + e * S16, .4, .35)
             for e in acc: put(dry, saw(lo, S16 * 1.9, 1.4, 560), t + e * S16); put(dry, low(lo, S16 * 2.6, .34), t + e * S16)
             for e, g in ((0, 1.), (3, .6), (8, .9), (11, .6)) + (((14, .5),) if b % 2 else ()): put(dry, boom(g), t + e * S16); put(wet, boom(g), t + e * S16, 0, .2)
-            if kind != 'hoot' or b >= 4: [(put(dry, snap(1.), t + e * S16, .1), put(wet, snap(.8), t + e * S16, .1, .5)) for e in (4, 12)]
+            if kind != 'hoot' or b >= 2: [(put(dry, snap(1.), t + e * S16, .1), put(wet, snap(.8), t + e * S16, .1, .5)) for e in (4, 12)]
             if b % 4 == 3: [put(dry, tom(.45 + .05 * (e - 8), 165 - 8 * (e - 8)), t + e * S16, -.5 + .12 * (e - 8)) for e in range(8, 16)]
             if big or kind == 'full' and b % 2 == 0: s = choir([v[0], v[1], v[2]], Q * (3.6 if big else 1.2), .62 if big else .7); put(dry, s, t, -.2, .7); put(wet, s, t, -.2, 1.)
             if big: [put(dry, saw((v[2] + 12, v[1] + 12, v[0] + 12, v[1] + 12)[e % 4], S16 * .9, .75, 4200), t + e * S16, .65) for e in range(16)]
-        T += 8 * BAR
+        T += len(ch.split()) * BAR
     return master(path, dry, wet, L, N, .25, 1.5, .62), L
 if __name__ == '__main__':
     o, sfx = sys.argv[1:3]; a, _ = climb(os.path.join(o, 'CeibahClimb.ogg')); b, _ = fight(os.path.join(o, 'Misteriosa.ogg')); h = heart(1.5); w = tempfile.mktemp('.wav'); f = wave.open(w, 'wb'); f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes((np.clip(h / np.abs(h).max() * .8, -1, 1) * 32000).astype('<i2').tobytes()); f.close(); __import__('shutil').copy(w, os.path.join(sfx, 'FlexHeart.wav'))
