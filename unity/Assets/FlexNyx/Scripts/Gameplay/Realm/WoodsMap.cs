@@ -47,8 +47,11 @@ namespace FlexNyx.Gameplay.Realm
 
         public WoodsMap()
         {
-            at = 0f; h = 0f; from = -60f; starts.Add(4f); at = 6f; foreach (var line in Ride) { starts.Add(at); foreach (char c in line) Put(c); } at += 30f; end = at * Px; Close(at); map.solids.Add(new Solid { x = -62f * Px, y = -40f * Px, w = 60f * Px, h = 80f * Px });
+            at = 0f; h = 0f; from = -60f; starts.Add(4f); at = 6f; foreach (var line in Ride) { starts.Add(at); foreach (char c in line) Put(c); } at += 30f; end = at * Px; Close(at); map.solids.Add(wallL); map.solids.Add(wallR); Stage(false);
         }
+        /// <summary>Walls nobody sees: behind the beginning of the ride, or round the clearing of the opening.</summary>
+        readonly Solid wallL = new Solid { x = -90f * Px, y = -40f * Px, w = 30f * Px, h = 80f * Px }, wallR = new Solid { y = -40f * Px, h = 80f * Px };
+        public void Stage(bool on) { wallL.w = on ? 54f * Px : 88f * Px; wallR.x = on ? -16f * Px : -3f * Px; wallR.w = Px; }
         void Close(float to) { if (to <= from) return; var s = new Solid { x = from * Px, y = -h * Px, w = (to - from) * Px, h = 40f * Px }; map.solids.Add(s); grounds.Add(new Ground { x0 = from * Px, x1 = to * Px, h = h * Px, s = s }); from = to; }
         Thing Add(K k, float w) { var t = new Thing { k = k, x = at * Px, w = w * Px, h = h * Px, i = things.Count }; things.Add(t); return t; }
         void Put(char c)

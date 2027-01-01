@@ -1,13 +1,14 @@
 // The Greys' suits: one small picture of flat colours (top row = colours, second row = what glows), soft shine, white flash when hit.
 Shader "FlexNyx/RealmSuit"
 {
-    Properties { _BaseMap ("Colours", 2D) = "white" {} _Flash ("Flash", Float) = 0 _Lift ("Extra soft light", Float) = 0 _Shine ("Shine", Float) = 1 _Dim ("How bright the place is (rgb), how much of the lamps (a)", Vector) = (1,1,1,0) }
+    Properties { _BaseMap ("Colours", 2D) = "white" {} _Flash ("Flash", Float) = 0 _Lift ("Extra soft light", Float) = 0 _Shine ("Shine", Float) = 1 _Dim ("How bright the place is (rgb), how much of the lamps (a)", Vector) = (1,1,1,0) _Cull ("Hidden side (2 back, 0 none)", Float) = 2 }
     SubShader
     {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
         Pass
         {
             Tags { "LightMode"="UniversalForward" }
+            Cull [_Cull]
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
