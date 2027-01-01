@@ -57,7 +57,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         void EyeLight() { sky.gameObject.SetActive(false); RealmLight.Inside(cam, Color.white * 0.72f, Color.white * 0.72f, new Color(0.10f, 0.13f, 0.28f), 200f, 400f, 0f); Shader.SetGlobalColor("_RealmSun", Color.black); }
         void RoomLight(float k) { sky.gameObject.SetActive(false); RealmLight.Inside(cam, new Color(0.74f, 0.70f, 0.66f) * k, new Color(0.62f, 0.54f, 0.48f) * k, new Color(0.23f, 0.125f, 0.095f) * k, 40f, 120f, 0.42f * k); }
-        void WoodsDark(float w, float h) { if (woodsBlack <= 0f || !woodsOn) return; GUI.color = new Color(0f, 0f, 0f, woodsBlack); GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture); GUI.color = Color.white; }
+        void WoodsDark(float w, float h) { if (woodsBlack <= 0f || !woodsOn && place != Place.Ceibah) return; GUI.color = new Color(0f, 0f, 0f, woodsBlack); GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture); GUI.color = Color.white; }
 
         // ---------------------------------------------------------------- posing
 

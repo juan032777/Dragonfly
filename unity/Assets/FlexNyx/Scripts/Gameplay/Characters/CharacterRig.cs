@@ -120,7 +120,8 @@ namespace FlexNyx.Gameplay
         {
             if (Anim == null || Anim[clip] == null) return false;
             Anim[clip].speed = speed;
-            if (current == clip) return true;
+            // A model that was switched off and on again has stopped: a looping clip has to be started again, or he stands frozen.
+            if (current == clip && (Anim.isPlaying || !Anim.isActiveAndEnabled || Anim[clip].wrapMode != WrapMode.Loop && Anim[clip].clip.wrapMode != WrapMode.Loop)) return true;
             Anim.CrossFade(clip, fade);
             current = clip;
             return true;

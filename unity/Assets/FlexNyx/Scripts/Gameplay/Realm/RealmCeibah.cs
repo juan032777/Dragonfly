@@ -49,22 +49,22 @@ namespace FlexNyx.Gameplay.Realm
                 case Ce.Bed: FilmBed(); break;
                 case Ce.Storm: StartCourse(Course.Storm); fx.PlayMusic("CeibahClimb", 1f); Big("Into the storm"); break;
                 case Ce.Steps: SideStart(cm.steps.x + 90f, 0f); leftFoot = 4; fx.PlayMusic("CeibahClimb", 1f); Big("The last steps"); break;
-                case Ce.Nest: if (ceSkip) { ceSkip = false; StartNest(0); } else FilmMoon(); break; case Ce.Nest2: StartNest(1); break; case Ce.Nest3: StartNest(2); break; case Ce.Sky: StartSky(); break; case Ce.Dive: StartDive(); break; case Ce.Catch: StartCatch(); break;
+                case Ce.Nest: if (ceSkip) { ceSkip = false; StartNest(0); } else FilmMoon(); break; case Ce.Nest2: StartNest(1); break; case Ce.Nest3: StartNest(2); break; case Ce.Sky: StartSky(); break; case Ce.Dive: StartDive(); break; case Ce.Catch: StartCatch(); break; case Ce.Ending: FilmEnding(); break;
                 default: StepOutOfCeibah(); Toast("The next part of level 5 is being built"); break;
             }
         }
         /// <summary>Everything of the part before goes away.</summary>
-        void ClearCeibah() { barkOn = sideOn = false; filmFlash = 0f; EndNest(); EndSky(); foreach (var s in new[] { barkStage, handStage, doorStage, roomStage }) if (s != null) s.gameObject.SetActive(false); if (ceFly) BuildCourse(Course.None); if (moonOwl != null) moonOwl.gameObject.SetActive(false); ClearWoodMarks(); foreach (var a in cAcorns) if (a.v != null) Destroy(a.v.gameObject); cAcorns.Clear(); }
+        void ClearCeibah() { barkOn = sideOn = false; filmFlash = 0f; EndNest(); EndSky(); EndEnding(); foreach (var s in new[] { barkStage, handStage, doorStage, roomStage }) if (s != null) s.gameObject.SetActive(false); if (ceFly) BuildCourse(Course.None); if (moonOwl != null) moonOwl.gameObject.SetActive(false); ClearWoodMarks(); foreach (var a in cAcorns) if (a.v != null) Destroy(a.v.gameObject); cAcorns.Clear(); }
         void LeaveCeibah()
         {
             if (place != Place.Ceibah) return; EndJar(); ceCut = true; ClearCeibah(); ceRoot.gameObject.SetActive(false); film = null; woodsBlack = filmFlash = 0f; SideO = TrailRoute.O + new Vector3(600f, 0f, 0f); flexView.localScale = nyxView.localScale = Vector3.one; nyxView.gameObject.SetActive(true); shadow.gameObject.SetActive(true); rider?.SetVisible(false); cam.fieldOfView = Fov; sky.gameObject.SetActive(true); tuning.ceiling = ceilingWas; foreach (var g in onHold) { greys.all.Add(g); if (views.TryGetValue(g, out var gv)) gv.root.gameObject.SetActive(true); } onHold.Clear(); Time.timeScale = 1f; climbPose?.Hand(0f);
         }
         void StepOutOfCeibah() { Vector3 at = comeBack; float yaw = comeYaw; LeaveInside(); at.y = land.Height(at.x, at.z); StandAt(at, yaw); land.Update(at, true); fx.PlayMusic(RealmMusic, 1f); }
         /// <summary>No hearts left: the same part again, in a moment.</summary>
-        void CeibahDown() { RepOver(); halfGone = false; hearts = maxHearts; safeT = 3f; Difficulty.Lost("ceibah"); if (Difficulty.OfferEasy) diffOpen = true; fx.Play("GameOver", 0.6f); int p = cePart >= (int)Ce.Sky ? (int)Ce.Sky : cePart >= (int)Ce.Nest ? (int)Ce.Nest : cePart; if (cePart >= (int)Ce.Nest) save.bossTries++; Through(() => { ceSkip = true; EnterCeibah(p); ceSkip = false; Toast("Try again from here"); }); } bool ceSkip;
+        void CeibahDown() { RepOver(); if (cePart >= (int)Ce.Nest && cePart < (int)Ce.Ending) { halfGone = false; hearts = maxHearts; safeT = 3f; Difficulty.Lost("ceibah"); fx.Play("GameOver", 0.6f); BossLost(); return; } halfGone = false; hearts = maxHearts; safeT = 3f; Difficulty.Lost("ceibah"); if (Difficulty.OfferEasy) diffOpen = true; fx.Play("GameOver", 0.6f); int p = cePart >= (int)Ce.Sky ? (int)Ce.Sky : cePart >= (int)Ce.Nest ? (int)Ce.Nest : cePart; Through(() => { ceSkip = true; EnterCeibah(p); ceSkip = false; Toast("Try again from here"); }); } bool ceSkip;
         void NextPart(Ce p) { int k = (int)p; EnterCeibah(k); FromBlack(); }
         /// <summary>Saves the way, so that he goes on from this part.</summary>
-        void SaveCeibah(int part) { if (ceCut) return; save.ceibah |= CeSaved; save.ceibahAt = part; save.ceibahClock = ceClock; GameState.Save(); } const int CeSeen = 1, CeWon = 2, CeSaved = 4, CeGoal = 8, BossMet = 64, BossWon = 128, EndSeen = 256;
+        void SaveCeibah(int part) { if (ceCut) return; save.ceibah |= CeSaved; save.ceibahAt = part; save.ceibahClock = ceClock; save.bossTries = save.bossTries & 0xffff | ceLost << 16; GameState.Save(); } const int CeSeen = 1, CeWon = 2, CeSaved = 4, CeGoal = 8, BossMet = 64, BossWon = 128, EndSeen = 256;
 
         // ---------------------------------------------------------------- from the side
 
@@ -168,7 +168,7 @@ namespace FlexNyx.Gameplay.Realm
 
         // ---------------------------------------------------------------- test buttons, and looks for the picture tour
 
-        static readonly (string, int)[] CeTests = { ("5: forest", 0), ("5: warm bark", 1), ("5: flight 1", 2), ("5: the branch", 3), ("5: climb", 4), ("5: little bed", 5), ("5: storm flight", 6), ("5: last steps", 7), ("5: moon goes out", 8), ("5: boss round 1", 108), ("5: boss round 2", 9), ("5: boss round 3", 10), ("5: boss sky", 11), ("5: boss dive", 12), ("5: boss catch", 13) };
+        static readonly (string, int)[] CeTests = { ("5: forest", 0), ("5: warm bark", 1), ("5: flight 1", 2), ("5: the branch", 3), ("5: climb", 4), ("5: little bed", 5), ("5: storm flight", 6), ("5: last steps", 7), ("5: moon goes out", 8), ("5: boss round 1", 108), ("5: boss round 2", 9), ("5: boss round 3", 10), ("5: boss sky", 11), ("5: boss dive", 12), ("5: boss catch", 13), ("5: ENDING", 14) };
         /// <summary>The third row of test buttons on the pause screen.</summary>
         bool CeibahTests(float x, ref float foot, float pw)
         {

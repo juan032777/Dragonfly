@@ -35,7 +35,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         void EndSky()
         {
-            foreach (var x in skyThings) DropSky(x); skyThings.Clear(); if (nestBuilt) heartHalo.transform.SetParent(nestRoot, true); if (skyRoot != null) skyRoot.gameObject.SetActive(false); if (tubeRoot != null) tubeRoot.gameObject.SetActive(false); if (beamLook != null) beamLook.enabled = false; if (catchHalo != null) catchHalo.enabled = false; if (course >= Course.Sky) { course = Course.None; misView.gameObject.SetActive(false); heartView.gameObject.SetActive(false); nestRoot.gameObject.SetActive(false); ceSide.gameObject.SetActive(true); if (trunkRoot != null) trunkRoot.gameObject.SetActive(true); }
+            foreach (var x in skyThings) DropSky(x); skyThings.Clear(); if (nestBuilt) heartHalo.transform.SetParent(nestRoot, true); if (skyRoot != null) skyRoot.gameObject.SetActive(false); if (tubeRoot != null) tubeRoot.gameObject.SetActive(false); if (beamLook != null) beamLook.enabled = false; if (catchHalo != null) catchHalo.enabled = false; if (course >= Course.Sky && !nestBuilt) course = Course.None; if (course >= Course.Sky) { course = Course.None; misView.gameObject.SetActive(false); heartView.gameObject.SetActive(false); nestRoot.gameObject.SetActive(false); ceSide.gameObject.SetActive(true); if (trunkRoot != null) trunkRoot.gameObject.SetActive(true); }
         }
         void DropSky(SkyFeather x) { if (x.mark != null) marks.Remove(x.mark); if (x.view != null) Destroy(x.view.gameObject); if (x.ring != null) Destroy(x.ring.gameObject); }
 
@@ -128,8 +128,7 @@ namespace FlexNyx.Gameplay.Realm
         }
         Renderer catchHalo; float catchSound; void CatchCamera(float dt, bool now) { Vector3 zero = SkyO + new Vector3(0f, 30f - catchH, 120f), eye = zero + new Vector3((skyP.x + catchDrift.x) * 0.35f, 4.5f, cam.aspect < 1f ? 27f : 20f), look = zero + new Vector3((skyP.x + catchDrift.x) * 0.45f, 2.6f, 0f); camPos = eye; cam.fieldOfView = now ? Fov : Mathf.Lerp(cam.fieldOfView, Fov, 4f * dt); cam.transform.SetPositionAndRotation(eye + (shake > 0f ? Vector3.up * 0.12f * shake * Mathf.Sin(Time.time * 53f) : Vector3.zero), Quaternion.LookRotation(look - eye)); camYaw = 180f; }
         /// <summary>She is caught. This is the moment that is saved: nobody has to fight her again to see the ending.</summary>
-        void CatchWon() { catchDone = true; safeT = 5f; fx.Play("Star", 1f); fx.Play("Chime", 1f); BossBeaten(); Through(() => NextPart(Ce.Ending)); }
-        void BossBeaten() { if (!ceCut) { save.ceibah |= BossWon; if (save.bossBest <= 0f || bossT < save.bossBest) save.bossBest = bossT; } SaveCeibah((int)Ce.Ending); }
+        void CatchWon() { catchDone = true; safeT = 5f; fx.Play("Star", 1f); fx.Play("Chime", 1f); bool again = bossOnly && (save.ceibah & EndSeen) != 0; BossBeaten(); if (again) { Through(() => { LeaveInside(); var d = ceOut; Vector3 at = d.Spot(0f, 0f, -6.5f); at.y = land.Height(at.x, at.z); StandAt(at, d.yaw + 180f); land.Update(at, true); ceAsk = 4f; FromBlack(); fx.PlayMusic(RealmMusic, 1f); wonNow = false; trailPage = 18; }); return; } Through(() => NextPart(Ce.Ending)); }
         void CatchHud(float w, float h) { if (course != Course.Catch || film != null) return; float bw = Mathf.Min(260f, w * 0.6f), y = Wide ? Top + 20f : h * 0.24f, k = Mathf.Clamp01(caughtFor / OwlSkyTable.CatchLong); Box(new Rect(w * 0.5f - bw * 0.5f - 3f, y - 3f, bw + 6f, 20f), new Color(0f, 0f, 0f, 0.5f), 10f); Box(new Rect(w * 0.5f - bw * 0.5f, y, Mathf.Max(14f, bw * k), 14f), BeamBlue, 7f); }
         void SkyNote() { Debug.Log($"[Tour] {course} at {skyS:0} letter {skyAt} hearts {hearts} hits {ceLost} caught {caughtFor:0.0} t {bossT:0}"); }
     }

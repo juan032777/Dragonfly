@@ -15,7 +15,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>1 and 2: a beaten door asks where you want to go. 3: level 1 is done.</summary>
         void TrailPage(float w, float h)
         {
-            if (trailPage >= 11) { WoodsPage(w, h); return; } if (trailPage >= 8) { RiverPage(w, h); return; } if (trailPage >= 4) { BeachPage(w, h); return; }
+            if (trailPage >= 14) { CeibahPage(w, h); return; } if (trailPage >= 11) { WoodsPage(w, h); return; } if (trailPage >= 8) { RiverPage(w, h); return; } if (trailPage >= 4) { BeachPage(w, h); return; }
             GUI.color = new Color(0.01f, 0.06f, 0.05f, 0.84f); GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture); GUI.color = Color.white; bool done = trailPage == 3, wide = Wide; float cw = Mathf.Min(w - 28f, 360f), gap = 7f; Color dark = new Color(0.12f, 0.2f, 0.3f), green = new Color(0.13f, 0.36f, 0.24f), gold = new Color(1f, 0.85f, 0.4f), soft = new Color(0.75f, 0.87f, 0.97f); float lx = wide ? w * 0.5f - cw - 8f : (w - cw) * 0.5f, rx = wide ? w * 0.5f + 8f : lx; pageT += Time.unscaledDeltaTime * 0.5f;
             if (done)
             {

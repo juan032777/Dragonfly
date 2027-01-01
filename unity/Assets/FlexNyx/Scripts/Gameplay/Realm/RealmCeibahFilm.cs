@@ -95,7 +95,7 @@ namespace FlexNyx.Gameplay.Realm
         /// <summary>The nest. She sits round the Heartglow, she speaks, she opens her wings, and the moon goes out. Level 5 is complete from here on.</summary>
         void FilmMoon()
         {
-            BuildNest(); ShowLedgesOff(); misView.gameObject.SetActive(true); heartView.gameObject.SetActive(true); ShowClamps(0); OwlTo(0f); HideEyes(); nestDark = nestGreen = 0f; bool up = cam.aspect < 1f; int say = 0, beat = 0; const float Out = 21.6f, Long = 26f; fx.StopMusic(1.5f); var eye = eyes_[0];
+            LevelFiveDone(); BuildNest(); ShowLedgesOff(); misView.gameObject.SetActive(true); heartView.gameObject.SetActive(true); ShowClamps(0); OwlTo(0f); HideEyes(); nestDark = nestGreen = 0f; bool up = cam.aspect < 1f; int say = 0, beat = 0; const float Out = 21.6f, Long = 26f; fx.StopMusic(1.5f); var eye = eyes_[0];
             (float at, string who, string text)[] words = { (5.0f, "La Misteriosa", "This tree has been empty for so long, little stranger. The heart kept me company."), (10.9f, "La Misteriosa", "...But it came back wrong. It never stops whispering."), (14.9f, "La Misteriosa", "...You smell like this forest. Why do you smell like this forest?"), (19.3f, "Flex", "No idea. But that heart isn't yours.") };
             CeFilm(Long, (t, dt) =>
             {
